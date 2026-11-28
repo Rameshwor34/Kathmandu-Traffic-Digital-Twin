@@ -9,6 +9,8 @@ Updated: 2026-11-28
 - `pyogrio` 0.13.0 is installed but cannot import its native extension: Windows Application Control blocks the DLL; Pyogrio reports that GDAL could not be found. Do not rely on GPKG/GeoJSON exports until separately rechecked.
 - Free space observed at audit: about 30.4 GB on C:.
 - All five YAML configs parse and now pass structural/domain/cross-config checks through `traffic_twin.config`.
+- Study-area review found differing published definitions: the KVDA planning report gives 654.7 km² and elsewhere 721.87 km²; a Government of Nepal action-plan report uses 899 km² for the three-district region. No boundary geometry was selected. See [study-area-review.md](study-area-review.md).
+- SUMO executables (`sumo`, `netconvert`) were not found on PATH; `sumolib` and `traci` are not installed in `.venv`.
 - Test command on this host: `.\.venv\Scripts\python.exe -m pytest -q -p no:cacheprovider --basetemp .pytest_cache\test-tmp`. Result: **14 passed**. The host's default pytest temp cleanup raised a Windows access-denied error, so the command uses a project-local ignored temp directory.
 - `.\.venv\Scripts\python.exe -m pip check`: **No broken requirements found**.
 
@@ -22,7 +24,7 @@ Updated: 2026-11-28
 
 ## Prioritized backlog
 
-1. **Select study scope before downloading a network.** Compare an authoritative, reproducible Kathmandu Valley boundary with one or more explicitly named pilot corridors/municipal areas. Record source, relation identifiers, retrieval date, area method, and scope limitations. Do not equate Kathmandu Metropolitan City with the Valley.
+1. **Obtain a reproducible boundary and select the first scope before downloading a network.** Locate the official KVDA/RSLUP vector geometry, or define a named corridor pilot. Recompute area, record source/version/CRS/license and scope limitations. Do not equate Kathmandu Metropolitan City or all three districts with the KVDA Valley definition. The current source review is in [study-area-review.md](study-area-review.md).
 2. **Choose a small first vertical slice and check SUMO availability.** Specify one reproducible OSM extraction, graph QA outputs, SUMO conversion, and a clearly synthetic seeded baseline scenario. Estimate runtime/storage before extraction; keep raw/generated artifacts out of Git.
 3. **Implement extraction and graph QA.** Preserve OSM attribution, query parameters, timestamp/version where available, original identifiers and tags. Use GraphML first if that is the portable format verified in this environment; retest export paths before depending on GDAL.
 4. **Convert and simulate the pilot.** Add deterministic synthetic demand only after the scope/network exists; label every assumption and compare simple simulation baselines. No claims about observed Kathmandu performance.

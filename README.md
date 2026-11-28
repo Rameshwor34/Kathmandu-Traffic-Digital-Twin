@@ -145,7 +145,9 @@ Datasets are kept out of Git and described by a tracked manifest in
   error; see [docs/PROGRESS.md](docs/PROGRESS.md) for the exact command.
 - No study boundary, OSM extraction, SUMO simulation, or Kathmandu
   calibration has been completed. The next milestones and limitations
-  are tracked in [docs/PROGRESS.md](docs/PROGRESS.md).
+  are tracked in [docs/PROGRESS.md](docs/PROGRESS.md). The differing
+  valley boundary definitions and pilot-scope tradeoffs are summarized
+  in [docs/study-area-review.md](docs/study-area-review.md).
 
 Earlier environment and dataset checks recorded in the initial project
 setup have not all been repeated in this checkout audit. In particular,
