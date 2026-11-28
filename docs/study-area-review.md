@@ -12,11 +12,13 @@ A Government of Nepal air-quality action-plan report describes the valley agglom
 
 Open Knowledge Nepal's LocalBoundaries service publishes current administrative boundary layers in GIS formats under CC BY 4.0. Those can support municipal or district pilot boundaries with attribution, but administrative units do not by themselves recreate the non-administrative KVDA valley boundary. [LocalBoundaries dataset and license](https://localboundries.oknp.org/)
 
+Nepal's National Geoportal is the Survey Department's public spatial-data catalog and supports dataset metadata, map viewing, and downloads. Its public access page says download requires login; this review did not authenticate, request protected data, or identify a downloadable KVDA boundary layer in its catalog. [National Geoportal](https://www.nationalgeoportal.gov.np/)
+
 ## Candidate scopes
 
 | Candidate | Evidence available | Strength | Limitation / decision |
 |---|---|---|---|
-| KVDA planning boundary | KVDA report documents the boundary concept and differing reported areas (654.7 and 721.87 km²). | Closest match to the project's stated Kathmandu Valley scope. | No vector boundary or reproducible extraction recipe has been located in this checkout. Obtain and verify the planning boundary geometry before network download. |
+| KVDA planning boundary | KVDA report documents the boundary concept and differing reported areas (654.7 and 721.87 km²); the Survey Department Geoportal is a possible metadata/data discovery route. | Closest match to the project's stated Kathmandu Valley scope. | No downloadable vector boundary has been identified. The Geoportal indicates login is required for downloads; availability and terms remain unverified. |
 | Three whole districts | Government report gives 899 km² for the Kathmandu, Lalitpur, and Bhaktapur district agglomeration. | Simple to define with current district polygons. | Extends beyond the physical/planning valley in places; substantially larger than a compact pilot. Label as “three-district region,” not simply “the valley.” |
 | One municipality | Historical project transcript recorded OSM relation 12394677 for Kathmandu Metropolitan City (~49.5 km²), 10535034 for Lalitpur Metropolitan City (~36.2 km²), and 7715519 for Bhaktapur Municipality (~6.6 km²). | Small, explicit scope that can be extracted and inspected independently. | These are historical transcript values, not refreshed in this review. A municipality is not the whole valley; the prior Bhaktapur sizing run found no detected traffic-signal nodes and was not a calibrated simulation. |
 | Named road corridor | Can be delimited by a documented route/corridor buffer or endpoints after choosing the pilot. | Best fit for an early traffic-simulation vertical slice if it includes meaningful junctions. | No corridor, geometry, or relation has yet been selected; inventing a corridor or its area now would be premature. |
