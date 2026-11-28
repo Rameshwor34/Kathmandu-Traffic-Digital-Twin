@@ -2,7 +2,12 @@ import networkx as nx
 import pytest
 
 import scripts.extract_osm_pilot as pilot
-from scripts.extract_osm_pilot import PilotExtractionError, _graph_summary, _select_pilot_polygon
+from scripts.extract_osm_pilot import (
+    PilotExtractionError,
+    _graph_summary,
+    _select_pilot_polygon,
+    _verify_snapshot,
+)
 
 
 def _feature(name, district="KATHMANDU"):
@@ -31,6 +36,15 @@ def test_boundary_loader_rejects_checksum_mismatch(tmp_path, monkeypatch):
 
     with pytest.raises(PilotExtractionError, match="checksum mismatch"):
         pilot._load_pilot_polygon(path)
+
+
+def test_snapshot_loader_rejects_md5_mismatch(tmp_path, monkeypatch):
+    snapshot = tmp_path / "nepal-latest.osm.pbf"
+    snapshot.write_bytes(b"not-a-real-pbf")
+    monkeypatch.setattr(pilot, "PBF_MD5", "00000000000000000000000000000000")
+
+    with pytest.raises(PilotExtractionError, match="snapshot PBF MD5 mismatch"):
+        _verify_snapshot(snapshot)
 
 
 @pytest.mark.parametrize("features", [[], [_feature("Kathmandu"), _feature("Kathmandu")]])

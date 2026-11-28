@@ -145,8 +145,10 @@ Datasets are kept out of Git and described by a tracked manifest in
   error; see [docs/PROGRESS.md](docs/PROGRESS.md) for the exact command.
 - Kathmandu Metropolitan City is configured as a 49.475 km² municipal
   graph-QA pilot, not as the full Valley. Its boundary is checksum-pinned
-  in the metadata manifest. One OSMnx extraction attempt stalled and was
-  stopped without a graph; SUMO and calibration remain unimplemented.
+  in the metadata manifest. A bounded extraction from the pinned Geofabrik
+  Nepal PBF produced 15,090 nodes and 38,158 directed edges; graph round-trip
+  verification passed. This is mapping coverage, not calibrated traffic data.
+  SUMO and demand calibration remain unimplemented.
   The next milestones are in [docs/PROGRESS.md](docs/PROGRESS.md), with
   boundary tradeoffs in [docs/study-area-review.md](docs/study-area-review.md).
 
