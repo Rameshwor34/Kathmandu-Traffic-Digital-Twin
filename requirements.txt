@@ -5,6 +5,7 @@ geopandas==1.2.0
 matplotlib==3.11.2
 networkx==3.7
 osmnx==2.2.0
+osmium==4.3.2
 pyogrio==0.13.0
 pyproj==3.8.0
 PyYAML==6.0.3

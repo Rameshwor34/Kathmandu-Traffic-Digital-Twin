@@ -11,8 +11,9 @@ Updated: 2026-11-28
 - All five YAML configs parse and now pass structural/domain/cross-config checks through `traffic_twin.config`.
 - The network config now selects Kathmandu Metropolitan City as a municipal graph-QA pilot, not as the Valley. Its CC BY 4.0 boundary is checksum-pinned, 49.475 km² by reprojection to EPSG:32645, and cross-checked by current OSM relation 12394677 identity. See [study-area-review.md](study-area-review.md) and the boundary manifest at `datasets/metadata/kathmandu-metropolitan-pilot.yaml`.
 - SUMO executables (`sumo`, `netconvert`) were not found on PATH; `sumolib` and `traci` are not installed in `.venv`.
-- A single OSMnx drive-graph request for the pilot stalled without output for about four minutes; it was stopped manually and not retried. It produced no road graph. The extractor now enforces a 240-second subprocess wall-time limit for any future attempt.
-- Test command on this host: `.\.venv\Scripts\python.exe -m pytest -q -p no:cacheprovider --basetemp .pytest_cache\test-tmp`. Result: **20 passed**. The host's default pytest temp cleanup raised a Windows access-denied error, so the command uses a project-local ignored temp directory.
+- Live Overpass OSMnx requests stalled and are not part of the verified extraction path. The extractor now uses the official Geofabrik Nepal PBF snapshot instead.
+- A bounded Osmium two-pass extraction of the 396 MB Nepal PBF completed successfully in 900 seconds or less. The resulting graph has 15,090 nodes and 38,158 directed edges, 33 weak components, a 99.185% largest component fraction, and 23 traffic-signal nodes.
+- Test command on this host: `.\.venv\Scripts\python.exe -m pytest -q -p no:cacheprovider --basetemp <unique-project-local-directory>`. Result: **21 passed**. The host's default pytest temp cleanup raised a Windows access-denied error, so the command uses a unique project-local ignored temp directory.
 - `.\.venv\Scripts\python.exe -m pip check`: **No broken requirements found**.
 
 ## Implemented in this milestone
@@ -22,7 +23,7 @@ Updated: 2026-11-28
 - `validate_all_configs` checks the five config files, recursively verifies configured `*_reference` paths (while allowing explicit `not_selected` placeholders), and checks the provisional 900-second interval agreement.
 - Domain checks cover positive demand/count intervals, forecasting split fractions, and simulation-only signal control.
 - The pinned Bagmati GeoJSON was fetched and checksum-verified, and the Kathmandu feature area was recomputed from the saved ignored copy (49.475 km² in EPSG:32645).
-- `scripts/extract_osm_pilot.py` validates the pinned boundary, makes one drive-network query, writes GraphML and provenance under ignored `datasets/external/osm`, verifies GraphML reload counts, and has a hard 240-second subprocess limit with no retry. The extraction did not complete because the current OSM query stalled.
+- `scripts/extract_osm_pilot.py` validates the pinned boundary and PBF MD5, clips Nepal snapshot data locally with bounded Osmium passes, writes GraphML and provenance under ignored `datasets/external/osm`, verifies GraphML reload counts, and has a hard 900-second subprocess limit with no retry.
 - Focused tests cover valid configs, invalid YAML and domain values, duplicate keys, unsafe paths, boundary checksum/feature selection, and graph QA summaries.
 
 ## Prioritized backlog
