@@ -1,0 +1,75 @@
+schema_version: 1
+
+perception_pipeline:
+  status: prototype
+  input:
+    source: not_selected
+    video_resolution: null
+    frame_rate_fps: null
+    timestamp_required: true
+
+detection:
+  enabled: false
+  framework: not_selected
+  model_checkpoint: null
+  confidence_threshold: null
+  non_maximum_suppression_iou: null
+  input_resolution: null
+  device: auto
+
+tracking:
+  enabled: false
+  algorithm: not_selected
+  track_buffer_frames: null
+  association_threshold: null
+  maintain_track_ids: true
+
+classification:
+  enabled: false
+  taxonomy_reference: configs/demand/demand.yaml
+  class_mapping_status: not_defined
+  unknown_class_policy: preserve_as_unknown
+
+counting:
+  enabled: false
+  method: virtual_counting_line
+  direction_aware: true
+  count_unique_tracks: true
+  duplicate_count_prevention: true
+  output_units: vehicles_per_interval
+  interval_seconds: 900
+
+camera_calibration:
+  status: not_calibrated
+  calibration_method: not_selected
+  intrinsic_parameters: null
+  extrinsic_parameters: null
+  ground_plane_reference: null
+  calibration_error_threshold_pixels: null
+
+privacy:
+  face_recognition: false
+  license_plate_recognition: false
+  identity_tracking_across_cameras: false
+  retain_raw_video_by_default: false
+  require_authorized_video_sources: true
+
+evaluation:
+  detection_metrics:
+    - precision
+    - recall
+    - mean_average_precision
+  tracking_metrics:
+    - idf1
+    - mota
+    - id_switches
+  counting_metrics:
+    - mean_absolute_error
+    - mean_absolute_percentage_error
+  ground_truth_status: not_available
+
+provenance:
+  record_model_version: true
+  record_model_checkpoint_hash: true
+  record_camera_identifier: true
+  record_processing_timestamp: true

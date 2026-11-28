@@ -1,0 +1,104 @@
+schema_version: 1
+
+forecasting_pipeline:
+  status: prototype
+  task: traffic_volume_forecasting
+  input:
+    source: not_selected
+    demand_config_reference: configs/demand/demand.yaml
+    temporal_resolution_seconds: 900
+    temporal_resolution_status: provisional
+    spatial_unit: not_selected
+    feature_schema_status: not_defined
+
+targets:
+  primary:
+    variable: traffic_volume
+    measurement_unit: vehicles_per_interval
+    status: provisional
+  additional:
+    - traffic_speed
+    - travel_time
+  additional_targets_status: not_selected
+
+forecast_horizons:
+  status: provisional
+  unit: intervals
+  candidate_intervals:
+    - 1
+    - 2
+    - 4
+  derive_minutes_from_temporal_resolution: true
+
+models:
+  status: not_selected
+  baselines:
+    - historical_average
+    - last_observation
+    - moving_average
+  machine_learning:
+    - random_forest
+    - gradient_boosting
+  deep_learning:
+    - lstm
+    - dcrnn
+    - graph_neural_network
+  selected_model: null
+
+graph_configuration:
+  enabled: false
+  graph_source: not_selected
+  adjacency_method: not_selected
+  edge_weight_definition: not_selected
+  preserve_network_directionality: true
+
+data_splitting:
+  method: chronological
+  train_fraction: 0.70
+  validation_fraction: 0.15
+  test_fraction: 0.15
+  shuffle: false
+  prevent_temporal_leakage: true
+  split_status: provisional
+
+preprocessing:
+  missing_value_policy: not_selected
+  outlier_policy: not_selected
+  normalization_method: not_selected
+  fit_transformations_on_training_data_only: true
+  preserve_raw_observations: true
+
+evaluation:
+  metrics:
+    - mean_absolute_error
+    - root_mean_squared_error
+    - weighted_absolute_percentage_error
+  percentage_metric_zero_denominator_policy: report_undefined
+  evaluate_each_forecast_horizon_separately: true
+  report_per_location_metrics: true
+  report_aggregate_metrics: true
+  ground_truth_status: not_available
+
+experiments:
+  random_seeds:
+    - 42
+    - 123
+    - 2026
+  report_mean_and_standard_deviation: true
+  compare_against_naive_baselines: true
+  ablation_studies_status: planned
+  robustness_tests_status: planned
+
+external_benchmarks:
+  enabled: false
+  datasets: []
+  use_as_kathmandu_ground_truth: false
+  document_dataset_domain_shift: true
+
+provenance:
+  record_dataset_version: true
+  record_feature_definitions: true
+  record_model_configuration: true
+  record_random_seed: true
+  record_training_timestamp: true
+  record_evaluation_timestamp: true

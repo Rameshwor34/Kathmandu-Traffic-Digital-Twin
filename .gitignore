@@ -1,0 +1,108 @@
+# ============================================================
+# PYTHON ENVIRONMENTS
+# ============================================================
+
+.venv/
+venv/
+env/
+
+# Python cache and compiled files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Testing and quality tools
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# ============================================================
+# ENVIRONMENT VARIABLES AND SECRETS
+# ============================================================
+
+.env
+.env.*
+!.env.example
+
+# ============================================================
+# RAW AND EXTERNAL DATA
+# ============================================================
+
+datasets/raw/
+datasets/external/
+
+# Raw video recordings
+*.mp4
+*.avi
+*.mov
+*.mkv
+
+# ============================================================
+# MODEL CHECKPOINTS AND LARGE MODEL ARTIFACTS
+# ============================================================
+
+*.pt
+*.pth
+*.onnx
+*.ckpt
+*.safetensors
+
+checkpoints/
+
+# ============================================================
+# GENERATED SIMULATION OUTPUTS
+# ============================================================
+
+simulation/outputs/
+/outputs/
+
+*.fcd.xml
+*.tripinfo.xml
+*.emission.xml
+*.summary.xml
+*.statistic.xml
+*.queue.xml
+
+# NOTE:
+# Authored SUMO network files (*.net.xml), route files (*.rou.xml),
+# configuration files (*.sumocfg), and demand inputs should remain
+# eligible for version control.
+
+# ============================================================
+# EXPERIMENT TRACKING AND LOGGING
+# ============================================================
+
+mlruns/
+wandb/
+tensorboard/
+lightning_logs/
+
+*.log
+
+# ============================================================
+# BUILD AND DISTRIBUTION ARTIFACTS
+# ============================================================
+
+build/
+dist/
+*.egg-info/
+
+# ============================================================
+# IDE CONFIGURATION
+# ============================================================
+
+.vscode/
+.idea/
+
+# ============================================================
+# OPERATING SYSTEM FILES
+# ============================================================
+
+.DS_Store
+Thumbs.db
+desktop.ini
+
+

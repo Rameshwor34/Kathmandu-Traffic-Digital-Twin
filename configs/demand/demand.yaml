@@ -1,0 +1,76 @@
+schema_version: 1
+
+demand_model:
+  status: prototype
+  temporal_resolution_seconds: 900
+  simulation_period:
+    start: null
+    end: null
+    timezone: Asia/Kathmandu
+
+demand_sources:
+  observed:
+    enabled: false
+    status: not_collected
+    source_records_required: true
+    measurement_units: vehicles_per_interval
+    required_metadata:
+      - observation_id
+      - location_id
+      - timestamp
+      - vehicle_class
+      - count
+      - source
+      - measurement_method
+
+  synthetic:
+    enabled: false
+    status: not_calibrated
+    generation_method: not_selected
+    random_seed: 42
+    calibration_required: true
+
+  external_benchmarks:
+    enabled: false
+    status: not_selected
+    datasets: []
+    use_as_kathmandu_ground_truth: false
+
+vehicle_classes:
+  taxonomy_status: provisional
+  classes:
+    - passenger_car
+    - motorcycle
+    - bus
+    - heavy_goods_vehicle
+    - light_goods_vehicle
+    - three_wheeler
+    - bicycle
+    - pedestrian
+
+vehicle_composition:
+  source: null
+  status: not_measured
+  proportions: null
+  require_sum_to_one: true
+
+trip_generation:
+  origin_destination_matrix:
+    enabled: false
+    source: null
+    status: not_available
+  route_assignment:
+    method: not_selected
+
+quality_control:
+  reject_negative_counts: true
+  reject_missing_timestamps: true
+  preserve_raw_observations: true
+  document_imputation: true
+  allow_undocumented_imputation: false
+
+provenance:
+  record_source: true
+  record_collection_timestamp: true
+  record_processing_version: true
+  distinguish_observed_from_synthetic: true

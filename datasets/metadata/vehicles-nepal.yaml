@@ -1,0 +1,85 @@
+schema_version: 1
+
+dataset:
+  id: vehicles_nepal
+  title: Vehicles Nepal image dataset
+  status: external_benchmark
+  use_as_kathmandu_ground_truth: false
+  task_type: image_classification
+  not_suitable_for:
+    - traffic_volume_ground_truth
+    - demand_estimation
+    - object_detection_training_without_boxes
+
+source:
+  repository_url: https://github.com/sdevkota007/vehicles-nepal-dataset
+  author_github: sdevkota007
+  branch: master
+  commit: 719dd8281134bc6b9223a79d1f3ecf0a0a735c59
+  last_upstream_push: 2023-02-13
+  retrieval_method: git clone --depth 1
+  downloaded_on: 2026-11-28
+
+license:
+  declared: none
+  note: No license file or license metadata found in the repository or its README; all rights reserved by default.
+  redistribution_allowed: false
+  publication_of_derived_data_requires_permission: true
+
+files:
+  archive: VehiclesNepal.zip
+  archive_bytes: 65038289
+  archive_sha256: 613DCD37B30A5B2EF12EFD2ADAC81493011625A5EECDC1FE5F1F923C04D4F66F
+  local_path: datasets/external/vehicles-nepal-dataset/extracted/
+  tracked_in_git: false
+
+contents:
+  image_format: jpg
+  total_images: 4797
+  classes:
+    two_wheeler: 1823
+    four_wheeler: 2974
+  folder_names:
+    two_wheeler: 2wheelers
+    four_wheeler: 4wheelers
+  annotations: none_class_folder_only
+  bounding_boxes: false
+  decoded_ok: 4797
+  unreadable: 0
+  color_modes:
+    RGB: 4795
+    L: 2
+  width_px:
+    min: 39
+    median: 193
+    max: 1547
+  height_px:
+    min: 50
+    median: 264
+    max: 1036
+
+quality_notes:
+  exact_duplicate_groups: 12
+  files_in_exact_duplicate_groups: 24
+  duplicate_groups_spanning_both_classes: 0
+  near_duplicate_check: not_performed
+  deduplicate_by_sha256_before_splitting: true
+  split_by_source_video_possible: false
+
+provenance_from_upstream_readme:
+  origin: Manually cropped vehicle images from frames of 30 traffic videos, each about 4 minutes, from streets of Kathmandu.
+  collected_for: Final-year undergraduate project on vehicle detection and road traffic congestion mapping using image processing.
+  collection_date: not_stated
+  camera_locations: not_stated
+  video_source_permission: not_stated
+
+privacy_review:
+  status: pending_user_review
+  number_plates_legible: not_assessed
+  faces_recognizable: not_assessed
+  required_before_any_use_beyond_local_experiments: true
+
+taxonomy_mapping:
+  project_taxonomy_reference: configs/demand/demand.yaml
+  mapping_status: coarse_only
+  note: Four-wheeler class can contain several project classes (for example passenger_car, bus, light_goods_vehicle, heavy_goods_vehicle); no finer labels are provided.

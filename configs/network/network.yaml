@@ -1,0 +1,40 @@
+schema_version: 1
+
+project:
+  name: Kathmandu Traffic Digital Twin
+  status: prototype
+
+study_area:
+  name: Kathmandu Valley
+  boundary:
+    path: null
+    source: null
+    source_url: null
+    retrieved_at: null
+    geometry_crs: EPSG:4326
+  boundary_status: not_selected
+
+coordinate_reference_systems:
+  geographic: EPSG:4326
+  projected: EPSG:32645
+
+osm_extraction:
+  provider: OpenStreetMap
+  network_type: drive
+  simplify: true
+  retain_all: true
+  truncate_by_edge: false
+  custom_filter: null
+
+data_quality:
+  preserve_osm_tags: true
+  preserve_source_identifiers: true
+  infer_missing_traffic_counts: false
+  infer_missing_capacity: false
+  infer_missing_speed: false
+
+provenance:
+  record_extraction_timestamp: true
+  record_osmnx_version: true
+  record_query_parameters: true
+  record_source_attribution: true

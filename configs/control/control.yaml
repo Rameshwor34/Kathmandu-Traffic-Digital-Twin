@@ -1,0 +1,119 @@
+schema_version: 1
+
+control_pipeline:
+  status: prototype
+  execution_environment: simulation_only
+  simulation_config_reference: not_selected
+  network_config_reference: configs/network/network.yaml
+  demand_config_reference: configs/demand/demand.yaml
+  temporal_resolution_seconds: 900
+  temporal_resolution_status: provisional
+
+control_objectives:
+  primary:
+    - minimize_vehicle_delay
+    - reduce_queue_length
+    - improve_throughput
+  secondary:
+    - reduce_number_of_stops
+    - improve_travel_time
+    - reduce_emissions
+  objective_weights: null
+  weights_status: not_calibrated
+
+intersection_model:
+  status: not_configured
+  signal_topology: not_selected
+  phase_definitions: null
+  permitted_movements: null
+  conflict_matrix: null
+  pedestrian_phase_requirements: not_defined
+
+signal_constraints:
+  minimum_green_seconds: null
+  maximum_green_seconds: null
+  yellow_seconds: null
+  all_red_seconds: null
+  minimum_red_seconds: null
+  enforce_conflict_free_phases: true
+  enforce_minimum_green: true
+  enforce_yellow_transition: true
+  enforce_all_red_clearance: true
+  timing_parameters_status: not_calibrated
+
+baseline_controllers:
+  status: planned
+  methods:
+    - fixed_time
+    - webster
+    - max_pressure
+  selected_controller: null
+
+reinforcement_learning:
+  enabled: false
+  status: not_implemented
+  candidate_algorithms:
+    - dqn
+    - ppo
+    - multi_agent_ppo
+  observation_space: not_defined
+  action_space: not_defined
+  reward_function: not_defined
+  training_environment: simulation_only
+  policy_checkpoint: null
+  deployment_authorized: false
+
+action_constraints:
+  reject_invalid_phase_actions: true
+  enforce_signal_safety_constraints: true
+  enforce_minimum_green_time: true
+  enforce_clearance_intervals: true
+  provide_safe_fallback_controller: true
+  fallback_controller: fixed_time
+  fallback_parameters_status: not_calibrated
+
+multi_intersection_coordination:
+  enabled: false
+  coordination_method: not_selected
+  communication_model: not_defined
+  coordination_objectives: []
+
+evaluation:
+  status: not_available
+  metrics:
+    - average_vehicle_delay
+    - average_queue_length
+    - average_travel_time
+    - throughput
+    - number_of_stops
+    - emissions
+  evaluate_each_intersection: true
+  evaluate_network_aggregate: true
+  compare_against_all_baselines: true
+  report_per_scenario: true
+
+experiments:
+  random_seeds:
+    - 42
+    - 123
+    - 2026
+  report_mean_and_standard_deviation: true
+  ablation_studies_status: planned
+  demand_variation_tests_status: planned
+  incident_robustness_tests_status: planned
+  unseen_scenario_tests_status: planned
+
+deployment:
+  mode: simulation_only
+  real_world_signal_access: false
+  require_safety_validation: true
+  require_baseline_comparison: true
+  require_human_authorization: true
+
+provenance:
+  record_controller_version: true
+  record_configuration_hash: true
+  record_random_seed: true
+  record_simulation_scenario: true
+  record_training_timestamp: true
+  record_evaluation_timestamp: true
