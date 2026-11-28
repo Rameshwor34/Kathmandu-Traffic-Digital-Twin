@@ -9,9 +9,10 @@ Updated: 2026-11-28
 - `pyogrio` 0.13.0 is installed but cannot import its native extension: Windows Application Control blocks the DLL; Pyogrio reports that GDAL could not be found. Do not rely on GPKG/GeoJSON exports until separately rechecked.
 - Free space observed at audit: about 30.4 GB on C:.
 - All five YAML configs parse and now pass structural/domain/cross-config checks through `traffic_twin.config`.
-- Study-area review found differing published definitions: the KVDA planning report gives 654.7 km² and elsewhere 721.87 km²; a Government of Nepal action-plan report uses 899 km² for the three-district region. No boundary geometry was selected. See [study-area-review.md](study-area-review.md).
+- The network config now selects Kathmandu Metropolitan City as a municipal graph-QA pilot, not as the Valley. Its CC BY 4.0 boundary is checksum-pinned, 49.475 km² by reprojection to EPSG:32645, and cross-checked by current OSM relation 12394677 identity. See [study-area-review.md](study-area-review.md) and the boundary manifest at `datasets/metadata/kathmandu-metropolitan-pilot.yaml`.
 - SUMO executables (`sumo`, `netconvert`) were not found on PATH; `sumolib` and `traci` are not installed in `.venv`.
-- Test command on this host: `.\.venv\Scripts\python.exe -m pytest -q -p no:cacheprovider --basetemp .pytest_cache\test-tmp`. Result: **14 passed**. The host's default pytest temp cleanup raised a Windows access-denied error, so the command uses a project-local ignored temp directory.
+- A single OSMnx drive-graph request for the pilot stalled without output for about four minutes; it was stopped manually and not retried. It produced no road graph. The extractor now enforces a 240-second subprocess wall-time limit for any future attempt.
+- Test command on this host: `.\.venv\Scripts\python.exe -m pytest -q -p no:cacheprovider --basetemp .pytest_cache\test-tmp`. Result: **20 passed**. The host's default pytest temp cleanup raised a Windows access-denied error, so the command uses a project-local ignored temp directory.
 - `.\.venv\Scripts\python.exe -m pip check`: **No broken requirements found**.
 
 ## Implemented in this milestone
@@ -20,19 +21,22 @@ Updated: 2026-11-28
 - `resolve_project_path` rejects absolute paths and path traversal outside the project root.
 - `validate_all_configs` checks the five config files, recursively verifies configured `*_reference` paths (while allowing explicit `not_selected` placeholders), and checks the provisional 900-second interval agreement.
 - Domain checks cover positive demand/count intervals, forecasting split fractions, and simulation-only signal control.
-- Focused tests cover valid configs and invalid syntax, duplicate keys, root type, schema version, domain constraints, missing files/references, and unsafe paths.
+- The pinned Bagmati GeoJSON was fetched and checksum-verified, and the Kathmandu feature area was recomputed from the saved ignored copy (49.475 km² in EPSG:32645).
+- `scripts/extract_osm_pilot.py` validates the pinned boundary, makes one drive-network query, writes GraphML and provenance under ignored `datasets/external/osm`, verifies GraphML reload counts, and has a hard 240-second subprocess limit with no retry. The extraction did not complete because the current OSM query stalled.
+- Focused tests cover valid configs, invalid YAML and domain values, duplicate keys, unsafe paths, boundary checksum/feature selection, and graph QA summaries.
 
 ## Prioritized backlog
 
-1. **Obtain a reproducible boundary and select the first scope before downloading a network.** Locate the official KVDA/RSLUP vector geometry, or define a named corridor pilot. Recompute area, record source/version/CRS/license and scope limitations. Do not equate Kathmandu Metropolitan City or all three districts with the KVDA Valley definition. The current source review is in [study-area-review.md](study-area-review.md).
-2. **Choose a small first vertical slice and check SUMO availability.** Specify one reproducible OSM extraction, graph QA outputs, SUMO conversion, and a clearly synthetic seeded baseline scenario. Estimate runtime/storage before extraction; keep raw/generated artifacts out of Git.
-3. **Implement extraction and graph QA.** Preserve OSM attribution, query parameters, timestamp/version where available, original identifiers and tags. Use GraphML first if that is the portable format verified in this environment; retest export paths before depending on GDAL.
-4. **Convert and simulate the pilot.** Add deterministic synthetic demand only after the scope/network exists; label every assumption and compare simple simulation baselines. No claims about observed Kathmandu performance.
-5. **Verify traffic-video sources before perception work.** Confirm the upstream Vehicles Nepal repository, actual original-video availability, and license/permissions. The manifest currently describes image crops without bounding boxes; they do not support video counting or demand ground truth.
-6. **Only then consider forecasting/control.** Use suitable measured data or explicitly synthetic simulation data, compare naive baselines, and keep all signal control simulation-only.
+1. **Locate the official KVDA/RSLUP vector geometry.** Kathmandu Metropolitan City is pinned only as the first graph-QA pilot. Keep searching for the full Valley geometry before Valley-wide extraction or claims. Current sources and scope tradeoffs are in [study-area-review.md](study-area-review.md).
+2. **Resolve road-data access for the pilot.** The one Overpass-backed OSMnx attempt stalled. Find a suitable licensed snapshot/source or a sustainable endpoint before another query; preserve attribution, query parameters, date/version, original identifiers, and tags. Do not repeat the stalled request.
+3. **Complete graph QA once source data are available.** Use GraphML, verify topology/round-trip, and inspect road-tag and traffic-signal coverage. Retest vector export only if it becomes necessary.
+4. **Check/install SUMO after a usable pilot graph exists.** Convert the pilot network and validate the converted graph before adding demand.
+5. **Add a seeded synthetic baseline only after conversion.** Mark all assumptions, compare simple simulation baselines, and make no claims about observed Kathmandu performance.
+6. **Verify traffic-video sources before perception work.** Confirm the upstream Vehicles Nepal repository, actual original-video availability, and license/permissions. The manifest describes image crops without bounding boxes; they do not support video counting or demand ground truth.
+7. **Only then consider forecasting/control.** Use suitable measured data or explicitly synthetic simulation data, compare naive baselines, and keep all signal control simulation-only.
 
 ## Known limits
 
-- No study boundary has been selected or verified for the current checkout. No new OSM extraction, SUMO run, video download, or calibration was performed in this milestone.
+- No KVDA Valley boundary geometry has been found. Kathmandu Metropolitan City is only the first graph-QA pilot extent; the first OSM network request stalled and yielded no graph. No SUMO run, video download, or calibration was performed in this milestone.
 - The prior README described successful GeoPackage/GeoJSON operations, but the current audit contradicts that claim because the Pyogrio native extension is blocked. Treat geospatial vector export as unavailable until retested successfully.
 - The Vehicles Nepal manifest records historical local-dataset measurements. This milestone did not re-fetch upstream content, verify current asset availability, or obtain a license.

@@ -1,0 +1,37 @@
+dataset:
+  id: kathmandu_metropolitan_pilot_boundary
+  purpose: municipal_graph_qa_pilot
+  represents_full_kathmandu_valley: false
+  feature:
+    DISTRICT: KATHMANDU
+    GaPa_NaPa: Kathmandu
+
+source:
+  publisher: Open Knowledge Nepal
+  project: LocalBoundaries
+  url: https://localboundries.oknp.org/data/local-level/bagmati.geojson
+  repository: https://github.com/openknowledgenp/localboundaries
+  license: CC BY 4.0
+  attribution: Open Knowledge Nepal, LocalBoundaries, CC BY 4.0
+  retrieved_at: '2026-11-28'
+  last_modified: '2026-07-04T16:29:39Z'
+  bytes: 1085038
+  sha256: f09aff92d41f0f0038136c30750722b054621a79e5519235699ee5add57c20ec
+
+geometry:
+  format: GeoJSON
+  crs: OGC:CRS84
+  projected_area_crs_for_calculation: EPSG:32645
+  area_km2: 49.475
+  area_method: Shapely polygon area after PyProj coordinate transform to UTM zone 45N
+
+cross_check:
+  openstreetmap_relation_id: 12394677
+  api_checked_at: '2026-11-28'
+  name_en: Kathmandu Metropolitan City
+  note: Relation was checked for identity only; its geometry was not used to compute the area.
+
+limitations:
+  - Administrative limits are a pilot extent, not a physical or planning boundary of Kathmandu Valley.
+  - Verify the data publisher's source vintage before interpreting municipal boundary precision.
+  - This geometry contains no traffic observations, demand, or calibration information.

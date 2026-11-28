@@ -140,14 +140,15 @@ Datasets are kept out of Git and described by a tracked manifest in
 - `traffic_twin.config` safely loads YAML, detects duplicate keys,
   validates schema/domain constraints, constrains project-relative paths,
   and checks references and interval consistency across all five configs.
-- The project test suite passes: 14 tests. On this host, pytest needs a
+- The project test suite passes: 20 tests. On this host, pytest needs a
   project-local temp directory to avoid a Windows temp-cleanup access
   error; see [docs/PROGRESS.md](docs/PROGRESS.md) for the exact command.
-- No study boundary, OSM extraction, SUMO simulation, or Kathmandu
-  calibration has been completed. The next milestones and limitations
-  are tracked in [docs/PROGRESS.md](docs/PROGRESS.md). The differing
-  valley boundary definitions and pilot-scope tradeoffs are summarized
-  in [docs/study-area-review.md](docs/study-area-review.md).
+- Kathmandu Metropolitan City is configured as a 49.475 km² municipal
+  graph-QA pilot, not as the full Valley. Its boundary is checksum-pinned
+  in the metadata manifest. One OSMnx extraction attempt stalled and was
+  stopped without a graph; SUMO and calibration remain unimplemented.
+  The next milestones are in [docs/PROGRESS.md](docs/PROGRESS.md), with
+  boundary tradeoffs in [docs/study-area-review.md](docs/study-area-review.md).
 
 Earlier environment and dataset checks recorded in the initial project
 setup have not all been repeated in this checkout audit. In particular,

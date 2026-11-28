@@ -140,6 +140,11 @@ def validate_all_configs(config_dir: str | Path = "configs", *, project_root: st
     root = Path(project_root).resolve()
     for name, config in configs.items():
         for key, value in _walk_items(config):
+            if key == "path" and value is not None:
+                try:
+                    resolve_project_path(value, root)
+                except (ConfigError, TypeError) as exc:
+                    raise ConfigError(f"{name}: invalid project-relative path: {value!r}") from exc
             if key.endswith("_reference") and value not in (None, "not_selected"):
                 try:
                     reference = resolve_project_path(value, root)

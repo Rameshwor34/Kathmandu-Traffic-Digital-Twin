@@ -5,14 +5,23 @@ project:
   status: prototype
 
 study_area:
-  name: Kathmandu Valley
+  name: Kathmandu Metropolitan City (municipal graph QA pilot)
   boundary:
-    path: null
-    source: null
-    source_url: null
-    retrieved_at: null
-    geometry_crs: EPSG:4326
-  boundary_status: not_selected
+    path: datasets/external/boundaries/bagmati.geojson
+    feature_filter:
+      DISTRICT: KATHMANDU
+      GaPa_NaPa: Kathmandu
+    source: Open Knowledge Nepal LocalBoundaries
+    source_url: https://localboundries.oknp.org/data/local-level/bagmati.geojson
+    retrieved_at: '2026-11-28'
+    sha256: f09aff92d41f0f0038136c30750722b054621a79e5519235699ee5add57c20ec
+    license: CC BY 4.0
+    geometry_crs: OGC:CRS84
+    area_km2_epsg32645: 49.475
+    osm_relation_id_name_crosscheck: 12394677
+  boundary_status: pilot_selected_not_full_valley
+
+  scope_note: This administrative pilot does not represent the full Kathmandu Valley.
 
 coordinate_reference_systems:
   geographic: EPSG:4326
