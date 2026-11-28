@@ -97,8 +97,9 @@ placeholder.
 - `configs/`: five YAML files (`network`, `demand`, `forecasting`,
   `perception`, `control`). They record intended parameters. Most values
   are unset or marked not calibrated, and none are results.
-- `src/traffic_twin/`: package stub (empty `__init__.py` files only).
-- `tests/`: one import test for the package stub.
+- `src/traffic_twin/`: Python package, including safe YAML config loading
+  and consistency validation in `traffic_twin.config`.
+- `tests/`: package import and config loading/validation tests.
 - `datasets/`: `metadata/` holds the dataset manifest. `external/`
   holds downloaded third-party data and is ignored by `.gitignore`.
   `processed/` holds only a placeholder. A `raw/` directory (also
@@ -128,31 +129,32 @@ Datasets are kept out of Git and described by a tracked manifest in
 
 ## Status
 
-### Verified so far
+### Verified in the current checkout
 
-- Development environment: Windows, PowerShell, Python virtual
-  environment (`.venv`).
-- Geospatial Python dependencies installed; `pip check` passed.
-- Functional tests passed for GeoPandas with Pyogrio (GeoJSON and
-  GeoPackage read/write), CRS transformation, Shapely, NetworkX, and
-  importing OSMnx.
-- `.gitignore` rules tested on representative paths: raw data, model
-  artifacts, and generated simulation outputs are ignored; authored
-  SUMO network, route, and configuration files remain trackable.
-- Package stub `src/traffic_twin` imports under pytest (2 tests passed,
-  pytest 9.2.0). Importing it outside pytest does not work yet.
-- The five `configs/*.yaml` files parse with PyYAML and their
-  cross-references to other config files resolve.
-- Requirements files are consistent with the installed environment
-  (`pip install --dry-run` and `pip check`). A fresh-machine install has
-  not been tested.
-- Vehicles Nepal dataset downloaded, extracted, and checked: 4,797
-  images decode, class counts match the upstream README.
+- Windows Python 3.12.10 is available in `.venv`; `pip check` passes.
+- OSMnx 2.2.0, NetworkX 3.7, GeoPandas 1.2.0, Shapely 2.2.0, and
+  PyProj 3.8.0 import successfully.
+- Pyogrio 0.13.0 is installed, but its native extension is blocked by
+  Windows Application Control and reports that GDAL could not be found.
+  GeoPackage/GeoJSON export is therefore not currently verified.
+- `traffic_twin.config` safely loads YAML, detects duplicate keys,
+  validates schema/domain constraints, constrains project-relative paths,
+  and checks references and interval consistency across all five configs.
+- The project test suite passes: 14 tests. On this host, pytest needs a
+  project-local temp directory to avoid a Windows temp-cleanup access
+  error; see [docs/PROGRESS.md](docs/PROGRESS.md) for the exact command.
+- No study boundary, OSM extraction, SUMO simulation, or Kathmandu
+  calibration has been completed. The next milestones and limitations
+  are tracked in [docs/PROGRESS.md](docs/PROGRESS.md).
+
+Earlier environment and dataset checks recorded in the initial project
+setup have not all been repeated in this checkout audit. In particular,
+the Vehicles Nepal manifest describes image crops, not source video,
+and its license and current upstream availability still require review.
 
 ### Not yet implemented
 
-Everything listed under Project Goals, in particular: OSM road-network
-extraction, SUMO simulation, traffic demand estimation, computer-vision
-observation, forecasting models, signal-control agents, and the GIS/3D
-interface. Importing OSMnx has been tested; extracting a network with
-it has not.
+OSM road-network extraction, SUMO simulation, traffic demand estimation,
+computer-vision observation, forecasting models, signal-control agents,
+and the GIS/3D interface remain unimplemented. Importing OSMnx has been
+tested; extracting a network with it has not.
