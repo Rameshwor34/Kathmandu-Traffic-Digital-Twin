@@ -17,15 +17,23 @@ from pathlib import Path
 from typing import Any
 from urllib.request import Request, urlopen
 
+ROOT = Path(__file__).resolve().parents[1]
+SRC = ROOT / "src"
+
+# Make the project package importable when this script is executed directly.
+if str(SRC) not in sys.path:
+    sys.path.insert(0, str(SRC))
+
 import networkx as nx
 import osmnx as ox
 import osmium
+from traffic_twin.config import load_config
+from traffic_twin.network import evaluate_road_tags
 from pyproj import Transformer
 from shapely.geometry import LineString, MultiPolygon, Point, Polygon, shape
 from shapely import transform as shapely_transform
 
 
-ROOT = Path(__file__).resolve().parents[1]
 BOUNDARY_URL = "https://localboundries.oknp.org/data/local-level/bagmati.geojson"
 BOUNDARY_SHA256 = "f09aff92d41f0f0038136c30750722b054621a79e5519235699ee5add57c20ec"
 BOUNDARY_PATH = ROOT / "datasets/external/boundaries/bagmati.geojson"
@@ -38,9 +46,60 @@ OSM_RELATION_ID = 12394677
 MAX_BOUNDARY_BYTES = 5_000_000
 MAX_EXTRACTION_SECONDS = 900
 
+POLICY_GRAPH_TAGS = (
+    "traffic_twin_policy_id",
+    "traffic_twin_included_in_general_road_graph",
+    "traffic_twin_is_area_feature",
+    "traffic_twin_effective_access_key",
+    "traffic_twin_effective_access_value",
+    "traffic_twin_effective_access_status",
+    "traffic_twin_routing_access_status",
+    "traffic_twin_routing_scope",
+    "traffic_twin_vehicle_specific_access_json",
+    "traffic_twin_conditional_access_json",
+)
+
 
 class PilotExtractionError(RuntimeError):
     """Raised when the pinned pilot boundary or graph output is invalid."""
+
+
+
+def _load_network_settings() -> dict[str, Any]:
+    """Load and validate the authoritative OSM extraction settings."""
+    try:
+        config = load_config(ROOT / "configs/network/network.yaml", project_root=ROOT)
+    except (ValueError, OSError) as exc:
+        raise PilotExtractionError(f"could not load network configuration: {exc}") from exc
+
+    settings = config.get("osm_extraction")
+    if not isinstance(settings, dict):
+        raise PilotExtractionError("network config must contain an osm_extraction mapping")
+
+    network_type = settings.get("network_type")
+    if not isinstance(network_type, str) or not network_type.strip():
+        raise PilotExtractionError("osm_extraction.network_type must be a non-empty string")
+
+    for key in ("simplify", "retain_all", "truncate_by_edge"):
+        if not isinstance(settings.get(key), bool):
+            raise PilotExtractionError(f"osm_extraction.{key} must be a boolean")
+
+    return settings
+
+
+def _truncate_pilot_graph(
+    graph: nx.MultiDiGraph,
+    polygon: Polygon | MultiPolygon,
+    *,
+    settings: dict[str, Any] | None = None,
+) -> nx.MultiDiGraph:
+    """Apply the configured boundary policy to the pilot graph."""
+    active_settings = settings if settings is not None else _load_network_settings()
+    return ox.truncate.truncate_graph_polygon(
+        graph,
+        polygon,
+        truncate_by_edge=active_settings["truncate_by_edge"],
+    )
 
 
 def _download_boundary(path: Path = BOUNDARY_PATH) -> str:
@@ -234,17 +293,339 @@ def _build_pilot_xml(pbf_path: Path, polygon: Polygon | MultiPolygon, xml_path: 
     }
 
 
+
+
+def _build_policy_filtered_xml(
+    source_xml_path: Path,
+    filtered_xml_path: Path,
+) -> dict[str, Any]:
+    """Build a policy-filtered XML while preserving original OSM way tags.
+
+    Physical graph membership is determined by the road-selection policy.
+    Access restrictions do not remove a physical road from the graph.
+    """
+    try:
+        tree = ET.parse(source_xml_path)
+    except (ET.ParseError, OSError) as exc:
+        raise PilotExtractionError(
+            f"could not read source OSM XML: {exc}"
+        ) from exc
+
+    source_root = tree.getroot()
+
+    if source_root.tag != "osm":
+        raise PilotExtractionError("source XML root must be an OSM element")
+
+    source_nodes = source_root.findall("node")
+    source_ways = source_root.findall("way")
+
+    if not source_ways:
+        raise PilotExtractionError("source OSM XML contains no ways")
+
+    node_by_id = {
+        node.attrib["id"]: node
+        for node in source_nodes
+        if "id" in node.attrib
+    }
+
+    included_ways: list[ET.Element] = []
+    included_node_ids: set[str] = set()
+
+    exclusion_reason_counts: dict[str, int] = {}
+    effective_access_status_counts: dict[str, int] = {}
+    routing_access_status_counts: dict[str, int] = {}
+    routing_scope_counts: dict[str, int] = {}
+
+    included_way_count = 0
+    excluded_way_count = 0
+
+    def increment(counter: dict[str, int], key: Any) -> None:
+        normalized = str(key) if key is not None else "unspecified"
+        counter[normalized] = counter.get(normalized, 0) + 1
+
+    def set_way_tag(way: ET.Element, key: str, value: str) -> None:
+        existing = [
+            tag
+            for tag in way.findall("tag")
+            if tag.attrib.get("k") == key
+        ]
+
+        for tag in existing:
+            way.remove(tag)
+
+        ET.SubElement(way, "tag", k=key, v=value)
+
+    for way in source_ways:
+        tags = {
+            tag.attrib["k"]: tag.attrib.get("v", "")
+            for tag in way.findall("tag")
+            if "k" in tag.attrib
+        }
+
+        decision = evaluate_road_tags(tags)
+
+        increment(
+            effective_access_status_counts,
+            decision.get("effective_access_status"),
+        )
+        increment(
+            routing_access_status_counts,
+            decision.get("routing_access_status"),
+        )
+        increment(
+            routing_scope_counts,
+            decision.get("routing_scope"),
+        )
+
+        if not decision["included_in_general_road_graph"]:
+            excluded_way_count += 1
+            increment(
+                exclusion_reason_counts,
+                decision.get("exclusion_reason"),
+            )
+            continue
+
+        included_way_count += 1
+        included_ways.append(way)
+
+        for nd in way.findall("nd"):
+            ref = nd.attrib.get("ref")
+            if ref is not None:
+                included_node_ids.add(ref)
+
+        vehicle_specific_json = json.dumps(
+            decision.get("vehicle_specific_access", {}),
+            sort_keys=True,
+            separators=(",", ":"),
+        )
+
+        conditional_json = json.dumps(
+            decision.get("conditional_access", {}),
+            sort_keys=True,
+            separators=(",", ":"),
+        )
+
+        annotations = {
+            "traffic_twin_policy_id": str(decision["policy_id"]),
+            "traffic_twin_included_in_general_road_graph": "true",
+            "traffic_twin_is_area_feature": str(
+                bool(decision.get("is_area_feature"))
+            ).lower(),
+            "traffic_twin_effective_access_key": (
+                decision.get("effective_access_key") or ""
+            ),
+            "traffic_twin_effective_access_value": (
+                decision.get("effective_access_value") or ""
+            ),
+            "traffic_twin_effective_access_status": str(
+                decision["effective_access_status"]
+            ),
+            "traffic_twin_routing_access_status": str(
+                decision["routing_access_status"]
+            ),
+            "traffic_twin_routing_scope": str(
+                decision["routing_scope"]
+            ),
+            "traffic_twin_vehicle_specific_access_json": (
+                vehicle_specific_json
+            ),
+            "traffic_twin_conditional_access_json": conditional_json,
+        }
+
+        for key, value in annotations.items():
+            set_way_tag(way, key, value)
+
+    if not included_ways:
+        raise PilotExtractionError(
+            "road-selection policy excluded every source OSM way"
+        )
+
+    missing_node_ids = sorted(
+        included_node_ids.difference(node_by_id)
+    )
+
+    if missing_node_ids:
+        preview = missing_node_ids[:10]
+        raise PilotExtractionError(
+            f"policy-filtered ways reference missing OSM nodes: {preview}"
+        )
+
+    retained_nodes = [
+        node
+        for node in source_nodes
+        if node.attrib.get("id") in included_node_ids
+    ]
+
+    retained_signal_count = sum(
+        any(
+            tag.attrib.get("k") == "highway"
+            and tag.attrib.get("v") == "traffic_signals"
+            for tag in node.findall("tag")
+        )
+        for node in retained_nodes
+    )
+
+    filtered_root = ET.Element(source_root.tag, dict(source_root.attrib))
+
+    for node in retained_nodes:
+        filtered_root.append(node)
+
+    for way in included_ways:
+        filtered_root.append(way)
+
+    filtered_xml_path.parent.mkdir(parents=True, exist_ok=True)
+
+    try:
+        ET.ElementTree(filtered_root).write(
+            filtered_xml_path,
+            encoding="utf-8",
+            xml_declaration=True,
+        )
+    except OSError as exc:
+        raise PilotExtractionError(
+            f"could not write policy-filtered OSM XML: {exc}"
+        ) from exc
+
+    return {
+        "policy_id": "kathmandu_mixed_motor_vehicle_v1",
+        "source_way_count": len(source_ways),
+        "included_way_count": included_way_count,
+        "excluded_way_count": excluded_way_count,
+        "retained_node_count": len(retained_nodes),
+        "retained_traffic_signal_node_count": retained_signal_count,
+        "exclusion_reason_counts": dict(sorted(exclusion_reason_counts.items())),
+        "effective_access_status_counts": dict(
+            sorted(effective_access_status_counts.items())
+        ),
+        "routing_access_status_counts": dict(
+            sorted(routing_access_status_counts.items())
+        ),
+        "routing_scope_counts": dict(sorted(routing_scope_counts.items())),
+    }
+
+
+
+# OSM node tags that must survive graph construction (traffic-control semantics).
+POLICY_NODE_TAGS = (
+    "highway",
+    "junction",
+    "traffic_signals",
+    "traffic_signals:direction",
+    "crossing",
+    "name",
+    "name:ne",
+    "public_transport",
+    "designation",
+)
+
+
+def _load_policy_graph(
+    filtered_xml_path: Path,
+    settings: dict[str, Any],
+) -> nx.MultiDiGraph:
+    """Load a policy-filtered OSM XML without losing way-level semantics.
+
+    OSMnx useful tags are temporarily expanded so configured access tags
+    and traffic_twin policy annotations survive XML parsing.
+
+    Simplification is deliberately separate from XML loading. Distinct
+    OSM way IDs remain separate edges so their routing annotations cannot
+    be merged into ambiguous lists.
+    """
+    preserve_access_tags = settings.get("preserve_access_tags")
+
+    if (
+        not isinstance(preserve_access_tags, list)
+        or not preserve_access_tags
+        or any(
+            not isinstance(tag, str) or not tag.strip()
+            for tag in preserve_access_tags
+        )
+    ):
+        raise PilotExtractionError(
+            "osm_extraction.preserve_access_tags must be a non-empty "
+            "list of non-empty strings"
+        )
+
+    for key in ("simplify", "retain_all"):
+        if not isinstance(settings.get(key), bool):
+            raise PilotExtractionError(
+                f"osm_extraction.{key} must be a boolean"
+            )
+
+    original_useful_tags = ox.settings.useful_tags_way
+    original_useful_node_tags = ox.settings.useful_tags_node
+
+    expanded_useful_tags = list(
+        dict.fromkeys(
+            [
+                *original_useful_tags,
+                *preserve_access_tags,
+                *POLICY_GRAPH_TAGS,
+            ]
+        )
+    )
+
+    expanded_node_tags = list(
+        dict.fromkeys([*original_useful_node_tags, *POLICY_NODE_TAGS])
+    )
+
+    try:
+        ox.settings.useful_tags_way = expanded_useful_tags
+        ox.settings.useful_tags_node = expanded_node_tags
+
+        graph = ox.graph_from_xml(
+            filtered_xml_path,
+            bidirectional=False,
+            simplify=False,
+            retain_all=settings["retain_all"],
+        )
+
+        if settings["simplify"]:
+            graph = ox.simplification.simplify_graph(
+                graph,
+                node_attrs_include=["highway", "junction"],
+                edge_attrs_differ=["osmid"],
+            )
+
+    except Exception as exc:
+        raise PilotExtractionError(
+            f"could not load policy-filtered OSM graph: {exc}"
+        ) from exc
+
+    finally:
+        ox.settings.useful_tags_way = original_useful_tags
+        ox.settings.useful_tags_node = original_useful_node_tags
+
+    return graph
+
 def extract_pilot(*, boundary_path: Path = BOUNDARY_PATH, output_dir: Path = OUTPUT_DIR) -> dict[str, Any]:
     """Build, save, reload, and summarize one snapshot-backed drive graph for the pilot."""
     polygon, area_km2, boundary_sha256 = _load_pilot_polygon(boundary_path)
+    network_settings = _load_network_settings()
     output_dir.mkdir(parents=True, exist_ok=True)
     pbf_path = output_dir / PBF_PATH.name
     snapshot_md5 = _verify_snapshot(pbf_path)
     xml_path = output_dir / "pilot.osm.xml"
     xml_counts = _build_pilot_xml(pbf_path, polygon, xml_path)
 
-    graph = ox.graph_from_xml(xml_path, simplify=True, retain_all=True)
-    graph = ox.truncate.truncate_graph_polygon(graph, polygon, truncate_by_edge=True)
+    # Preserve the broad source XML as an auditable extraction artifact.
+    # Apply the motor-vehicle road-selection policy into a separate XML.
+    policy_xml_path = output_dir / "pilot.policy.osm.xml"
+    policy_counts = _build_policy_filtered_xml(
+        xml_path,
+        policy_xml_path,
+    )
+
+    graph = _load_policy_graph(
+        policy_xml_path,
+        network_settings,
+    )
+    graph = _truncate_pilot_graph(
+        graph,
+        polygon,
+        settings=network_settings,
+    )
     if graph.number_of_nodes() == 0 or graph.number_of_edges() == 0:
         raise PilotExtractionError("snapshot extraction returned an empty pilot drive graph")
 
@@ -283,10 +664,31 @@ def extract_pilot(*, boundary_path: Path = BOUNDARY_PATH, output_dir: Path = OUT
             "osm_xml_file": xml_path.name,
             "osm_xml_included_node_count": xml_counts["included_node_count"],
             "osm_xml_selected_way_count": xml_counts["selected_way_count"],
-            "network_type": "drive",
-            "simplify": True,
-            "retain_all": True,
-            "truncate_by_edge": True,
+            "policy_id": policy_counts["policy_id"],
+            "policy_filtered_osm_xml_file": policy_xml_path.name,
+            "policy_source_way_count": policy_counts["source_way_count"],
+            "policy_included_way_count": policy_counts["included_way_count"],
+            "policy_excluded_way_count": policy_counts["excluded_way_count"],
+            "policy_retained_node_count": policy_counts["retained_node_count"],
+            "policy_retained_traffic_signal_node_count": (
+                policy_counts["retained_traffic_signal_node_count"]
+            ),
+            "policy_exclusion_reason_counts": (
+                policy_counts["exclusion_reason_counts"]
+            ),
+            "policy_effective_access_status_counts": (
+                policy_counts["effective_access_status_counts"]
+            ),
+            "policy_routing_access_status_counts": (
+                policy_counts["routing_access_status_counts"]
+            ),
+            "policy_routing_scope_counts": (
+                policy_counts["routing_scope_counts"]
+            ),
+            "network_type": network_settings["network_type"],
+            "simplify": network_settings["simplify"],
+            "retain_all": network_settings["retain_all"],
+            "truncate_by_edge": network_settings["truncate_by_edge"],
             "osmnx_version": ox.__version__,
             "networkx_version": nx.__version__,
             "python_version": platform.python_version(),
