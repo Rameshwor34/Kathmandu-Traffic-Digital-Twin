@@ -29,11 +29,26 @@ coordinate_reference_systems:
 
 osm_extraction:
   provider: OpenStreetMap
-  network_type: drive
+  network_type: motor_vehicle
+  road_selection_policy: kathmandu_mixed_motor_vehicle_v1
   simplify: true
   retain_all: true
-  truncate_by_edge: false
+  truncate_by_edge: true
   custom_filter: null
+  preserve_access_tags:
+    - access
+    - vehicle
+    - motor_vehicle
+    - motorcar
+    - motorcycle
+    - moped
+    - bus
+    - psv
+    - hgv
+    - goods
+    - motor_vehicle:conditional
+    - vehicle:conditional
+    - access:conditional
 
 data_quality:
   preserve_osm_tags: true
