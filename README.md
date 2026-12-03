@@ -90,23 +90,23 @@ python -m pytest
 
 ## Repository Layout
 
-This is a planned skeleton. Only the items marked with content below
-contain files; every other directory holds only an empty `.gitkeep`
-placeholder.
+This is an early-stage prototype. The entries below describe current
+repository contents; planned functionality is identified separately from
+verified implementation.
 
 - `configs/`: five YAML files (`network`, `demand`, `forecasting`,
   `perception`, `control`). They record intended parameters. Most values
   are unset or marked not calibrated, and none are results.
-- `src/traffic_twin/`: Python package, including safe YAML config loading
-  and consistency validation in `traffic_twin.config`.
-- `tests/`: package import and config loading/validation tests.
+- `src/traffic_twin/`: Python package, including safe YAML config loading,
+  consistency validation, and the OSM road-policy module.
+- `tests/`: config, OSM extraction/policy, and network-policy tests.
 - `datasets/`: `metadata/` holds the dataset manifest. `external/`
   holds downloaded third-party data and is ignored by `.gitignore`.
   `processed/` holds only a placeholder. A `raw/` directory (also
   ignored) will be created when raw data exists.
-- Placeholder directories with no content yet: `digital_twin/`,
-  `docs/`, `experiments/`, `forecasting/`, `geospatial/`, `perception/`,
-  `reinforcement_learning/`, `research/`, `scripts/`, `simulation/`.
+- The extraction implementation is in `scripts/`; `docs/` contains project
+  progress and study-area review material. Other directories may still
+  contain placeholders.
 
 ## External Datasets
 
@@ -134,32 +134,98 @@ Datasets are kept out of Git and described by a tracked manifest in
 - Windows Python 3.12.10 is available in `.venv`; `pip check` passes.
 - OSMnx 2.2.0, NetworkX 3.7, GeoPandas 1.2.0, Shapely 2.2.0, and
   PyProj 3.8.0 import successfully.
-- Pyogrio 0.13.0 is installed, but its native extension is blocked by
-  Windows Application Control and reports that GDAL could not be found.
-  GeoPackage/GeoJSON export is therefore not currently verified.
+- Pyogrio 0.13.0 imports successfully in the current environment; its GDAL
+  version query reports 3.12.4 and driver enumeration succeeds. A real
+  GeoPackage/GeoJSON export has not been validated.
 - `traffic_twin.config` safely loads YAML, detects duplicate keys,
   validates schema/domain constraints, constrains project-relative paths,
-  and checks references and interval consistency across all five configs.
-- The project test suite passes: 20 tests. On this host, pytest needs a
-  project-local temp directory to avoid a Windows temp-cleanup access
-  error; see [docs/PROGRESS.md](docs/PROGRESS.md) for the exact command.
-- Kathmandu Metropolitan City is configured as a 49.475 km² municipal
-  graph-QA pilot, not as the full Valley. Its boundary is checksum-pinned
-  in the metadata manifest. A bounded extraction from the pinned Geofabrik
-  Nepal PBF produced 15,090 nodes and 38,158 directed edges; graph round-trip
-  verification passed. This is mapping coverage, not calibrated traffic data.
-  SUMO and demand calibration remain unimplemented.
-  The next milestones are in [docs/PROGRESS.md](docs/PROGRESS.md), with
-  boundary tradeoffs in [docs/study-area-review.md](docs/study-area-review.md).
+  checks references and interval consistency across all five configs, and
+  validates the `kathmandu_mixed_motor_vehicle_v1` network-policy
+  configuration (`network_type: motor_vehicle`, `simplify: true`,
+  `retain_all: true`, `truncate_by_edge: true`, and required
+  `preserve_access_tags`).
+- `traffic_twin.network.road_policy` implements deterministic road-tag
+  evaluation (`kathmandu_mixed_motor_vehicle_v1`), separating general
+  physical road-graph membership from general, vehicle-specific, and
+  conditional access tags (`access`, `vehicle`, `motor_vehicle`, `motorcar`,
+  `motorcycle`, `moped`, `bus`, `psv`, `hgv`, `goods`, and `:conditional`
+  tags).
+- The previous implementation session reported **9 focused tests passed** and
+  **168 full-suite tests passed** (using synthetic inputs and mocks) with
+  `git diff --check` clean. These are reported historical results and have not
+  been re-run during this documentation review. To reproduce independently on
+  Windows, use a fresh project-local pytest temp directory and disable
+  cache/bytecode:
+
+  ```powershell
+  $testTemp = Join-Path (Get-Location) ('.pytest-tmp-' + [guid]::NewGuid().ToString())
+  if (Test-Path $testTemp) { throw "Refusing to reuse an existing test directory" }
+  $env:PYTHONDONTWRITEBYTECODE = '1'
+  .\.venv\Scripts\python.exe -m pytest -q -p no:cacheprovider --basetemp $testTemp
+  ```
+
+- Kathmandu Metropolitan City is a checksum-pinned 49.475 km² municipal
+  graph-QA pilot (OSM relation `12394677`), not the full Valley. Earlier
+  local artifacts and prior road-policy audit figures (10,589 source highway
+  ways: 8,282 included, 2,307 excluded; plus earlier `drive` 15,090 / 38,158 /
+  23, policy-validation 13,026 / 31,451 / 20, and control-node-validation
+  13,035 / 31,461 / 29 counts) come from prior configurations and audits. They
+  are not interchangeable, no graph is declared authoritative, and they are
+  not evidence that a real PBF extraction has been completed with the current
+  pipeline.
+- `scripts/extract_osm_pilot.py` implements safe, complete-geometry OSM pilot
+  extraction and is covered by synthetic tests:
+  - Global node-location indexing across the source PBF (using PyOsmium
+    `sparse_file_array` in the CLI `--worker` subprocess, or
+    `sparse_mem_array` for direct in-memory callers) rather than a bounded
+    municipal buffer.
+  - Complete-geometry validation: every candidate `highway` way must have all
+    node references resolved with valid finite coordinates before geometry
+    construction; partial geometry is never used to conclude a way is outside
+    the study area, and missing/invalid coordinates or invalid geometries
+    cause conservative extraction failure (`PilotExtractionError`) with
+    diagnostics identifying affected way IDs and reference counts.
+  - Policy-filtered OSM XML generation, traffic-signal node preservation, and
+    GraphML export with post-reload round-trip validation (IDs, directed
+    multigraph keys, signal tags, policy/access tags, geometry, lanes, and
+    speed tags).
+  - Transactional staged publication: completion manifest and SHA-256 hashes
+    (source PBF pre/post checks, boundary, config, script, and output
+    artifacts) are verified in a sibling staging directory before a
+    same-volume rename to a non-existent `--output-dir`, then verified again at
+    the destination.
+  - Subprocess worker lifecycle: the CLI runs `--worker` with a 900-second
+    timeout, confirms worker termination before ownership-guarded
+    (`.traffic-twin-run-id`) scratch/staging cleanup, and preserves verified
+    completed output if post-publication cleanup fails.
+- Evidence and safety limits:
+  - No real Nepal PBF scan or extraction has been performed during the
+    synthetic implementation and test phase; no actual PBF-derived node count,
+    way count, road graph, or empirical validation is claimed.
+  - Source PBF pre/post hashing detects ordinary changes across a run, not
+    transient modifications restored between checks. Manifest verification does
+    not guarantee power-loss durability, and run-marker ownership checks
+    mitigate rather than eliminate directory/marker replacement TOCTOU races.
+- The extraction command requires an explicit new `--output-dir`; an existing
+  output path is rejected. Supply the pinned PBF with `--pbf` when it is not
+  at the default snapshot path (`datasets/external/osm/kathmandu-metropolitan-pilot/nepal-latest.osm.pbf`).
+  The extraction does not download the PBF.
+- The next milestones and evidence qualifications are in
+  [docs/PROGRESS.md](docs/PROGRESS.md), with boundary tradeoffs in
+  [docs/study-area-review.md](docs/study-area-review.md).
 
 Earlier environment and dataset checks recorded in the initial project
 setup have not all been repeated in this checkout audit. In particular,
-the Vehicles Nepal manifest describes image crops, not source video,
-and its license and current upstream availability still require review.
+the Vehicles Nepal manifest describes image crops (not valid traffic-demand
+ground truth); suitable Kaggle traffic video data is the preferred future
+direction for video-based vehicle analysis, subject to separate license and
+privacy review.
 
 ### Not yet implemented
 
-OSM road-network extraction, SUMO simulation, traffic demand estimation,
-computer-vision observation, forecasting models, signal-control agents,
-and the GIS/3D interface remain unimplemented. Importing OSMnx has been
-tested; extracting a network with it has not.
+A completed real-PBF extraction, an empirically validated road graph,
+calibrated traffic demand, validated traffic-flow ground truth, SUMO
+conversion/simulation/calibration, computer-vision vehicle detection
+integrated into the twin, forecasting models, reinforcement-learning traffic
+signal control, live sensor/traffic-feed integration, and the GIS/3D
+interface remain unimplemented.
