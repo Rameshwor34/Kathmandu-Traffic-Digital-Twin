@@ -2,7 +2,13 @@ from pathlib import Path
 
 import pytest
 
-from traffic_twin.config import ConfigError, load_config, resolve_project_path, validate_all_configs
+from traffic_twin.config import (
+    ConfigError,
+    load_config,
+    resolve_project_path,
+    validate_all_configs,
+    validate_config,
+)
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -71,3 +77,115 @@ def test_cross_config_rejects_boundary_path_escape(tmp_path):
     network.write_text(content, encoding="utf-8")
     with pytest.raises(ConfigError, match="invalid project-relative path"):
         validate_all_configs(project_root=tmp_path)
+
+
+def _valid_motor_vehicle_config():
+    return {
+        "schema_version": 1,
+        "osm_extraction": {
+            "provider": "OpenStreetMap",
+            "network_type": "motor_vehicle",
+            "road_selection_policy": "kathmandu_mixed_motor_vehicle_v1",
+            "simplify": True,
+            "retain_all": True,
+            "truncate_by_edge": True,
+            "custom_filter": None,
+            "preserve_access_tags": [
+                "access",
+                "vehicle",
+                "motor_vehicle",
+                "motorcar",
+                "motorcycle",
+                "moped",
+                "bus",
+                "psv",
+                "hgv",
+                "goods",
+                "motor_vehicle:conditional",
+                "vehicle:conditional",
+                "access:conditional",
+            ],
+        },
+    }
+
+
+def test_validates_versioned_motor_vehicle_policy():
+    config = _valid_motor_vehicle_config()
+    validate_config(config)
+
+
+@pytest.mark.parametrize(
+    ("mutate", "message"),
+    [
+        (
+            lambda c: c["osm_extraction"].update(network_type="drive"),
+            "network_type must be 'motor_vehicle'",
+        ),
+        (
+            lambda c: c["osm_extraction"].update(road_selection_policy="unknown"),
+            "unsupported or missing road_selection_policy",
+        ),
+        (
+            lambda c: c["osm_extraction"].update(truncate_by_edge="true"),
+            "truncate_by_edge must be a boolean",
+        ),
+        (
+            lambda c: c["osm_extraction"].update(custom_filter="[highway]"),
+            "custom_filter must be null",
+        ),
+        (
+            lambda c: c["osm_extraction"].update(
+                preserve_access_tags=["access", "access", "vehicle", "motor_vehicle", "motorcar"]
+            ),
+            "must not contain duplicates",
+        ),
+        (
+            lambda c: c["osm_extraction"].update(
+                preserve_access_tags=["access", "vehicle", "motorcar"]
+            ),
+            "missing required tags",
+        ),
+        (
+            lambda c: c["osm_extraction"].update(preserve_access_tags="access"),
+            "must be a list",
+        ),
+        (
+            lambda c: c["osm_extraction"].update(provider=" "),
+            "provider must be a non-empty string",
+        ),
+    ],
+)
+def test_rejects_invalid_motor_vehicle_policy(mutate, message):
+    config = _valid_motor_vehicle_config()
+    mutate(config)
+
+    with pytest.raises(ConfigError, match=message):
+        validate_config(config)
+
+
+def test_network_configuration_declares_mixed_vehicle_policy():
+    config = load_config(
+        ROOT / "configs/network/network.yaml",
+        project_root=ROOT,
+    )
+
+    settings = config["osm_extraction"]
+    assert settings["network_type"] == "motor_vehicle"
+    assert settings["road_selection_policy"] == (
+        "kathmandu_mixed_motor_vehicle_v1"
+    )
+    assert set(settings["preserve_access_tags"]) == {
+        "access",
+        "vehicle",
+        "motor_vehicle",
+        "motorcar",
+        "motorcycle",
+        "moped",
+        "bus",
+        "psv",
+        "hgv",
+        "goods",
+        "motor_vehicle:conditional",
+        "vehicle:conditional",
+        "access:conditional",
+    }

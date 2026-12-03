@@ -86,6 +86,8 @@ def validate_config(config: Mapping[str, Any], *, source: str | Path = "<config>
     if isinstance(version, bool) or version != 1:
         raise ConfigError(f"{label}: schema_version must be 1")
 
+    _validate_osm_extraction(config, label)
+
     if "demand_model" in config:
         demand_model = config["demand_model"]
         if not isinstance(demand_model, Mapping):
@@ -119,6 +121,81 @@ def validate_config(config: Mapping[str, Any], *, source: str | Path = "<config>
         if deployment.get("real_world_signal_access") is not False:
             raise ConfigError(f"{label}: real_world_signal_access must be false")
 
+
+
+
+def _validate_osm_extraction(config: Mapping[str, Any], label: str) -> None:
+    """Validate the versioned mixed motor-vehicle extraction policy."""
+    if "osm_extraction" not in config:
+        return
+
+    settings = config["osm_extraction"]
+    if not isinstance(settings, Mapping):
+        raise ConfigError(f"{label}: osm_extraction must be a mapping")
+
+    provider = settings.get("provider")
+    if not isinstance(provider, str) or not provider.strip():
+        raise ConfigError(f"{label}: osm_extraction.provider must be a non-empty string")
+
+    if settings.get("network_type") != "motor_vehicle":
+        raise ConfigError(
+            f"{label}: osm_extraction.network_type must be 'motor_vehicle'"
+        )
+
+    if settings.get("road_selection_policy") != "kathmandu_mixed_motor_vehicle_v1":
+        raise ConfigError(
+            f"{label}: unsupported or missing road_selection_policy"
+        )
+
+    for key in ("simplify", "retain_all", "truncate_by_edge"):
+        if not isinstance(settings.get(key), bool):
+            raise ConfigError(
+                f"{label}: osm_extraction.{key} must be a boolean"
+            )
+
+    if settings.get("custom_filter") is not None:
+        raise ConfigError(
+            f"{label}: osm_extraction.custom_filter must be null "
+            "until custom filter semantics are implemented"
+        )
+
+    tags = settings.get("preserve_access_tags")
+    if not isinstance(tags, list):
+        raise ConfigError(
+            f"{label}: osm_extraction.preserve_access_tags must be a list"
+        )
+
+    if any(not isinstance(tag, str) or not tag.strip() for tag in tags):
+        raise ConfigError(
+            f"{label}: preserve_access_tags must contain non-empty strings"
+        )
+
+    if len(tags) != len(set(tags)):
+        raise ConfigError(
+            f"{label}: preserve_access_tags must not contain duplicates"
+        )
+
+    required_tags = {
+        "access",
+        "vehicle",
+        "motor_vehicle",
+        "motorcar",
+        "motorcycle",
+        "moped",
+        "bus",
+        "psv",
+        "hgv",
+        "goods",
+        "motor_vehicle:conditional",
+        "vehicle:conditional",
+        "access:conditional",
+    }
+    missing_tags = sorted(required_tags - set(tags))
+    if missing_tags:
+        raise ConfigError(
+            f"{label}: preserve_access_tags is missing required tags: "
+            f"{', '.join(missing_tags)}"
+        )
 
 def _positive_number(value: Any) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0
