@@ -43,7 +43,11 @@ from traffic_twin.config import load_config
 from traffic_twin.extraction import access as access_policy
 from traffic_twin.extraction import attributes
 from traffic_twin.extraction import geometry as way_geometry
+from traffic_twin.extraction import graph as graph_invariants
+from traffic_twin.extraction import graphml
 from traffic_twin.extraction import nodeindex as node_index
+from traffic_twin.extraction import publication
+from traffic_twin.extraction import report as extraction_report
 from traffic_twin.extraction.attributes import POLICY_NODE_TAGS
 from traffic_twin.network import evaluate_road_tags
 from pyproj import Transformer
@@ -626,30 +630,6 @@ def _build_policy_filtered_xml(
 REQUIRED_POLICY_EDGE_TAGS = POLICY_GRAPH_TAGS
 
 
-def _normalized_graphml_value(value: Any) -> Any:
-    """Normalize scalar/list tag values without conflating list order."""
-    if isinstance(value, dict):
-        return tuple(sorted(
-            (str(key), _normalized_graphml_value(item))
-            for key, item in value.items()
-        ))
-    if isinstance(value, (list, tuple)):
-        return tuple(_normalized_graphml_value(item) for item in value)
-
-    if isinstance(value, str):
-        try:
-            parsed = json.loads(value)
-        except json.JSONDecodeError:
-            try:
-                parsed = ast.literal_eval(value)
-            except (ValueError, SyntaxError):
-                return value
-        if isinstance(parsed, (dict, list, tuple)):
-            return _normalized_graphml_value(parsed)
-
-    return str(value)
-
-
 def _installed_distribution_version(distribution: str) -> str | None:
     try:
         return importlib.metadata.version(distribution)
@@ -657,200 +637,22 @@ def _installed_distribution_version(distribution: str) -> str | None:
         return None
 
 
-def _canonical_ids(values: Any, label: str) -> set[str]:
-    result = [str(value) for value in values]
-    if len(result) != len(set(result)):
-        raise PilotExtractionError(
-            f"GraphML validation found colliding serialized {label}"
-        )
-    return set(result)
-
-
-def _edge_identities(graph: nx.MultiDiGraph) -> set[tuple[str, str, str]]:
-    identities = [
-        (str(u), str(v), str(key))
-        for u, v, key in graph.edges(keys=True)
-    ]
-    if len(identities) != len(set(identities)):
-        raise PilotExtractionError(
-            "GraphML validation found colliding serialized directed edge keys"
-        )
-    return set(identities)
-
-
-def _edge_attribute_map(
-    graph: nx.MultiDiGraph,
-) -> dict[tuple[str, str, str], dict[str, Any]]:
-    return {
-        (str(u), str(v), str(key)): data
-        for u, v, key, data in graph.edges(keys=True, data=True)
-    }
-
-
-def _geometry_from_graphml(value: Any, edge_identity: tuple[str, str, str]):
-    try:
-        geometry = wkt.loads(value) if isinstance(value, str) else value
-    except (TypeError, ValueError, GEOSException) as exc:
-        raise PilotExtractionError(
-            f"GraphML validation found malformed geometry on edge {edge_identity}"
-        ) from exc
-
-    if not hasattr(geometry, "equals_exact"):
-        raise PilotExtractionError(
-            f"GraphML validation found a non-geometry value on edge {edge_identity}"
-        )
-    return geometry
-
-
 def _validate_graphml_roundtrip(
     graph: nx.MultiDiGraph,
     reloaded: nx.MultiDiGraph,
     settings: dict[str, Any],
 ) -> None:
-    """Check graph identity and simulation-relevant OSM semantics after reload."""
-    if not graph.is_directed() or not reloaded.is_directed():
-        raise PilotExtractionError("GraphML roundtrip did not preserve directedness")
-    if not graph.is_multigraph() or not reloaded.is_multigraph():
-        raise PilotExtractionError("GraphML roundtrip did not preserve multigraph keys")
-
-    expected_nodes = _canonical_ids(graph.nodes, "node IDs")
-    actual_nodes = _canonical_ids(reloaded.nodes, "node IDs")
-    if expected_nodes != actual_nodes:
-        raise PilotExtractionError("GraphML roundtrip changed node IDs")
-
-    expected_edges = _edge_identities(graph)
-    actual_edges = _edge_identities(reloaded)
-    if expected_edges != actual_edges:
-        raise PilotExtractionError(
-            "GraphML roundtrip changed directed edge identities or keys"
+    """Delegate GraphML integrity checking to the extraction package."""
+    try:
+        graphml.validate_graphml_roundtrip(
+            graph,
+            reloaded,
+            settings,
+            node_tags=POLICY_NODE_TAGS,
+            required_edge_attributes=("osmid", "highway", *REQUIRED_POLICY_EDGE_TAGS),
         )
-    preserve_access_tags = settings.get("preserve_access_tags")
-    if (
-        not isinstance(preserve_access_tags, list)
-        or any(not isinstance(tag, str) for tag in preserve_access_tags)
-    ):
-        raise PilotExtractionError(
-            "GraphML validation requires a list of preserved access tags"
-        )
-
-    expected_signals = {
-        str(node_id)
-        for node_id, data in graph.nodes(data=True)
-        if data.get("highway") == "traffic_signals"
-    }
-    actual_signals = {
-        str(node_id)
-        for node_id, data in reloaded.nodes(data=True)
-        if data.get("highway") == "traffic_signals"
-    }
-    if expected_signals != actual_signals:
-        raise PilotExtractionError(
-            "GraphML roundtrip changed traffic-signal node IDs"
-        )
-
-    source_nodes = {
-        str(node_id): data for node_id, data in graph.nodes(data=True)
-    }
-    loaded_nodes = {
-        str(node_id): data for node_id, data in reloaded.nodes(data=True)
-    }
-    for node_id, source_data in source_nodes.items():
-        loaded_data = loaded_nodes[node_id]
-        for coordinate in ("x", "y"):
-            try:
-                source_value = float(source_data[coordinate])
-                loaded_value = float(loaded_data[coordinate])
-            except (KeyError, TypeError, ValueError) as exc:
-                raise PilotExtractionError(
-                    f"GraphML node {node_id} is missing valid {coordinate} coordinates"
-                ) from exc
-            if not math.isfinite(source_value) or not math.isfinite(loaded_value):
-                raise PilotExtractionError(
-                    f"GraphML node {node_id} has non-finite {coordinate} coordinates"
-                )
-            if not math.isclose(
-                source_value,
-                loaded_value,
-                rel_tol=0,
-                abs_tol=1e-9,
-            ):
-                raise PilotExtractionError(
-                    f"GraphML roundtrip changed node {node_id} coordinate {coordinate}"
-                )
-
-        for key in POLICY_NODE_TAGS:
-            if key in source_data and (
-                key not in loaded_data
-                or _normalized_graphml_value(source_data[key])
-                != _normalized_graphml_value(loaded_data[key])
-            ):
-                raise PilotExtractionError(
-                    f"GraphML roundtrip changed node {node_id} tag {key}"
-                )
-
-    source_edges = _edge_attribute_map(graph)
-    loaded_edges = _edge_attribute_map(reloaded)
-    access_tags = preserve_access_tags
-    for identity, source_data in source_edges.items():
-        loaded_data = loaded_edges[identity]
-        for key in ("osmid", "highway", *REQUIRED_POLICY_EDGE_TAGS):
-            if key not in source_data or key not in loaded_data:
-                raise PilotExtractionError(
-                    f"GraphML edge {identity} is missing required attribute {key}"
-                )
-            if (
-                _normalized_graphml_value(source_data[key])
-                != _normalized_graphml_value(loaded_data[key])
-            ):
-                raise PilotExtractionError(
-                    f"GraphML roundtrip changed edge {identity} attribute {key}"
-                )
-
-        try:
-            source_length = float(source_data["length"])
-            loaded_length = float(loaded_data["length"])
-        except (KeyError, TypeError, ValueError) as exc:
-            raise PilotExtractionError(
-                f"GraphML edge {identity} is missing a valid length"
-            ) from exc
-        if (
-            not math.isfinite(source_length)
-            or not math.isfinite(loaded_length)
-            or not math.isclose(source_length, loaded_length, rel_tol=1e-12)
-        ):
-            raise PilotExtractionError(
-                f"GraphML roundtrip changed edge {identity} length"
-            )
-
-        for key in (*access_tags, "lanes", "maxspeed"):
-            if key not in source_data:
-                continue
-            if key not in loaded_data or (
-                _normalized_graphml_value(source_data[key])
-                != _normalized_graphml_value(loaded_data[key])
-            ):
-                raise PilotExtractionError(
-                    f"GraphML roundtrip changed edge {identity} attribute {key}"
-                )
-
-        if "geometry" in source_data:
-            if "geometry" not in loaded_data:
-                raise PilotExtractionError(
-                    f"GraphML roundtrip removed edge {identity} geometry"
-                )
-            source_geometry = _geometry_from_graphml(
-                source_data["geometry"],
-                identity,
-            )
-            loaded_geometry = _geometry_from_graphml(
-                loaded_data["geometry"],
-                identity,
-            )
-            # OSMnx serializes WKT at finite decimal precision.
-            if not source_geometry.equals_exact(loaded_geometry, tolerance=1e-6):
-                raise PilotExtractionError(
-                    f"GraphML roundtrip changed edge {identity} geometry"
-                )
+    except graphml.GraphmlError as exc:
+        raise PilotExtractionError(str(exc)) from exc
 
 
 def _load_policy_graph(
@@ -959,7 +761,11 @@ def _git_provenance() -> dict[str, Any]:
 
 
 def _staging_path(output_dir: Path, run_id: str) -> Path:
-    return output_dir.parent / f".{output_dir.name}.staging-{run_id}"
+    """Return the sibling staging path for an output directory."""
+    try:
+        return publication.staging_path(output_dir, run_id)
+    except (publication.PublicationError, node_index.NodeIndexError) as exc:
+        raise PilotExtractionError(str(exc)) from exc
 
 
 def _verify_owned_directory(
@@ -1102,10 +908,11 @@ def _run_worker_process(
 
 
 def _require_output_file(path: Path, label: str) -> None:
-    if not path.is_file() or path.stat().st_size == 0:
-        raise PilotExtractionError(
-            f"{label} output is missing or empty: {path.name}"
-        )
+    """Assert a produced artifact exists and is non-empty."""
+    try:
+        publication.require_output_file(path, label)
+    except publication.PublicationError as exc:
+        raise PilotExtractionError(str(exc)) from exc
 
 
 def _write_completion_manifest(
@@ -1389,9 +1196,79 @@ def extract_pilot(
                 f"could not reload generated GraphML: {exc}"
             ) from exc
         _validate_graphml_roundtrip(graph, reloaded, network_settings)
+        invariant_report = graph_invariants.assert_graph_invariants(
+            reloaded,
+        )
 
         graph_sha256 = _sha256_file(graph_path)
         summary = _graph_summary(reloaded)
+        diagnostics = extraction_report.build_extraction_report(
+            run_id=run_id,
+            created_utc=datetime.now(timezone.utc).strftime(
+                "%Y-%m-%dT%H:%M:%S.%fZ"
+            ),
+            scope=PILOT_NAME,
+            sources={
+                "pbf": {
+                    "file": pbf_path.name,
+                    "size_bytes": pbf_path.stat().st_size,
+                    "md5": snapshot_md5,
+                    "sha256": snapshot_sha256,
+                    "checksum_status": "verified",
+                },
+                "boundary": {
+                    "file": Path(boundary_path).name,
+                    "sha256": boundary_sha256,
+                    "area_km2": round(area_km2, 6),
+                },
+            },
+            boundary={
+                "area_km2_epsg32645": round(area_km2, 6),
+                "osm_relation_id_for_name_crosscheck": OSM_RELATION_ID,
+                "source_url": BOUNDARY_URL,
+            },
+            configuration={
+                "path": "configs/network/network.yaml",
+                "sha256": hashlib.sha256(config_bytes).hexdigest(),
+                "policy_id": policy_counts["policy_id"],
+            },
+            parameters={
+                "max_extraction_seconds": MAX_EXTRACTION_SECONDS,
+                "osmnx_simplify": network_settings["simplify"],
+                "osmnx_retain_all": network_settings["retain_all"],
+                "truncate_by_edge": network_settings["truncate_by_edge"],
+            },
+            geometry={
+                key: xml_counts[key]
+                for key in (
+                    "missing_node_reference_count",
+                    "ways_affected_by_missing_locations",
+                    "invalid_node_coordinate_count",
+                    "invalid_geometry_count",
+                    "incomplete_way_count",
+                )
+                if key in xml_counts
+            },
+            policy={
+                key: value
+                for key, value in policy_counts.items()
+                if key != "policy_id"
+            },
+            graph={
+                **invariant_report.as_dict(),
+                "attribute_coverage": attributes.attribute_coverage(reloaded),
+            },
+            artifacts={"graphml_sha256": graph_sha256},
+            publication={"status": "staged"},
+            runtime={
+                "python": platform.python_version(),
+                "osmnx": ox.__version__,
+                "networkx": nx.__version__,
+            },
+        )
+        extraction_report.write_report(
+            diagnostics, staging_dir, stem="extraction-report"
+        )
         metadata = {
             "run_id": run_id,
             "completion_status": "success",
