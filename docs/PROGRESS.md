@@ -256,3 +256,33 @@ Documentation is in `docs/network-analytics.md`.
 
 Still not performed: any measurement of the actual Kathmandu graph. Nothing here is
 a traffic count, travel time, capacity or congestion estimate.
+
+## Stage 3 (Phase 4) — SUMO conversion and simulation foundation
+
+Status: conversion pipeline, structural validation, synthetic demand, configuration
+and the guarded runner are implemented and tested. **No simulation has been run.**
+
+SUMO is not installed on this machine: `sumo`, `netconvert`, `duarouter` and
+`sumolib` are absent and `SUMO_HOME` is unset. Installing it needs explicit
+approval, so Stage 3 labels runtime simulation `NOT_RUN` and claims nothing about
+simulated traffic.
+
+Implemented in `src/traffic_twin/sumo/`: an environment probe that resolves each
+tool and parses its own version without installing anything; typed conversion
+structures that refuse contradictory objects and keep source OSM ids; deterministic
+junction mapping with an explicit metric projection and a no-guess rule for missing
+coordinates; one SUMO edge per directed graph edge, preserving parallel ways and
+direction; a lane/speed policy that records `observed`, `default` or `assumed` for
+every value; topology-derived connections that state the unsupported turn-restriction
+limitation; signal mapping limited to location and junction, with any program
+required to be labelled synthetic and length-checked; deterministic atomic XML
+serialization; XML-structural validation that says it is not SUMO validation;
+synthetic demand that cannot claim to be observed; a fingerprinted simulation
+configuration; and a runner that executes only when SUMO is actually present and
+returns `NOT_RUN` with a reason otherwise.
+
+Documentation is in `docs/sumo-conversion.md`.
+
+Still not performed: SUMO installation, `netconvert`/`sumo` validation of any
+generated network, any simulation, any conversion of a real Kathmandu graph, and
+any calibrated demand or observed signal timing.
