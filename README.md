@@ -234,6 +234,9 @@ Datasets are kept out of Git and described by a tracked manifest in
   output path is rejected. Supply the pinned PBF with `--pbf` when it is not
   at the default snapshot path (`datasets/external/osm/kathmandu-metropolitan-pilot/nepal-latest.osm.pbf`).
   The extraction does not download the PBF.
+- The reproducible extraction contract, module responsibilities and the
+  guarantees of each pipeline stage are in
+  [docs/extraction-pipeline.md](docs/extraction-pipeline.md).
 - The next milestones and evidence qualifications are in
   [docs/PROGRESS.md](docs/PROGRESS.md), with boundary tradeoffs in
   [docs/study-area-review.md](docs/study-area-review.md).
