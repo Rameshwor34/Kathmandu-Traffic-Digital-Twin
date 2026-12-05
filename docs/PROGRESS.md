@@ -236,3 +236,23 @@ Still not performed: the real PBF extraction, and therefore any claim about the
 current Kathmandu graph's size, connectivity or signal inventory. The 415 MB
 source, ~35.5 GB of free disk space and the unknown index scratch footprint were
 reported earlier; extraction remains gated on explicit authorization.
+
+## Stage 2 (Phase 3) — advanced road-network analytics
+
+Status: implementation and synthetic validation complete; not run against a real
+extracted graph, because the real-PBF extraction remains unauthorized.
+
+Implemented in `src/traffic_twin/analysis/`: typed metric contracts that forbid an
+unavailable value from carrying a number and an estimate from being reported as
+exact; weak and strong connectivity; intersection-candidate topology; road classes
+with projected metric lengths; declared vs graph directionality; articulation
+points and bridges on a documented projection; exact-or-sampled betweenness and a
+SciPy-free PageRank; spatial extent and boundary containment; traffic-control
+inventory with an explicit "completeness unknown"; access metadata without a binary
+verdict; deterministic JSON/Markdown reporting that refuses to overwrite; and a
+`network_analytics.py` CLI.
+
+Documentation is in `docs/network-analytics.md`.
+
+Still not performed: any measurement of the actual Kathmandu graph. Nothing here is
+a traffic count, travel time, capacity or congestion estimate.
