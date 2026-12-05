@@ -237,6 +237,14 @@ Datasets are kept out of Git and described by a tracked manifest in
 - The reproducible extraction contract, module responsibilities and the
   guarantees of each pipeline stage are in
   [docs/extraction-pipeline.md](docs/extraction-pipeline.md).
+- Road-network analytics (connectivity, topology, centrality, spatial coverage,
+  control inventory, access metadata, deterministic reports) are described in
+  [docs/network-analytics.md](docs/network-analytics.md). No analytics have been
+  run against a real extracted graph.
+- The SUMO conversion and simulation foundation is described in
+  [docs/sumo-conversion.md](docs/sumo-conversion.md). SUMO is not installed, so no
+  network has been validated by SUMO and no simulation has been run; every
+  runtime result is `NOT_RUN`.
 - The next milestones and evidence qualifications are in
   [docs/PROGRESS.md](docs/PROGRESS.md), with boundary tradeoffs in
   [docs/study-area-review.md](docs/study-area-review.md).
