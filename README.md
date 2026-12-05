@@ -98,8 +98,10 @@ verified implementation.
   `perception`, `control`). They record intended parameters. Most values
   are unset or marked not calibrated, and none are results.
 - `src/traffic_twin/`: Python package, including safe YAML config loading,
-  consistency validation, and the OSM road-policy module.
-- `tests/`: config, OSM extraction/policy, and network-policy tests.
+  consistency validation, OSM road-policy evaluation, graph QA, and OSM
+  preflight/reporting.
+- `tests/`: config, synthetic OSM extraction/policy, preflight/reporting, and
+  road-graph QA tests.
 - `datasets/`: `metadata/` holds the dataset manifest. `external/`
   holds downloaded third-party data and is ignored by `.gitignore`.
   `processed/` holds only a placeholder. A `raw/` directory (also
@@ -150,15 +152,37 @@ Datasets are kept out of Git and described by a tracked manifest in
   conditional access tags (`access`, `vehicle`, `motor_vehicle`, `motorcar`,
   `motorcycle`, `moped`, `bus`, `psv`, `hgv`, `goods`, and `:conditional`
   tags).
-- The previous implementation session reported **9 focused tests passed** and
-  **168 full-suite tests passed** (using synthetic inputs and mocks) with
-  `git diff --check` clean. These are reported historical results and have not
-  been re-run during this documentation review. To reproduce independently on
-  Windows, use a fresh project-local pytest temp directory and disable
-  cache/bytecode:
+- `traffic_twin.network.qa.analyze_road_graph` provides non-mutating
+  integrity, spatial, connectivity, attribute-completeness, and access-policy
+  QA for NetworkX/OSMnx graphs. Boundary-crossing edges are reported
+  separately from edges entirely outside the study area; parallel directed
+  edges are retained and are not treated as defects.
+- `scripts/osm_preflight.py` verifies pinned input/configuration metadata and
+  writes JSON/Markdown readiness reports. It hashes the PBF but never parses
+  or extracts it. It also validates required configuration fields and both
+  configured CRS values, and reports missing versus mismatched checksum pins
+  distinctly. Optional `--graphml` runs QA on the explicitly supplied
+  existing graph; extraction remains `NOT_RUN`. Exit codes: `0` ready or
+  warning, `2` preflight failure, `3` supplied graph failed QA.
+- The implemented preflight was run against the local PBF and municipal
+  boundary using filesystem metadata and checksums only: PBF MD5
+  `4f0ff4792fa5af080d25efc65c215ab2`, PBF SHA-256
+  `0e55f240fc4efb092639398af56930a077b4134d30e48967fc4376f8b3835fa1`,
+  boundary SHA-256
+  `f09aff92d41f0f0038136c30750722b054621a79e5519235699ee5add57c20ec`,
+  and measured area 49.474625 km² in EPSG:32645. Preflight status was
+  `WARNING` solely because total extraction space cannot be estimated without
+  scanning the PBF. No PBF records or node/way counts were read, no extraction
+  ran, and no current graph QA was performed.
+- See [docs/osm-preflight-and-graph-qa.md](docs/osm-preflight-and-graph-qa.md)
+  for report semantics, graph QA coverage, and the command-line workflow.
+- Current verification: **51 focused preflight/graph-QA tests passed** and
+  **219 full-suite tests passed** using synthetic fixtures and existing
+  regression tests. No extraction was run. To reproduce on Windows while
+  keeping pytest's temporary data outside the repository:
 
   ```powershell
-  $testTemp = Join-Path (Get-Location) ('.pytest-tmp-' + [guid]::NewGuid().ToString())
+  $testTemp = Join-Path $env:TEMP ('kttd-pytest-' + [guid]::NewGuid().ToString())
   if (Test-Path $testTemp) { throw "Refusing to reuse an existing test directory" }
   $env:PYTHONDONTWRITEBYTECODE = '1'
   .\.venv\Scripts\python.exe -m pytest -q -p no:cacheprovider --basetemp $testTemp
@@ -223,8 +247,9 @@ privacy review.
 
 ### Not yet implemented
 
-A completed real-PBF extraction, an empirically validated road graph,
-calibrated traffic demand, validated traffic-flow ground truth, SUMO
+A completed real-PBF parsing/extraction, graph QA against a current
+extraction, an empirically validated road graph, calibrated traffic demand,
+validated traffic-flow ground truth, SUMO
 conversion/simulation/calibration, computer-vision vehicle detection
 integrated into the twin, forecasting models, reinforcement-learning traffic
 signal control, live sensor/traffic-feed integration, and the GIS/3D
