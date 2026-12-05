@@ -1,14 +1,15 @@
 # Project progress and next milestones
 
-Updated: 2026-12-03
+Updated: 2026-12-05
 
 ## Current verified state
 
-- The project is on `main` at `7cc06004f85c4e785296a4880598f615bc6b2926`
-  (`feat(osm): add safe complete-geometry pilot extraction`), following
-  `d15038d` (`feat(config): validate Kathmandu mixed motor-vehicle policy`)
-  and `4722253` (`feat(network): add deterministic Kathmandu road access
-  policy`).
+- Phase 1.3 (OSM preflight and road-graph QA) is committed on `main` as four
+  reviewable commits on top of `c2ccfcc` (`docs: record safe OSM pilot
+  extraction and evidence limits`), which follows `7cc0600`, `d15038d`
+  (`feat(config): validate Kathmandu mixed motor-vehicle policy`) and `4722253`
+  (`feat(network): add deterministic Kathmandu road access policy`). Run
+  `git log` for the exact hashes.
 - Windows Python 3.12.10 is available in `.venv`. OSMnx 2.2.0, NetworkX 3.7,
   GeoPandas 1.2.0, Shapely 2.2.0, PyProj 3.8.0, PyOsmium 4.3.2, and Pyogrio
   0.13.0 are in the project environment. Pyogrio reports GDAL 3.12.4 and
@@ -17,6 +18,21 @@ Updated: 2026-12-03
   `f09aff...c20ec`) and measures 49.475 km² in EPSG:32645 (OSM relation
   `12394677`). It is a Kathmandu Metropolitan City graph-QA pilot, not a
   Kathmandu Valley boundary.
+- The new metadata-only readiness command was run against the pinned PBF and
+  boundary. It verified the PBF size (415,262,907 bytes), MD5
+  `4f0ff4792fa5af080d25efc65c215ab2`, SHA-256
+  `0e55f240fc4efb092639398af56930a077b4134d30e48967fc4376f8b3835fa1`,
+  boundary SHA-256
+  `f09aff92d41f0f0038136c30750722b054621a79e5519235699ee5add57c20ec`,
+  boundary CRS, municipal feature, and measured area (49.474625 km² in
+  EPSG:32645). Preflight returned `WARNING` only because available free space
+  was measured but the total extraction footprint cannot be estimated
+  without scanning PBF contents. No OSM records were parsed, no node/way
+  counts were obtained, and the proposed output directory was not created.
+- The preflight report records extraction and graph QA as `NOT_RUN`; no
+  current extraction or graph QA was performed. The generated JSON/Markdown
+  evidence is in the external temporary directory used for validation, not in
+  the repository.
 - Existing local graph artifacts and prior audit counts come from earlier
   configurations and audits:
   - Original `drive` graph: 15,090 nodes, 38,158 directed edges, 23 signal
@@ -30,25 +46,27 @@ Updated: 2026-12-03
   These figures are historical artifacts/audits, not interchangeable, and not
   evidence that the current complete-geometry pipeline has been run on the
   real Nepal PBF. No existing graph is designated authoritative.
-- The previous implementation session reported **9 focused tests passed** and
-  **168 full-suite tests passed** (using synthetic inputs and mocks) with
-  `git diff --check` clean. These are reported historical results and have not
-  been re-run during this documentation review. To reproduce independently,
-  use a fresh project-local pytest temp directory:
+- Current verification after the preflight/QA changes: **51 focused tests
+  passed** (`tests/test_config/test_osm_preflight.py`,
+  `tests/test_network/test_road_graph_qa.py`) and **219 full-suite tests
+  passed** (exit code 0, no skips, about 6-12 s). Tests use synthetic inputs
+  and do not run the real PBF extraction. To reproduce, use a new temporary
+  directory outside the repository:
 
   ```powershell
-  $testTemp = Join-Path (Get-Location) ('.pytest-tmp-' + [guid]::NewGuid().ToString())
+  $testTemp = Join-Path $env:TEMP ('kttd-pytest-' + [guid]::NewGuid().ToString())
   if (Test-Path $testTemp) { throw "Refusing to reuse an existing test directory" }
   $env:PYTHONDONTWRITEBYTECODE = '1'
   .\.venv\Scripts\python.exe -m pytest -q -p no:cacheprovider --basetemp $testTemp
   ```
 
-- The following remain unimplemented or not yet completed: real Nepal PBF
-  scan/extraction with the current pipeline, an authoritative/empirically
-  validated Kathmandu road graph, calibrated traffic demand, validated
-  traffic-flow ground truth, SUMO conversion/simulation/calibration,
-  computer-vision vehicle detection integrated into the twin, RL traffic
-  signal control, and live sensor/traffic-feed integration.
+- The following remain unimplemented or not yet completed: parsing/extracting
+  the real Nepal PBF with the current pipeline, QA of a graph produced by that
+  extraction, an authoritative/empirically validated Kathmandu road graph,
+  calibrated traffic demand, validated traffic-flow ground truth, SUMO
+  conversion/simulation/calibration, computer-vision vehicle detection
+  integrated into the twin, RL traffic signal control, and live
+  sensor/traffic-feed integration.
 
 ## Implemented pipeline and current limits
 
@@ -103,11 +121,48 @@ Updated: 2026-12-03
      Cleanup failures after verified publication do not invalidate the
      completed output.
 
+4. **Phase 1.3 — OSM preflight and road-graph QA
+   (`src/traffic_twin/osm/`, `src/traffic_twin/network/qa.py`,
+   `scripts/osm_preflight.py`):**
+   - Adds metadata/checksum/configuration/destination/disk preflight and
+     unique, non-overwriting JSON/Markdown readiness reports. PBF checksums
+     are streamed; PBF contents are never parsed.
+   - Adds reusable graph-integrity, boundary/spatial, connectivity, OSM
+     attribute-completeness, and policy-annotation QA. Boundary-crossing
+     edges are separated from fully outside edges; multigraph parallel edges
+     remain valid; missing geometries are reported and only receive a
+     non-mutating endpoint chord for spatial comparison.
+   - Adds optional QA for an explicitly selected GraphML file, hashing it
+     before and after loading. No extraction worker is called. The report's
+     top-level validation remains `NOT_RUN` because extraction was not run.
+   - Validates required configuration fields and both configured CRS values,
+     and distinguishes an unconfigured checksum pin from a mismatch and from a
+     hashing failure. Reports carry an `operations` block
+     (`preflight_executed`, `pbf_hashed`, `pbf_parsed`, `extraction_executed`,
+     `graph_qa_executed`) so hashing is never mistaken for parsing.
+   - Reports are published atomically (staged then renamed) and never
+     overwrite an existing report. CLI exit codes are `0` (ready/warning),
+     `2` (preflight failure) and `3` (supplied graph failed QA).
+
+### Operations not performed in Phase 1.3
+
+- The pinned Nepal PBF was read only to stream its MD5/SHA-256 checksums.
+  No OSM record, node count, way count, or relation count was parsed.
+- No extraction, no SUMO conversion, no traffic measurement, and no graph QA
+  of a current extraction were performed.
+- `datasets/processed/kathmandu-pilot-output*` was not created; the proposed
+  destination was only safety-checked.
+- Generated readiness reports were written to a temporary directory outside
+  the repository and are not tracked.
+
 ### Current limits
 
-- All Commit 1–3 tests use synthetic inputs and mocks; the complete-geometry
-  extractor has not been executed against the pinned `nepal-latest.osm.pbf`
-  snapshot.
+- All extraction and graph-QA regressions use synthetic inputs and mocks; the
+  complete-geometry extractor and reusable graph QA have not been run against
+  a current graph generated from the pinned `nepal-latest.osm.pbf` snapshot.
+- Readiness preflight has read the PBF only to hash it. It has not parsed or
+  scanned PBF records, and no actual PBF node count, way count, or empirical
+  index-storage estimate is available.
 - A success manifest guarantees GraphML round-trip validation passed and the
   recorded input/artifact SHA-256 hashes matched during publication checks. It
   is not a power-loss durability guarantee and does not imply SUMO readiness
@@ -123,10 +178,12 @@ Updated: 2026-12-03
 
 ## Prioritized backlog
 
-1. **Run one controlled real-data extraction only after authorization.** Use
-   a new `--output-dir`, record its manifest, and inspect input-geometry
-   diagnostics, signal ID preservation, and GraphML validation outcomes.
-   Preserve all existing graph artifacts.
+1. **Run one controlled real-data extraction only after explicit
+   authorization.** Use a new `--output-dir`, record its manifest, and inspect
+   input-geometry diagnostics, signal ID preservation, GraphML validation, and
+   then graph QA outcomes. Preserve all existing graph artifacts. The pinned
+   PBF is 415,262,907 bytes; expected scratch/index and output storage, worker
+   count, timeout strategy, and recovery plan must be reviewed before the run.
 2. **Locate the official KVDA/RSLUP vector geometry.** Kathmandu Metropolitan
    City is only the first graph-QA pilot. Keep Valley-wide claims blocked until
    an appropriate boundary is validated. Sources and scope tradeoffs are in
