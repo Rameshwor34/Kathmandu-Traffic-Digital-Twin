@@ -138,3 +138,135 @@ quantity is how fabricated results enter a dataset, so the contract forbids it.
 - Writes are atomic: content goes to a sibling temporary file, is flushed and
   `fsync`ed, and then replaces the destination with `os.replace`. A crash
   leaves either the previous manifest or the new one, never a truncated file.
+
+## Stage guarantees
+
+Each stage refuses to continue when its own guarantee cannot be established, so a
+defect surfaces where it happened rather than in a later, unrelated result.
+
+| Stage | Guarantee | Failure it prevents |
+| --- | --- | --- |
+| Source provenance | Identity measured and pins checked | Processing a corrupted or substituted download |
+| Boundary | One feature, valid areal geometry, projected metric area | Silently relocating or resizing the study area |
+| Configuration | Declared policy and access tags complete | Making access decisions on missing evidence |
+| Node index | Run-owned scratch directory, no store reuse | Mixing two runs in one index; deleting a foreign directory |
+| Way geometry | Incomplete geometry is unknown, never "outside" | Silently deleting real roads |
+| Access filtering | Restrictions preserved, never evaluated | Inventing a legal access verdict from tags |
+| Attributes | Presence and absence both counted | Treating "0 found" as "0 exist" |
+| Graph invariants | Directed multigraph with consistent coordinates | Losing one-way semantics or merging distinct ways |
+| Publication | Single rename from an owned staging directory | Destroying a previous valid output |
+| GraphML | Reload preserves every required semantic | Publishing a graph that lost tags or geometry |
+| Diagnostics | Measured vs unavailable stated explicitly | Reading an absent number as a zero |
+
+## Node indexing
+
+The worker indexes node locations for the **whole source file**, not only the
+study area: a way that leaves and re-enters the boundary must have its
+intermediate coordinates recognised as missing rather than silently dropped.
+
+- A disk-backed `sparse_file_array` index is used when a scratch directory
+  exists; `sparse_mem_array` remains for direct callers and tests.
+- An existing sparse store is refused, because reusing one would mix two runs.
+- Scratch and staging directories carry a run-ID marker, and cleanup verifies it
+  before removal. An unmarked, foreign, or symlinked directory is never removed.
+
+## Way geometry
+
+A way with any missing or invalid coordinate is reported as `incomplete_locations`
+and emits **no coordinates at all**. A shortened line could fall entirely outside
+the boundary and be wrongly classified as out-of-area, which is why partial
+geometry is never assembled.
+
+`resolved`, `missing` and `invalid` reference counts are kept separate so the
+diagnostics say which cause actually occurred. Endpoint containment is checked
+before intersection, and an incomplete way has no membership verdict at all.
+
+## Access filtering
+
+Physical membership and routing permission are different questions:
+
+- A restricted road stays in the physical graph, annotated with the evidence.
+- Precedence is `motor_vehicle` over `vehicle` over `access`.
+- Conditional expressions are preserved verbatim and never evaluated.
+- A missing tag stays `unspecified` / `default_rules_required`, which is not
+  the same as "allowed" or "denied".
+
+## Attribute preservation
+
+Required node tags cover traffic-control semantics (`highway`, `junction`,
+`traffic_signals`, `traffic_signals:direction`, `crossing`) because those live on
+nodes, not ways. Required edge attributes are `osmid`, `highway`, `length` and the
+policy annotation.
+
+Coverage is reported as counts of edges *with* each attribute. A signal inventory
+reports both the node count and an explicit statement that completeness is
+unknown.
+
+## Graph invariants
+
+The extracted graph must be directed and must preserve parallel edges; distinct
+OSM ways between the same nodes must not be merged. Node `x`/`y` must be finite,
+edge identities unique, and any edge geometry must join its endpoint node
+coordinates within `1e-6` degrees. Self-loops and multiple components are
+reported as observations, not treated as errors.
+
+## Publication
+
+Work happens in a sibling staging directory so the final step is one rename on
+one volume. Publishing over an existing output is refused, and a failure discards
+only the staging directory this run owns.
+
+## Known GraphML serialization limitations
+
+- OSMnx **omits** the `geometry` attribute when an edge is a straight segment
+  between its endpoint nodes. An absent geometry therefore means "straight
+  between its nodes", not "geometry lost". The coverage report separates the two
+  counts so the distinction stays visible.
+- Geometry is written as WKT at finite decimal precision, so a reload is compared
+  with an absolute tolerance of `1e-6` degrees rather than bit-for-bit equality.
+- Numeric attributes may reload as strings. Comparison normalizes scalar and list
+  values before comparing, and list order is preserved rather than sorted away.
+- Multigraph edge keys are preserved by the writer; the validator fails loudly if
+  a key is lost.
+
+## Diagnostics report
+
+`extraction-report.json` (plus an optional `.md` view) is written into the staging
+directory, so it is published with the graph it describes. Every section states a
+measured value or says the value is unavailable, and the standing limitations are
+repeated in each report. Writes are atomic and refuse to overwrite an existing
+report.
+
+## Test coverage
+
+Stage 1 adds `tests/test_extraction/`:
+
+| Module | Tests |
+| --- | --- |
+| `manifest` | 35 |
+| `provenance` | 27 |
+| `boundary` | 25 |
+| `policy` | 32 |
+| `nodeindex` | 26 |
+| `geometry` | 28 |
+| `access` | 16 |
+| `attributes` | 18 |
+| `graph` | 20 |
+| `publication` | 14 |
+| `graphml` | 21 |
+| `report` | 18 |
+| end-to-end pipeline | 9 |
+
+Stage 1 adds 289 tests, taking the project total from 219 to 506 passing tests
+(plus two host-restricted symlink skips).
+
+All Stage 1 tests use synthetic inputs. The 415 MB Nepal PBF is never a test
+dependency.
+
+## Not performed in Stage 1
+
+- No real `nepal-latest.osm.pbf` extraction was executed.
+- No road graph was produced from real data, so no node, edge or signal count in
+  this document is a Kathmandu measurement.
+- No SUMO conversion was attempted; the graph is not claimed to be
+  simulation-ready.

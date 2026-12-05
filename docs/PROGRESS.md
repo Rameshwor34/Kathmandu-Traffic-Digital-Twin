@@ -213,3 +213,26 @@ Updated: 2026-12-05
 - SUMO conversion/simulation, calibrated traffic demand, validated
   traffic-flow ground truth, CV vehicle detection, RL signal control, and
   live sensor/traffic-feed integration remain unimplemented.
+
+## Stage 1 (Phase 2) — reproducible extraction pipeline
+
+Status: implementation and synthetic validation complete; real-PBF extraction
+still awaits explicit authorization.
+
+Implemented in `src/traffic_twin/extraction/`: a versioned manifest contract,
+source provenance with distinct verified/unpinned/mismatch outcomes, municipal
+boundary and CRS validation with opt-in recorded repair, extraction policy
+validation that refuses to infer missing values, node-index ownership and
+worker-safe scratch directories, conservative complete way geometry, access
+annotations with preserved (never evaluated) conditional expressions, attribute
+preservation coverage, graph invariants, atomic publication, GraphML round-trip
+integrity checks, and an auditable diagnostics report.
+
+The launcher `scripts/extract_osm_pilot.py` now delegates to those modules, so
+each rule has one implementation. Existing behaviour and error messages are
+preserved; the full suite passes.
+
+Still not performed: the real PBF extraction, and therefore any claim about the
+current Kathmandu graph's size, connectivity or signal inventory. The 415 MB
+source, ~35.5 GB of free disk space and the unknown index scratch footprint were
+reported earlier; extraction remains gated on explicit authorization.
