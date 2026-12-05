@@ -7,6 +7,8 @@ from typing import Any, Mapping
 
 import yaml
 
+from traffic_twin.extraction.policy import REQUIRED_ACCESS_TAGS
+
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 CONFIG_FILES = {
@@ -175,22 +177,7 @@ def _validate_osm_extraction(config: Mapping[str, Any], label: str) -> None:
             f"{label}: preserve_access_tags must not contain duplicates"
         )
 
-    required_tags = {
-        "access",
-        "vehicle",
-        "motor_vehicle",
-        "motorcar",
-        "motorcycle",
-        "moped",
-        "bus",
-        "psv",
-        "hgv",
-        "goods",
-        "motor_vehicle:conditional",
-        "vehicle:conditional",
-        "access:conditional",
-    }
-    missing_tags = sorted(required_tags - set(tags))
+    missing_tags = sorted(REQUIRED_ACCESS_TAGS - set(tags))
     if missing_tags:
         raise ConfigError(
             f"{label}: preserve_access_tags is missing required tags: "
