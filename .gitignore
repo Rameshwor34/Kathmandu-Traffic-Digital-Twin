@@ -109,3 +109,9 @@ desktop.ini
 
 # Local vehicle image dataset (do not commit raw images)
 /VehiclesNepal/
+
+# ============================================================
+# GENERATED READINESS REPORTS
+# ============================================================
+
+reports/
