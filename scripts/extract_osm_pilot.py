@@ -40,6 +40,11 @@ import shapely
 from shapely import wkt
 from shapely.errors import GEOSException
 from traffic_twin.config import load_config
+from traffic_twin.extraction import access as access_policy
+from traffic_twin.extraction import attributes
+from traffic_twin.extraction import geometry as way_geometry
+from traffic_twin.extraction import nodeindex as node_index
+from traffic_twin.extraction.attributes import POLICY_NODE_TAGS
 from traffic_twin.network import evaluate_road_tags
 from pyproj import Transformer
 from shapely.geometry import LineString, MultiPolygon, Point, Polygon, shape
@@ -194,11 +199,7 @@ def _graph_summary(graph: nx.MultiDiGraph) -> dict[str, Any]:
     components = list(nx.weakly_connected_components(graph))
     largest = max((len(component) for component in components), default=0)
     edges = list(graph.edges(data=True))
-    signal_node_ids = sorted(
-        str(node_id)
-        for node_id, data in graph.nodes(data=True)
-        if data.get("highway") == "traffic_signals"
-    )
+    signal_node_ids = attributes.signal_node_ids(graph)
     return {
         "node_count": graph.number_of_nodes(),
         "directed_edge_count": graph.number_of_edges(),
@@ -260,79 +261,20 @@ def _inspect_way_geometry(
     str | None,
     LineString | None,
 ]:
-    points: list[tuple[float, float]] = []
-    refs: list[int] = []
-    missing_count = 0
-    invalid_coordinate_count = 0
-    reference_count = 0
-
-    for ref in way.nodes:
-        reference_count += 1
-        location = ref.location
-        if not location.valid():
-            missing_count += 1
-            continue
-
-        point = (location.lon, location.lat)
-        if (
-            not math.isfinite(point[0])
-            or not math.isfinite(point[1])
-            or not -180 <= point[0] <= 180
-            or not -90 <= point[1] <= 90
-        ):
-            invalid_coordinate_count += 1
-            continue
-        points.append(point)
-        refs.append(ref.ref)
-
-    if missing_count or invalid_coordinate_count:
-        return (
-            [],
-            [],
-            reference_count,
-            missing_count,
-            invalid_coordinate_count,
-            "incomplete_locations",
-            None,
-        )
-    if len(points) < 2:
-        return (
-            points,
-            refs,
-            reference_count,
-            0,
-            0,
-            "invalid_geometry",
-            None,
-        )
-
-    try:
-        line = LineString(points)
-    except (TypeError, ValueError, GEOSException):
-        return points, refs, reference_count, 0, 0, "invalid_geometry", None
-
-    if line.is_empty or not line.is_valid or line.length == 0:
-        return points, refs, reference_count, 0, 0, "invalid_geometry", None
-
-    return points, refs, reference_count, 0, 0, None, line
+    """Return the legacy positional form of the package's way inspection."""
+    return way_geometry.inspect_way_geometry(way).as_tuple()
 
 
 def _assert_complete_way_geometry(diagnostics: dict[str, Any]) -> None:
-    blocking_keys = (
-        "missing_node_reference_count",
-        "ways_affected_by_missing_locations",
-        "ways_skipped_missing_locations",
-        "invalid_node_coordinate_count",
-        "ways_affected_by_invalid_coordinates",
-        "invalid_geometry_count",
-        "ways_skipped_invalid_geometry",
-    )
-    if any(diagnostics.get(key, 0) for key in blocking_keys):
+    """Refuse to continue when any way geometry is provably incomplete."""
+    try:
+        way_geometry.assert_complete_geometry(diagnostics)
+    except way_geometry.GeometryError as exc:
         raise PilotExtractionError(
             "OSM way geometry is incomplete; authoritative extraction "
             f"aborted: {diagnostics}",
             diagnostics=diagnostics,
-        )
+        ) from exc
 
 
 def _build_pilot_xml(
@@ -582,17 +524,7 @@ def _build_policy_filtered_xml(
     included_ways: list[ET.Element] = []
     included_node_ids: set[str] = set()
 
-    exclusion_reason_counts: dict[str, int] = {}
-    effective_access_status_counts: dict[str, int] = {}
-    routing_access_status_counts: dict[str, int] = {}
-    routing_scope_counts: dict[str, int] = {}
-
-    included_way_count = 0
-    excluded_way_count = 0
-
-    def increment(counter: dict[str, int], key: Any) -> None:
-        normalized = str(key) if key is not None else "unspecified"
-        counter[normalized] = counter.get(normalized, 0) + 1
+    summary = access_policy.AccessSummary()
 
     def set_way_tag(way: ET.Element, key: str, value: str) -> None:
         existing = [
@@ -615,28 +547,9 @@ def _build_policy_filtered_xml(
 
         decision = evaluate_road_tags(tags)
 
-        increment(
-            effective_access_status_counts,
-            decision.get("effective_access_status"),
-        )
-        increment(
-            routing_access_status_counts,
-            decision.get("routing_access_status"),
-        )
-        increment(
-            routing_scope_counts,
-            decision.get("routing_scope"),
-        )
-
-        if not decision["included_in_general_road_graph"]:
-            excluded_way_count += 1
-            increment(
-                exclusion_reason_counts,
-                decision.get("exclusion_reason"),
-            )
+        if not summary.record(decision):
             continue
 
-        included_way_count += 1
         included_ways.append(way)
 
         for nd in way.findall("nd"):
@@ -644,44 +557,7 @@ def _build_policy_filtered_xml(
             if ref is not None:
                 included_node_ids.add(ref)
 
-        vehicle_specific_json = json.dumps(
-            decision.get("vehicle_specific_access", {}),
-            sort_keys=True,
-            separators=(",", ":"),
-        )
-
-        conditional_json = json.dumps(
-            decision.get("conditional_access", {}),
-            sort_keys=True,
-            separators=(",", ":"),
-        )
-
-        annotations = {
-            "traffic_twin_policy_id": str(decision["policy_id"]),
-            "traffic_twin_included_in_general_road_graph": "true",
-            "traffic_twin_is_area_feature": str(
-                bool(decision.get("is_area_feature"))
-            ).lower(),
-            "traffic_twin_effective_access_key": (
-                decision.get("effective_access_key") or ""
-            ),
-            "traffic_twin_effective_access_value": (
-                decision.get("effective_access_value") or ""
-            ),
-            "traffic_twin_effective_access_status": str(
-                decision["effective_access_status"]
-            ),
-            "traffic_twin_routing_access_status": str(
-                decision["routing_access_status"]
-            ),
-            "traffic_twin_routing_scope": str(
-                decision["routing_scope"]
-            ),
-            "traffic_twin_vehicle_specific_access_json": (
-                vehicle_specific_json
-            ),
-            "traffic_twin_conditional_access_json": conditional_json,
-        }
+        annotations = access_policy.annotation_tags(tags)
 
         for key, value in annotations.items():
             set_way_tag(way, key, value)
@@ -737,37 +613,15 @@ def _build_policy_filtered_xml(
             f"could not write policy-filtered OSM XML: {exc}"
         ) from exc
 
+    counts = summary.as_dict()
     return {
-        "policy_id": "kathmandu_mixed_motor_vehicle_v1",
+        **counts,
         "source_way_count": len(source_ways),
-        "included_way_count": included_way_count,
-        "excluded_way_count": excluded_way_count,
         "retained_node_count": len(retained_nodes),
         "retained_traffic_signal_node_count": retained_signal_count,
-        "exclusion_reason_counts": dict(sorted(exclusion_reason_counts.items())),
-        "effective_access_status_counts": dict(
-            sorted(effective_access_status_counts.items())
-        ),
-        "routing_access_status_counts": dict(
-            sorted(routing_access_status_counts.items())
-        ),
-        "routing_scope_counts": dict(sorted(routing_scope_counts.items())),
     }
 
 
-
-# OSM node tags that must survive graph construction (traffic-control semantics).
-POLICY_NODE_TAGS = (
-    "highway",
-    "junction",
-    "traffic_signals",
-    "traffic_signals:direction",
-    "crossing",
-    "name",
-    "name:ne",
-    "public_transport",
-    "designation",
-)
 
 REQUIRED_POLICY_EDGE_TAGS = POLICY_GRAPH_TAGS
 
@@ -1113,39 +967,11 @@ def _verify_owned_directory(
     run_id: str,
     label: str,
 ) -> None:
-    if directory.is_symlink() or not directory.is_dir():
-        raise PilotExtractionError(
-            f"refusing to remove or use {label} at {directory}: "
-            "not a directory owned by this run"
-        )
-    if not run_id.isascii() or not run_id.isalnum():
-        raise PilotExtractionError(
-            f"refusing to remove or use {label} at {directory}: "
-            "expected run ID is malformed"
-        )
-
-    marker_path = directory / RUN_MARKER_NAME
-    if marker_path.is_symlink() or not marker_path.is_file():
-        raise PilotExtractionError(
-            f"refusing to remove or use {label} at {directory}: "
-            "run marker is missing or invalid"
-        )
+    """Delegate run-ownership verification to the extraction package."""
     try:
-        marker_run_id = marker_path.read_text(encoding="ascii")
-    except (OSError, UnicodeDecodeError) as exc:
-        raise PilotExtractionError(
-            f"could not verify {label} ownership at {directory}: {exc}"
-        ) from exc
-    if not marker_run_id.isascii() or not marker_run_id.isalnum():
-        raise PilotExtractionError(
-            f"refusing to remove or use {label} at {directory}: "
-            "run marker is malformed"
-        )
-    if marker_run_id != run_id:
-        raise PilotExtractionError(
-            f"refusing to remove or use {label} at {directory}: run marker "
-            "belongs to another run"
-        )
+        node_index.verify_owned_directory(directory, run_id, label)
+    except node_index.NodeIndexError as exc:
+        raise PilotExtractionError(str(exc)) from exc
 
 
 def _remove_owned_directory(
@@ -1153,43 +979,19 @@ def _remove_owned_directory(
     run_id: str,
     label: str,
 ) -> None:
-    if not directory.exists() and not directory.is_symlink():
-        return
-    _verify_owned_directory(directory, run_id, label)
+    """Delegate guarded removal to the extraction package."""
     try:
-        shutil.rmtree(directory)
-    except OSError as exc:
-        raise PilotExtractionError(
-            f"could not remove owned {label} at {directory}: {exc}"
-        ) from exc
+        node_index.remove_owned_directory(directory, run_id, label)
+    except node_index.NodeIndexError as exc:
+        raise PilotExtractionError(str(exc)) from exc
 
 
 def _create_index_scratch_dir(run_id: str) -> Path:
-    if not run_id.isascii() or not run_id.isalnum():
-        raise PilotExtractionError("internal extraction run ID is invalid")
+    """Create a marked scratch directory for the sparse node index."""
     try:
-        scratch_dir = Path(
-            tempfile.mkdtemp(prefix=f"traffic-twin-osm-index-{run_id}-")
-        )
-    except OSError as exc:
-        raise PilotExtractionError(
-            f"could not create OSM index scratch directory: {exc}"
-        ) from exc
-
-    try:
-        (scratch_dir / RUN_MARKER_NAME).write_text(run_id, encoding="ascii")
-    except OSError as exc:
-        try:
-            scratch_dir.rmdir()
-        except OSError as cleanup_error:
-            raise PilotExtractionError(
-                f"could not mark OSM index scratch directory at {scratch_dir}: "
-                f"{exc}; empty directory cleanup failed: {cleanup_error}"
-            ) from exc
-        raise PilotExtractionError(
-            f"could not mark OSM index scratch directory at {scratch_dir}: {exc}"
-        ) from exc
-    return scratch_dir
+        return node_index.create_index_scratch_dir(run_id)
+    except node_index.NodeIndexError as exc:
+        raise PilotExtractionError(str(exc)) from exc
 
 
 def _cleanup_timed_out_staging(staging_dir: Path, run_id: str) -> None:
