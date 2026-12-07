@@ -111,6 +111,34 @@ desktop.ini
 /VehiclesNepal/
 
 # ============================================================
+# PYTEST TEMPORARY DIRECTORIES (do not commit test artifacts)
+# ============================================================
+
+.pytest-tmp-*/
+.pytest-tmp-phase*/
+
+# ============================================================
+# PROJECT DATA LAYOUT (tracked: data/registry.yaml only;
+# raw/generated/cache data stays out of git)
+# ============================================================
+
+data/source/
+data/generated/
+data/cache/
+
+# ============================================================
+# UNITY PROJECT BUILD ARTIFACTS (tracked: Assets/, Packages/,
+# ProjectSettings/; never Library/Temp/Logs/Builds/UserSettings)
+# ============================================================
+
+unity/**/Library/
+unity/**/Temp/
+unity/**/Logs/
+unity/**/obj/
+unity/**/Builds/
+unity/**/UserSettings/
+
+# ============================================================
 # GENERATED READINESS REPORTS
 # ============================================================
 
