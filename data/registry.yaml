@@ -1,0 +1,101 @@
+schema_version: 1
+
+# Dataset registry for the Kathmandu Traffic Digital Twin.
+#
+# Every dataset the project depends on is listed here with provenance,
+# integrity pins, license, and license status. Raw data files themselves
+# are git-ignored (data/source/, data/generated/, data/cache/); only this
+# registry is tracked. Values marked `not_available` are deliberately
+# unguessed: the corresponding fact has not been measured or recorded.
+#
+# License status values: verified | unverified | UNREVIEWED | not_available.
+#   UNREVIEWED = pending explicit user review (do not commit, do not train).
+
+datasets:
+  - id: osm_nepal_pbf
+    name: Nepal OSM PBF snapshot (nepal-latest)
+    role: source_pbf
+    path: datasets/external/osm/kathmandu-metropolitan-pilot/nepal-latest.osm.pbf
+    url: not_available
+    retrieved_at: not_available
+    size_bytes: 415262907
+    sha256: 0e55f240fc4efb092639398af56930a077b4134d30e48967fc4376f8b3835fa1
+    md5: 4f0ff4792fa5af080d25efc65c215ab2
+    license: ODbL (OpenStreetMap)
+    license_status: verified
+    attribution: OpenStreetMap contributors, ODbL
+    source_publisher: Geofabrik
+    crs: EPSG:4326
+    bbox: not_available
+    area_km2: not_available
+    osm_relation_id: not_available
+    notes: >
+      Whole-Nepal extract used as the extraction source. SHA-256 and MD5
+      verified against the file on 2026-12-07; they match the pins recorded
+      in README.md and docs/PROGRESS.md. Hashed only, never parsed or
+      scanned, so node/way counts and bbox are unavailable.
+
+  - id: bagmati_boundary_geojson
+    name: Bagmati LocalBoundaries GeoJSON
+    role: boundary
+    path: datasets/external/boundaries/bagmati.geojson
+    url: https://localboundries.oknp.org/data/local-level/bagmati.geojson
+    retrieved_at: '2026-11-28'
+    size_bytes: 1085038
+    sha256: f09aff92d41f0f0038136c30750722b054621a79e5519235699ee5add57c20ec
+    license: CC BY 4.0
+    license_status: verified
+    attribution: Open Knowledge Nepal, LocalBoundaries, CC BY 4.0
+    source_publisher: Open Knowledge Nepal
+    repository: https://github.com/openknowledgenp/localboundaries
+    crs: OGC:CRS84 (EPSG:4326)
+    bbox: [83.92083351700006, 26.918798207000066, 86.57517845700005, 28.386080020000065]
+    notes: >
+      Whole Bagmati province file (124 features). The Kathmandu Metropolitan
+      City feature is selected by the feature_filter in
+      configs/network/network.yaml; its own bbox and hash are recorded below.
+
+  - id: kathmandu_metropolitan_city_feature
+    name: Kathmandu Metropolitan City boundary feature
+    role: study_area_pilot
+    path: datasets/external/boundaries/bagmati.geojson  # feature within file
+    url: https://localboundries.oknp.org/data/local-level/bagmati.geojson
+    retrieved_at: '2026-11-28'
+    size_bytes: not_available
+    sha256: not_available
+    license: CC BY 4.0
+    license_status: verified
+    attribution: Open Knowledge Nepal, LocalBoundaries, CC BY 4.0
+    source_publisher: Open Knowledge Nepal
+    crs: OGC:CRS84 (EPSG:4326)
+    bbox: [85.27955276800003, 27.667713769000045, 85.37482183100008, 27.748986457000058]
+    area_km2_epsg32645: 49.475
+    osm_relation_id: 12394677
+    represents_full_valley: false
+    notes: >
+      Municipal graph-QA pilot (Kathmandu Metropolitan City), explicitly NOT
+      the full Kathmandu Valley. Feature filter: DISTRICT=KATHMANDU,
+      GaPa_NaPa=Kathmandu. Area computed by Shapely after PyProj transform
+      to EPSG:32645.
+
+  - id: vehicles_nepal_images
+    name: Vehicles Nepal image dataset
+    role: external_benchmark_cv
+    path: datasets/external/vehicles-nepal-dataset/extracted/  # git-ignored
+    url: https://github.com/sdevkota007/vehicles-nepal-dataset
+    retrieved_at: '2026-11-28'
+    size_bytes: 65038289
+    sha256: 613dcd37b30a5b2ef12efd2adac81493011625a5eecdc1fe5f1f923c04d4f66f
+    license: none_declared
+    license_status: UNREVIEWED
+    attribution: sdevkota007 (upstream author); all rights reserved by default
+    source_publisher: sdevkota007
+    crs: not_available
+    bbox: not_available
+    notes: >
+      4,797 JPEG vehicle crops (1,823 two-wheeler, 2,974 four-wheeler)
+      manually cropped from 30 Kathmandu traffic videos. No license file
+      upstream; redistribution not allowed; derived publication requires
+      permission. Privacy review (number plates / faces) pending. Images are
+      git-ignored: do not commit, do not train on. Not traffic-demand ground
+      truth; see datasets/metadata/vehicles-nepal.yaml.
