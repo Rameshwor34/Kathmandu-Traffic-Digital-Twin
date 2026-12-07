@@ -24,11 +24,12 @@ Updated: 2026-12-07
 |---|---|---|---|---|
 | M0-U1 | Baseline audit + `docs/PROGRESS.md` | complete | `1906c9e` | `docs/audit/baseline-2026-12-07.md`; 832 passed / 2 skipped |
 | M0-U2 | Repair `.gitignore` defects + regression test | complete | `85aec5f` | `.gitignore` extended; `tests/test_config/test_gitignore.py` (13 tests); full suite 845 passed / 2 skipped |
-| M0-U3 | `data/registry.yaml` + `scripts/check_repository.ps1` | complete | (this commit) | `data/registry.yaml`; `scripts/check_repository.ps1` ALL CHECKS PASSED |
+| M0-U3 | `data/registry.yaml` + `scripts/check_repository.ps1` | complete | `f6ee842` | `data/registry.yaml`; `scripts/check_repository.ps1` ALL CHECKS PASSED |
+| M1-U1 | `coords` module + round-trip tests | complete | (this commit) | `src/traffic_twin/coords.py`; 10 passed / 1 skipped (sumolib unavailable) |
 
 ## Decisions
 
-- 2026-12-07: Coordinates use EPSG:4326 source / EPSG:32645 (UTM 45N) projected, per `configs/network/network.yaml`; `coords` module to be added in M1-U1 with round-trip tests against `sumolib`.
+- 2026-12-07: Coordinates use EPSG:4326 source / EPSG:32645 (UTM 45N) projected, per `configs/network/network.yaml`; `coords` module added in M1-U1 with round-trip tests (error ≤ 0.01 m) and an honest sumolib cross-check that skips when SUMO is absent.
 - 2026-12-07: Stable IDs use `f8:<kind>:<source>:<native>` format; `idmap.csv` per network (Parquet only if pyarrow already a dependency — it is, pyarrow 26.0.1 is present).
 - 2026-12-07: Vehicles Nepal dataset recorded as `UNREVIEWED` license status; images not committed, not trained on, privacy review pending.
 - 2026-12-07: Kathmandu Metropolitan City municipal pilot (~49.475 km²) is the current scope; full-valley boundary is NOT selected and requires user approval of an AOI polygon (GATE).
@@ -41,5 +42,5 @@ Updated: 2026-12-07
 
 ## Next unit
 
-- Id: M1-U1
-- First action: write design note `docs/design/m1-u1-coords.md`, then implement `src/traffic_twin/coords.py` with `lonlat_to_sumo`, `sumo_to_lonlat`, `sumo_to_unity`, `unity_to_sumo` plus round-trip tests (error ≤ 0.01 m) and a `sumolib` cross-check test.
+- Id: M1-U2
+- First action: write design note `docs/design/m1-u2-stable-ids.md`, then implement the `f8:<kind>:<source>:<native>` stable-ID scheme and `idmap` writer/reader (`src/traffic_twin/stable_ids.py`) with bijectivity and edge-coverage tests.
