@@ -22,6 +22,9 @@ study_area:
   boundary_status: pilot_selected_not_full_valley
 
   scope_note: This administrative pilot does not represent the full Kathmandu Valley.
+  # Boundary buffer applied during extraction (metres, projected CRS). 0 means
+  # the boundary is used as-is. Configurable so nothing downstream hardcodes KMC.
+  buffer_metres: 0
 
 coordinate_reference_systems:
   geographic: EPSG:4326
