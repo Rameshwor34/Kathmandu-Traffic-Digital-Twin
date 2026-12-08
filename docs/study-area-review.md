@@ -29,3 +29,16 @@ Nepal's National Geoportal is the Survey Department's public spatial-data catalo
 Keep the research objective valley-wide, but defer valley-wide extraction. The working config currently pins Kathmandu Metropolitan City as the first graph QA pilot, explicitly not the full Valley. The open dataset snapshot and area calculation are recorded in `datasets/metadata/kathmandu-metropolitan-pilot.yaml`; the selected polygon is extracted by `scripts/extract_osm_pilot.py`. Once one bounded road graph is available, reassess whether a smaller named corridor is a better simulation slice. Continue searching for the official KVDA/RSLUP vector boundary before making any Valley-wide claim.
 
 Do not infer traffic demand, road capacity, speeds, or signal timing from these boundary sources. The current OSM API check confirmed relation 12394677's English name only; it did not validate geometry equality with the LocalBoundaries polygon. The Lalitpur and Bhaktapur relation IDs in the earlier transcript remain historical and must be refreshed before use in extraction commands.
+
+## Pilot as stage toward full valley (approved 2026-12-08)
+
+The Kathmandu Metropolitan City municipal pilot (~49.475 km², `bagmati.geojson`, CC BY 4.0) is approved as the first study area. It is a stage toward the full Kathmandu Valley, not a substitute for it. The AOI is parameterized in `configs/network/network.yaml` (`study_area.boundary.path`, `geometry_crs: OGC:CRS84`, `buffer_metres`) so nothing downstream hardcodes KMC.
+
+## Non-blocking task: locate full-Kathmandu-Valley boundary
+
+Status: open, non-blocking. No downloadable KVDA/RSLUP vector boundary has been identified. Candidate sources to investigate:
+- KVDA RSLUP report documents the valley concept and differing areas (654.7 km² and 721.87 km²) but does not publish a downloadable vector polygon.
+- Nepal National Geoportal (Survey Department) supports dataset metadata and map viewing; download indicates login is required; availability and terms unverified.
+- Open Knowledge Nepal LocalBoundaries supports municipal/district boundaries under CC BY 4.0 but administrative units do not recreate the non-administrative KVDA valley boundary.
+
+No download will be attempted without a separate GATE approval (section 8). When a boundary polygon is located, it will be added to `data/registry.yaml` and the AOI config updated before any valley-wide extraction.

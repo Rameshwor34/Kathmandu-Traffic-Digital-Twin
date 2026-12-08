@@ -28,22 +28,22 @@ Updated: 2026-12-08
 | M1-U1 | `coords` module + round-trip tests | complete | `89e0ac5` | `src/traffic_twin/coords.py`; 10 passed / 1 skipped (sumolib unavailable) |
 | M1-U2 | stable-ID scheme + idmap writer/reader | complete | `4f4e599` | `src/traffic_twin/stable_ids.py`; 17 passed; full suite 872 passed / 3 skipped |
 | M1-U3 | tiling scheme + tile-index generator | complete | (this commit) | `src/traffic_twin/tiling.py`; 13 passed; full suite 885 passed / 3 skipped |
-| M1-U3b | valley AOI polygon (PROPOSED, awaits user approval — GATE) | pending | — | design note `docs/design/m1-u3-aoi-spec.md` written; AOI not yet selected |
+| M1-U3b | valley AOI polygon (KMC pilot, approved 2026-12-08) | complete | (this commit) | `configs/network/network.yaml` buffer_metres added; `docs/study-area-review.md` records pilot as stage toward full valley; full-valley boundary task opened as non-blocking |
 
 ## Decisions
 
 - 2026-12-07: Coordinates use EPSG:4326 source / EPSG:32645 (UTM 45N) projected, per `configs/network/network.yaml`; `coords` module added in M1-U1 with round-trip tests (error ≤ 0.01 m) and an honest sumolib cross-check that skips when SUMO is absent.
 - 2026-12-07: Stable IDs use `f8:<kind>:<source>:<native>` format; `idmap.csv` per network (Parquet only if pyarrow already a dependency — it is, pyarrow 26.0.1 is present).
 - 2026-12-07: Vehicles Nepal dataset recorded as `UNREVIEWED` license status; images not committed, not trained on, privacy review pending.
-- 2026-12-07: Kathmandu Metropolitan City municipal pilot (~49.475 km²) is the current scope; full-valley boundary is NOT selected and requires user approval of an AOI polygon (GATE).
+- 2026-12-08: Kathmandu Metropolitan City municipal pilot (~49.475 km²) AOI approved (option 1). AOI parameterized in `configs/network/network.yaml` (boundary path, geometry_crs, buffer_metres) so nothing downstream hardcodes KMC. Pilot is a stage toward the full valley; full-valley boundary located as a separate non-blocking task.
 
 ## Blocked / Unknown
 
 - SUMO installation: blocked pending GATE approval (large download, section 8). No `netconvert`/`sumo` validation possible until installed.
 - Unity installation: blocked pending GATE approval. Unity HDRP work (M8+) cannot be compiled or tested on this machine until an editor is installed.
-- Full Kathmandu Valley AOI polygon: unknown; no downloadable KVDA/RSLUP vector boundary identified. Municipal pilot only.
+- Full Kathmandu Valley AOI polygon: not yet located (non-blocking open task). No downloadable KVDA/RSLUP vector boundary identified. Municipal pilot is the active scope. See `docs/study-area-review.md` "Non-blocking task: locate full-Kathmandu-Valley boundary".
 
 ## Next unit
 
-- Id: M2-U1 (dataset registry completion + download, GATE required)
-- First action: await user AOI approval (see M1-U3b pending). Once approved, complete `data/registry.yaml` entries for OSM extract/DEM/boundaries, estimate disk/RAM/time, present to user, then download with checksum verification into `data/source/` (resumable, atomic, never overwrite).
+- Id: M2-U1 (dataset registry completion + download readiness, GATE required)
+- First action: M2 data (PBF 415 MB + boundary 1 MB) is already on disk and checksum-verified in `data/registry.yaml`; no new download needed for M2-U1. Proceed to M2-U3-equivalent extraction readiness: verify the extraction pipeline reads the parameterized AOI config (boundary path, CRS, buffer_metres) from `configs/network/network.yaml`. Any future download requires separate GATE approval (section 8).
