@@ -33,6 +33,11 @@ htmlcov/
 
 datasets/raw/
 datasets/external/
+datasets/processed/
+
+# Run logs and scratch/staging directories (never commit run artifacts)
+logs/
+*.staging-*/
 
 # Raw video recordings
 *.mp4
