@@ -161,7 +161,8 @@ def test_extract_pilot_uses_policy_flow_and_records_distinct_metadata(
 
     def fake_build_source_xml(pbf_path, active_polygon, xml_path):
         calls.append("build_source_xml")
-        assert active_polygon.equals(polygon)
+        expected_polygon = pilot._buffer_polygon(polygon, settings.get("buffer_metres", 500))
+        assert active_polygon.equals(expected_polygon)
         xml_path.parent.mkdir(parents=True, exist_ok=True)
         xml_path.write_text("synthetic-source-xml", encoding="utf-8")
         return {
@@ -229,7 +230,8 @@ def test_extract_pilot_uses_policy_flow_and_records_distinct_metadata(
 
     def fake_truncate(active_graph, active_polygon, *, settings):
         calls.append("truncate_graph")
-        assert active_polygon.equals(polygon)
+        expected_polygon = pilot._buffer_polygon(polygon, settings.get("buffer_metres", 500))
+        assert active_polygon.equals(expected_polygon)
         assert settings is active_settings_placeholder[0]
         return active_graph
 

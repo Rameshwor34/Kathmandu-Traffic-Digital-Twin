@@ -53,6 +53,7 @@ from traffic_twin.network import evaluate_road_tags
 from pyproj import Transformer
 from shapely.geometry import LineString, MultiPolygon, Point, Polygon, shape
 from shapely import transform as shapely_transform
+from shapely.validation import make_valid
 
 
 BOUNDARY_URL = "https://localboundries.oknp.org/data/local-level/bagmati.geojson"
@@ -115,6 +116,9 @@ def _load_network_settings(config_path: Path | None = None) -> dict[str, Any]:
         if not isinstance(settings.get(key), bool):
             raise PilotExtractionError(f"osm_extraction.{key} must be a boolean")
 
+    buffer_metres_raw = settings.get("buffer_metres", 500)
+    settings["buffer_metres"] = _validate_buffer_metres(buffer_metres_raw)
+
     return settings
 
 
@@ -131,6 +135,52 @@ def _truncate_pilot_graph(
         polygon,
         truncate_by_edge=active_settings["truncate_by_edge"],
     )
+
+
+def _tag_aoi_classes(
+    graph: nx.MultiDiGraph,
+    core_polygon: Polygon | MultiPolygon,
+    buffered_polygon: Polygon | MultiPolygon,
+) -> nx.MultiDiGraph:
+    """Tag nodes and edges with AOI membership, in place.
+
+    Sets:
+      * node ``in_core`` (bool): node lies within the original AOI polygon.
+      * node ``buffer_edge`` (bool): node lies on or beyond the buffered
+        polygon edge (candidate demand gateway; not used for pruning in M2).
+      * edge ``aoi_class``: "core" (both endpoints in core), "buffer" (both
+        outside core), "boundary" (one in, one out).
+
+    Distances for ``buffer_edge`` are measured in EPSG:32645 with a 1 m
+    tolerance. No graph copy is made; tags are written onto existing node and
+    edge attribute dicts.
+    """
+    to_utm = Transformer.from_crs("EPSG:4326", "EPSG:32645", always_xy=True).transform
+    core_utm = shapely_transform(core_polygon, to_utm, interleaved=False)
+    buffered_utm = shapely_transform(buffered_polygon, to_utm, interleaved=False)
+    buffer_boundary = buffered_utm.boundary
+
+    for _node_id, data in graph.nodes(data=True):
+        lon = float(data["x"])
+        lat = float(data["y"])
+        point_wgs = Point(lon, lat)
+        data["in_core"] = bool(core_polygon.covers(point_wgs))
+        point_utm = shapely_transform(point_wgs, to_utm, interleaved=False)
+        data["buffer_edge"] = bool(
+            buffer_boundary.distance(point_utm) <= 1.0
+        )
+
+    for _u, _v, data in graph.edges(data=True):
+        u_in_core = bool(graph.nodes[_u].get("in_core", False))
+        v_in_core = bool(graph.nodes[_v].get("in_core", False))
+        if u_in_core and v_in_core:
+            data["aoi_class"] = "core"
+        elif not u_in_core and not v_in_core:
+            data["aoi_class"] = "buffer"
+        else:
+            data["aoi_class"] = "boundary"
+
+    return graph
 
 
 def _download_boundary(path: Path = BOUNDARY_PATH) -> str:
@@ -204,6 +254,19 @@ def _graph_summary(graph: nx.MultiDiGraph) -> dict[str, Any]:
     largest = max((len(component) for component in components), default=0)
     edges = list(graph.edges(data=True))
     signal_node_ids = attributes.signal_node_ids(graph)
+
+    def _as_bool(value: Any) -> bool:
+        if isinstance(value, bool):
+            return value
+        if isinstance(value, str):
+            return value.strip().lower() in {"true", "1", "yes"}
+        return bool(value)
+
+    core_nodes = sum(1 for _, d in graph.nodes(data=True) if _as_bool(d.get("in_core", False)))
+    buffer_edge_nodes = sum(1 for _, d in graph.nodes(data=True) if _as_bool(d.get("buffer_edge", False)))
+    core_edges = sum(1 for _, _, d in edges if d.get("aoi_class") == "core")
+    buffer_edges = sum(1 for _, _, d in edges if d.get("aoi_class") == "buffer")
+    boundary_edges = sum(1 for _, _, d in edges if d.get("aoi_class") == "boundary")
     return {
         "node_count": graph.number_of_nodes(),
         "directed_edge_count": graph.number_of_edges(),
@@ -224,6 +287,12 @@ def _graph_summary(graph: nx.MultiDiGraph) -> dict[str, Any]:
         ),
         "traffic_signal_node_count": len(signal_node_ids),
         "traffic_signal_node_ids": signal_node_ids,
+        "core_node_count": core_nodes,
+        "buffer_node_count": graph.number_of_nodes() - core_nodes,
+        "buffer_edge_node_count": buffer_edge_nodes,
+        "core_edge_count": core_edges,
+        "buffer_edge_count": buffer_edges,
+        "boundary_edge_count": boundary_edges,
     }
 
 
@@ -279,6 +348,57 @@ def _assert_complete_way_geometry(diagnostics: dict[str, Any]) -> None:
             f"aborted: {diagnostics}",
             diagnostics=diagnostics,
         ) from exc
+
+
+def _validate_buffer_metres(value: Any) -> float:
+    """Validate the AOI buffer width in metres.
+
+    Must be a finite number in [0, 5000]. Strings and booleans are rejected
+    even if they look numeric. Raised before any PBF I/O so a bad buffer
+    setting never wastes a full PBF scan.
+    """
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise PilotExtractionError(
+            f"osm_extraction.buffer_metres must be a finite number; got {value!r}"
+        )
+    metres = float(value)
+    if not math.isfinite(metres):
+        raise PilotExtractionError(
+            f"osm_extraction.buffer_metres must be finite; got {value!r}"
+        )
+    if metres < 0.0 or metres > 5000.0:
+        raise PilotExtractionError(
+            f"osm_extraction.buffer_metres must be between 0 and 5000 metres; "
+            f"got {metres}"
+        )
+    return metres
+
+
+def _buffer_polygon(
+    polygon: Polygon | MultiPolygon, buffer_metres: float
+) -> Polygon | MultiPolygon:
+    """Buffer the AOI polygon in metres and return it in EPSG:4326.
+
+    The buffer is computed in the projected metric CRS (EPSG:32645) with round
+    joins (resolution >= 16) and made valid, then transformed back to EPSG:4326.
+    buffer_metres == 0 returns the original polygon unchanged, reproducing the
+    pre-buffer behaviour exactly.
+    """
+    if buffer_metres == 0:
+        return polygon
+    to_utm = Transformer.from_crs("EPSG:4326", "EPSG:32645", always_xy=True).transform
+    to_wgs = Transformer.from_crs("EPSG:32645", "EPSG:4326", always_xy=True).transform
+    utm_poly = shapely_transform(polygon, to_utm, interleaved=False)
+    buffered_utm = utm_poly.buffer(buffer_metres, resolution=16, join_style="round")
+    buffered_utm = make_valid(buffered_utm)
+    buffered_poly = shapely_transform(buffered_utm, to_wgs, interleaved=False)
+    return buffered_poly
+
+
+def _polygon_area_km2_epsg32645(polygon: Polygon | MultiPolygon) -> float:
+    """Area of a polygon in km², computed in the projected metric CRS (EPSG:32645)."""
+    to_utm = Transformer.from_crs("EPSG:4326", "EPSG:32645", always_xy=True).transform
+    return shapely_transform(polygon, to_utm, interleaved=False).area / 1_000_000
 
 
 def _build_pilot_xml(
@@ -1109,6 +1229,7 @@ def extract_pilot(
     boundary_path: Path = BOUNDARY_PATH,
     output_dir: Path = OUTPUT_DIR,
     pbf_path: Path = PBF_PATH,
+    buffer_metres: str | float | None = None,
     _run_id: str | None = None,
     _index_dir: Path | None = None,
 ) -> dict[str, Any]:
@@ -1148,21 +1269,27 @@ def extract_pilot(
         config_snapshot_path = staging_dir / "network-config.yaml"
         config_snapshot_path.write_bytes(config_bytes)
         network_settings = _load_network_settings(config_snapshot_path)
+        config_buffer_metres = network_settings.get("buffer_metres", 500)
+        effective_buffer_metres = (
+            buffer_metres if buffer_metres is not None else config_buffer_metres
+        )
+        effective_buffer_metres = _validate_buffer_metres(effective_buffer_metres)
         polygon, area_km2, boundary_sha256 = _load_pilot_polygon(
             boundary_path,
             snapshot_path=staging_dir / "boundary.geojson",
         )
+        buffered_polygon = _buffer_polygon(polygon, effective_buffer_metres)
         snapshot_md5, snapshot_sha256 = _verify_snapshot(pbf_path)
         script_path = Path(__file__).resolve()
         script_sha256 = _sha256_file(script_path)
 
         xml_path = staging_dir / "pilot.osm.xml"
         if _index_dir is None:
-            xml_counts = _build_pilot_xml(pbf_path, polygon, xml_path)
+            xml_counts = _build_pilot_xml(pbf_path, buffered_polygon, xml_path)
         else:
             xml_counts = _build_pilot_xml(
                 pbf_path,
-                polygon,
+                buffered_polygon,
                 xml_path,
                 index_path=_index_dir / "node-locations.store",
             )
@@ -1178,9 +1305,10 @@ def extract_pilot(
         graph = _load_policy_graph(policy_xml_path, network_settings)
         graph = _truncate_pilot_graph(
             graph,
-            polygon,
+            buffered_polygon,
             settings=network_settings,
         )
+        graph = _tag_aoi_classes(graph, polygon, buffered_polygon)
         if graph.number_of_nodes() == 0 or graph.number_of_edges() == 0:
             raise PilotExtractionError(
                 "snapshot extraction returned an empty pilot road graph"
@@ -1379,6 +1507,46 @@ def extract_pilot(
                 "graphml_sha256": graph_sha256,
                 **summary,
             },
+            "buffer": {
+                "buffer_metres_used": effective_buffer_metres,
+                "core_polygon_area_km2_epsg32645": round(area_km2, 6),
+                "buffered_polygon_area_km2_epsg32645": round(
+                    _polygon_area_km2_epsg32645(buffered_polygon), 6
+                ),
+                "core_node_count": sum(
+                    1
+                    for _, d in graph.nodes(data=True)
+                    if d.get("in_core", False)
+                ),
+                "buffer_node_count": sum(
+                    1
+                    for _, d in graph.nodes(data=True)
+                    if not d.get("in_core", False)
+                ),
+                "buffer_edge_node_count": sum(
+                    1
+                    for _, d in graph.nodes(data=True)
+                    if d.get("buffer_edge", False)
+                ),
+                "core_edge_count": sum(
+                    1
+                    for _, _, d in graph.edges(data=True)
+                    if d.get("aoi_class") == "core"
+                ),
+                "buffer_edge_count": sum(
+                    1
+                    for _, _, d in graph.edges(data=True)
+                    if d.get("aoi_class") == "buffer"
+                ),
+                "boundary_edge_count": sum(
+                    1
+                    for _, _, d in graph.edges(data=True)
+                    if d.get("aoi_class") == "boundary"
+                ),
+                "buffered_polygon_wkt_sha256": hashlib.sha256(
+                    buffered_polygon.wkt.encode("utf-8")
+                ).hexdigest(),
+            },
             "sumo_readiness": {
                 "status": "not_assessed",
                 "sumo_ready": False,
@@ -1483,6 +1651,12 @@ if __name__ == "__main__":
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--pbf", type=Path, default=PBF_PATH)
     parser.add_argument("--boundary", type=Path, default=BOUNDARY_PATH)
+    parser.add_argument(
+        "--buffer-metres",
+        type=float,
+        default=None,
+        help="AOI buffer width in metres (overrides config; 0 disables buffer)",
+    )
     parser.add_argument("--index-dir", type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--worker", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
@@ -1498,6 +1672,7 @@ if __name__ == "__main__":
             boundary_path=boundary_path,
             output_dir=output_dir,
             pbf_path=pbf_path,
+            buffer_metres=args.buffer_metres,
             _run_id=os.environ.get("TRAFFIC_TWIN_RUN_ID"),
             _index_dir=args.index_dir,
         )
@@ -1524,6 +1699,8 @@ if __name__ == "__main__":
             "--index-dir",
             str(index_dir),
         ]
+        if args.buffer_metres is not None:
+            worker_command.extend(["--buffer-metres", str(args.buffer_metres)])
         try:
             completed = _run_worker_process(
                 worker_command,
