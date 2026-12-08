@@ -1,17 +1,14 @@
 # Design note: M1-U3 valley AOI spec + tiling scheme
 
 ## Purpose
-Define the Kathmandu study area (AOI) as a `PROPOSED` polygon awaiting user
-approval (GATE), plus a reusable tiling scheme and a tile-index generator
-tested on synthetic bounds. No real data is downloaded here.
+Define the Kathmandu study area (AOI) polygon as `APPROVED` (GATE approved), plus a reusable tiling scheme and a tile-index generator tested on synthetic bounds. No real data is downloaded here.
 
 ## AOI status
 The current pinned scope is Kathmandu Metropolitan City (~49.475 km²,
 `configs/network/network.yaml`), explicitly NOT the full Valley. A full
 Kathmandu Valley boundary (KVDA/RSLUP ~654.7–721.9 km², or three districts
 ~899 km²) has no downloadable vector polygon identified yet
-(`docs/study-area-review.md`). The AOI proposal below is `PROPOSED` only and
-requires explicit user approval before any real extraction (GATE: section 8).
+(`docs/study-area-review.md`). The AOI below is `APPROVED` as of GATE approval.
 
 ## Tiling scheme
 - Tile footprint: square tiles in EPSG:32645 metres, default 1000 m × 1000 m

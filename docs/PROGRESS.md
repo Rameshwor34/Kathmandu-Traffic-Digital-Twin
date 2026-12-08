@@ -6,11 +6,11 @@ Updated: 2026-12-08
 
 | Field | Value |
 |---|---|
-| Commit hash | `8e2aefaccece2917fd683751b698a430c0e99192` (main == origin/main) |
-| Date | 2026-12-07 |
-| Tracked files | 170 |
-| Total commits | 55 |
-| Test count | 885 passed, 3 skipped (symlink skips), exit code 0, ~29 s |
+| Commit hash | `ebd4d8f` (main == origin/main) |
+| Date | 2026-12-08 |
+| Tracked files | 174 |
+| Total commits | 57 |
+| Test count | 911 passed, 3 skipped (symlink skips), exit code 0, ~28 s |
 | Test command | `.\.venv\Scripts\python.exe -m pytest -q -p no:cacheprovider --basetemp %TEMP%\kttd-pytest-baseline` |
 | Python | 3.12.10; full stack only in `.venv` (pytest absent from global Python) |
 | SUMO | NOT installed (`sumo`/`netconvert`/`duarouter` absent, `SUMO_HOME` unset) — GATE required |
@@ -27,8 +27,8 @@ Updated: 2026-12-08
 | M0-U3 | `data/registry.yaml` + `scripts/check_repository.ps1` | complete | `f6ee842` | `data/registry.yaml`; `scripts/check_repository.ps1` ALL CHECKS PASSED |
 | M1-U1 | `coords` module + round-trip tests | complete | `89e0ac5` | `src/traffic_twin/coords.py`; 10 passed / 1 skipped (sumolib unavailable) |
 | M1-U2 | stable-ID scheme + idmap writer/reader | complete | `4f4e599` | `src/traffic_twin/stable_ids.py`; 17 passed; full suite 872 passed / 3 skipped |
-| M1-U3 | tiling scheme + tile-index generator | complete | (this commit) | `src/traffic_twin/tiling.py`; 13 passed; full suite 885 passed / 3 skipped |
-| M1-U3b | valley AOI polygon (KMC pilot, approved 2026-12-08) | complete | (this commit) | `configs/network/network.yaml` buffer_metres added; `docs/study-area-review.md` records pilot as stage toward full valley; full-valley boundary task opened as non-blocking |
+| M1-U3 | tiling scheme + tile-index generator | complete | `01eea2a` | `src/traffic_twin/tiling.py`; 13 passed; full suite 911 passed / 3 skipped |
+| M1-U3b | valley AOI polygon (KMC pilot, approved 2026-12-08) | complete | `ebd4d8f` | `configs/network/network.yaml` buffer_metres added; `docs/study-area-review.md` records pilot as stage toward full valley; full-valley boundary task opened as non-blocking |
 
 ## Decisions
 
