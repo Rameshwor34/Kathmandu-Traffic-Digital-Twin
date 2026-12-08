@@ -10,13 +10,13 @@ Updated: 2026-12-08
 | Date | 2026-12-07 |
 | Tracked files | 170 |
 | Total commits | 55 |
-| Test count | 872 passed, 3 skipped (symlink skips), exit code 0, ~35 s |
+| Test count | 885 passed, 3 skipped (symlink skips), exit code 0, ~29 s |
 | Test command | `.\.venv\Scripts\python.exe -m pytest -q -p no:cacheprovider --basetemp %TEMP%\kttd-pytest-baseline` |
 | Python | 3.12.10; full stack only in `.venv` (pytest absent from global Python) |
 | SUMO | NOT installed (`sumo`/`netconvert`/`duarouter` absent, `SUMO_HOME` unset) — GATE required |
 | Unity | NOT installed at `C:\Program Files\Unity\Hub\Editor` — GATE required |
 | rasterio / traci / sumolib | absent / not declared |
-| Verified | Baseline audit written to `docs/audit/baseline-2026-12-07.md`; `data/registry.yaml` created; `scripts/check_repository.ps1` passes (git diff --check clean, pytest 872/3) |
+| Verified | Baseline audit written to `docs/audit/baseline-2026-12-07.md`; `data/registry.yaml` created; `scripts/check_repository.ps1` passes (git diff --check clean, pytest 885/3) |
 
 ## Milestones
 
@@ -26,7 +26,9 @@ Updated: 2026-12-08
 | M0-U2 | Repair `.gitignore` defects + regression test | complete | `85aec5f` | `.gitignore` extended; `tests/test_config/test_gitignore.py` (13 tests); full suite 845 passed / 2 skipped |
 | M0-U3 | `data/registry.yaml` + `scripts/check_repository.ps1` | complete | `f6ee842` | `data/registry.yaml`; `scripts/check_repository.ps1` ALL CHECKS PASSED |
 | M1-U1 | `coords` module + round-trip tests | complete | `89e0ac5` | `src/traffic_twin/coords.py`; 10 passed / 1 skipped (sumolib unavailable) |
-| M1-U2 | stable-ID scheme + idmap writer/reader | complete | (this commit) | `src/traffic_twin/stable_ids.py`; 17 passed; full suite 872 passed / 3 skipped |
+| M1-U2 | stable-ID scheme + idmap writer/reader | complete | `4f4e599` | `src/traffic_twin/stable_ids.py`; 17 passed; full suite 872 passed / 3 skipped |
+| M1-U3 | tiling scheme + tile-index generator | complete | (this commit) | `src/traffic_twin/tiling.py`; 13 passed; full suite 885 passed / 3 skipped |
+| M1-U3b | valley AOI polygon (PROPOSED, awaits user approval — GATE) | pending | — | design note `docs/design/m1-u3-aoi-spec.md` written; AOI not yet selected |
 
 ## Decisions
 
@@ -43,5 +45,5 @@ Updated: 2026-12-08
 
 ## Next unit
 
-- Id: M1-U3
-- First action: write design note `docs/design/m1-u3-aoi-spec.md`, then propose the valley AOI polygon (`config/aoi/*.geojson`, marked `PROPOSED`) plus a tiling scheme (tile size, naming, metadata schema) and a tile-index generator tested on synthetic bounds. AOI approval is a GATE.
+- Id: M2-U1 (dataset registry completion + download, GATE required)
+- First action: await user AOI approval (see M1-U3b pending). Once approved, complete `data/registry.yaml` entries for OSM extract/DEM/boundaries, estimate disk/RAM/time, present to user, then download with checksum verification into `data/source/` (resumable, atomic, never overwrite).
