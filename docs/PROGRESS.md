@@ -1,6 +1,6 @@
 # Project progress and next milestones
 
-Updated: 2026-12-07
+Updated: 2026-12-08
 
 ## Baseline
 
@@ -10,13 +10,13 @@ Updated: 2026-12-07
 | Date | 2026-12-07 |
 | Tracked files | 170 |
 | Total commits | 55 |
-| Test count | 845 passed, 2 skipped (symlink skips), exit code 0, ~20 s |
+| Test count | 872 passed, 3 skipped (symlink skips), exit code 0, ~35 s |
 | Test command | `.\.venv\Scripts\python.exe -m pytest -q -p no:cacheprovider --basetemp %TEMP%\kttd-pytest-baseline` |
 | Python | 3.12.10; full stack only in `.venv` (pytest absent from global Python) |
 | SUMO | NOT installed (`sumo`/`netconvert`/`duarouter` absent, `SUMO_HOME` unset) — GATE required |
 | Unity | NOT installed at `C:\Program Files\Unity\Hub\Editor` — GATE required |
 | rasterio / traci / sumolib | absent / not declared |
-| Verified | Baseline audit written to `docs/audit/baseline-2026-12-07.md`; `data/registry.yaml` created; `scripts/check_repository.ps1` passes (git diff --check clean, pytest 845/2) |
+| Verified | Baseline audit written to `docs/audit/baseline-2026-12-07.md`; `data/registry.yaml` created; `scripts/check_repository.ps1` passes (git diff --check clean, pytest 872/3) |
 
 ## Milestones
 
@@ -25,7 +25,8 @@ Updated: 2026-12-07
 | M0-U1 | Baseline audit + `docs/PROGRESS.md` | complete | `1906c9e` | `docs/audit/baseline-2026-12-07.md`; 832 passed / 2 skipped |
 | M0-U2 | Repair `.gitignore` defects + regression test | complete | `85aec5f` | `.gitignore` extended; `tests/test_config/test_gitignore.py` (13 tests); full suite 845 passed / 2 skipped |
 | M0-U3 | `data/registry.yaml` + `scripts/check_repository.ps1` | complete | `f6ee842` | `data/registry.yaml`; `scripts/check_repository.ps1` ALL CHECKS PASSED |
-| M1-U1 | `coords` module + round-trip tests | complete | (this commit) | `src/traffic_twin/coords.py`; 10 passed / 1 skipped (sumolib unavailable) |
+| M1-U1 | `coords` module + round-trip tests | complete | `89e0ac5` | `src/traffic_twin/coords.py`; 10 passed / 1 skipped (sumolib unavailable) |
+| M1-U2 | stable-ID scheme + idmap writer/reader | complete | (this commit) | `src/traffic_twin/stable_ids.py`; 17 passed; full suite 872 passed / 3 skipped |
 
 ## Decisions
 
@@ -42,5 +43,5 @@ Updated: 2026-12-07
 
 ## Next unit
 
-- Id: M1-U2
-- First action: write design note `docs/design/m1-u2-stable-ids.md`, then implement the `f8:<kind>:<source>:<native>` stable-ID scheme and `idmap` writer/reader (`src/traffic_twin/stable_ids.py`) with bijectivity and edge-coverage tests.
+- Id: M1-U3
+- First action: write design note `docs/design/m1-u3-aoi-spec.md`, then propose the valley AOI polygon (`config/aoi/*.geojson`, marked `PROPOSED`) plus a tiling scheme (tile size, naming, metadata schema) and a tile-index generator tested on synthetic bounds. AOI approval is a GATE.
