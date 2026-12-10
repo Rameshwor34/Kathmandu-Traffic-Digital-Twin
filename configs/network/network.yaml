@@ -6,6 +6,7 @@ project:
 
 study_area:
   name: Kathmandu Metropolitan City (municipal graph QA pilot)
+  aoi_id: kmc_pilot
   boundary:
     path: datasets/external/boundaries/bagmati.geojson
     feature_filter:
@@ -39,6 +40,27 @@ osm_extraction:
   # downstream hardcodes KMC. Default 500 m.
   buffer_metres: 500
   custom_filter: null
+  # M2-U1 AOI extraction contract (ADR 2026-12-10 in docs/DECISIONS.md).
+  # All fields optional in the validator; defaults documented there.
+  tier: L1_valley
+  seed: 42
+  output_dir: data/generated/osm
+  source_pbf_path: datasets/external/osm/kathmandu-metropolitan-pilot/nepal-latest.osm.pbf
+  audit_tags:
+    - lanes
+    - maxspeed
+    - oneway
+    - highway
+    - junction
+    - traffic_signals
+    - turn:lanes
+    - access
+    - motor_vehicle
+    - motorcycle
+    - bridge
+    - tunnel
+    - width
+    - surface
   preserve_access_tags:
     - access
     - vehicle

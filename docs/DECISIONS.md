@@ -87,3 +87,55 @@ the durable decisions behind it.
 - The 50-60 GB figure is a long-term content goal, not a download target.
   Nothing bulk is downloaded speculatively; only meaningful content counts
   (never caches, duplicates, temp files, or build intermediates).
+
+## ADR 2026-12-10 (M2-U1): AOI extraction contract, audit, stable edge IDs
+
+Context: extraction readiness must be proven against the parameterized AOI
+config before any Valley-scale run. Rejected: Overpass API (needs network,
+non-reproducible), pyrosm as a dependency (present in the venv but NOT in
+`requirements.txt`; unpinned), silent imputation of missing tags (brief
+integrity rule 4).
+
+- B1 Config contract (all new fields OPTIONAL; absent = documented default,
+  so existing configs stay valid): `study_area.aoi_id` (default
+  `kmc_pilot`); `osm_extraction.tier` in {L1_valley, L2_corridor,
+  L3_junction} (default L1_valley); `osm_extraction.seed` int (default 42;
+  reserved - extraction uses no RNG yet); `osm_extraction.output_dir`
+  project-relative path inside a git-ignored tree (default
+  `data/generated/osm`); `osm_extraction.source_pbf_path` (default the
+  MANIFEST `osm_nepal_pbf` path); `osm_extraction.audit_tags` (default:
+  lanes, maxspeed, oneway, highway, junction, traffic_signals, turn:lanes,
+  access, motor_vehicle, motorcycle, bridge, tunnel, width, surface).
+  Boundary source of truth stays `study_area.boundary{path,sha256}` cross-
+  checked against MANIFEST.csv at dry-run; storage CRS EPSG:4326, metric
+  CRS EPSG:32645 (never compute areas/lengths in 4326).
+- B2 Strategy: offline only. Pinned osmium 4.3.2 (`requirements.txt`,
+  verified installed) sparse node index -> policy-filtered OSM XML ->
+  OSMnx 2.2.0 `graph_from_xml` on the pre-clipped extract, reusing the
+  existing pilot pipeline (`scripts/extract_osm_pilot.py`,
+  `extraction/` package). Memory-safe: never load the whole Valley PBF as
+  dense Python objects; index/clip first. Future pre-clip with
+  `osmium extract` needs owner GATE (binary not assumed present).
+- B3 Tag audit: pure functions over node/edge attribute mappings report,
+  per audit tag, present/missing/malformed counts and fractions for nodes
+  and edges separately; malformed = present but fails a per-tag validator
+  (lanes: positive int; maxspeed: parseable value; oneway: recognised
+  boolean-ish string; width: positive number). A gap register (CSV) lists
+  every tag/scope with missing>0 or malformed>0 plus up to 5 sorted example
+  element ids. Gaps are documented, never imputed.
+- B4 Outputs per run: GraphML (existing pilot output), `audit_report.json`,
+  `gap_register.csv`, `extraction_manifest.json` (config SHA-256, input
+  SHA-256s vs MANIFEST.csv, library versions, git commit, seed, UTC
+  timestamp, node/edge/way counts). Dry-run writes only the printed plan
+  (optionally one plan JSON under output_dir); it extracts nothing.
+- B5 Stable IDs (forward-compat, design fixed now): existing
+  `f8:<kind>:<source>:<native>` scheme stands. Edge native adds direction +
+  segment index: `<osm_way_id>:<fwd|rev>:<segment_index>` (segment_index =
+  0-based index along the simplified way geometry), so SUMO edges, graph
+  edges and Unity objects join via `idmap.csv`. Junction native = OSM node
+  id. Signal reconstruction later: `traffic_signals` nodes are preserved
+  with phase programs UNKNOWN -> flagged in the gap register, never invented.
+- Consequences: config validator gains optional-field checks only (existing
+  914 tests must pass unmodified); new modules `extraction/audit.py` (pure)
+  and `extraction/dryrun.py`; segment helper added to `stable_ids.py`
+  without changing existing ID formats.
