@@ -41,8 +41,9 @@ the durable decisions behind it.
   validated by SUMO yet; all SUMO runtime results remain `NOT_RUN`.
 - Vehicle types must reflect the local mix (motorcycles dominant, cars,
   micro-buses/tempos, buses, trucks, bicycles, pedestrians). The sublane
-  lateral model for motorcycles has NOT been evaluated or chosen yet;
-  record the choice and justification here before M6 (demand).
+  lateral model for motorcycles decision is recorded in ADR 2026-12-10 (M6)
+  below; bicycles/pedestrians are not part of the M6 motorized demand
+  scenarios (schema SUPPORTED_VCLASSES has no bicycle class).
 
 ## Tool pins
 
@@ -169,4 +170,34 @@ integrity rule 4).
   simplified OSMnx graph (full pilot: 194,812 SUMO edges vs 44,639 directed
   graph edges). SUMO ids join to OSM ids via the existing idmap scheme;
   the custom-writer and netconvert outputs are NOT interchangeable.
-- Sublane model for motorcycles: still NOT evaluated (M6 decision).
+- Sublane model for motorcycles: decision recorded under ADR (M6) below.
+
+## ADR 2026-12-10 (M6): lane/speed policy, synthetic demand baseline, sublane
+
+- Lane/speed policy for netconvert nets (the SUMO-executable path): OSM tags
+  win where present; everywhere else netconvert's typemap defaults apply.
+  Measured OSM coverage on the M2-U2 real graph: lanes 7.82%, maxspeed
+  2.46% - so >90% of converted lane/speed values are typemap defaults, NOT
+  observations. Every M6 manifest records this coverage plus
+  `traffic_twin.sumo.demand_scenarios.audit_converted_net` distributions
+  (lane counts/speeds per highway class) so the assumption load is visible.
+  The project's own converter keeps its stricter
+  observed/default/assumed origins (`lane_policy.LaneSpeedPolicy`); the two
+  paths are not mixed in one artifact.
+- Sublane decision: NOT adopted for the M6 baseline. Motorcycles use the
+  standard lane-based model as a short vehicle class (length 2.1 m).
+  Justification: sublane lateral behaviour would be invented (no measured
+  lateral distributions), it changes netconvert/simulator cost on the
+  194,812-edge pilot net, and the M6 scenarios are explicitly uncalibrated.
+  Revisit only with classified-count calibration data. Recorded here
+  before M6 demand generation, per the earlier action.
+- Demand baseline generator (`demand_scenarios.generate_scenario`): seeded
+  random connected walks (4-12 passenger-allowed edges) over the converted
+  net, uniform departures in the first 70% of the window, vehicle types
+  drawn from ASSUMED shares {motorcycle 0.45, passenger_car 0.25, tempo
+  0.10, bus 0.10, truck 0.10} (NOT measured; calibration_required stays
+  true in `configs/demand/demand.yaml`). Tempos/three-wheelers use vClass
+  passenger with tempo dimensions (no SUMO three-wheeler class). Vehicle
+  dimensions/speeds in `DEFAULT_VEHICLE_TYPES` are assumed modelling
+  values. This is a plumbing/baseline generator, not an OD matrix and not
+  assignment; scenarios remain `observed=False` at the type level.

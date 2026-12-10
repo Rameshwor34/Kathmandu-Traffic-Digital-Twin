@@ -24,11 +24,18 @@ demand_sources:
       - measurement_method
 
   synthetic:
-    enabled: false
-    status: not_calibrated
-    generation_method: not_selected
+    enabled: true
+    status: baseline_uncalibrated_m6
+    generation_method: seeded_random_connected_walks
+    generator: traffic_twin.sumo.demand_scenarios.generate_scenario
     random_seed: 42
     calibration_required: true
+    proportions_assumed_not_measured:
+      motorcycle: 0.45
+      passenger_car: 0.25
+      tempo: 0.10
+      bus: 0.10
+      truck: 0.10
 
   external_benchmarks:
     enabled: false
@@ -50,8 +57,13 @@ vehicle_classes:
 
 vehicle_composition:
   source: null
-  status: not_measured
-  proportions: null
+  status: assumed_not_measured_m6
+  proportions:
+    motorcycle: 0.45
+    passenger_car: 0.25
+    tempo: 0.10
+    bus: 0.10
+    truck: 0.10
   require_sum_to_one: true
 
 trip_generation:

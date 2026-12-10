@@ -2,11 +2,13 @@
 
 This document describes the Stage 3 (Phase 4) package `src/traffic_twin/sumo/`.
 
-**No SUMO simulation has been run.** SUMO is not installed on the development
-machine: `sumo`, `netconvert`, `duarouter` and `sumolib` are all absent, and no
-`SUMO_HOME` is set. Installing it is a large download that requires explicit
-approval, so runtime simulation is labelled `NOT_RUN` everywhere it could be
-reported, and this document claims nothing about simulated traffic.
+**Status update (M4-M6, 2026-12-10):** SUMO 1.29.0 is now installed in the
+project `.venv` (eclipse-sumo). netconvert conversion (M4), headless smoke
+runs (M5) and the seeded synthetic demand baseline (M6) have all executed
+against the real binary; see `docs/CHECKPOINT.md`. The Stage-3 text below
+is retained as the foundation description, except its runtime-status
+claims, which this note supersedes. No result is calibrated or observed
+traffic.
 
 ## The four things this pipeline keeps apart
 
