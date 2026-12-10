@@ -20,7 +20,7 @@ any future use for modest binaries.
 |---|---|---|
 | Tracked git content (`git ls-files`, 184 files) | 1,016,986 | Code, tests, configs, docs. Largest single file ~58 KB. |
 | External source data (recorded in `data/registry.yaml`) | 481,386,234 | Nepal OSM PBF 415,262,907 + Bagmati boundary 1,085,038 + Vehicles Nepal zip 65,038,289. Present in the Desktop checkout; NOT present in this Documents checkout (`datasets/external/` absent here). |
-| Processed layers / scenes / recordings | 68,431,658 | MEASURED 2026-12-10 (M2-U2): L1 pilot extraction output dir `data/generated/osm/kmc_pilot_m2u2_20261210/` in Desktop copy (git-ignored): drive.graphml 40,790,225 + pilot.policy.osm.xml 15,941,763 + pilot.osm.xml 10,550,669 + audit/corridor outputs ~44 KB + snapshots. |
+| Processed layers / scenes / recordings | 75,533,463 | MEASURED 2026-12-10 (M2-U2 + M2-U3): L1 pilot extraction output dir `data/generated/osm/kmc_pilot_m2u2_20261210/` in Desktop copy (git-ignored): drive.graphml 40,790,225 + pilot.policy.osm.xml 15,941,763 + pilot.osm.xml 10,550,669 + audit/corridor outputs ~44 KB + junction inventory/shortlist 7,101,805 + snapshots. |
 
 Total meaningful content so far: ~0.48 GB of the 50-60 GB long-term goal
 (~1%). Do not download bulk data speculatively to chase the goal.
@@ -49,7 +49,7 @@ exists yet; basis: AOI areas measured by dry-run 2026-12-10, KMC core
 | L1 pilot GraphML (buffered KMC) | 40,790,225 B MEASURED (M2-U2) | Was ESTIMATE 20-80 MB in M2-U1; measured inside 68,431,658 B total output dir (git-ignored, tracked via metadata hashes only) |
 | L1 audit_report.json + gap_register.csv + extraction_manifest.json | audit 12,676 B + gaps 3,508 B MEASURED (M2-U2); manifest = pilot metadata.json 8,314 B MEASURED | corridors.json 27,829 B MEASURED (M2-U2) |
 | L2 corridor subset GraphML | 1-10 MB per corridor | ESTIMATE |
-| L3 junction subset GraphML | < 1 MB | ESTIMATE |
+| L3 junction subset GraphML | < 1 MB | ESTIMATE (junction inventory outputs themselves MEASURED M2-U3: junctions.json 5,849,571 B + junctions.csv 1,231,737 B for the full pilot graph) |
 
 ## Rules
 
