@@ -20,7 +20,7 @@ any future use for modest binaries.
 |---|---|---|
 | Tracked git content (`git ls-files`, 184 files) | 1,016,986 | Code, tests, configs, docs. Largest single file ~58 KB. |
 | External source data (recorded in `data/registry.yaml`) | 481,386,234 | Nepal OSM PBF 415,262,907 + Bagmati boundary 1,085,038 + Vehicles Nepal zip 65,038,289. Present in the Desktop checkout; NOT present in this Documents checkout (`datasets/external/` absent here). |
-| Processed layers / scenes / recordings | 202,915,645 | MEASURED 2026-12-10 (M2-U2..M5): `data/generated/` in Desktop copy (git-ignored): OSM outputs 75,549,647 (M3) + SUMO outputs 127,365,998 (M4 nets 127,355,312 + M5 smoke outputs 10,686). NOTE: full pilot .net.xml alone is 124.8 MB - never commit (git-ignored, tracked via conversion_manifest.json hashes only). |
+| Processed layers / scenes / recordings | 203,309,955 | MEASURED 2026-12-10 (M2-U2..M6): `data/generated/` in Desktop copy (git-ignored): OSM outputs 75,549,647 (M3) + SUMO outputs 127,760,308 (M4 nets 127,355,312 + M5 smoke 10,686 + M6 demand 394,310). NOTE: full pilot .net.xml alone is 124.8 MB - never commit (git-ignored, tracked via conversion_manifest.json hashes only). |
 
 Total meaningful content so far: ~0.48 GB of the 50-60 GB long-term goal
 (~1%). Do not download bulk data speculatively to chase the goal.

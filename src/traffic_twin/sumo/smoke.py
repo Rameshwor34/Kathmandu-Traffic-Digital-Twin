@@ -48,6 +48,38 @@ def find_sumo_executable(explicit: str | Path | None = None) -> Path:
     raise SmokeError("sumo executable not found (install eclipse-sumo into .venv)")
 
 
+def _passenger_ok(edge: ET.Element) -> bool:
+    for lane in edge.findall("lane"):
+        allow = (lane.get("allow") or "").split()
+        disallow = (lane.get("disallow") or "").split()
+        if allow and "passenger" not in allow:
+            continue
+        if "passenger" in disallow:
+            continue
+        return True
+    return False
+
+
+def passenger_adjacency(net_path: str | Path) -> dict[str, tuple[str, ...]]:
+    """Map each passenger-allowed edge id to its sorted successor edge ids.
+
+    Internal (':') edges and edges with no passenger-allowed lane (e.g.
+    pedestrian-only service lanes in netconvert output) are excluded.
+    """
+    root = ET.parse(net_path).getroot()
+    allowed = {
+        e.get("id", "")
+        for e in root.findall("./edge")
+        if not e.get("id", "").startswith(":") and _passenger_ok(e)
+    }
+    adjacency: dict[str, set[str]] = defaultdict(set)
+    for conn in root.findall("./connection"):
+        src, dst = conn.get("from", ""), conn.get("to", "")
+        if src in allowed and dst in allowed:
+            adjacency[src].add(dst)
+    return {edge_id: tuple(sorted(adjacency.get(edge_id, ()))) for edge_id in sorted(allowed)}
+
+
 def find_edge_path(net_path: str | Path, *, path_length: int = 3) -> list[str]:
     """Find a deterministic connected edge path of ``path_length`` edges.
 
@@ -55,30 +87,9 @@ def find_edge_path(net_path: str | Path, *, path_length: int = 3) -> list[str]:
     from the lexicographically smallest edge id; neighbours visited in
     sorted order, so the result is reproducible for a given net file.
     """
-    root = ET.parse(net_path).getroot()
-
-    def _passenger_ok(edge: ET.Element) -> bool:
-        for lane in edge.findall("lane"):
-            allow = (lane.get("allow") or "").split()
-            disallow = (lane.get("disallow") or "").split()
-            if allow and "passenger" not in allow:
-                continue
-            if "passenger" in disallow:
-                continue
-            return True
-        return False
-
-    edge_ids = sorted(
-        e.get("id", "")
-        for e in root.findall("./edge")
-        if not e.get("id", "").startswith(":") and _passenger_ok(e)
-    )
-    allowed = set(edge_ids)
-    adjacency: dict[str, set[str]] = defaultdict(set)
-    for conn in root.findall("./connection"):
-        src, dst = conn.get("from", ""), conn.get("to", "")
-        if src in allowed and dst in allowed:
-            adjacency[src].add(dst)
+    adjacency_map = passenger_adjacency(net_path)
+    edge_ids = sorted(adjacency_map)
+    adjacency = {k: set(v) for k, v in adjacency_map.items()}
     if not edge_ids:
         raise SmokeError(f"no edges in net file: {net_path}")
     for start in edge_ids:
@@ -221,5 +232,6 @@ __all__ = [
     "build_routes_xml",
     "find_edge_path",
     "find_sumo_executable",
+    "passenger_adjacency",
     "run_sumo_timed",
 ]
