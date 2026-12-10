@@ -50,9 +50,12 @@ the durable decisions behind it.
   none of the geospatial stack. Verified 2026-12-10 in this checkout:
   osmnx 2.2.0, networkx 3.7, geopandas 1.2.0, shapely 2.2.0, pyproj 3.8.0,
   pytest 9.2.0; `pip check` clean.
-- SUMO: NOT installed (`SUMO_HOME` unset; `sumo`/`netconvert`/`duarouter`
-  absent; `traci`/`sumolib` not importable). Installation is a GATE item.
-  Pin the exact SUMO version here when installed.
+- SUMO: 1.29.0, installed 2026-12-10 (M4, owner GATE approval by instruction
+  to proceed) as pip package `eclipse-sumo==1.29.0` (plus `sumo-data`)
+  into the project `.venv`; pinned in `requirements-dev.txt`. Binaries at
+  `.venv/Scripts/netconvert.exe` / `sumo.exe`; SUMO_HOME for TraCI =
+  `.venv/Lib/site-packages/sumo` (tools/ append). `netconvert --version`
+  and traci/sumolib imports verified this session.
 - Unity/HDRP: NOT installed (no editor under
   `C:\Program Files\Unity\Hub\Editor`). Installation is a GATE item.
   Pin the exact Unity editor and HDRP package versions here when installed.
@@ -139,3 +142,31 @@ integrity rule 4).
   914 tests must pass unmodified); new modules `extraction/audit.py` (pure)
   and `extraction/dryrun.py`; segment helper added to `stable_ids.py`
   without changing existing ID formats.
+
+## ADR 2026-12-10 (M4): netconvert conversion path and netOffset
+
+- Two OSM->SUMO paths now coexist. The project's own deterministic writer
+  (`traffic_twin.sumo.pipeline/writer`) remains for reproducible unit
+  artifacts and tests. For SUMO-executable networks the authoritative path
+  is Eclipse SUMO `netconvert` 1.29.0 (`traffic_twin.sumo.netconvert`,
+  `scripts/convert_sample_sumo.py`, `scripts/convert_pilot_sumo.py`).
+  Rejected: extending the custom writer to mimic netconvert (duplicates
+  SUMO junction/TLS logic and drifts from the engine).
+- Command shape: `netconvert --osm-files <clip>.osm.xml --proj.utm
+  --lefthand -o <out>.net.xml`. `--proj.utm` derives UTM zone 45N
+  (`+proj=utm +zone=45`), matching EPSG:32645 in `coords.py`.
+- netOffset is conversion-specific (depends on input extent) and is NEVER
+  hardcoded: sample district [-331778.34, -3065299.04], full pilot
+  [-327832.05, -3060432.25] (metres, comma-separated in the net). Absolute
+  EPSG:32645 = stored coordinate - netOffset; verified on the sample
+  centre junction to <1 cm vs pyproj. Unity origin remains TBD at M9.
+- TLS handling: OSM `highway=traffic_signals` nodes become traffic_light
+  junctions with generated tlLogic programs (sample: 4; full pilot: 29/29
+  signal nodes). Phase timings are netconvert-generated placeholders, NOT
+  field data - flagged for M-later signal reconstruction; never presented
+  as real signal timings.
+- netconvert splits ways at every node, so edge counts far exceed the
+  simplified OSMnx graph (full pilot: 194,812 SUMO edges vs 44,639 directed
+  graph edges). SUMO ids join to OSM ids via the existing idmap scheme;
+  the custom-writer and netconvert outputs are NOT interchangeable.
+- Sublane model for motorcycles: still NOT evaluated (M6 decision).
