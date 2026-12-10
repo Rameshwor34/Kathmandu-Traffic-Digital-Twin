@@ -90,6 +90,12 @@ def validate_config(config: Mapping[str, Any], *, source: str | Path = "<config>
 
     _validate_osm_extraction(config, label)
 
+    study_area = config.get("study_area")
+    if isinstance(study_area, Mapping):
+        aoi_id = study_area.get("aoi_id")
+        if aoi_id is not None and (not isinstance(aoi_id, str) or not aoi_id.strip()):
+            raise ConfigError(f"{label}: study_area.aoi_id must be a non-empty string")
+
     if "demand_model" in config:
         demand_model = config["demand_model"]
         if not isinstance(demand_model, Mapping):
@@ -183,6 +189,59 @@ def _validate_osm_extraction(config: Mapping[str, Any], label: str) -> None:
             f"{label}: preserve_access_tags is missing required tags: "
             f"{', '.join(missing_tags)}"
         )
+
+    _validate_aoi_contract(settings, label)
+
+
+EXTRACTION_TIERS = ("L1_valley", "L2_corridor", "L3_junction")
+
+
+def _validate_aoi_contract(settings: Mapping[str, Any], label: str) -> None:
+    """Validate the OPTIONAL M2-U1 AOI contract fields (ADR 2026-12-10).
+
+    Every field is optional: absent fields take the documented defaults at
+    plan time, so existing configs remain valid unmodified. Present fields
+    must have the declared types/domains.
+    """
+    tier = settings.get("tier")
+    if tier is not None and tier not in EXTRACTION_TIERS:
+        raise ConfigError(
+            f"{label}: osm_extraction.tier must be one of {EXTRACTION_TIERS}; got {tier!r}"
+        )
+
+    seed = settings.get("seed")
+    if seed is not None and (isinstance(seed, bool) or not isinstance(seed, int)):
+        raise ConfigError(f"{label}: osm_extraction.seed must be an integer")
+
+    buffer_metres = settings.get("buffer_metres")
+    if buffer_metres is not None and (
+        isinstance(buffer_metres, bool)
+        or not isinstance(buffer_metres, (int, float))
+        or buffer_metres < 0
+    ):
+        raise ConfigError(f"{label}: osm_extraction.buffer_metres must be a non-negative number")
+
+    output_dir = settings.get("output_dir")
+    if output_dir is not None:
+        if not isinstance(output_dir, str) or not output_dir.strip():
+            raise ConfigError(f"{label}: osm_extraction.output_dir must be a non-empty string")
+        # Raises ConfigError for absolute paths or escapes outside the project.
+        resolve_project_path(output_dir)
+
+    source_pbf_path = settings.get("source_pbf_path")
+    if source_pbf_path is not None:
+        if not isinstance(source_pbf_path, str) or not source_pbf_path.strip():
+            raise ConfigError(f"{label}: osm_extraction.source_pbf_path must be a non-empty string")
+        resolve_project_path(source_pbf_path)
+
+    audit_tags = settings.get("audit_tags")
+    if audit_tags is not None:
+        if not isinstance(audit_tags, list) or any(
+            not isinstance(tag, str) or not tag.strip() for tag in audit_tags
+        ):
+            raise ConfigError(f"{label}: osm_extraction.audit_tags must be a list of non-empty strings")
+        if len(audit_tags) != len(set(audit_tags)):
+            raise ConfigError(f"{label}: osm_extraction.audit_tags must not contain duplicates")
 
 def _positive_number(value: Any) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0
