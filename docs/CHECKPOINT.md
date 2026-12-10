@@ -412,3 +412,82 @@ next milestone. Unit-level history stays in `docs/PROGRESS.md`.
 - Remaining tasks: M5 headless SUMO smoke run on sample net (needs a
   minimal route file), then M6 demand.
 - Next milestone: M5 (one milestone next session).
+
+## M5 - Headless SUMO smoke run on sample net + full-pilot load measurement
+
+- Start commit: `91c9489f4e7ed4e65469bcb6627e39e614ec5ae4` (Desktop canonical
+  copy, clean, HEAD == origin/main).
+- End commit: `25bd3db1108da272eb5d6fa8c5a749ee96633468` (verified identical
+  local/remote at push; this checkpoint hash update is the follow-up commit).
+- Implemented:
+  - `traffic_twin.sumo.smoke` (new): `find_sumo_executable` (explicit/
+    SUMO_HOME/eclipse-sumo package bin/venv Scripts/PATH - avoids the
+    PATH-only probe gap in `compatibility.probe_tool`),
+    `find_edge_path` (deterministic BFS over connection adjacency,
+    lexicographically smallest start, neighbours sorted; restricted to
+    edges with a passenger-allowed lane),
+    `build_routes_xml` (minimal SYNTHETIC vType + route + vehicles,
+    departLane 0), `run_sumo_timed` (Popen-based timed run polling
+    Windows working set via psapi `GetProcessMemoryInfo` every 50 ms;
+    stdout/stderr redirected to files to avoid pipe deadlock).
+  - `scripts/run_sample_smoke.py` (new CLI): builds routes + written
+    `.sumocfg` via existing `SimulationConfig`, runs SUMO headless,
+    ingests tripinfo via existing `runner.ingest_tripinfo`, writes
+    `smoke_manifest.json` with net SHA-256, config fingerprint, version,
+    wall time and peak working set. Optional `--full-pilot` load-only
+    run (empty route file, 0 vehicles, end=10 s).
+  - `runner.py` module docstring: stale "SUMO is not installed" claim
+    corrected (availability is environment-dependent; NOT_RUN semantics
+    unchanged).
+- Measured results (SUMO 1.29.0, git-ignored outputs under
+  `data/generated/sumo/smoke_m5/`, total 10,686 B):
+  - Sample smoke (synthetic demand, NOT observed traffic): status
+    COMPLETED, wall 2.933 s, peak working set 56,426,496 B (~53.8 MiB).
+    Edge path: `-105069931 -> -153237862#2 -> -153237862#1`, 5 vehicles,
+    end=180 s. Tripinfo: 5 completed, mean travel 23.6 s, mean waiting
+    0.0 s, mean time loss 1.916 s.
+  - First sample attempt FAILED (rc=1, `Invalid departLane`): the
+    deterministic first edge's only lane allows
+    pedestrian/delivery/bicycle, no passenger lane. Fixed by the
+    passenger-lane filter in `find_edge_path` (+ regression test);
+    failure evidence retained in the session log, superseded by the
+    completed rerun above.
+  - Full-pilot load-only run: status COMPLETED, wall 33.321 s (a prior
+    identical load run measured 30.424 s - load time varies ~±10%),
+    peak working set 1,378,967,552 B (~1.28 GiB) for the 124,759,789 B
+    net (SHA-256 c4cd3f83...), 0 vehicles stepped 10 s. This measures
+    net load + 10 s stepping only; it is NOT a full-pilot simulation
+    time/memory claim.
+  - Memory method: peak polled Windows working set (psapi, 50 ms poll)
+    of the sumo.exe child; `None` on non-Windows platforms.
+- Files changed (tracked): `src/traffic_twin/sumo/smoke.py` (new),
+  `src/traffic_twin/sumo/runner.py` (docstring only),
+  `scripts/run_sample_smoke.py` (new),
+  `tests/test_sumo/test_smoke.py` (new, 5 tests),
+  `docs/STORAGE_BUDGET.md`, this checkpoint. Smoke artifacts under
+  `data/generated/sumo/smoke_m5/` (git-ignored, verified not staged).
+- Tests/validation (actual output this session, 2026-12-10, Desktop
+  `.venv`): new smoke tests 5 passed (incl. real-binary fixture run:
+  netconvert -> edge path -> routes -> timed SUMO -> tripinfo
+  vehicle_count==2, peak working set > 0 on Windows). Full suite
+  `-m "not requires_external_data"`: **1004 passed, 3 skipped,
+  1 deselected in 39.23 s** (999 baseline + 5 new; PBF smoke NOT RUN by
+  marker). Sample + full-pilot-load CLI exit 0.
+- SUMO status: 1.29.0 INSTALLED; headless simulation EXECUTED on sample
+  net (COMPLETED) and full pilot loaded (load-only). Unity status: NOT
+  installed (unchanged; GATE still pending owner).
+- Geographic coverage: unchanged KMC pilot AOI; sample district is the
+  M4 clip inside it.
+- Storage (measured): `data/generated/` 202,915,645 B total (SUMO
+  outputs 127,365,998 B incl. 10,686 B smoke outputs).
+- Known issues: (1) smoke demand is SYNTHETIC (5 vehicles on one
+  3-edge path) - proves binary/net/config/tripinfo plumbing only, no
+  traffic findings; (2) peak memory is working-set polling at 50 ms -
+  brief spikes between polls can be missed; (3) full-pilot run was
+  load-only (0 vehicles) - demand-loaded full-pilot runtime/memory
+  remains unmeasured until M6+; (4) `probe_environment` PATH-only
+  resolution still misses the venv bin when `.venv` is not activated -
+  smoke script works around it via `find_sumo_executable`.
+- Remaining tasks: M6 demand modelling (documented lane/speed policy,
+  typemap defaults, synthetic demand scenarios under seed control).
+- Next milestone: M6 (one milestone next session).
