@@ -20,7 +20,7 @@ any future use for modest binaries.
 |---|---|---|
 | Tracked git content (`git ls-files`, 184 files) | 1,016,986 | Code, tests, configs, docs. Largest single file ~58 KB. |
 | External source data (recorded in `data/registry.yaml`) | 481,386,234 | Nepal OSM PBF 415,262,907 + Bagmati boundary 1,085,038 + Vehicles Nepal zip 65,038,289. Present in the Desktop checkout; NOT present in this Documents checkout (`datasets/external/` absent here). |
-| Processed layers / scenes / recordings | 75,533,463 | MEASURED 2026-12-10 (M2-U2 + M2-U3): L1 pilot extraction output dir `data/generated/osm/kmc_pilot_m2u2_20261210/` in Desktop copy (git-ignored): drive.graphml 40,790,225 + pilot.policy.osm.xml 15,941,763 + pilot.osm.xml 10,550,669 + audit/corridor outputs ~44 KB + junction inventory/shortlist 7,101,805 + snapshots. |
+| Processed layers / scenes / recordings | 75,549,647 | MEASURED 2026-12-10 (M2-U2 + M2-U3 + M3): L1 pilot extraction output dir `data/generated/osm/kmc_pilot_m2u2_20261210/` in Desktop copy (git-ignored): drive.graphml 40,790,225 + pilot.policy.osm.xml 15,941,763 + pilot.osm.xml 10,550,669 + audit/corridor outputs ~44 KB + junction inventory/shortlist 7,101,805 + M3 validation report 16,184 + snapshots. |
 
 Total meaningful content so far: ~0.48 GB of the 50-60 GB long-term goal
 (~1%). Do not download bulk data speculatively to chase the goal.

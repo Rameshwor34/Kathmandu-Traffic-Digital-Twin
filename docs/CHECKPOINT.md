@@ -273,3 +273,70 @@ next milestone. Unit-level history stays in `docs/PROGRESS.md`.
   (connectivity, dead ends, one-way/speed/lane consistency) using the
   audit + junction outputs produced here.
 - Next milestone: M3 (one milestone next session).
+
+## M3 - Road-network validation report on the real L1 graph
+
+- Start commit: `0963cb2b458c85ae881cb95e70cac50071176af1` (Desktop canonical
+  copy, clean, HEAD == origin/main).
+- End commit: recorded in the follow-up checkpoint commit (see `git log -1`
+  on `origin/main` after this update), same pattern as M0/M2.
+- Implemented:
+  - `traffic_twin.analysis.validation` (new): composes existing
+    `network.qa.analyze_road_graph`, `analysis.connectivity`,
+    `analysis.directionality` and the M2-U3 junction inventory, plus
+    M3-specific checks (length sanity, self-loops, parallel pairs,
+    one-way-tag vs reverse-edge consistency, lanes/maxspeed coverage by
+    highway class) with documented pass/warn/fail thresholds; overall =
+    worst check. Markdown renderer included.
+  - `scripts/validate_network.py` (new CLI): buffered-AOI study area from
+    `network.yaml`, writes `validation_report.json/.md` (git-ignored),
+    exit 1 when any check fails.
+  - Bug found by verification and fixed: QA summariser initially read a
+    nonexistent `issues` key (QA payload uses `errors`/`warnings` lists),
+    silently reporting zero QA problems. Fixed + regression test added;
+    first real run's verdicts were superseded by the corrected rerun.
+- Real-graph results (measured, `audit/validation_report.json` 14,915 B,
+  `.md` 1,269 B): **overall FAIL**, driven by exactly one check:
+  - `qa_integrity`: FAIL - QA status FAIL; 1 ERROR code
+    `invalid_edge_geometries` (58 affected edges = the 58 self-loops,
+    whose endpoint-identical geometries are invalid) + 6 WARNING codes
+    (self_loops, missing_edge_geometries, sparse_optional_attributes,
+    multiple_weak_components, edges_outside_study_area,
+    unknown_or_ambiguous_access).
+  - `connectivity`: pass (largest weak fraction 0.992986, 46 components).
+  - `dead_ends`: pass (24.82% < 40% warn threshold).
+  - `directionality`: pass (descriptive, no threshold).
+  - `length_sanity`: pass (0 missing, 0 zero/negative; 58 self-loops and
+    210 parallel pairs reported; geometry on 28,930/44,639 edges).
+  - `oneway_consistency`: warn (12/987 oneway=yes edges have a reverse
+    directed edge, 1.22% > 1% threshold; may reflect parallel ways).
+  - `attribute_coverage`: warn (lanes 7.82%, maxspeed 2.46% overall;
+    by class lanes: trunk 93.8%, primary 67.9%, secondary 23.0%,
+    residential 3.3%, service 0.3%).
+  - `signals`: warn (29 signals; 7 missing-key, 9 low-degree).
+- Files changed (tracked): `src/traffic_twin/analysis/validation.py` (new),
+  `scripts/validate_network.py` (new),
+  `tests/test_analysis/test_validation.py` (new),
+  `docs/STORAGE_BUDGET.md`, this checkpoint. Artifacts under
+  `data/generated/` (git-ignored, verified not staged).
+- Tests/validation (actual output this session, 2026-12-10, Desktop `.venv`):
+  Python 3.12.10, `pip check` clean; new tests 9 passed (incl. QA-string
+  regression test). Full suite `-m "not requires_external_data"`:
+  **995 passed, 3 skipped, 1 deselected in 45.16 s** (986 baseline + 9 new;
+  PBF smoke NOT RUN by marker deselection). Real CLI exit code 1 (fail
+  verdict) as designed. Pre-push scans per commit.
+- SUMO status: NOT installed (unchanged; GATE pending owner). Unity: NOT
+  installed (unchanged). The M3 FAIL is a graph-data verdict (58 invalid
+  self-loop geometries), not a SUMO result.
+- Geographic coverage: unchanged (KMC pilot AOI buffered 69.625 km2).
+- Storage (measured): output dir now 75,549,647 B total (+16,184 B M3
+  report files over M2-U3's 75,533,463 B).
+- Known issues: (1) 58 self-loop edges need a documented disposition
+  before M4 (drop vs keep-as-service-loops decision - NOT taken here);
+  (2) edges_outside_study_area warning persists despite buffered AOI
+  (QA edge-truncation semantics - review in M4 prep); (3) oneway
+  inconsistency 1.22% is endpoint-based and may overcount parallel ways.
+- Remaining tasks: M4 (SUMO conversion) prep decisions - self-loop
+  disposition, lane/speed default policy (documented, from coverage
+  gaps), left-hand netconvert verification plan - gated on SUMO install.
+- Next milestone: M4 (one milestone next session; blocked on SUMO GATE).
