@@ -575,3 +575,78 @@ next milestone. Unit-level history stays in `docs/PROGRESS.md`.
 - Remaining tasks: M7 per roadmap (next milestone to be scoped from
   `docs/PROGRESS.md` at session start).
 - Next milestone: M7 (one milestone next session).
+
+## M7 - TraCI stepping + recorded frames (v0 evidence for the M8 protocol)
+
+- Start commit: `bbc032a0ab4432d279483b97a096596d18d8230a` (Desktop canonical
+  copy, clean, HEAD == origin/main).
+- End commit: `5f3d0b609559a3d6a8e31359deccfad76ac87691` (verified identical
+  local/remote at push; this checkpoint hash update is the follow-up commit).
+- Scope note: `docs/PROGRESS.md` predates M2 and defines no M7. Scope was
+  taken from the baseline audit (`docs/audit/baseline-2026-12-07.md`:
+  traci/sumolib at M4/M7) and `docs/DECISIONS.md` (M8 = SUMO-to-Unity
+  protocol design): M7 is the TraCI stepping/frame-extraction foundation
+  that M8 will stream. No transport/protocol decision was taken here.
+- Implemented:
+  - `traffic_twin.sumo.traci_runner` (new): traci loader (direct import,
+    else eclipse-sumo `tools/` on sys.path), SUMO subprocess launched with
+    `--remote-port` on a free localhost port (managed Popen so peak
+    working set is polled each step, psapi), explicit TraCI connection
+    object stepping, v0 frame JSONL writer
+    ({protocol: traffic-twin-frame, version: 0, t, vehicles sorted by id
+    with type/edge/lane/x/y/speed/angle in raw net coordinates}), arrived
+    tracking via `getArrivedIDList`, guaranteed cleanup (close + grace
+    wait, then terminate/kill).
+  - `scripts/run_traci_frames.py` (new CLI): per net, regenerates the M6
+    seeded scenario, runs BATCH (written .sumocfg, M5 timed runner) and
+    STEPPED (TraCI) on identical routes/seed/step, compares tripinfo
+    metrics, writes `traci_manifest.json`; exit 1 on any mismatch.
+  - Development bugs found by tests and fixed en route: SUMO CLI time
+    options are `--begin/--end` (not `--begin-time/--end-time`);
+    module-level default TraCI connection unreliable after failed retries
+    (use the connection object); this traci version exposes
+    `getArrivedIDList` (not `getArrived`); SUMO needs a grace wait after
+    TraCI close to exit 0 (immediate terminate gave rc=1).
+- Measured results (SUMO 1.29.0, M6 seed=42 synthetic scenarios,
+  git-ignored `data/generated/sumo/traci_m7/` 797,884 B):
+  - Sample (60 veh, end 600 s, stride 5): batch 59 completed, mean travel
+    86.746 s (identical to M6); TraCI wall 4.059 s, 600 steps, 119 frames
+    (159,952 B), peak working set 43,728,896 B. Equivalence EXACT
+    (vehicle_count delta 0, mean-travel delta 0.0).
+  - Full pilot (300 veh, end 600 s, stride 10): batch 300/300, mean travel
+    58.76 s (identical to M6); TraCI wall 36.502 s (includes net load;
+    cf. batch 30.839 s this session), 518 steps (stepping ended when no
+    vehicles remained expected, before 600 s), 51 frames (249,434 B),
+    peak working set 1,380,716,544 B. Equivalence EXACT (deltas 0).
+  - Frame coordinates are raw SUMO net coordinates; EPSG:32645 =
+    net coord - netOffset (M4 ADR). Frames are SUMO-reported states under
+    synthetic demand - not observed traffic.
+- Files changed (tracked): `src/traffic_twin/sumo/traci_runner.py` (new),
+  `scripts/run_traci_frames.py` (new),
+  `tests/test_sumo/test_traci_runner.py` (new),
+  `docs/DECISIONS.md`, `docs/STORAGE_BUDGET.md`, this checkpoint. TraCI
+  artifacts git-ignored (verified not staged).
+- Tests/validation (actual output this session, 2026-12-10, Desktop
+  `.venv`): new tests 3 passed (frame builder, traci availability,
+  real-binary fixture run: 4 vehicles, frames written, batch-vs-TraCI
+  tripinfo vehicle_count and mean travel equal within 0.001). Full suite
+  `-m "not requires_external_data"`: **1012 passed, 3 skipped,
+  1 deselected in 53.47 s** (1009 baseline + 3 new; PBF smoke NOT RUN by
+  marker). CLI exit 0 with exact equivalence on sample + full pilot.
+- SUMO status: 1.29.0 INSTALLED; TraCI stepping EXECUTED and verified
+  against batch. Unity status: NOT installed (unchanged; GATE pending
+  owner; M8 protocol design still to come, M9 Unity gated).
+- Geographic coverage: unchanged KMC pilot AOI (M4 sample clip + full
+  pilot nets).
+- Storage (measured): `data/generated/` 204,107,839 B total (SUMO
+  outputs 128,558,192 B incl. 797,884 B M7 TraCI outputs/frames).
+- Known issues: (1) TraCI wall includes Python stepping/query overhead -
+  steps/s figures are end-to-end (load + stepping), not pure SUMO step
+  rate; (2) peak memory sampled once per simulation step (1 s sim time),
+  so sub-second spikes can be missed; (3) full-pilot stepping stopped at
+  518 steps because no vehicles remained - idle tail steps to 600 s were
+  skipped by the min-expected loop, stated here rather than implied;
+  (4) demand/signal timings remain synthetic/placeholder (M6, M4).
+- Remaining tasks: M8 SUMO-to-Unity protocol design (versioned schema;
+  transport/payload decision) on the M7 v0 frame evidence.
+- Next milestone: M8 (one milestone next session).
