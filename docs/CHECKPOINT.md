@@ -131,3 +131,86 @@ next milestone. Unit-level history stays in `docs/PROGRESS.md`.
   select candidate L2 corridors via NetworkX centrality.
 - Next milestone: M2-U2 (one milestone next session; prerequisites/risks in
   session report).
+
+## M2-U2 - Real L1 pilot extraction + audit + L2 corridor candidates
+
+- Start commit: `779f202851072cb60073247609de70325d98bc8a` (Desktop canonical
+  copy, clean, HEAD == origin/main).
+- End commit: recorded in the follow-up checkpoint commit (see `git log -1`
+  on `origin/main` after this update), same pattern as M0/M2-U1.
+- Implemented:
+  - B: real extraction via existing pilot pipeline
+    (`scripts/extract_osm_pilot.py`, osmium sparse index -> policy XML ->
+    OSMnx `graph_from_xml`) on the checksum-pinned Nepal PBF + Bagmati
+    boundary, AOI `kmc_pilot` (tier L1_valley, buffer 500 m from config).
+    Output: `data/generated/osm/kmc_pilot_m2u2_20261210/` (git-ignored,
+    68,431,658 B total measured; `drive.graphml` 40,790,225 B,
+    `pilot.policy.osm.xml` 15,941,763 B, `pilot.osm.xml` 10,550,669 B).
+    First attempt hit the pilot worker's hardcoded 900 s wall-clock bound
+    and was terminated by design; bound raised to 7200 s in-script
+    (MAX_EXTRACTION_SECONDS, with rationale comment) and rerun succeeded
+    (metadata `completion_status: success`, run `d051133f...`, git rev
+    `779f202`, working tree dirty at run time from this milestone's files).
+  - Graph (measured, metadata + audit load agree): 18,392 nodes, 44,639
+    directed edges, 46 weak components (largest 18,263 nodes = 99.30%),
+    directed length sum 2,900.37 km. Ways: 14,324 selected from PBF clip,
+    policy included 11,541 / excluded 2,783 (2,749 non-motor class).
+    Core (unbuffered KMC): 12,644 nodes / 30,349 edges; buffer ring:
+    13,310 edges; boundary-crossing: 980 edges. Geometry completeness:
+    0 missing/invalid node refs across candidate ways.
+  - C: audit via new `scripts/audit_and_corridors.py` +
+    `traffic_twin.extraction.audit` on the real GraphML ->
+    `audit/audit_report.json` (12,676 B), `audit/gap_register.csv`
+    (3,508 B, 26 gap rows). Edge coverage: oneway 100%, highway 100%,
+    lanes 7.82% (3,492/44,639, 0 malformed), maxspeed 2.46% (1,096,
+    0 malformed), turn:lanes 0%, width 21.95% (16 malformed), bridge
+    0.62%, tunnel 0.04%, junction 0.14%. Node coverage: 29 nodes with
+    `highway=traffic_signals` (22 also carry a literal `traffic_signals`
+    key) of 18,392 (0.16%); junction tag on 1 node. Gaps documented in
+    the register, never imputed.
+  - D: L2 candidates via new `traffic_twin.analysis.corridors` (edge
+    betweenness, simple-undirected projection, ESTIMATED k=256 seed=42
+    from config, top 200 edges grouped into components >=3 edges, score
+    sum(betweenness*length_m)) -> `audit/corridors.json` (27,829 B):
+    13 candidates L2-C001..C013; largest L2-C001 has 78 edges / 79 nodes /
+    5,674.5 m (top edge betweenness 0.1346). Centrality = graph position,
+    NOT traffic volume. Candidates are L2 study hypotheses only.
+- Files changed (tracked): `scripts/extract_osm_pilot.py` (timeout bound),
+  `src/traffic_twin/analysis/corridors.py` (new),
+  `scripts/audit_and_corridors.py` (new),
+  `tests/test_analysis/test_corridors.py` (new),
+  `tests/test_analysis/test_audit_and_corridors_cli.py` (new),
+  `docs/STORAGE_BUDGET.md`, this checkpoint. All extraction/audit/corridor
+  artifacts under `data/generated/` (git-ignored, verified not staged).
+- Tests/validation (actual output this session, 2026-12-10, Desktop `.venv`):
+  Python 3.12.10, `pip check` clean. New tests: corridors 4 passed, audit
+  CLI e2e 1 passed. Full suite `-m "not requires_external_data"`:
+  **979 passed, 3 skipped, 1 deselected in 15.97 s** (smoke NOT RUN this
+  session by marker deselection; it passed in M2-U1). Dry-run from M2-U1
+  unchanged. Pre-push scans per commit (no tracked file >50 MB - largest
+  new tracked file is code; extraction outputs git-ignored).
+- SUMO status: NOT installed (unchanged; `sumo_readiness: not_assessed` in
+  extraction metadata). Unity: NOT installed (unchanged).
+- Geographic coverage: KMC municipal pilot AOI buffered to 69.625 km2
+  (core 49.475 km2), tier L1_valley. Full-valley boundary still NOT located;
+  this is NOT a valley-scale graph.
+- Storage (measured): extraction output dir 68,431,658 B total (above);
+  replaces M2-U1 estimates for L1 pilot in `docs/STORAGE_BUDGET.md`.
+- Performance: extraction attempt 1 exceeded 900 s worker bound (CPU-bound
+  single core, terminated by design); attempt 2 completed (wall time not
+  precisely instrumented - files published within one 9 min poll interval
+  after sparse-index scratch from attempt 1; treat exact duration as
+  unmeasured). Audit+corridors CLI on 40.8 MB GraphML: completed within
+  600 s monitor cap (exact seconds unmeasured; output seen on exit).
+- Known issues: (1) pilot worker timeout now 7200 s - total extraction
+  wall time still unmeasured precisely; (2) betweenness is sampled
+  (estimated, k=256) - corridor ranks carry sampling uncertainty;
+  (3) `traffic_signals` key present on only 22/29 signal nodes - SUMO
+  signal reconstruction must use `highway=traffic_signals` (flagged);
+  (4) lanes/maxspeed coverage very low (7.8% / 2.5%) - SUMO lane/speed
+  policy will need documented defaults, never silent imputation;
+  (5) extraction metadata recorded dirty working tree (this milestone).
+- Remaining tasks: M2-U3 (proposal): junction inventory for L3 (signal
+  nodes + degree/geometry QA) and corridor shortlist review; then M3
+  road-network validation report on this graph.
+- Next milestone: M2-U3 (one milestone next session).
