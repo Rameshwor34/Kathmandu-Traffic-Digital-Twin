@@ -220,6 +220,60 @@ class IdMap:
             )
 
 
+_EDGE_DIRECTIONS = ("fwd", "rev")
+
+
+def edge_native_id(osm_way_id: str | int, direction: str, segment_index: int) -> str:
+    """Build the native part of a directed edge-segment stable id (ADR 2026-12-10).
+
+    Format: ``<osm_way_id>:<fwd|rev>:<segment_index>`` where segment_index is
+    the 0-based index along the simplified way geometry. Deterministic and
+    unique per (way, direction, segment); the way id must not contain ':'
+    so the native part always parses unambiguously.
+    """
+    way = str(osm_way_id).strip()
+    if not way or ":" in way:
+        raise StableIdError(f"osm way id must be non-empty without ':': {osm_way_id!r}")
+    if direction not in _EDGE_DIRECTIONS:
+        raise StableIdError(f"direction must be one of {_EDGE_DIRECTIONS}; got {direction!r}")
+    if isinstance(segment_index, bool) or not isinstance(segment_index, int) or segment_index < 0:
+        raise StableIdError(f"segment_index must be a non-negative int; got {segment_index!r}")
+    return f"{way}:{direction}:{segment_index}"
+
+
+def parse_edge_native_id(native: str) -> tuple[str, str, int]:
+    """Parse an edge native id back into (osm_way_id, direction, segment_index)."""
+    parts = native.split(":")
+    if len(parts) != 3:
+        raise StableIdError(f"edge native id must have 3 fields <way>:<direction>:<segment>; got {native!r}")
+    way, direction, segment_text = parts
+    if direction not in _EDGE_DIRECTIONS:
+        raise StableIdError(f"direction must be one of {_EDGE_DIRECTIONS}; got {direction!r}")
+    try:
+        segment_index = int(segment_text)
+    except ValueError as exc:
+        raise StableIdError(f"segment_index must be an integer; got {segment_text!r}") from exc
+    # Re-validate through the builder so parse is the exact inverse of build.
+    if edge_native_id(way, direction, segment_index) != native:
+        raise StableIdError(f"edge native id is not canonical: {native!r}")
+    return way, direction, segment_index
+
+
+def make_edge_stable_id(
+    osm_way_id: str | int,
+    direction: str,
+    segment_index: int,
+    *,
+    source: str = "osm",
+) -> StableId:
+    """Build a full ``f8:edge:<source>:<way>:<direction>:<segment>`` stable id."""
+    return StableId(
+        kind="edge",
+        source=source,
+        native=edge_native_id(osm_way_id, direction, segment_index),
+    )
+
+
 __all__ = [
     "IdMap",
     "IdMapRow",
@@ -228,4 +282,7 @@ __all__ = [
     "_PREFIX",
     "_VALID_KINDS",
     "_VALID_SOURCES",
+    "edge_native_id",
+    "make_edge_stable_id",
+    "parse_edge_native_id",
 ]

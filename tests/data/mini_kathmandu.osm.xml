@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SYNTHETIC mini OSM fixture for M2-U1 tests (<1 KB of hand-written data).
+     Deliberately incomplete tags: way 101 has no lanes/maxspeed, node 4 is a
+     traffic_signals junction. NOT real Kathmandu data. -->
+<osm version="0.6" generator="m2u1-test-fixture">
+  <node id="1" lat="27.7000" lon="85.3100" />
+  <node id="2" lat="27.7010" lon="85.3110" />
+  <node id="3" lat="27.7020" lon="85.3120" />
+  <node id="4" lat="27.7030" lon="85.3130">
+    <tag k="highway" v="traffic_signals" />
+  </node>
+  <way id="101">
+    <nd ref="1" />
+    <nd ref="2" />
+    <tag k="highway" v="residential" />
+    <tag k="oneway" v="yes" />
+  </way>
+  <way id="102">
+    <nd ref="2" />
+    <nd ref="3" />
+    <nd ref="4" />
+    <tag k="highway" v="primary" />
+    <tag k="lanes" v="2" />
+    <tag k="maxspeed" v="50" />
+    <tag k="oneway" v="no" />
+  </way>
+</osm>
