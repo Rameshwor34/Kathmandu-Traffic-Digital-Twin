@@ -219,8 +219,8 @@ next milestone. Unit-level history stays in `docs/PROGRESS.md`.
 
 - Start commit: `3568cdc93968382548608a9781ae15d4dae965b2` (Desktop canonical
   copy, clean, HEAD == origin/main).
-- End commit: recorded in the follow-up checkpoint commit (see `git log -1`
-  on `origin/main` after this update), same pattern as M0/M2-U1/M2-U2.
+- End commit: `75e08ab87928f4370d324fdba04dfd8d2c101862` (verified identical
+  local/remote at push; this checkpoint hash update is the follow-up commit).
 - Implemented:
   - `traffic_twin.analysis.junctions` (new): deterministic node inventory
     classified signal (`highway=traffic_signals`) / multiway (>=4 distinct
