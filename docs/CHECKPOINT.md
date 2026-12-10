@@ -650,3 +650,103 @@ next milestone. Unit-level history stays in `docs/PROGRESS.md`.
 - Remaining tasks: M8 SUMO-to-Unity protocol design (versioned schema;
   transport/payload decision) on the M7 v0 frame evidence.
 - Next milestone: M8 (one milestone next session).
+
+## M8 - SUMO-to-Unity protocol v1 (schema, wire format, reference implementation)
+
+- Start commit: `bdc6d75613eccca0be81d2b3deabebe97e93e8ff` (Desktop canonical
+  copy, clean, HEAD == origin/main).
+- End commit: `ab87aa2058404adcfea673bc36db051deba04755` (verified identical
+  local/remote at push; this checkpoint hash update is the follow-up commit).
+- Implemented:
+  - `protocol/README.md` (new): full v1 design — transport decision with
+    rejected-alternatives table (TCP + 4-byte LE length-prefixed JSON;
+    no new dependency either side), wire format, session lifecycle,
+    message catalogue (hello/hello_ack/frame/event/snapshot/ping/pong/
+    resync/error/bye), versioning + shared-`seq` semantics, EPSG:32645
+    wire coordinates with the netOffset conversion and advisory-origin
+    float32 rule, `traffic_twin.coords` Unity convention (x=east,
+    z=north, yaw identity — reused, not re-decided), backpressure-not-
+    dropping flow control, error-code table, localhost security model,
+    measured performance, an M9 Unity-client specification (§12 therein,
+    incl. deferred JSON-parser choice), v2 evolution path, and a
+    conformance checklist.
+  - `protocol/frame.schema.json` (new): JSON Schema draft 2020-12 contract
+    for all v1 messages ($defs per message type).
+  - `src/traffic_twin/protocol/` (new): `messages.py` (builders,
+    `validate_message`, version negotiation, M7-frame/net-coordinate →
+    EPSG:32645 conversion), `codec.py` (deterministic length-prefixed
+    encode + incremental decoder, 16 MiB cap), `server.py` (threaded TCP
+    reference server: HELLO negotiation, framed streaming with assigned
+    seq, reader thread servicing PING/RESYNC between frames, 1 s
+    post-stream control grace-drain, validated outgoing messages),
+    `client.py` (ReferenceClient conformance oracle with in-order
+    interleave pushback), `__init__.py` re-exports.
+  - `scripts/stream_frames.py` (new): serves recorded M7 frames.jsonl
+    (coords converted via the net's parsed netOffset; HELLO_ACK origin =
+    vehicle-position centroid) until Ctrl-C.
+  - `scripts/measure_protocol_stream.py` (new): loopback measurement —
+    HELLO_ACK field checks, full-stream seq/count checks, mid-stream
+    PING/PONG + RESYNC/SNAPSHOT, coordinate spot-check, payload/wire/
+    socket byte accounting; writes git-ignored `protocol_manifest.json`.
+  - Development bugs found and fixed en route: seq semantics clarified
+    (snapshot consumes a session seq — test expectation corrected, server
+    behaviour was correct); sample spot-check initially vacuous (first
+    recorded frame empty → now first non-empty frame); client BYE on a
+    peer-closed socket raised raw OSError (now wrapped/handled).
+- Measured results (2026-12-10, loopback TCP, paced 10 ms/frame so
+  wall/throughput are pacing-bound lower bounds, not ceilings):
+  - Sample recording: 119/119 frames, wall 2.473 s, frame payload
+    183,861 B (avg 1,545 B), wire estimate 184,337 B, socket bytes
+    received 186,853 B (incl. HELLO/HELLO_ACK/PONG/SNAPSHOT/BYE).
+    Spot-check `veh_0056` (raw frame 2): expected = wire =
+    (332727.763, 3066011.144) EPSG:32645. PING/PONG and RESYNC/SNAPSHOT ok.
+  - Full-pilot recording: 51/51 frames, wall 1.747 s, payload 283,246 B
+    (avg 5,554 B), wire est. 283,450 B, socket 291,207 B. Spot-check
+    `veh_0127`: expected = wire = (333588.441, 3069135.492). PING/PONG
+    and RESYNC/SNAPSHOT ok. Median-scale note: ~115 B JSON per vehicle
+    per frame (see protocol README §11 scaling sketch).
+  - No Unity implementation exists yet (M9 gated): the C# client is
+    specified in `protocol/README.md` §12, with the reference Python
+    client as its executable oracle. No rendering claim is made.
+- Files changed (tracked): `protocol/README.md` (new),
+  `protocol/frame.schema.json` (new),
+  `src/traffic_twin/protocol/` (5 new files),
+  `scripts/stream_frames.py` (new),
+  `scripts/measure_protocol_stream.py` (new),
+  `tests/test_protocol/test_codec_messages.py` (new),
+  `tests/test_protocol/test_loopback.py` (new),
+  `docs/DECISIONS.md` (ADR M8 + authority-section update),
+  `docs/STORAGE_BUDGET.md`, this checkpoint. Protocol measurement
+  manifest under `data/generated/sumo/protocol_m8/` (git-ignored,
+  2,244 B, verified not staged).
+- Tests/validation (actual output this session, 2026-12-10, Desktop
+  `.venv`): protocol tests **12 passed, 1 skipped** (codec round-trip
+  incl. byte-by-byte fragmentation, oversize/garbage rejection,
+  validation accept/reject cases, version negotiation, known-point
+  EPSG:32645 conversion (M4 centre junction), schema-file ↔ implementation
+  structure; loopback HELLO/frames/PING/RESYNC/BYE, version-mismatch and
+  non-HELLO-first rejection). The 1 skip is the optional `jsonschema`
+  cross-validation sub-check (`jsonschema` not installed in .venv — not
+  added as a dependency for one sub-check; schema structure is asserted
+  directly). Full suite `-m "not requires_external_data"`:
+  **1024 passed, 4 skipped, 1 deselected in 57.94 s** (1012 baseline +
+  12 new protocol passes; skips = 3 pre-existing + 1 jsonschema
+  sub-check; PBF smoke NOT RUN by marker).
+- SUMO status: 1.29.0 INSTALLED (unchanged); protocol streams recorded
+  SUMO output, no new simulation run this milestone. Unity status: NOT
+  installed (unchanged; M9 client work gated on owner Unity approval).
+- Geographic coverage: unchanged KMC pilot AOI; wire CRS EPSG:32645 with
+  per-net netOffset conversion (sample/full-pilot offsets as at M4).
+- Storage (measured): `data/generated/` 204,110,083 B total (SUMO
+  outputs 128,560,436 B incl. 2,244 B M8 protocol manifest). Tracked
+  additions are code/schema/docs only (largest: protocol/README.md).
+- Known issues: (1) live TraCI→protocol source adapter not yet wired
+  (replay only; interface specified, integration at M9); (2) throughput
+  figures are pacing-bound loopback measurements — unpaced ceiling and
+  LAN behaviour unmeasured (localhost is the v1 deployment target);
+  (3) no authentication/encryption in v1 (localhost-only by design,
+  documented in protocol README §10); (4) Unity JSON-parser choice
+  deferred to M9 by design; (5) `jsonschema` cross-check skipped (above).
+- Remaining tasks: M9 Unity scene skeleton + protocol client per
+  `protocol/README.md` §12 — gated on Unity installation approval (owner).
+- Next milestone: M9 (one milestone next session; blocked on Unity GATE).
