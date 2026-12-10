@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Rameshwor34/Kathmandu-Traffic-Digital-Twin/protocol/frame.schema.json",
+  "title": "Traffic-Twin Protocol v1 messages",
+  "description": "SUMO -> Unity rendering protocol. One JSON object per length-prefixed message. See protocol/README.md. Coordinates are EPSG:32645 metres; heading_deg is SUMO angle (degrees clockwise from north) and maps to Unity yaw by identity (traffic_twin.coords convention: x=east, z=north).",
+  "type": "object",
+  "required": ["type", "version"],
+  "properties": {
+    "type": {"type": "string", "enum": ["hello", "hello_ack", "frame", "event", "snapshot", "ping", "pong", "resync", "error", "bye"]},
+    "version": {"type": "integer", "const": 1}
+  },
+  "allOf": [
+    {"if": {"properties": {"type": {"const": "hello"}}},
+     "then": {"$ref": "#/$defs/hello"}},
+    {"if": {"properties": {"type": {"const": "hello_ack"}}},
+     "then": {"$ref": "#/$defs/hello_ack"}},
+    {"if": {"properties": {"type": {"const": "frame"}}},
+     "then": {"$ref": "#/$defs/frame"}},
+    {"if": {"properties": {"type": {"const": "event"}}},
+     "then": {"$ref": "#/$defs/event"}},
+    {"if": {"properties": {"type": {"const": "snapshot"}}},
+     "then": {"$ref": "#/$defs/snapshot"}},
+    {"if": {"properties": {"type": {"const": "ping"}}},
+     "then": {"$ref": "#/$defs/ping"}},
+    {"if": {"properties": {"type": {"const": "pong"}}},
+     "then": {"$ref": "#/$defs/pong"}},
+    {"if": {"properties": {"type": {"const": "error"}}},
+     "then": {"$ref": "#/$defs/error"}}
+  ],
+  "additionalProperties": true,
+  "$defs": {
+    "vehicle": {
+      "type": "object",
+      "required": ["id", "type_id", "edge", "lane", "easting_m", "northing_m", "speed_mps", "heading_deg"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "type_id": {"type": "string", "minLength": 1},
+        "edge": {"type": "string", "minLength": 1},
+        "lane": {"type": "integer", "minimum": 0},
+        "easting_m": {"type": "number"},
+        "northing_m": {"type": "number"},
+        "speed_mps": {"type": "number", "minimum": 0},
+        "heading_deg": {"type": "number"}
+      },
+      "additionalProperties": true
+    },
+    "hello": {
+      "type": "object",
+      "required": ["protocol", "version_min", "version_max"],
+      "properties": {
+        "protocol": {"type": "string", "const": "traffic-twin"},
+        "version_min": {"type": "integer", "minimum": 1},
+        "version_max": {"type": "integer", "minimum": 1},
+        "client": {"type": "string"}
+      }
+    },
+    "hello_ack": {
+      "type": "object",
+      "required": ["protocol", "server", "session_id", "crs", "origin_easting_m", "origin_northing_m", "step_length_s", "scenario_id", "synthetic_label"],
+      "properties": {
+        "protocol": {"type": "string", "const": "traffic-twin"},
+        "server": {"type": "string", "minLength": 1},
+        "session_id": {"type": "string", "minLength": 1},
+        "crs": {"type": "string", "const": "EPSG:32645"},
+        "origin_easting_m": {"type": "number"},
+        "origin_northing_m": {"type": "number"},
+        "net_offset_xy": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+        "step_length_s": {"type": "number", "exclusiveMinimum": 0},
+        "scenario_id": {"type": "string"},
+        "synthetic_label": {"type": "string"}
+      }
+    },
+    "frame": {
+      "type": "object",
+      "required": ["seq", "t_sim_s", "vehicles"],
+      "properties": {
+        "seq": {"type": "integer", "minimum": 0},
+        "t_sim_s": {"type": "number", "minimum": 0},
+        "vehicles": {"type": "array", "items": {"$ref": "#/$defs/vehicle"}},
+        "dropped_since_last": {"type": "integer", "minimum": 0}
+      }
+    },
+    "snapshot": {
+      "type": "object",
+      "required": ["seq", "snapshot_of_seq", "t_sim_s", "vehicles"],
+      "properties": {
+        "seq": {"type": "integer", "minimum": 0},
+        "snapshot_of_seq": {"type": "integer", "minimum": 0},
+        "t_sim_s": {"type": "number", "minimum": 0},
+        "vehicles": {"type": "array", "items": {"$ref": "#/$defs/vehicle"}}
+      }
+    },
+    "event": {
+      "type": "object",
+      "required": ["seq", "t_sim_s", "kind", "vehicle_id"],
+      "properties": {
+        "seq": {"type": "integer", "minimum": 0},
+        "t_sim_s": {"type": "number", "minimum": 0},
+        "kind": {"type": "string", "enum": ["arrived", "departed"]},
+        "vehicle_id": {"type": "string", "minLength": 1},
+        "type_id": {"type": "string"}
+      }
+    },
+    "ping": {
+      "type": "object",
+      "required": ["nonce"],
+      "properties": {"nonce": {"type": ["string", "integer"]}}
+    },
+    "pong": {
+      "type": "object",
+      "required": ["nonce"],
+      "properties": {
+        "nonce": {"type": ["string", "integer"]},
+        "t_sim_s": {"type": "number", "minimum": 0}
+      }
+    },
+    "error": {
+      "type": "object",
+      "required": ["code", "message"],
+      "properties": {
+        "code": {"type": "string", "enum": ["unsupported_version", "malformed_message", "invalid_frame", "resync_unavailable", "internal_error"]},
+        "message": {"type": "string"}
+      }
+    }
+  }
+}

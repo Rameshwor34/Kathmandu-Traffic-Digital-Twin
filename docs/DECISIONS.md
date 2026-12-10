@@ -68,12 +68,10 @@ the durable decisions behind it.
 - SUMO is the single authoritative traffic simulation engine; Python + TraCI
   is the orchestration layer; Unity is a read-only rendering client and must
   never fabricate or independently simulate traffic.
-- SUMO-to-Unity protocol (versioned, schema under `protocol/`) is NOT yet
-  designed (M8). No transport/payload choice has been made. Do not treat any
-  placeholder as a decision. M7 recorded a v0 frame shape only
-  (`traffic_twin.sumo.traci_runner`: JSONL {protocol, version 0, t,
-  vehicles[{id,type,edge,lane,x,y,speed,angle}]} in raw net coordinates) as
-  evidence for the M8 design; it is not the protocol.
+- SUMO-to-Unity protocol v1 designed at M8 (ADR 2026-12-10 (M8) below;
+  `protocol/README.md`): TCP, length-prefixed JSON, EPSG:32645 wire
+  coordinates. Transport/payload choices are recorded there with rejected
+  alternatives; the Unity client implementation remains M9 (gated).
 
 ## Data and licensing decisions
 
@@ -204,3 +202,31 @@ integrity rule 4).
   dimensions/speeds in `DEFAULT_VEHICLE_TYPES` are assumed modelling
   values. This is a plumbing/baseline generator, not an OD matrix and not
   assignment; scenarios remain `observed=False` at the type level.
+
+## ADR 2026-12-10 (M8): SUMO-to-Unity protocol v1
+
+- Full design: `protocol/README.md` (schema `protocol/frame.schema.json`,
+  reference implementation `src/traffic_twin/protocol/`).
+- Transport: **TCP, 4-byte little-endian length-prefixed UTF-8 JSON**,
+  default bind 127.0.0.1, no third-party dependency either side (Python
+  stdlib server; Unity built-in TcpClient specified for M9). Rejected:
+  UDP (reliability layer), WebSocket (non-stdlib server), ZeroMQ (native
+  deps), named pipes (Windows-only), gRPC/protobuf (v2 candidate),
+  TraCI-direct-from-Unity (violates authority split).
+- Wire coordinates are **EPSG:32645 metres** (net coord − netOffset at
+  the source boundary); HELLO_ACK carries an advisory session origin
+  (centroid) that clients subtract in double precision before float32
+  rendering. Heading is SUMO angle; Unity mapping is the existing
+  `traffic_twin.coords` identity convention (x=east, z=north, yaw =
+  SUMO angle) — not re-decided here.
+- Session: HELLO/HELLO_ACK version negotiation (v1 only), monotonic
+  `seq` shared by frame/event/snapshot, PING/PONG, RESYNC→SNAPSHOT,
+  BYE, five error codes. Flow control is TCP backpressure (no dropping;
+  `dropped_since_last` reserved, always 0 in v1 reference). Security:
+  localhost-only, no auth in v1 (documented; additive token path noted).
+- Measured (loopback, paced 10 ms/frame): sample recording 119 frames /
+  184,337 wire bytes; full-pilot recording 51 frames / 283,450 wire
+  bytes; coordinate spot-checks exact. Unity client remains M9 (GATE:
+  Unity not installed); §12 of the protocol README is its specification,
+  including the deferred JSON-parser choice (Newtonsoft vs JsonUtility
+  DTOs) to be recorded at M9.
