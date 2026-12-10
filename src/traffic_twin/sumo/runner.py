@@ -1,9 +1,8 @@
 """Controlled SUMO execution interface and result ingestion.
 
-The interface, the guards and the result schema exist and are tested. What has
-**not** happened is a simulation: SUMO is not installed on this machine, so
-``run_simulation`` returns ``NOT_RUN`` with the reason recorded, and no metric is
-filled in.
+The interface, the guards and the result schema exist and are tested. When
+SUMO is unavailable in the environment, ``run_simulation`` returns ``NOT_RUN``
+with the reason recorded, and no metric is filled in.
 
 The result type refuses to hold measurements unless a run completed, so a report
 cannot accidentally present fixture data as a simulation result.
