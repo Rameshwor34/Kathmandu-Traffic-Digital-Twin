@@ -145,10 +145,74 @@ def select_corridor_candidates(
     }
 
 
+def review_corridor_shortlist(
+    payload: dict[str, Any],
+    *,
+    signal_node_ids: Any = (),
+    max_shortlisted: int = 5,
+    min_total_length_m: float = 1000.0,
+) -> dict[str, Any]:
+    """Review ranked corridor candidates into an L2 shortlist (M2-U3).
+
+    Criteria, applied in the payload's existing rank order: a candidate is
+    shortlist-eligible when ``total_length_m >= min_total_length_m``. The
+    first ``max_shortlisted`` eligible candidates are shortlisted; the rest
+    are deferred with a machine-readable reason. Each shortlisted corridor
+    is annotated with the signal nodes (from ``signal_node_ids``) it
+    touches, so L2 corridors intersecting L3 signalised junctions are
+    visible without recomputing centrality. Deterministic.
+    """
+    if max_shortlisted <= 0:
+        raise ValueError("max_shortlisted must be positive")
+    if min_total_length_m < 0:
+        raise ValueError("min_total_length_m must be non-negative")
+    signal_set = {str(node) for node in signal_node_ids}
+
+    shortlisted: list[dict[str, Any]] = []
+    deferred: list[dict[str, Any]] = []
+    for candidate in payload.get("corridors") or []:
+        corridor_id = str(candidate.get("corridor_id", ""))
+        length_m = float(candidate.get("total_length_m") or 0.0)
+        if length_m < min_total_length_m:
+            deferred.append({"corridor_id": corridor_id, "reason": "below_min_length"})
+            continue
+        if len(shortlisted) >= max_shortlisted:
+            deferred.append({"corridor_id": corridor_id, "reason": "beyond_max_shortlisted"})
+            continue
+        touched = sorted(
+            {
+                endpoint
+                for edge in candidate.get("edges") or []
+                for endpoint in (str(edge.get("u", "")), str(edge.get("v", "")))
+                if endpoint in signal_set
+            }
+        )
+        shortlisted.append(
+            {
+                **candidate,
+                "signal_intersects": bool(touched),
+                "signal_node_ids": touched,
+            }
+        )
+
+    return {
+        "criteria": {
+            "max_shortlisted": max_shortlisted,
+            "min_total_length_m": min_total_length_m,
+            "source_rank": "payload order (score=sum(betweenness*length_m), sampled betweenness)",
+            "signal_node_count": len(signal_set),
+        },
+        "shortlisted": shortlisted,
+        "deferred": deferred,
+        "note": "Shortlist = L2 study hypotheses intersecting graph position; not measured traffic corridors.",
+    }
+
+
 __all__ = [
     "DEFAULT_MAX_CORRIDORS",
     "DEFAULT_MIN_COMPONENT_EDGES",
     "DEFAULT_SAMPLE_SIZE",
     "DEFAULT_TOP_EDGES",
+    "review_corridor_shortlist",
     "select_corridor_candidates",
 ]
