@@ -1,3 +1,6 @@
 # Development and test dependencies.
 -r requirements.txt
 pytest==9.2.0
+# SUMO binaries + traci/sumolib (M4 GATE approved 2026-12-10; binaries land in
+# .venv/Scripts, tools under site-packages/sumo). Pinned: netconvert 1.29.0.
+eclipse-sumo==1.29.0
