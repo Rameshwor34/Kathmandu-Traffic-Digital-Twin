@@ -347,8 +347,8 @@ next milestone. Unit-level history stays in `docs/PROGRESS.md`.
   copy, clean, HEAD == origin/main). SUMO GATE: owner instructed proceeding
   with M4 on 2026-12-10; interpreted as install approval for SUMO only
   (Unity NOT installed - still gated).
-- End commit: recorded in the follow-up checkpoint commit (see `git log -1`
-  on `origin/main` after this update), same pattern as M0-M3.
+- End commit: `c2bc0a782b96e8bd2590604f81b9341bcb965591` (verified identical
+  local/remote at push; this checkpoint hash update is the follow-up commit).
 - Implemented:
   - B: SUMO 1.29.0 installed via pip `eclipse-sumo==1.29.0` (+`sumo-data`)
     into project `.venv` (pinned in `requirements-dev.txt`); netconvert/
