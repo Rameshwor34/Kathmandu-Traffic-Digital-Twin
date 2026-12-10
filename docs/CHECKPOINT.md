@@ -491,3 +491,87 @@ next milestone. Unit-level history stays in `docs/PROGRESS.md`.
 - Remaining tasks: M6 demand modelling (documented lane/speed policy,
   typemap defaults, synthetic demand scenarios under seed control).
 - Next milestone: M6 (one milestone next session).
+
+## M6 - Synthetic demand baseline + lane/speed policy audit (seeded, uncalibrated)
+
+- Start commit: `56bd51763f1d8e77a25b1c0abb1d91cd6c93673a` (Desktop canonical
+  copy, clean, HEAD == origin/main).
+- End commit: `8abfcc22ab4404826948850a6fa4ffa3b5230223` (verified identical
+  local/remote at push; this checkpoint hash update is the follow-up commit).
+- Implemented:
+  - `traffic_twin.sumo.demand_scenarios` (new): seeded synthetic scenario
+    generator over a converted net's passenger-allowed edge graph (random
+    connected walks, 4-12 edges; uniform departures in the first 70% of
+    the window; vehicle types from ASSUMED shares motorcycle 0.45 /
+    passenger_car 0.25 / tempo 0.10 / bus 0.10 / truck 0.10). Builds the
+    existing `DemandScenario` (`observed=False` enforced). Plus
+    `audit_converted_net`: streaming measurement of a netconvert net's
+    effective lane/speed policy (counts, lane-count/speed distributions,
+    per-highway-class summary).
+  - `traffic_twin.sumo.smoke.passenger_adjacency` (new public helper,
+    extracted from M5 `find_edge_path`): passenger-allowed edge adjacency
+    shared by smoke path-finding and M6 route generation.
+  - `scripts/run_demand_scenario.py` (new CLI): generates a seeded
+    scenario, writes routes via existing `write_routes`, runs SUMO via a
+    written `.sumocfg` with M5 timed/memory measurement, ingests tripinfo,
+    records the net policy audit + M2-U2 OSM coverage (lanes 7.82%,
+    maxspeed 2.46%) in `demand_manifest.json`.
+  - Decisions (ADR 2026-12-10 M6 in `docs/DECISIONS.md`): sublane NOT
+    adopted for the baseline (motorcycles = short standard-lane class;
+    revisit only with calibration data); netconvert typemap defaults are
+    the lane/speed policy wherever OSM tags are missing (>90% of values,
+    stated in every manifest); tempo/three-wheeler modelled as vClass
+    passenger with tempo dimensions. `configs/demand/demand.yaml` synthetic
+    section now records the M6 generator + assumed proportions
+    (`calibration_required: true` unchanged).
+- Measured results (SUMO 1.29.0, SYNTHETIC seeded demand seed=42,
+  git-ignored outputs `data/generated/sumo/demand_m6/` 394,310 B):
+  - Sample net: COMPLETED, wall 0.998 s, peak working set 43,610,112 B.
+    60 generated (27 motorcycle / 13 car / 11 tempo / 5 bus / 4 truck),
+    59 completed tripinfo (mean travel 86.746 s under synthetic demand).
+    Net audit: 446 non-internal edges (402 passenger), 488 junctions,
+    4 tlLogics; all edges 1 lane; speeds 2.78-27.78 m/s.
+  - Full pilot: COMPLETED, wall 31.155 s, peak working set
+    1,382,166,528 B (~1.29 GiB). 300 generated (143 motorcycle / 60 car /
+    41 tempo / 28 bus / 28 truck), 300/300 completed tripinfo. Demand-
+    loaded runtime/memory now measured (resolves M5 known issue 3 for
+    this scenario class): wall is dominated by net load (~30 s, cf. M5
+    load-only 30.4-33.3 s) because random 4-12-edge walks finish quickly
+    and most of the 600 s window steps with few active vehicles - NOT a
+    congestion or peak-hour claim. Net audit: 44,919 non-internal edges
+    (38,793 passenger; 194,812 total incl. internal edges per M4),
+    48,570 junctions, 29 tlLogics; lanes/edge 1: 42,998, 2: 1,870,
+    3: 2, 4: 49; dominant lane speeds 13.89 m/s (31,019 lanes), 5.56
+    (6,354), 27.78 (5,579), 22.22 (2,646).
+- Files changed (tracked): `src/traffic_twin/sumo/demand_scenarios.py`
+  (new), `src/traffic_twin/sumo/smoke.py` (adjacency helper),
+  `scripts/run_demand_scenario.py` (new),
+  `tests/test_sumo/test_demand_scenarios.py` (new),
+  `configs/demand/demand.yaml`, `docs/DECISIONS.md`,
+  `docs/STORAGE_BUDGET.md`, `docs/sumo-conversion.md` (status note),
+  this checkpoint. Demand artifacts git-ignored (verified not staged).
+- Tests/validation (actual output this session, 2026-12-10, Desktop
+  `.venv`): new tests 5 passed (determinism, seed sensitivity, connected
+  walks within depart window, mix validation, policy audit counts,
+  real-binary fixture scenario run with 4/4 tripinfo completions); smoke
+  + config-loading suites unaffected. Full suite
+  `-m "not requires_external_data"`: **1009 passed, 3 skipped,
+  1 deselected in 51.92 s** (1004 baseline + 5 new; PBF smoke NOT RUN by
+  marker). Probe run (20 veh, sample, pre-recorded tuning check) also
+  COMPLETED 18/20; probe outputs deleted before measurement.
+- SUMO status: 1.29.0 INSTALLED; demand-loaded sample + full-pilot runs
+  COMPLETED. Unity status: NOT installed (unchanged; GATE pending owner).
+- Geographic coverage: unchanged KMC pilot AOI; scenarios run on the M4
+  sample clip and full pilot nets.
+- Storage (measured): `data/generated/` 203,309,955 B total (SUMO
+  outputs 127,760,308 B incl. 394,310 B M6 demand outputs).
+- Known issues: (1) demand remains SYNTHETIC and UNCALIBRATED - random
+  walks are not OD trips, assumed mix/departures have no count basis;
+  next calibration step needs classified counts; (2) 1/60 sample vehicles
+  did not complete within the window (late departure + walk length) -
+  reported, not hidden; (3) bicycles/pedestrians excluded from motorized
+  scenarios; (4) signal phase timings in tlLogics remain netconvert
+  placeholders (unchanged since M4).
+- Remaining tasks: M7 per roadmap (next milestone to be scoped from
+  `docs/PROGRESS.md` at session start).
+- Next milestone: M7 (one milestone next session).
