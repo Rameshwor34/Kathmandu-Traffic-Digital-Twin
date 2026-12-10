@@ -33,6 +33,12 @@ htmlcov/
 
 datasets/raw/
 datasets/external/
+
+# Large geospatial source files wherever they are staged (never commit;
+# DEM rasters and OSM extracts belong in the external asset store)
+*.osm.pbf
+*.tif
+*.tiff
 datasets/processed/
 
 # Run logs and scratch/staging directories (never commit run artifacts)
