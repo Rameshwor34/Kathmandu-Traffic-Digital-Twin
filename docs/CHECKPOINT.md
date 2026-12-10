@@ -214,3 +214,62 @@ next milestone. Unit-level history stays in `docs/PROGRESS.md`.
   nodes + degree/geometry QA) and corridor shortlist review; then M3
   road-network validation report on this graph.
 - Next milestone: M2-U3 (one milestone next session).
+
+## M2-U3 - L3 junction inventory + L2 corridor shortlist review
+
+- Start commit: `3568cdc93968382548608a9781ae15d4dae965b2` (Desktop canonical
+  copy, clean, HEAD == origin/main).
+- End commit: recorded in the follow-up checkpoint commit (see `git log -1`
+  on `origin/main` after this update), same pattern as M0/M2-U1/M2-U2.
+- Implemented:
+  - `traffic_twin.analysis.junctions` (new): deterministic node inventory
+    classified signal (`highway=traffic_signals`) / multiway (>=4 distinct
+    neighbours) / standard (2-3) / dead_end (1) / isolated (0), with flags
+    `signal_missing_signals_key`, `signal_low_degree` (<3 arms), `crossing`,
+    `missing_coordinates`. CSV writer included.
+  - `traffic_twin.analysis.corridors.review_corridor_shortlist` (new):
+    rank-order filter (total_length_m >= 1000, cap 5) over the M2-U2
+    corridors payload, annotating signal-node intersections.
+  - `scripts/junction_inventory.py` (new CLI): writes `junctions.json`,
+    `junctions.csv`, `shortlist.json` (git-ignored under the extraction
+    output dir's `audit/`).
+  - Real run on the M2-U2 `drive.graphml` (measured): 18,392 nodes =
+    29 signal + 1,226 multiway + 12,572 standard + 4,565 dead_end +
+    0 isolated, 0 crossing-tagged. Signal flags: 7/29 missing the literal
+    `traffic_signals` key; 9/29 signal_low_degree (<3 arms, review needed).
+    Signal id set matches extraction metadata's 29 ids exactly.
+    Shortlist (cap 5, >=1000 m): L2-C001..C005; only C001 intersects
+    signal nodes (5289759124, 5645760472 - 5289759124 is also a
+    missing-key signal). C006..C013 deferred `below_min_length`.
+    Outputs measured: junctions.json 5,849,571 B, junctions.csv
+    1,231,737 B, shortlist.json 20,497 B.
+- Files changed (tracked): `src/traffic_twin/analysis/junctions.py` (new),
+  `src/traffic_twin/analysis/corridors.py` (shortlist review),
+  `scripts/junction_inventory.py` (new),
+  `tests/test_analysis/test_junctions.py` (new),
+  `docs/STORAGE_BUDGET.md`, this checkpoint. Artifacts under
+  `data/generated/` (git-ignored, verified not staged).
+- Tests/validation (actual output this session, 2026-12-10, Desktop `.venv`):
+  Python 3.12.10 (activation shown via suite run), `pip check` clean in
+  M2-U2; new tests 7 passed (after fixing 3 wrong expectations in my own
+  synthetic-graph fixtures - implementation was correct each time).
+  Full suite `-m "not requires_external_data"`: **986 passed, 3 skipped,
+  1 deselected in 50.87 s** (979 baseline + 7 new; PBF smoke NOT RUN by
+  marker deselection). Real-graph CLI run cross-checked against M2-U2
+  metadata (29 signal ids identical). Pre-push scans per commit.
+- SUMO status: NOT installed (unchanged; GATE pending owner). Unity: NOT
+  installed (unchanged). Signal phase programs remain UNKNOWN for all 29
+  signal nodes - flagged for reconstruction, never invented.
+- Geographic coverage: unchanged (KMC pilot AOI, buffered 69.625 km2).
+- Storage (measured): extraction output dir now 75,533,463 B total
+  (68,431,658 M2-U2 + 7,101,805 junctions/shortlist outputs).
+- Known issues: (1) 9 signal nodes have <3 arms in the simplified graph -
+  may reflect simplification collapsing arms or mapping gaps; needs M3 QA
+  before any signal modelling; (2) 0 crossing-tagged nodes in pilot graph
+  (pedestrian crossings unmapped in this extract - documented gap);
+  (3) shortlist intersections use top-edge endpoints only, not full
+  corridor geometry buffers.
+- Remaining tasks: M3 road-network validation report on this graph
+  (connectivity, dead ends, one-way/speed/lane consistency) using the
+  audit + junction outputs produced here.
+- Next milestone: M3 (one milestone next session).
