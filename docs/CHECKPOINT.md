@@ -64,8 +64,8 @@ next milestone. Unit-level history stays in `docs/PROGRESS.md`.
 
 - Start commit: `85b74622f6159c15ce485096c8ce5c082a0eaa33` (Desktop canonical
   copy, ff-pulled from `a5f1ed2` at session start; clean tree).
-- End commit: recorded in the follow-up checkpoint commit (see `git log -1`
-  on `origin/main` after this update), same pattern as M0.
+- End commit: `0a2319b2f2e892e667ebb8018c8a89ee3a36e948` (verified identical
+  local/remote at push; this checkpoint hash update is the follow-up commit).
 - Implemented (ADR 2026-12-10 in `docs/DECISIONS.md`):
   - B1 contract: optional `study_area.aoi_id`, `osm_extraction.{tier,seed,
     output_dir,source_pbf_path,audit_tags,buffer_metres}` validated in
