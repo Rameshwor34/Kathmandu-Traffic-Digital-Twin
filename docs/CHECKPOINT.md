@@ -340,3 +340,75 @@ next milestone. Unit-level history stays in `docs/PROGRESS.md`.
   disposition, lane/speed default policy (documented, from coverage
   gaps), left-hand netconvert verification plan - gated on SUMO install.
 - Next milestone: M4 (one milestone next session; blocked on SUMO GATE).
+
+## M4 - SUMO conversion via netconvert (sample district first, then full pilot)
+
+- Start commit: `f2aca8a5003216d71786b65179243f33bff4083d` (Desktop canonical
+  copy, clean, HEAD == origin/main). SUMO GATE: owner instructed proceeding
+  with M4 on 2026-12-10; interpreted as install approval for SUMO only
+  (Unity NOT installed - still gated).
+- End commit: recorded in the follow-up checkpoint commit (see `git log -1`
+  on `origin/main` after this update), same pattern as M0-M3.
+- Implemented:
+  - B: SUMO 1.29.0 installed via pip `eclipse-sumo==1.29.0` (+`sumo-data`)
+    into project `.venv` (pinned in `requirements-dev.txt`); netconvert/
+    sumo binaries + traci/sumolib verified working. DECISIONS.md updated
+    (pin, SUMO_HOME=tools path note, ADR 2026-12-10 M4).
+  - `traffic_twin.sumo.netconvert` (new): executable discovery
+    (explicit/SUMO_HOME/eclipse-sumo pkg/PATH), complete-way OSM XML
+    clipper (streaming), netconvert runner (`--lefthand --proj.utm`),
+    net summary parser (counts, junction types, tlLogics, netOffset,
+    projParameter, lefthand attribute - comma-separated offset handled).
+  - `scripts/convert_sample_sumo.py` (new): sample district = ±0.004°
+    bbox around signal junction 1273136831 (85.3038438, 27.708997, degree
+    5) clipped from real `pilot.policy.osm.xml` (1,020 nodes / 126 ways),
+    converted lefthand + righthand control.
+  - `scripts/convert_pilot_sumo.py` (new): full pilot policy XML ->
+    `kmc_pilot.net.xml` lefthand.
+- Measured results (git-ignored outputs under `data/generated/sumo/`):
+  - Sample: 488 junctions, 1,891 edges, 2,596 connections, 4 tlLogics
+    (centre signal junction became TLS), `lefthand="true"`,
+    proj `+proj=utm +zone=45`, netOffset [-331778.34, -3065299.04].
+    Reversibility: stored centre junction (991.48, 819.30) - offset =
+    (332769.82, 3066118.34) vs pyproj EPSG:32645 (332769.815,
+    3066118.345): <1 cm (net file 2dp rounding). Right-hand control:
+    identical topology counts; lane-index pairs identical on common
+    (from,to,dir) keys (mostly single-lane sample) - driving-side
+    evidence is the flag + `lefthand="true"` attribute, stated honestly.
+  - Full pilot: 48,570 junctions, 194,812 edges, 273,802 connections,
+    29 tlLogics (29/29 signal nodes), netOffset
+    [-327832.05, -3060432.25], file 124,759,789 B. Edge count >> simplified
+    graph (44,639) because netconvert splits at every node - expected.
+  - Sizes measured: sample dir 2,594,190 B total; pilot dir 124,761,122 B;
+    sumo/ total 127,355,312 B; `data/generated/` total 202,904,959 B.
+- Files changed (tracked): `src/traffic_twin/sumo/netconvert.py` (new),
+  `scripts/convert_sample_sumo.py` (new), `scripts/convert_pilot_sumo.py`
+  (new), `tests/test_sumo/test_netconvert.py` (new), `pytest.ini`
+  (requires_sumo marker), `requirements-dev.txt` (eclipse-sumo pin),
+  `docs/DECISIONS.md`, `docs/STORAGE_BUDGET.md`, this checkpoint. All
+  .net.xml artifacts git-ignored (full pilot net is 124.8 MB > 50 MB -
+  verified NOT staged).
+- Tests/validation (actual output this session, 2026-12-10, Desktop `.venv`):
+  Python 3.12.10, `pip check` clean (with eclipse-sumo); netconvert tests
+  4 passed (fixture conversion lefthand attr/offset/proj, clip behaviour);
+  parser regression fixed during development (comma-separated netOffset;
+  absent lefthand attribute = right-hand). Full suite
+  `-m "not requires_external_data"`: **999 passed, 3 skipped, 1 deselected
+  in 51.79 s** (995 + 4 new; PBF smoke NOT RUN by marker). No SUMO
+  simulation run yet (M5 scope) - conversion only; no traffic results claimed.
+- SUMO status: 1.29.0 INSTALLED and conversion-verified (sample + pilot).
+  Unity status: NOT installed (unchanged; GATE still pending).
+- Geographic coverage: unchanged KMC pilot AOI; sample district is a
+  ~0.8x0.9 km clip inside it. Full-valley boundary still NOT located.
+- Storage (measured): `data/generated/` 202,904,959 B total (OSM outputs
+  75,549,647 + SUMO outputs 127,355,312).
+- Known issues: (1) netconvert tlLogic phase timings are generated
+  placeholders, not field timings - flag carried to signal reconstruction;
+  (2) lane/speed defaults in converted net derive from netconvert typemap
+  defaults where OSM tags missing (lanes 92% missing) - M6 must document
+  the typemap policy explicitly; (3) custom writer vs netconvert nets are
+  different artifacts - downstream must pick netconvert nets for SUMO runs;
+  (4) sublane motorcycle model still undecided (M6).
+- Remaining tasks: M5 headless SUMO smoke run on sample net (needs a
+  minimal route file), then M6 demand.
+- Next milestone: M5 (one milestone next session).
