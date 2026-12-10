@@ -10,8 +10,8 @@ next milestone. Unit-level history stays in `docs/PROGRESS.md`.
 
 - Start commit: `a5f1ed2` (local checkout fast-forwarded 6 commits from
   `89e0ac5` to `origin/main` at session start; clean tree, ff-only).
-- End commit: recorded in the follow-up checkpoint commit pushed with this
-  update (see `git log -1` on `origin/main`).
+- End commit: `e3ee8a81975b365609cf5f5976d7fc53d53314e9` (verified identical
+  local/remote at push; this checkpoint hash update is the follow-up commit).
 - Implemented: completed the M0 documentation set that did not yet exist -
   `docs/CHECKPOINT.md` (this file), `docs/DECISIONS.md`,
   `docs/STORAGE_BUDGET.md`, `docs/LICENSE_REVIEW.md`, `assets/MANIFEST.csv`,
