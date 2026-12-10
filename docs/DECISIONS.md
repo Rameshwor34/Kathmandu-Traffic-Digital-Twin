@@ -70,7 +70,10 @@ the durable decisions behind it.
   never fabricate or independently simulate traffic.
 - SUMO-to-Unity protocol (versioned, schema under `protocol/`) is NOT yet
   designed (M8). No transport/payload choice has been made. Do not treat any
-  placeholder as a decision.
+  placeholder as a decision. M7 recorded a v0 frame shape only
+  (`traffic_twin.sumo.traci_runner`: JSONL {protocol, version 0, t,
+  vehicles[{id,type,edge,lane,x,y,speed,angle}]} in raw net coordinates) as
+  evidence for the M8 design; it is not the protocol.
 
 ## Data and licensing decisions
 
