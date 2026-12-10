@@ -278,8 +278,8 @@ next milestone. Unit-level history stays in `docs/PROGRESS.md`.
 
 - Start commit: `0963cb2b458c85ae881cb95e70cac50071176af1` (Desktop canonical
   copy, clean, HEAD == origin/main).
-- End commit: recorded in the follow-up checkpoint commit (see `git log -1`
-  on `origin/main` after this update), same pattern as M0/M2.
+- End commit: `e4ea65b21fc4764b4639c7e7e00b3f5b50546304` (verified identical
+  local/remote at push; this checkpoint hash update is the follow-up commit).
 - Implemented:
   - `traffic_twin.analysis.validation` (new): composes existing
     `network.qa.analyze_road_graph`, `analysis.connectivity`,
