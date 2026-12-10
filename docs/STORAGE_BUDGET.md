@@ -40,6 +40,17 @@ Total meaningful content so far: ~0.48 GB of the 50-60 GB long-term goal
 | Unity project skeleton + scenes (Library/Temp/Build git-ignored) | M9-M12 | Unity installation GATE; GPU budget check first |
 | Recorded frames / replay data for protocol v1 | M8 | Keep recordings small/validated; count only validated ones |
 
+Estimated extraction-output sizes (ESTIMATE only - no real extraction output
+exists yet; basis: AOI areas measured by dry-run 2026-12-10, KMC core
+49.475 km2 / buffered 69.625 km2, typical GraphML edge-attribute density):
+
+| Output | ESTIMATE | Notes |
+|---|---|---|
+| L1 pilot GraphML (buffered KMC) | 20-80 MB | ESTIMATE, unmeasured; git-ignored (`data/generated/`), tracked via manifest only |
+| L1 audit_report.json + gap_register.csv + extraction_manifest.json | < 1 MB each | ESTIMATE |
+| L2 corridor subset GraphML | 1-10 MB per corridor | ESTIMATE |
+| L3 junction subset GraphML | < 1 MB | ESTIMATE |
+
 ## Rules
 
 - Run the >50 MB staged-file check (master prompt section 6) before every
