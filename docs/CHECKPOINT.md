@@ -136,8 +136,8 @@ next milestone. Unit-level history stays in `docs/PROGRESS.md`.
 
 - Start commit: `779f202851072cb60073247609de70325d98bc8a` (Desktop canonical
   copy, clean, HEAD == origin/main).
-- End commit: recorded in the follow-up checkpoint commit (see `git log -1`
-  on `origin/main` after this update), same pattern as M0/M2-U1.
+- End commit: `4de8e6963ce895fea0b8e5a8ef313d0a8c1df52a` (verified identical
+  local/remote at push; this checkpoint hash update is the follow-up commit).
 - Implemented:
   - B: real extraction via existing pilot pipeline
     (`scripts/extract_osm_pilot.py`, osmium sparse index -> policy XML ->
