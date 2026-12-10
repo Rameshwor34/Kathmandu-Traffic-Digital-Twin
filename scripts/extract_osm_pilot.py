@@ -66,7 +66,10 @@ PBF_URL = "https://download.geofabrik.de/asia/nepal/nepal-latest.osm.pbf"
 PILOT_NAME = "Kathmandu Metropolitan City (municipal pilot; not the full Kathmandu Valley)"
 OSM_RELATION_ID = 12394677
 MAX_BOUNDARY_BYTES = 5_000_000
-MAX_EXTRACTION_SECONDS = 900
+# Worker wall-clock bound (seconds). Raised 900 -> 7200 on 2026-12-10 (M2-U2):
+# the real 415 MB Nepal PBF sparse-index + way-resolution pass on this machine
+# exceeded 900 s (measured; worker CPU-bound single core). Still a hard bound.
+MAX_EXTRACTION_SECONDS = 7200
 RUN_MARKER_NAME = ".traffic-twin-run-id"
 
 POLICY_GRAPH_TAGS = (
