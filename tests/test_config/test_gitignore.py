@@ -61,6 +61,9 @@ def _not_ignored(relative_path: str) -> bool:
         "unity/F8Twin/obj/",
         "unity/F8Twin/Builds/",
         "unity/F8Twin/UserSettings/",
+        "assets-local/stage/nepal-latest.osm.pbf",
+        "assets-local/stage/dem.tif",
+        "assets-local/stage/dem.tiff",
     ],
 )
 def test_gitignore_ignores_audit_defect_paths(path: str) -> None:
