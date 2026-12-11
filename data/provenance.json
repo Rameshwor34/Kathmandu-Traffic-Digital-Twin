@@ -1,0 +1,16 @@
+{
+  "comment": "Provenance defaults for counted corpus (directive v2 §5). Per-file rows override defaults. Roots without defaults fail provenance coverage until a fetcher/baker registers rows here — intentional.",
+  "defaults_by_root": {
+    "unity/KTDT/Assets": {
+      "source": "repo-authored (M10 skeleton; third-party assets must be registered per-file when added)",
+      "licence": "Project source, private repo (no third-party assets yet)",
+      "command": "hand-authored in repo; see docs/CHECKPOINT.md M10"
+    },
+    "unity/KTDT/Packages": {
+      "source": "repo-authored Unity Package Manager manifest (M10 skeleton)",
+      "licence": "Project configuration, private repo (packages resolved by Unity at install time)",
+      "command": "hand-authored unity/KTDT/Packages/manifest.json; see unity/README / docs/ENVIRONMENT.md"
+    }
+  },
+  "files": {}
+}

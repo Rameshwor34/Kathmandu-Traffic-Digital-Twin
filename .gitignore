@@ -154,3 +154,31 @@ unity/**/UserSettings/
 # ============================================================
 
 reports/
+
+# ============================================================
+# KTDT v2 COUNTED CORPUS (directive §4/§6, M10): large content never
+# enters git. Counted roots are ignored except small committed goldens
+# under tests/fixtures and Unity C# sources/asmdefs/Package manifest.
+# Manifests that ARE tracked: MANIFEST.csv, data/MANIFEST.sha256,
+# data/provenance.json, docs/STORAGE_REPORT.md, docs/STORAGE_BUDGET.md.
+# ============================================================
+
+data/raw/
+data/derived/
+data/scenarios/
+data/sim_out/
+data/ml/
+data/models/
+builds/
+renders/
+.ktdt_cache/
+
+unity/KTDT/StreamingAssets/
+unity/KTDT/Assets/**
+!unity/KTDT/Assets/*/
+!unity/KTDT/Assets/*/*/
+!unity/KTDT/Assets/*/*/*/
+!unity/KTDT/Assets/**/*.cs
+!unity/KTDT/Assets/**/*.asmdef
+unity/KTDT/Packages/packages-lock.json
+!unity/KTDT/Packages/manifest.json

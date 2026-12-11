@@ -1,0 +1,29 @@
+{
+  "dropped_since_last": 0,
+  "seq": 7,
+  "t_sim_s": 42.5,
+  "type": "frame",
+  "vehicles": [
+    {
+      "easting_m": 332500.125,
+      "edge": "e1",
+      "heading_deg": 90.0,
+      "id": "veh_0001",
+      "lane": 0,
+      "northing_m": 3066100.5,
+      "speed_mps": 8.25,
+      "type_id": "motorcycle"
+    },
+    {
+      "easting_m": 332600.0,
+      "edge": "e2",
+      "heading_deg": 180.0,
+      "id": "veh_0002",
+      "lane": 1,
+      "northing_m": 3066200.25,
+      "speed_mps": 0.0,
+      "type_id": "passenger_car"
+    }
+  ],
+  "version": 1
+}

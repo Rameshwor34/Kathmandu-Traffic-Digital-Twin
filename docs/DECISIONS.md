@@ -252,3 +252,26 @@ integrity rule 4).
   output. Viewer is a recording client only; it does not use the protocol
   server and never simulates. Sample net only (full-pilot web export
   deferred).
+
+## ADR 2026-12-11 (M10, directive v2): corpus accounting, paths, install fallback
+
+- Precedence resolutions (§14 applied, logged here): (1) Directive §4
+  counted roots do not include legacy `data/generated/` or `viewer/` —
+  counted corpus starts at the new roots; legacy outputs stay valid
+  pipeline evidence but are not double-counted. (2) `unity/` (M9 client)
+  vs `unity/KTDT/` (v2 project): M9 sources copied into KTDT
+  `Assets/KtdtRuntime` (same `TrafficTwin.*` namespaces for M10; rename to
+  `Ktdt.*` deferred to M14 editor compile); legacy folder retained.
+  (3) Unity Hub winget install does not materialize on this machine
+  (verified: no exe after install/uninstall/reinstall) → direct official
+  editor installer from the Unity archive is the fallback (§8.1 intent;
+  version/changeset recorded in `docs/ENVIRONMENT.md`).
+- Counting: SHA-256 dedupe across counted roots; provenance defaults per
+  root in `data/provenance.json` (roots without defaults fail coverage
+  until fetchers register rows — by design). Goldens under
+  `tests/fixtures/` are the only small binaries committed under data-like
+  paths.
+- Documents-copy reconciliation: stale at M0 (`85b7462`), strictly behind
+  Desktop canonical — ignored from now on (§1).
+- Licence gate remains owner-only (Hub sign-in + Personal licence);
+  polled by batchmode compile each milestone, never blocking other work.

@@ -824,3 +824,51 @@ next milestone. Unit-level history stays in `docs/PROGRESS.md`.
   compiles the C# client, runs against `scripts/stream_frames.py`
   (port 17654); record editor version here. Then M10+ per roadmap.
 - Next milestone: M10 (one milestone next session).
+
+## M10 (directive v2) - Foundations: storage accounting, protocol goldens, KtdtProtocol, Unity install/skeleton
+
+Plan written before coding (directive §12):
+
+- Goal: measurable 50-60 GB corpus accounting, cross-language protocol
+  contract, installable Unity 6 LTS + .NET toolchains, committed Unity
+  project skeleton — foundations for M11-M20.
+- Tasks:
+  1. `scripts/storage_report.py` (§4 roots, SHA-256 dedupe, category
+     budgets, `docs/STORAGE_REPORT.md` + `data/MANIFEST.sha256`),
+     `data/provenance.json`, `tests/test_storage_integrity.py`.
+  2. `src/ktdt/` package: `build_all` (resumable/cache-keyed skeleton,
+     `--target-gb`), `audit` (§13 skeleton), `sim_out_to_parquet` core,
+     `bake_replay` stub (M16).
+  3. Protocol goldens (`scripts/generate_protocol_goldens.py`,
+     `tests/fixtures/protocol_v1/`) + Python, pure-C# `dotnet test`, and
+     Unity EditMode consumers of the same bytes.
+  4. Install .NET SDK + Unity Hub + Unity 6 LTS `6000.0.86f1`
+     (changeset `08914fffc5c2`, official archive) with Windows IL2CPP
+     module; record in `docs/ENVIRONMENT.md`. Licence activation is the
+     single owner step (directive §3 checklist) — poll via batchmode
+     compile (`logs/unity_compile.log`); do not wait for it.
+  5. `unity/KTDT` skeleton: Packages manifest (HDRP etc.), ProjectVersion,
+     asmdefs (KtdtRuntime/World/UI/Editor/Tests), copied M9 client sources.
+  6. `.gitignore` for counted roots (goldens + C# sources exempt);
+     `data/README.md` rebuild instructions.
+- Acceptance checks: storage report runs and totals printed; integrity +
+  golden tests green; full suite >1028 passed, skips not grown; dotnet
+  test green (when SDK lands); Unity batchmode compile attempted with log
+  recorded (PASS only counts after owner licence step); commits pushed,
+  `HEAD == origin/main` verified.
+- Disk guard (measured 2026-12-11): C: free 124,399,607,808 B at M10
+  start; legacy `data/generated/` (204 MB) is outside §4 roots and not
+  counted. Documents-copy reconciliation: Documents checkout is stale at
+  `85b7462` (M0), strictly behind Desktop `d5d9b6e` — nothing to salvage;
+  Desktop remains canonical (logged in DECISIONS M10).
+- Results (measured 2026-12-11): storage report PASS (counted 28,484 B =
+  Unity skeleton Assets+Packages, 11 files, 0 duplicates, provenance
+  100%); integrity+golden tests 5 passed; full suite **1033 passed,
+  4 skipped, 1 deselected in 59.55 s** (1028 baseline +5; skips unchanged);
+  `build_all` ran then cached all 3 stages; `ktdt.audit` honestly 0/9
+  (all §13 items pending future milestones). Installs: Unity Hub winget
+  phantom-install (no exe on disk after reinstall) → direct official
+  editor installer `6000.0.86f1`/`08914fffc5c2` downloading in background
+  (~270 KB/s observed, 3.74 GB); .NET SDK 8.0.428 downloading via winget
+  in background. **Owner licence checklist printed in ENVIRONMENT.md —
+  all non-Unity work continues without waiting.**
