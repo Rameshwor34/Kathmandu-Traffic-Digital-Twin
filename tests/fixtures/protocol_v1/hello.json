@@ -1,0 +1,9 @@
+{
+  "auth_token": "golden-token",
+  "client": "traffic-twin-golden",
+  "protocol": "traffic-twin",
+  "type": "hello",
+  "version": 1,
+  "version_max": 1,
+  "version_min": 1
+}

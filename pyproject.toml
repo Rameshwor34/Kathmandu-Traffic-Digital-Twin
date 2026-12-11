@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kathmandu-traffic-digital-twin"
+version = "0.10.0"
+description = "Kathmandu Traffic Digital Twin: SUMO-authoritative simulation, protocol streaming, Unity HDRP + web rendering clients"
+requires-python = ">=3.11"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["traffic_twin*", "ktdt*"]
