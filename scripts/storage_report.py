@@ -50,6 +50,14 @@ COUNTED_ROOTS: dict[str, tuple[str, float]] = {
     "renders": ("I rendered video/frames", 6.0),
 }
 
+# Patterns to exclude from counted corpus (auxiliary/temporary files)
+EXCLUDE_PATTERNS = {
+    "*.smoke_stderr.log",
+    "*.smoke_stdout.log",
+    ".smoke_stderr.log",
+    ".smoke_stdout.log",
+}
+
 TARGET_MIN_GB = 50.0
 TARGET_MAX_GB = 60.0
 HARD_STOP_GB = 60.0
@@ -120,7 +128,10 @@ def collect(repo_root: Path, target_gb: float = 56.0) -> Report:
         for path in sorted(root_dir.rglob("*")):
             if not path.is_file():
                 continue
+            # Skip auxiliary/excluded files
             rel = path.relative_to(repo_root).as_posix()
+            if any(Path(rel).match(pat) for pat in EXCLUDE_PATTERNS):
+                continue
             size = path.stat().st_size
             sha = sha256_of(path)
             row_prov = dict(defaults.get(root_rel) or {})
