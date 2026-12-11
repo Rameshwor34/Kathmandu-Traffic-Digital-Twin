@@ -872,3 +872,6 @@ Plan written before coding (directive §12):
   (~270 KB/s observed, 3.74 GB); .NET SDK 8.0.428 downloading via winget
   in background. **Owner licence checklist printed in ENVIRONMENT.md —
   all non-Unity work continues without waiting.**
+- Commits: `db10d84` (storage/corpus/goldens/ktdt skeleton),
+  `f69ec17` (Unity/KtdtProtocol skeleton); checkpoint hash recorded in
+  the immediately following docs commit.
