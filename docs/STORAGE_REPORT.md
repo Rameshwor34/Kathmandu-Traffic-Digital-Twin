@@ -2,16 +2,16 @@
 
 - Generated: 2026-12-11 by `python scripts/storage_report.py`
 - Target: 56 GB (counted band 50–60 GB, hard stop 60 GB)
-- **Counted corpus: 28484 B (0.000 GB)** of 56 GB target (0.0%)
+- **Counted corpus: 331225814 B (0.331 GB)** of 56 GB target (0.6%)
 - Gold band check: FAIL (outside 50-60 GB)
-- Files counted (deduped): 11 (0 duplicate files excluded)
-- Provenance coverage: 100.0% (11/11 rows with source+licence)
-- Gross bytes under counted roots (before dedupe): 28484 B
+- Files counted (deduped): 21 (0 duplicate files excluded)
+- Provenance coverage: 100.0% (21/21 rows with source+licence)
+- Gross bytes under counted roots (before dedupe): 331225814 B
 
 | Category | Bytes | GB | Files | Budget GB | of budget |
 |---|---|---|---|---|---|
 | A open geospatial raw | 0 | 0.000 | 0 | 6 | 0.0% |
-| B derived terrain/imagery/meshes | 0 | 0.000 | 0 | 5 | 0.0% |
+| B derived terrain/imagery/meshes | 331197330 | 0.331 | 10 | 5 | 6.6% |
 | C SUMO scenario packs | 0 | 0.000 | 0 | 1 | 0.0% |
 | D SUMO simulation outputs | 0 | 0.000 | 0 | 16 | 0.0% |
 | E ML datasets | 0 | 0.000 | 0 | 4 | 0.0% |

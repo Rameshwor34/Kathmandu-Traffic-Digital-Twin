@@ -52,6 +52,7 @@ from traffic_twin.extraction.attributes import POLICY_NODE_TAGS
 from traffic_twin.network import evaluate_road_tags
 from pyproj import Transformer
 from shapely.geometry import LineString, MultiPolygon, Point, Polygon, shape
+from shapely.ops import unary_union
 from shapely import transform as shapely_transform
 from shapely.validation import make_valid
 
@@ -64,6 +65,19 @@ PBF_PATH = OUTPUT_DIR / "nepal-latest.osm.pbf"
 PBF_MD5 = "4f0ff4792fa5af080d25efc65c215ab2"
 PBF_URL = "https://download.geofabrik.de/asia/nepal/nepal-latest.osm.pbf"
 PILOT_NAME = "Kathmandu Metropolitan City (municipal pilot; not the full Kathmandu Valley)"
+VALLEY_NAME = (
+    "Kathmandu Valley (five core municipalities: Kathmandu, Kirtipur, "
+    "Lalitpur, Bhaktapur, Madhyapur Thimi)"
+)
+VALLEY_FEATURES = (
+    ("KATHMANDU", "Kathmandu"),
+    ("KATHMANDU", "Kirtipur"),
+    ("LALITPUR", "Lalitpur"),
+    ("BHAKTAPUR", "Bhaktapur"),
+    ("BHAKTAPUR", "Madhyapur Thimi"),
+)
+AOI_NAMES = {"kmc_pilot": PILOT_NAME, "valley": VALLEY_NAME}
+AOI_AREA_RANGES_KM2 = {"kmc_pilot": (45.0, 55.0), "valley": (90.0, 160.0)}
 OSM_RELATION_ID = 12394677
 MAX_BOUNDARY_BYTES = 5_000_000
 # Worker wall-clock bound (seconds). Raised 900 -> 7200 on 2026-12-10 (M2-U2):
@@ -209,7 +223,12 @@ def _load_pilot_polygon(
     path: Path = BOUNDARY_PATH,
     *,
     snapshot_path: Path | None = None,
+    aoi: str = "kmc_pilot",
 ) -> tuple[Polygon | MultiPolygon, float, str]:
+    if aoi not in AOI_NAMES:
+        raise PilotExtractionError(
+            f"unknown AOI '{aoi}'; expected one of {sorted(AOI_NAMES)}"
+        )
     if not path.is_file():
         _download_boundary(path)
     raw = path.read_bytes()
@@ -222,12 +241,13 @@ def _load_pilot_polygon(
         data = json.loads(raw)
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise PilotExtractionError(f"invalid boundary GeoJSON: {exc}") from exc
-    polygon = _select_pilot_polygon(data)
+    polygon = _select_aoi_polygon(data, aoi)
     if not isinstance(polygon, (Polygon, MultiPolygon)) or polygon.is_empty or not polygon.is_valid:
         raise PilotExtractionError("Kathmandu boundary must be a valid, non-empty polygon")
     to_utm = Transformer.from_crs("EPSG:4326", "EPSG:32645", always_xy=True).transform
     area_km2 = shapely_transform(polygon, to_utm, interleaved=False).area / 1_000_000
-    if not 45 <= area_km2 <= 55:
+    area_lo, area_hi = AOI_AREA_RANGES_KM2[aoi]
+    if not area_lo <= area_km2 <= area_hi:
         raise PilotExtractionError(f"Kathmandu pilot area outside expected review range: {area_km2:.3f} km²")
     if snapshot_path is not None:
         snapshot_path.write_bytes(raw)
@@ -250,6 +270,45 @@ def _select_pilot_polygon(data: dict[str, Any]) -> Polygon | MultiPolygon:
     if not isinstance(polygon, (Polygon, MultiPolygon)) or polygon.is_empty or not polygon.is_valid:
         raise PilotExtractionError("Kathmandu boundary must be a valid, non-empty polygon")
     return polygon
+
+
+def _select_valley_polygon(data: dict[str, Any]) -> Polygon | MultiPolygon:
+    matches: dict[tuple[str, str], Any] = {}
+    for feature in data.get("features", []):
+        props = feature.get("properties", {})
+        key = (props.get("DISTRICT"), props.get("GaPa_NaPa"))
+        if key in VALLEY_FEATURES:
+            if key in matches:
+                raise PilotExtractionError(
+                    f"duplicate Kathmandu Valley municipality feature: {key}"
+                )
+            matches[key] = feature
+    if set(matches) != set(VALLEY_FEATURES):
+        missing = sorted(set(VALLEY_FEATURES) - set(matches))
+        raise PilotExtractionError(
+            f"expected five Kathmandu Valley municipality features, found {len(matches)}; missing {missing}"
+        )
+    polygons = []
+    for key in VALLEY_FEATURES:
+        try:
+            polygon = shape(matches[key].get("geometry"))
+        except (TypeError, ValueError, GEOSException) as exc:
+            raise PilotExtractionError(f"invalid municipality geometry for {key}: {exc}") from exc
+        if not isinstance(polygon, (Polygon, MultiPolygon)) or polygon.is_empty or not polygon.is_valid:
+            raise PilotExtractionError(f"Kathmandu Valley boundary must be a valid, non-empty polygon: {key}")
+        polygons.append(polygon)
+    union = unary_union(polygons)
+    if not isinstance(union, (Polygon, MultiPolygon)) or union.is_empty or not union.is_valid:
+        raise PilotExtractionError("Kathmandu Valley boundary must be a valid, non-empty polygon")
+    return union
+
+
+def _select_aoi_polygon(data: dict[str, Any], aoi: str) -> Polygon | MultiPolygon:
+    if aoi == "kmc_pilot":
+        return _select_pilot_polygon(data)
+    if aoi == "valley":
+        return _select_valley_polygon(data)
+    raise PilotExtractionError(f"unknown AOI '{aoi}'; expected one of {sorted(AOI_NAMES)}")
 
 
 def _graph_summary(graph: nx.MultiDiGraph) -> dict[str, Any]:
@@ -1233,10 +1292,16 @@ def extract_pilot(
     output_dir: Path = OUTPUT_DIR,
     pbf_path: Path = PBF_PATH,
     buffer_metres: str | float | None = None,
+    aoi: str = "kmc_pilot",
     _run_id: str | None = None,
     _index_dir: Path | None = None,
 ) -> dict[str, Any]:
     """Build and publish a complete graph into a new output directory only."""
+    if aoi not in AOI_NAMES:
+        raise PilotExtractionError(
+            f"unknown AOI '{aoi}'; expected one of {sorted(AOI_NAMES)}"
+        )
+    scope_name = AOI_NAMES[aoi]
     output_dir = Path(output_dir).absolute()
     pbf_path = Path(pbf_path).absolute()
     if output_dir.exists() or output_dir.is_symlink():
@@ -1280,6 +1345,7 @@ def extract_pilot(
         polygon, area_km2, boundary_sha256 = _load_pilot_polygon(
             boundary_path,
             snapshot_path=staging_dir / "boundary.geojson",
+            aoi=aoi,
         )
         buffered_polygon = _buffer_polygon(polygon, effective_buffer_metres)
         snapshot_md5, snapshot_sha256 = _verify_snapshot(pbf_path)
@@ -1338,7 +1404,7 @@ def extract_pilot(
             created_utc=datetime.now(timezone.utc).strftime(
                 "%Y-%m-%dT%H:%M:%S.%fZ"
             ),
-            scope=PILOT_NAME,
+            scope=scope_name,
             sources={
                 "pbf": {
                     "file": pbf_path.name,
@@ -1404,8 +1470,9 @@ def extract_pilot(
             "run_id": run_id,
             "completion_status": "success",
             "completed_at_utc": datetime.now(timezone.utc).isoformat(),
-            "scope": PILOT_NAME,
-            "scope_is_full_valley": False,
+            "scope": scope_name,
+            "aoi": aoi,
+            "scope_is_full_valley": aoi == "valley",
             "retrieved_at_utc": datetime.now(timezone.utc).isoformat(),
             "boundary": {
                 "url": BOUNDARY_URL,
@@ -1655,6 +1722,12 @@ if __name__ == "__main__":
     parser.add_argument("--pbf", type=Path, default=PBF_PATH)
     parser.add_argument("--boundary", type=Path, default=BOUNDARY_PATH)
     parser.add_argument(
+        "--aoi",
+        choices=sorted(AOI_NAMES),
+        default="kmc_pilot",
+        help="area of interest: kmc_pilot (Kathmandu municipality only) or valley (five core municipalities, M11)",
+    )
+    parser.add_argument(
         "--buffer-metres",
         type=float,
         default=None,
@@ -1676,6 +1749,7 @@ if __name__ == "__main__":
             output_dir=output_dir,
             pbf_path=pbf_path,
             buffer_metres=args.buffer_metres,
+            aoi=args.aoi,
             _run_id=os.environ.get("TRAFFIC_TWIN_RUN_ID"),
             _index_dir=args.index_dir,
         )
@@ -1704,6 +1778,7 @@ if __name__ == "__main__":
         ]
         if args.buffer_metres is not None:
             worker_command.extend(["--buffer-metres", str(args.buffer_metres)])
+        worker_command.extend(["--aoi", args.aoi])
         try:
             completed = _run_worker_process(
                 worker_command,

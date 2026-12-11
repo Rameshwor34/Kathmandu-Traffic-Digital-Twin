@@ -342,7 +342,7 @@ def test_manifest_buffer_fields_recorded(tmp_path, monkeypatch) -> None:
             "preserve_access_tags": ["access", "vehicle"],
         }
 
-    def fake_load_polygon(path, *, snapshot_path=None):
+    def fake_load_polygon(path, *, snapshot_path=None, aoi="kmc_pilot"):
         return core, _polygon_area_km2_epsg32645(core), "boundary-digest"
 
     def fake_verify_snapshot(path):
