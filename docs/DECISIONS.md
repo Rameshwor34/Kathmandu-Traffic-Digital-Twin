@@ -227,6 +227,28 @@ integrity rule 4).
 - Measured (loopback, paced 10 ms/frame): sample recording 119 frames /
   184,337 wire bytes; full-pilot recording 51 frames / 283,450 wire
   bytes; coordinate spot-checks exact. Unity client remains M9 (GATE:
-  Unity not installed); §12 of the protocol README is its specification,
+  Unity not installed); Â§12 of the protocol README is its specification,
   including the deferred JSON-parser choice (Newtonsoft vs JsonUtility
   DTOs) to be recorded at M9.
+
+## ADR 2026-12-11 (M9): live source, auth/TLS, Unity client sources, web viewer
+
+- Live adapter: `protocol/live_source.py` converts `traci_runner` v0
+  frames on the fly (no recording). Each server connection starts a fresh
+  seeded SUMO run — deterministic single-client v1 behaviour, documented
+  in `live_source.py`; shared-run broadcast is a v2 concern.
+- Auth/TLS (additive v1.x, no wire break): optional HELLO `auth_token`
+  (constant-time compare, new `unauthorized` error code) and optional TLS
+  wrapping (`ProtocolServer(tls_context=...)`, client SSL contexts).
+  Default remains plaintext on 127.0.0.1. Live measurement bug fixed:
+  server reader no longer treats socket timeouts as EOF during SUMO
+  stepping gaps.
+- Unity JSON choice (deferred since M8): **Newtonsoft-for-Unity**
+  (`com.unity.nuget.newtonsoft-json`), recorded in `unity/README.md`.
+  C# client sources are written to the §12 spec but NOT editor-compiled
+  (no Unity/.NET on dev machine; owner GATE remains).
+- Web viewer: Three.js 0.160.0 vendored under `viewer/vendor/` (MIT,
+  ~1.3 MB, offline-capable) replaying `scripts/export_viewer_data.py`
+  output. Viewer is a recording client only; it does not use the protocol
+  server and never simulates. Sample net only (full-pilot web export
+  deferred).

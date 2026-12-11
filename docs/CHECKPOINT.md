@@ -748,5 +748,78 @@ next milestone. Unit-level history stays in `docs/PROGRESS.md`.
   documented in protocol README §10); (4) Unity JSON-parser choice
   deferred to M9 by design; (5) `jsonschema` cross-check skipped (above).
 - Remaining tasks: M9 Unity scene skeleton + protocol client per
-  `protocol/README.md` §12 — gated on Unity installation approval (owner).
+  `protocol/README.md` Â§12 â€” gated on Unity installation approval (owner).
 - Next milestone: M9 (one milestone next session; blocked on Unity GATE).
+
+## M9 - Live TraCI streaming, auth/TLS, web viewer, Unity C# client sources
+
+- Start commit: `28c7a00265939431bb35afe58c971514e07c82e9` (M8 checkpoint;
+  Desktop canonical copy, clean tree apart from the M9 work below).
+- End commit: recorded at push time (this checkpoint update is the
+  follow-up commit; see git log for the exact hash).
+- Implemented:
+  - Live source: `traci_runner.iter_traci_frames` yields v0 frames live
+    (stats populated in `finally`); `run_traci_scenario` consumes it with
+    unchanged M7 output. `protocol/live_source.py` converts on the fly to
+    EPSG:32645 protocol payloads (fresh seeded run per connection).
+  - Auth/TLS (additive v1.x): `unauthorized` error, HELLO `auth_token`
+    (constant-time compare), server `tls_context`, client `ssl_context`;
+    schema + validators updated. **Bug found by live measurement:** server
+    reader socket timeout queued spurious EOF during >0.2 s SUMO gaps —
+    fixed (blocking socket, `TimeoutError` retry).
+  - Web viewer: `scripts/export_viewer_data.py` →
+    `viewer/data/sample_scene.json` (134,167 B; 446 roads, 4 signals,
+    119 frames, metrics tripinfo 59 completed / mean travel 86.746 s /
+    waiting 5.136 s / time loss 23.066 s); `viewer/index.html` +
+    `viewer/app.mjs` + vendored Three.js 0.160.0 (`viewer/vendor/`,
+    1,302,840 B): road ribbons by highway class, pooled vehicle meshes,
+    play/pause/scrub/speed/`?t=` seek, HUD metrics + synthetic badge.
+  - Unity client sources: `unity/TrafficTwinClient/` (ProtocolCodec,
+    ProtocolMessages, ProtocolTransportClient, TrafficTwinReceiver) +
+    `unity/README.md` (Newtonsoft-for-Unity chosen; Hub/editor/licence/
+    setup instructions; owner signs in interactively — no credentials
+    handled here). **Not compiled**: no Unity editor / .NET SDK on this
+    machine (winget Hub install reported success but no executable
+    materialized; `dotnet` NOT FOUND) — owner GATE unchanged.
+- Files changed: `src/traffic_twin/sumo/traci_runner.py`,
+  `src/traffic_twin/protocol/{messages,server,client,live_source}.py`,
+  `src/traffic_twin/protocol/__init__.py`, `protocol/frame.schema.json`,
+  `protocol/README.md`, `scripts/{stream_frames (unchanged),measure_live_stream,
+  measure_protocol_stream,export_viewer_data}.py`, `viewer/*` (new),
+  `unity/*` (new), tests (`tests/test_protocol/test_live_source.py`,
+  loopback auth case, `tests/test_viewer/test_export_viewer_data.py`),
+  `docs/{DECISIONS,STORAGE_BUDGET,CHECKPOINT}.md`.
+- Tests/validation (actual output, 2026-12-11, Desktop `.venv`):
+  targeted `tests/test_viewer/ tests/test_protocol/
+  tests/test_sumo/test_traci_runner.py`: **19 passed, 1 skipped**
+  (jsonschema sub-check). Full suite `-m "not requires_external_data"`:
+  **1028 passed, 4 skipped, 1 deselected, 24 warnings in 57.75 s**.
+  Live measurement (`measure_live_stream.py`, auth token set): ok=True,
+  119 frames, stream wall 5.029 s, 23.66 fps, payload 183,861 B,
+  ping/snapshot true; TraCI 600 steps / 156.184 steps/s / 59 arrived /
+  rc 0. Unpaced replay: sample 119/119 wall 1.186 s; full pilot 51/51
+  wall 1.235 s; ping/snapshot/spot-checks true. Viewer: HTTP 200 for
+  index/app/scene/vendor; headless Chrome DOM shows 59 completed /
+  86.746 s / 446 roads, `?t=300` reports 15 active (12 exact-frame +
+  interpolation-union neighbours); screenshot pixel check 92.9% non-sky
+  (model cannot view images; DOM + pixel stats used as evidence).
+- SUMO status: 1.29.0 (unchanged). Unity status: NOT installed (GATE;
+  C# uncompiled — see above). `dotnet` NOT FOUND; Node v24.17.0 used only
+  for JS syntax check.
+- Geographic coverage: unchanged KMC pilot; viewer/protocol sample scene.
+- Storage (measured): `data/generated/` 204,152,909 B (SUMO outputs
+  128,603,262 B; protocol_m8 42,767 B incl. live_manifest.json;
+  protocol_m8_unpaced 2,303 B). Tracked additions: `viewer/` 1,461,090 B
+  (vendor 1,302,840 B), `unity/` 28,985 B. **50–60 GB goal NOT met**
+  (~0.69 GB meaningful incl. external sources; no speculative downloads —
+  see STORAGE_BUDGET).
+- Known issues: (1) Unity client uncompiled/unverified in editor (GATE);
+  (2) live sessions single-client (fresh run per connection); (3) viewer
+  interpolation shows departing vehicles at next-frame positions for up
+  to one frame interval (display smoothing only); (4) full-pilot web
+  export not built (sample only); (5) signal/demand calibration limits
+  unchanged (placeholder timings, synthetic demand).
+- Remaining tasks: owner installs Unity Hub + editor + Newtonsoft package,
+  compiles the C# client, runs against `scripts/stream_frames.py`
+  (port 17654); record editor version here. Then M10+ per roadmap.
+- Next milestone: M10 (one milestone next session).

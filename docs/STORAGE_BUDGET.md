@@ -25,6 +25,14 @@ any future use for modest binaries.
 Total meaningful content so far: ~0.48 GB of the 50-60 GB long-term goal
 (~1%). Do not download bulk data speculatively to chase the goal.
 
+M9 addendum (measured 2026-12-11): `data/generated/` 204,152,909 B
+(SUMO outputs 128,603,262 B, incl. `protocol_m8/` 42,767 B and
+`protocol_m8_unpaced/` 2,303 B manifests). Tracked viewer assets:
+`viewer/` 1,461,090 B (vendored Three.js 1,302,840 B + scene JSON
+134,167 B + app/html). `unity/` sources 28,985 B. Meaningful total now
+~0.69 GB incl. external sources (~1.2% of the 50-60 GB goal). The goal
+remains unmet by design: no bulk downloads without a milestone gate.
+
 ## Disk headroom (measured 2026-12-10)
 
 - Drive C: 375,502,135,296 B used, 135,562,051,584 B free (~126 GiB free of
