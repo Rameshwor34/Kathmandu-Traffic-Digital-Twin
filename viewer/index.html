@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Kathmandu Traffic Digital Twin — SUMO Viewer (synthetic)</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --panel: rgba(13, 18, 24, 0.82);
+    --panel-border: rgba(255, 255, 255, 0.14);
+    --text: #eef2f5;
+    --muted: #a7b4bc;
+    --accent: #ffc857;
+    --accent-2: #4cc9f0;
+    font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #101820; color: var(--text); }
+  #app { position: fixed; inset: 0; }
+  canvas { display: block; }
+  .panel {
+    position: absolute; z-index: 10;
+    background: var(--panel); border: 1px solid var(--panel-border);
+    border-radius: 12px; backdrop-filter: blur(8px);
+    box-shadow: 0 10px 32px rgba(0,0,0,.45);
+  }
+  #hud { top: 14px; left: 14px; width: 320px; padding: 14px 16px; }
+  #hud h1 { font-size: 17px; margin: 0 0 2px; letter-spacing: .2px; }
+  #hud .sub { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+  .badge {
+    display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .4px;
+    color: #1a1200; background: var(--accent); border-radius: 999px; padding: 2px 9px; margin: 4px 0 10px;
+  }
+  .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; font-size: 12.5px; }
+  .metrics .k { color: var(--muted); }
+  .metrics .v { font-weight: 650; text-align: right; font-variant-numeric: tabular-nums; }
+  #legend { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--muted); }
+  #legend .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  #controls {
+    left: 50%; transform: translateX(-50%); bottom: 16px;
+    display: flex; align-items: center; gap: 10px; padding: 10px 14px; width: min(860px, calc(100vw - 28px));
+  }
+  #controls button, #controls select {
+    background: #223140; color: var(--text); border: 1px solid var(--panel-border);
+    border-radius: 8px; padding: 6px 12px; font-size: 13px; cursor: pointer;
+  }
+  #controls button:hover, #controls select:hover { background: #2d4156; }
+  #playBtn { min-width: 92px; font-weight: 700; }
+  #scrub { flex: 1; accent-color: var(--accent); }
+  #timeLabel { font-variant-numeric: tabular-nums; font-size: 13px; min-width: 118px; text-align: center; color: var(--accent); font-weight: 650; }
+  #hint { right: 14px; bottom: 16px; padding: 8px 12px; font-size: 12px; color: var(--muted); }
+  #error {
+    position: absolute; inset: auto 14px 84px 14px; z-index: 20; display: none;
+    background: #5b1616; border: 1px solid #ff8a80; border-radius: 10px; padding: 12px 16px; font-size: 13px;
+  }
+  @media (max-width: 720px) {
+    #hud { width: calc(100vw - 28px); }
+    #hint { display: none; }
+    #timeLabel { min-width: 86px; }
+  }
+</style>
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/" } }
+</script>
+</head>
+<body>
+<div id="app" aria-label="3D Kathmandu sample road network with synthetic SUMO vehicles"></div>
+
+<section id="hud" class="panel" aria-label="Scenario information">
+  <h1>Kathmandu Traffic Digital Twin</h1>
+  <div class="sub">KMC pilot sample net · EPSG:32645 · left-hand traffic · SUMO is authoritative</div>
+  <span class="badge">SYNTHETIC DEMAND — NOT OBSERVED TRAFFIC</span>
+  <div class="metrics">
+    <span class="k">Scenario</span><span class="v" id="mScenario">—</span>
+    <span class="k">Sim time</span><span class="v" id="mTime">—</span>
+    <span class="k">Active vehicles</span><span class="v" id="mActive">—</span>
+    <span class="k">Generated</span><span class="v" id="mGenerated">—</span>
+    <span class="k">Completed (final)</span><span class="v" id="mCompleted">—</span>
+    <span class="k">Mean travel (final)</span><span class="v" id="mTravel">—</span>
+    <span class="k">Mean waiting (final)</span><span class="v" id="mWaiting">—</span>
+    <span class="k">Mean time loss (final)</span><span class="v" id="mLoss">—</span>
+    <span class="k">Road edges</span><span class="v" id="mRoads">—</span>
+    <span class="k">Signal junctions</span><span class="v" id="mSignals">—</span>
+  </div>
+  <div id="legend" aria-label="Vehicle type legend"></div>
+</section>
+
+<div id="controls" class="panel" aria-label="Playback controls">
+  <button id="playBtn" type="button">⏸ Pause</button>
+  <input id="scrub" type="range" min="0" max="595" step="1" value="0" aria-label="Simulation time scrubber" />
+  <span id="timeLabel">t = 0.0 s</span>
+  <select id="speedSel" aria-label="Playback speed">
+    <option value="0.5">0.5×</option>
+    <option value="1" selected>1×</option>
+    <option value="2">2×</option>
+    <option value="4">4×</option>
+    <option value="8">8×</option>
+  </select>
+  <button id="resetBtn" type="button">Reset view</button>
+</div>
+
+<div id="hint" class="panel">Drag orbit · wheel zoom · right-drag pan</div>
+<div id="error" role="alert"></div>
+
+<script type="module" src="./app.mjs"></script>
+</body>
+</html>
