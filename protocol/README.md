@@ -1,12 +1,16 @@
 # Traffic-Twin Protocol v1 — SUMO to Unity
 
-**Status:** v1 designed and reference-implemented (M8, 2026-12-10).
+**Status:** v1 designed and reference-implemented (M8, 2026-12-10); live
+TraCI source, optional HELLO auth token + TLS, Unity C# client sources and a
+Three.js web viewer added (M9, 2026-12-11).
 **Schema:** [`frame.schema.json`](frame.schema.json) (JSON Schema draft 2020-12).
 **Reference implementation:** `src/traffic_twin/protocol/`
-(`messages.py`, `codec.py`, `server.py`, `client.py`).
+(`messages.py`, `codec.py`, `server.py`, `client.py`, `live_source.py`).
 **Framing:** TCP, 4-byte little-endian length-prefixed UTF-8 JSON.
-**Unity client:** NOT yet implemented (M9, gated on Unity installation).
-Section 12 is its implementation specification.
+**Unity client:** C# sources in `unity/TrafficTwinClient/` (Newtonsoft-for-Unity
+chosen per §12.10; **not yet compiled in an editor** — Unity/.NET absent on the
+dev machine, GATE tracked in `docs/CHECKPOINT.md` M9).
+**Web viewer:** `viewer/` (Three.js, vendored; replays exported scene data).
 
 > Authority rule (unchanged): SUMO is the only traffic simulation engine.
 > This protocol carries SUMO-reported vehicle states to a read-only
@@ -30,10 +34,15 @@ Explicitly out of scope for v1:
 
 - Controlling SUMO from Unity (no teleport/control messages). Control, if
   ever needed, is a separate, later design; TraCI control stays in Python.
-- Multiple simultaneous clients, broadcast, TLS/authentication (§10),
+- Multiple simultaneous clients sharing one live run (v1 live sessions are
+  single-client: each connection starts a fresh seeded SUMO run),
   compression, and binary payloads (§13 sketches the v2 path).
 - Pedestrian/cyclist rendering states beyond what appears as vehicles in
   frames (M6 scenarios are motorized only).
+
+Implemented in M9 as additive v1.x changes (no wire break): optional HELLO
+`auth_token` + `unauthorized` error, optional TLS wrapping on server and
+clients, and the live TraCI source adapter (§10, §11).
 
 ## 2. Architecture
 
@@ -45,8 +54,9 @@ flowchart LR
         TR --> SRC
         SRC --> SRV["protocol.server<br/>ProtocolServer (TCP)"]
     end
-    SRV -->|"TCP 127.0.0.1, length-prefixed JSON"| CLI["Unity client (M9)<br/>TcpClient + decoder"]
+    SRV -->|"TCP 127.0.0.1, length-prefixed JSON"| CLI["Unity client (M9)<br/>TcpClient + decoder<br/>(unity/TrafficTwinClient)"]
     CLI --> RENDER["Unity scene<br/>read-only rendering"]
+    WEB["Web viewer (M9)<br/>viewer/ Three.js"] -->|"recorded scene JSON<br/>(export_viewer_data.py)"| WEBDATA["viewer/data/sample_scene.json"]
     REF["protocol.client<br/>ReferenceClient (tests/probes)"] -->|"loopback conformance"| SRV
 ```
 
@@ -54,12 +64,17 @@ Two source modes feed the same server:
 
 1. **Replay** (implemented, measured in M8): recorded M7 `frames.jsonl`
    converted per §7, streamed by `scripts/stream_frames.py`.
-2. **Live** (integration point specified, adapter pending): a TraCI
-   stepping loop yields converted frames as they are produced. The server
-   API already accepts this shape — `source_factory` is any callable
-   returning an iterator of payload dicts (§6.4). Wiring `traci_runner`
-   output into a live iterator is integration work for the M9 session,
-   not a protocol change.
+2. **Live** (implemented and measured in M9): `live_source.live_payloads`
+   drives `traci_runner.iter_traci_frames` — a real TraCI-stepped SUMO
+   process — and converts each v0 frame on the fly; no recording file.
+   `live_source_factory` adapts it to `ProtocolServer`'s `source_factory`
+   (each connection = a fresh seeded run; single-client v1). Measured by
+   `scripts/measure_live_stream.py` (§11).
+
+The M9 web viewer (`viewer/`) is a separate read-only client of the
+*recording* path: `scripts/export_viewer_data.py` converts the sample net +
+M7 frames + manifests into `viewer/data/sample_scene.json`, rendered by
+vendored Three.js. It never talks to the protocol server.
 
 ## 3. Transport decision
 
@@ -159,6 +174,7 @@ must be ignored by receivers (additive evolution, §8). Field semantics:
 | `protocol` | string | yes | Must be `"traffic-twin"`. |
 | `version_min`, `version_max` | int | yes | Client's supported version range. |
 | `client` | string | no | Free-form client identifier for logs. |
+| `auth_token` | string | no (M9) | Present only when the server requires one; compared in constant time (`hmac.compare_digest`). Mismatch ⇒ `error unauthorized`, connection closed. This is a shared-secret check for leaving localhost, not a user credential — prefer TLS for transport confidentiality. |
 
 ### 6.2 `hello_ack` (server → client)
 
@@ -331,20 +347,28 @@ only and must never be fed back as "simulation".
 | `unsupported_version` | server | yes (close after send) | No common protocol version. |
 | `malformed_message` | either | yes | Bad framing/JSON, unknown type, validation failure, HELLO not first, oversize message. |
 | `invalid_frame` | server | yes | Source produced a frame failing §6.7 validation; session aborted rather than streaming bad state. |
+| `unauthorized` | server | yes | Server configured an auth token and HELLO's `auth_token` is missing/wrong (M9). |
 | `resync_unavailable` | server | **no** | RESYNC before any frame was sent. |
 | `internal_error` | server | yes | Source/streaming failure (message carries detail). |
 
 Security model for v1 (local research tool):
 
 - Bind **`127.0.0.1` by default**; the reference server refuses nothing
-  but defaults safe. Never expose a v1 session on an untrusted network:
-  there is no authentication or encryption, and HELLO's `session_id` is
-  an identifier, not a credential.
-- If a future deployment leaves localhost, the upgrade path is a
-  pre-shared token field added to HELLO (additive, §8) and/or TLS
-  termination — a v1.x-compatible change, recorded here so M9 does not
-  paint the Unity client into a corner: read HELLO_ACK fields defensively
-  and ignore unknowns.
+  but defaults safe. Never expose a v1 session on an untrusted network
+  without the M9 options below: there is no encryption by default, and
+  HELLO's `session_id` is an identifier, not a credential.
+- **Auth (M9, additive):** a server started with `auth_token` requires the
+  exact token in HELLO (`unauthorized` otherwise; constant-time compare).
+  Client + Unity client + reference client all support sending it.
+- **TLS (M9, transport option):** `ProtocolServer(tls_context=...)` wraps
+  the listening socket; `ReferenceClient`/`ProtocolTransportClient` wrap
+  with client SSL contexts (platform validation by default; Unity exposes
+  a custom validation callback). Plaintext remains the default for
+  localhost development.
+- If a future deployment leaves localhost beyond this, the upgrade path is
+  the auth token + TLS above — a v1.x-compatible change; recorded here so
+  clients do not paint themselves into a corner: read HELLO_ACK fields
+  defensively and ignore unknowns.
 
 ## 11. Measured performance (M8, loopback, 2026-12-10)
 
@@ -365,12 +389,37 @@ exact (sample: `veh_0056` → (332727.763, 3066011.144); full pilot:
 Socket bytes exceed frame wire estimates by the HELLO/HELLO_ACK/PONG/
 SNAPSHOT/BYE messages, as expected.
 
+M9 addendum (live + unpaced, 2026-12-11, `scripts/measure_live_stream.py`
+and `scripts/measure_protocol_stream.py --interval-s 0`):
+
+| Mode | Frames | Payload (frames) | Stream wall | FPS | TraCI | Controls |
+|---|---|---|---|---|---|---|
+| Live TraCI→protocol, sample, unpaced, auth token set | 119 | 183,861 B | 5.029 s (incl. live SUMO load/step) | 23.66 | 600 steps, 156.184 steps/s, 59 arrived, rc 0 | ping/snapshot ✓ |
+| Replay, sample, unpaced | 119/119 | 183,861 B | 1.186 s | ~100 | — (recorded) | ping/snapshot/spot ✓ |
+| Replay, full pilot, unpaced | 51/51 | 283,246 B | 1.235 s | ~41 | — (recorded) | ping/snapshot/spot ✓ |
+
+Live bug found+fixed during M9 measurement: the server reader thread's
+socket timeout queued a spurious EOF during >0.2 s SUMO stepping gaps;
+the reader now retries on `TimeoutError` (blocking socket,
+`server.py`). Auth run with `--auth-token test-token-123` also passed
+(ok=True, 5.029 s) after the fix; before the fix live streams truncated
+at the first stepping gap.
+
 Scaling sketch (JSON, ~115 B/vehicle/frame): 10,000 vehicles at 1 Hz
 ≈ 1.2 MB/s; at 10 Hz ≈ 12 MB/s — the point where §13's binary v2 becomes
 worthwhile. The pilot AOI scenarios in this project are two orders of
 magnitude below that.
 
 ## 12. Unity client specification (for M9)
+
+**M9 status:** implemented as C# sources in `unity/TrafficTwinClient/`
+(`ProtocolCodec.cs`, `ProtocolMessages.cs`, `ProtocolTransportClient.cs`,
+`TrafficTwinReceiver.cs`; setup in `unity/README.md`). The §12.10 choice was
+made there: **Newtonsoft-for-Unity** (`com.unity.nuget.newtonsoft-json`).
+The sources mirror the Python codec/DTOs and §12.1–12.9, but are **not yet
+compiled/run in an editor** (no Unity/.NET on the dev machine — owner GATE);
+first-editor compile is pending integration verification. Text below is the
+original specification the implementation follows.
 
 Implement exactly this surface; the Python `ReferenceClient` is the
 executable oracle for messages 1–9 below.
@@ -409,8 +458,9 @@ executable oracle for messages 1–9 below.
 
 ## 13. Evolution path
 
-- **v1.x (additive):** optional fields (e.g. HELLO auth token, per-vehicle
-  `length_m`), new EVENT kinds. Receivers already ignore unknowns.
+- **v1.x (additive, done in M9):** optional HELLO `auth_token` +
+  `unauthorized` error, optional TLS transport wrapping, live TraCI source.
+  Receivers already ignore unknowns.
 - **v2 (breaking, negotiated):** binary payload (protobuf or MessagePack)
   if §11 scaling demands it; multi-client broadcast; TLS. The versioned
   envelope + HELLO negotiation exist precisely so v2 can be offered
