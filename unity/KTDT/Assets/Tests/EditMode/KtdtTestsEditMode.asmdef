@@ -1,0 +1,20 @@
+{
+  "rootNamespace": "Ktdt.Tests",
+  "references": [
+    "KtdtRuntime"
+  ],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false,
+  "name": "KtdtTestsEditMode",
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ]
+}
