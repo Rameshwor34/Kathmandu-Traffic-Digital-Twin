@@ -51,7 +51,8 @@
         "protocol": {"type": "string", "const": "traffic-twin"},
         "version_min": {"type": "integer", "minimum": 1},
         "version_max": {"type": "integer", "minimum": 1},
-        "client": {"type": "string"}
+        "client": {"type": "string"},
+        "auth_token": {"type": "string"}
       }
     },
     "hello_ack": {
@@ -118,7 +119,7 @@
       "type": "object",
       "required": ["code", "message"],
       "properties": {
-        "code": {"type": "string", "enum": ["unsupported_version", "malformed_message", "invalid_frame", "resync_unavailable", "internal_error"]},
+        "code": {"type": "string", "enum": ["unsupported_version", "malformed_message", "invalid_frame", "resync_unavailable", "unauthorized", "internal_error"]},
         "message": {"type": "string"}
       }
     }

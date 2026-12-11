@@ -14,6 +14,7 @@ so ``dropped_since_last`` is always 0 from this server.
 
 from __future__ import annotations
 
+import hmac
 import queue
 import socketserver
 import threading
@@ -58,7 +59,10 @@ class _Handler(socketserver.BaseRequestHandler):
         def _reader() -> None:
             try:
                 while True:
-                    chunk = self.request.recv(65536)
+                    try:
+                        chunk = self.request.recv(65536)
+                    except TimeoutError:
+                        continue
                     if not chunk:
                         break
                     for message in decoder.feed(chunk):
@@ -68,8 +72,8 @@ class _Handler(socketserver.BaseRequestHandler):
             finally:
                 incoming.put(_EOF)
 
-        # --- HELLO phase (bounded wait) ---
-        self.request.settimeout(0.2)
+        # --- HELLO phase (bounded wait; the socket itself stays blocking,
+        # the deadline is enforced on the queue below) ---
         reader = threading.Thread(target=_reader, name="protocol-reader", daemon=True)
         reader.start()
         deadline = time.monotonic() + server.hello_timeout_s
@@ -94,6 +98,13 @@ class _Handler(socketserver.BaseRequestHandler):
         if hello.get("type") != "hello":
             _send(make_error("malformed_message", f"expected HELLO first, got {hello.get('type')!r}"))
             return
+        if server.auth_token is not None:
+            presented = hello.get("auth_token")
+            if not isinstance(presented, str) or not hmac.compare_digest(
+                presented, server.auth_token
+            ):
+                _send(make_error("unauthorized", "missing or incorrect auth_token"))
+                return
         negotiated = negotiate_version(hello.get("version_min"), hello.get("version_max"))
         if negotiated is None:
             _send(make_error(
@@ -118,7 +129,6 @@ class _Handler(socketserver.BaseRequestHandler):
             return
 
         # --- Streaming phase ---
-        self.request.settimeout(None)
         seq = 0
         latest_frame: dict[str, Any] | None = None
         latest_seq = -1
@@ -232,6 +242,8 @@ class ProtocolServer:
         send_interval_s: float = 0.0,
         hello_timeout_s: float = 10.0,
         max_message_bytes: int = 16 * 1024 * 1024,
+        auth_token: str | None = None,
+        tls_context: Any = None,
     ) -> None:
         self.source_factory = source_factory
         self.host = host
@@ -246,6 +258,8 @@ class ProtocolServer:
         self.send_interval_s = float(send_interval_s)
         self.hello_timeout_s = float(hello_timeout_s)
         self.max_message_bytes = int(max_message_bytes)
+        self.auth_token = auth_token
+        self.tls_context = tls_context
         self.port: int | None = None
         self.last_error: str | None = None
         self.stop_event = threading.Event()
@@ -254,6 +268,8 @@ class ProtocolServer:
 
     def start(self) -> "ProtocolServer":
         httpd = _Server((self.host, self.requested_port), _Handler)
+        if self.tls_context is not None:
+            httpd.socket = self.tls_context.wrap_socket(httpd.socket, server_side=True)
         # socketserver stores the handler class; expose this config on it.
         httpd.source_factory = self.source_factory  # type: ignore[attr-defined]
         httpd.origin_easting_m = self.origin_easting_m  # type: ignore[attr-defined]
@@ -266,6 +282,7 @@ class ProtocolServer:
         httpd.send_interval_s = self.send_interval_s  # type: ignore[attr-defined]
         httpd.hello_timeout_s = self.hello_timeout_s  # type: ignore[attr-defined]
         httpd.max_message_bytes = self.max_message_bytes  # type: ignore[attr-defined]
+        httpd.auth_token = self.auth_token  # type: ignore[attr-defined]
         httpd.stop_event = self.stop_event  # type: ignore[attr-defined]
         httpd.last_error = None  # type: ignore[attr-defined]
         self._httpd = httpd

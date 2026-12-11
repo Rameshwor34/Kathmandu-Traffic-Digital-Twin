@@ -38,11 +38,13 @@ class ReferenceClient:
         *,
         timeout_s: float = 30.0,
         max_message_bytes: int = DEFAULT_MAX_MESSAGE_BYTES,
+        ssl_context: Any = None,
     ) -> None:
         self.host = host
         self.port = int(port)
         self.timeout_s = float(timeout_s)
         self.max_message_bytes = int(max_message_bytes)
+        self.ssl_context = ssl_context
         self._socket: socket.socket | None = None
         self._decoder = MessageDecoder(max_bytes=self.max_message_bytes)
         self._inbox: deque[dict[str, Any]] = deque()
@@ -51,6 +53,8 @@ class ReferenceClient:
 
     def connect(self) -> "ReferenceClient":
         sock = socket.create_connection((self.host, self.port), timeout=self.timeout_s)
+        if self.ssl_context is not None:
+            sock = self.ssl_context.wrap_socket(sock, server_hostname=self.host)
         sock.settimeout(self.timeout_s)
         self._socket = sock
         return self
@@ -120,8 +124,12 @@ class ReferenceClient:
         version_min: int = 1,
         version_max: int = 1,
         client: str = "traffic-twin-reference-client",
+        auth_token: str | None = None,
     ) -> dict[str, Any]:
-        self._send(make_hello(version_min=version_min, version_max=version_max, client=client))
+        self._send(make_hello(
+            version_min=version_min, version_max=version_max,
+            client=client, auth_token=auth_token,
+        ))
         message = self.next_message()
         if message.get("type") == "error":
             raise ProtocolClientError(

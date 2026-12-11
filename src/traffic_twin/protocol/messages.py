@@ -39,6 +39,7 @@ ERROR_CODES = (
     "malformed_message",
     "invalid_frame",
     "resync_unavailable",
+    "unauthorized",
     "internal_error",
 )
 
@@ -107,8 +108,9 @@ def make_hello(
     version_min: int = PROTOCOL_VERSION,
     version_max: int = PROTOCOL_VERSION,
     client: str = "traffic-twin-reference-client",
+    auth_token: str | None = None,
 ) -> dict[str, Any]:
-    return {
+    message: dict[str, Any] = {
         "type": "hello",
         "version": PROTOCOL_VERSION,
         "protocol": PROTOCOL_NAME,
@@ -116,6 +118,9 @@ def make_hello(
         "version_max": version_max,
         "client": client,
     }
+    if auth_token is not None:
+        message["auth_token"] = auth_token
+    return message
 
 
 def make_hello_ack(
@@ -261,6 +266,9 @@ def validate_message(message: Any) -> dict[str, Any]:
         _require(isinstance(message.get("version_min"), int)
                  and isinstance(message.get("version_max"), int),
                  "hello.version_min/version_max must be integers")
+        if "auth_token" in message:
+            _require(isinstance(message["auth_token"], str),
+                     "hello.auth_token must be a string")
     elif msg_type == "hello_ack":
         _require(message.get("protocol") == PROTOCOL_NAME,
                  f"hello_ack.protocol must be {PROTOCOL_NAME!r}")
