@@ -10,7 +10,8 @@ marker. Stages that are not implemented yet are reported as PENDING and
 never counted as done.
 
 M10 stages: storage_report, sumo_verify, protocol_goldens.
-Later stages (M11 valley net, M12 sims, M13 terrain/imagery, ...) are
+M11 stages: valley_network (five-municipality extraction + SUMO net).
+Later stages (M12 sims, M13 terrain/imagery, ...) are
 added to STAGES as their milestones land; each must be a documented,
 re-runnable command (directive §5a).
 """
@@ -21,6 +22,7 @@ import argparse
 import hashlib
 import importlib.util
 import json
+import subprocess
 import sys
 from pathlib import Path
 from typing import Callable
@@ -74,6 +76,78 @@ def stage_protocol_goldens() -> None:
         raise RuntimeError(f"generate_protocol_goldens exited {rc}")
 
 
+VALLEY_EXTRACTION_DIR = ROOT / "data" / "derived" / "valley_network"
+VALLEY_SUMONET_DIR = ROOT / "data" / "derived" / "valley_sumonet"
+VALLEY_NET_PATH = VALLEY_SUMONET_DIR / "valley.net.xml"
+
+
+def stage_valley_network() -> None:
+    """M11: five-municipality valley extraction + left-hand SUMO net.
+
+    Re-runnable command (directive §5a):
+      .venv python scripts/extract_osm_pilot.py --aoi valley \
+          --output-dir data/derived/valley_network
+    followed by netconvert (traffic_twin.sumo.netconvert.run_netconvert,
+    --proj.utm --lefthand) on pilot.policy.osm.xml. Existing outputs are
+    verified, never overwritten (extractor refuses existing output dirs).
+    """
+    metadata_path = VALLEY_EXTRACTION_DIR / "metadata.json"
+    if not metadata_path.is_file():
+        command = [
+            sys.executable,
+            str(ROOT / "scripts" / "extract_osm_pilot.py"),
+            "--aoi",
+            "valley",
+            "--output-dir",
+            str(VALLEY_EXTRACTION_DIR),
+        ]
+        print(f"valley extraction: {' '.join(command)}")
+        completed = subprocess.run(command, cwd=ROOT, check=False)
+        if completed.returncode != 0 or not metadata_path.is_file():
+            raise RuntimeError(
+                f"valley extraction failed rc={completed.returncode}"
+            )
+    metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+    if metadata.get("aoi") != "valley" or metadata.get("scope_is_full_valley") is not True:
+        raise RuntimeError(
+            f"valley extraction metadata mismatch: aoi={metadata.get('aoi')!r} "
+            f"scope_is_full_valley={metadata.get('scope_is_full_valley')!r}"
+        )
+    if not VALLEY_NET_PATH.is_file():
+        from traffic_twin.sumo.netconvert import (
+            find_netconvert,
+            parse_net_summary,
+            run_netconvert,
+        )
+
+        executable = find_netconvert()
+        if executable is None:
+            raise RuntimeError("netconvert not found (install eclipse-sumo into .venv)")
+        policy_xml = VALLEY_EXTRACTION_DIR / "pilot.policy.osm.xml"
+        run = run_netconvert(policy_xml, VALLEY_NET_PATH, lefthand=True, timeout_s=3600)
+        summary = parse_net_summary(VALLEY_NET_PATH)
+        manifest = {
+            "netconvert": str(executable),
+            "source_osm_xml": str(policy_xml),
+            "command": run["command"],
+            "lefthand": True,
+            "net_xml": str(VALLEY_NET_PATH),
+            "size_bytes": VALLEY_NET_PATH.stat().st_size,
+            "extraction_metadata": str(metadata_path),
+            **summary,
+        }
+        VALLEY_SUMONET_DIR.mkdir(parents=True, exist_ok=True)
+        (VALLEY_SUMONET_DIR / "valley_conversion_manifest.json").write_text(
+            json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
+        )
+        print(
+            f"valley net: junctions={summary['junctions']} edges={summary['edges']} "
+            f"connections={summary['connections']} tl_logics={summary['tl_logics']} "
+            f"lefthand={summary['lefthand']} net_offset={summary['net_offset_xy']}"
+        )
+    print(f"valley network ready: {VALLEY_EXTRACTION_DIR}, {VALLEY_NET_PATH}")
+
+
 STAGES: list[tuple[str, Callable[[], None], list[Path], str]] = [
     (
         "storage_report",
@@ -97,10 +171,19 @@ STAGES: list[tuple[str, Callable[[], None], list[Path], str]] = [
         ],
         "M10",
     ),
+    (
+        "valley_network",
+        stage_valley_network,
+        [
+            ROOT / "scripts" / "extract_osm_pilot.py",
+            ROOT / "datasets" / "external" / "boundaries" / "bagmati.geojson",
+            ROOT / "configs" / "network" / "network.yaml",
+        ],
+        "M11",
+    ),
 ]
 
 PENDING_STAGES: list[tuple[str, str]] = [
-    ("valley_network (M11)", "full-valley AOI extraction + SUMO net"),
     ("demand_and_sims (M12)", "synthetic OD, 24h runs, FCD Parquet"),
     ("terrain_imagery_buildings (M13)", "DEM/Sentinel/OSM bakers, category B"),
     ("unity_world (M14)", "editor bakers; needs Unity editor + licence"),

@@ -7,22 +7,27 @@ from shapely.geometry import box
 
 import scripts.extract_osm_pilot as pilot
 from scripts.extract_osm_pilot import (
+    VALLEY_FEATURES,
     PilotExtractionError,
     _assert_complete_way_geometry,
     _graph_summary,
     _inspect_way_geometry,
+    _select_aoi_polygon,
     _select_pilot_polygon,
+    _select_valley_polygon,
     _verify_snapshot,
 )
 
 
-def _feature(name, district="KATHMANDU"):
+def _feature(name, district="KATHMANDU", coords=None):
+    if coords is None:
+        coords = [[[85.30, 27.65], [85.31, 27.65], [85.31, 27.66], [85.30, 27.66], [85.30, 27.65]]]
     return {
         "type": "Feature",
         "properties": {"DISTRICT": district, "GaPa_NaPa": name},
         "geometry": {
             "type": "Polygon",
-            "coordinates": [[[85.30, 27.65], [85.31, 27.65], [85.31, 27.66], [85.30, 27.66], [85.30, 27.65]]],
+            "coordinates": coords,
         },
     }
 
@@ -33,6 +38,65 @@ def test_selects_only_kathmandu_municipality_in_correct_district():
     )
     assert polygon.is_valid
     assert not polygon.is_empty
+
+
+def _valley_features():
+    features = []
+    for index, (district, name) in enumerate(VALLEY_FEATURES):
+        lon0 = 85.30 + 0.01 * index
+        coords = [[[lon0, 27.65], [lon0 + 0.01, 27.65], [lon0 + 0.01, 27.66], [lon0, 27.66], [lon0, 27.65]]]
+        features.append(_feature(name, district, coords))
+    return features
+
+
+def test_selects_valley_union_of_five_municipalities():
+    features = _valley_features()
+    # Decoys: right name/wrong district and an unrelated municipality.
+    features.append(_feature("Kathmandu", "LALITPUR"))
+    features.append(_feature("Pokhara", "KASKI"))
+    polygon = _select_valley_polygon({"features": features})
+    assert polygon.is_valid
+    assert not polygon.is_empty
+    assert polygon.bounds[0] == pytest.approx(85.30)
+    assert polygon.bounds[2] == pytest.approx(85.35)
+
+
+def test_valley_selector_rejects_missing_municipality():
+    with pytest.raises(PilotExtractionError, match="expected five Kathmandu Valley"):
+        _select_valley_polygon({"features": _valley_features()[:-1]})
+
+
+def test_valley_selector_rejects_duplicate_municipality():
+    features = _valley_features()
+    features.append(features[2])
+    with pytest.raises(PilotExtractionError, match="duplicate Kathmandu Valley"):
+        _select_valley_polygon({"features": features})
+
+
+def test_aoi_selector_dispatches_and_rejects_unknown():
+    data = {"features": _valley_features()}
+    assert _select_aoi_polygon(data, "valley").is_valid
+    assert _select_aoi_polygon(data, "kmc_pilot").is_valid
+    with pytest.raises(PilotExtractionError, match="unknown AOI"):
+        _select_aoi_polygon(data, "pokhara")
+
+
+def test_boundary_loader_applies_valley_area_range(tmp_path, monkeypatch):
+    import hashlib
+    import json as _json
+
+    coords = [[[85.30, 27.65], [85.43, 27.65], [85.43, 27.75], [85.30, 27.75], [85.30, 27.65]]]
+    features = [_feature(name, district, coords) for district, name in VALLEY_FEATURES]
+    path = tmp_path / "boundary.geojson"
+    raw = _json.dumps({"type": "FeatureCollection", "features": features}).encode("utf-8")
+    path.write_bytes(raw)
+    monkeypatch.setattr(pilot, "BOUNDARY_SHA256", hashlib.sha256(raw).hexdigest())
+
+    _polygon, area_km2, _digest = pilot._load_pilot_polygon(path, aoi="valley")
+    assert 90.0 <= area_km2 <= 160.0
+
+    with pytest.raises(PilotExtractionError, match="outside expected review range"):
+        pilot._load_pilot_polygon(path, aoi="kmc_pilot")
 
 
 def test_boundary_loader_rejects_checksum_mismatch(tmp_path, monkeypatch):

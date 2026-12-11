@@ -10,6 +10,11 @@
       "source": "repo-authored Unity Package Manager manifest (M10 skeleton)",
       "licence": "Project configuration, private repo (packages resolved by Unity at install time)",
       "command": "hand-authored unity/KTDT/Packages/manifest.json; see unity/README / docs/ENVIRONMENT.md"
+    },
+    "data/derived": {
+      "source": "M11 valley extraction from pinned Nepal PBF (Geofabrik) clipped to Bagmati five-municipality union; SUMO net via netconvert --proj.utm --lefthand (eclipse-sumo 1.29.0)",
+      "licence": "OSM data ODbL 1.0 (OpenStreetMap contributors); boundary file as pinned in extraction metadata (localboundries.oknp.org Bagmati geojson)",
+      "command": ".venv\\Scripts\\python.exe scripts/extract_osm_pilot.py --aoi valley --output-dir data/derived/valley_network ; then python -m ktdt.build_all --only valley_network (netconvert stage)"
     }
   },
   "files": {}

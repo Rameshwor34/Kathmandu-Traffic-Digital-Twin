@@ -142,7 +142,7 @@ def test_extract_pilot_uses_policy_flow_and_records_distinct_metadata(
 
     calls = []
 
-    def fake_load_polygon(path, *, snapshot_path):
+    def fake_load_polygon(path, *, snapshot_path, aoi="kmc_pilot"):
         assert path == boundary_path
         boundary_bytes = path.read_bytes()
         snapshot_path.write_bytes(boundary_bytes)
@@ -435,7 +435,7 @@ def _configure_successful_extract(tmp_path, monkeypatch, output_name):
         **edge_annotations,
     )
 
-    def fake_load_polygon(path, *, snapshot_path):
+    def fake_load_polygon(path, *, snapshot_path, aoi="kmc_pilot"):
         boundary_bytes = path.read_bytes()
         snapshot_path.write_bytes(boundary_bytes)
         return (
@@ -789,7 +789,7 @@ def test_failed_extraction_removes_only_its_staging_directory(
         (85.29, 27.69),
     ])
 
-    def fake_load_polygon(_path, *, snapshot_path):
+    def fake_load_polygon(_path, *, snapshot_path, aoi="kmc_pilot"):
         snapshot_path.write_bytes(b"synthetic boundary")
         return polygon, 49.475, hashlib.sha256(b"synthetic boundary").hexdigest()
 
@@ -963,7 +963,7 @@ def test_incomplete_graphml_is_not_published(
     graph.add_node(2, x=85.301, y=27.70)
     graph.add_edge(1, 2, osmid=9001, highway="residential", length=10)
 
-    def fake_load_polygon(_path, *, snapshot_path):
+    def fake_load_polygon(_path, *, snapshot_path, aoi="kmc_pilot"):
         snapshot_path.write_bytes(b"synthetic boundary")
         return polygon, 49.475, hashlib.sha256(b"synthetic boundary").hexdigest()
 
