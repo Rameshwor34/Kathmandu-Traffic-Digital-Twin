@@ -98,3 +98,20 @@ def test_hello_ack_message_validates():
 
     ack = make_hello_ack(session_id="s1", origin_easting_m=1.0, origin_northing_m=2.0)
     assert validate_message(ack)["session_id"] == "s1"
+
+
+def test_loopback_auth_token_accept_and_reject():
+    payloads = _payloads(3)
+    with _server(payloads, auth_token="s3cret-token") as server:
+        # Correct token: session proceeds.
+        with ReferenceClient("127.0.0.1", server.port, timeout_s=10.0) as client:
+            ack = client.hello(auth_token="s3cret-token")
+            assert ack["type"] == "hello_ack"
+        # Wrong token and missing token: unauthorized, connection closed.
+        for bad_token in ("wrong-token", None):
+            client = ReferenceClient("127.0.0.1", server.port, timeout_s=10.0).connect()
+            try:
+                with pytest.raises(ProtocolClientError, match="unauthorized"):
+                    client.hello(auth_token=bad_token)
+            finally:
+                client.close()

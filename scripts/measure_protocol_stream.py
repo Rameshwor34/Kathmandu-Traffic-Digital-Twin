@@ -43,6 +43,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--sample-net", default="data/generated/sumo/sample_m4/sample.lefthand.net.xml")
     parser.add_argument("--full-frames", default="data/generated/sumo/traci_m7/full_pilot/traci/frames.jsonl")
     parser.add_argument("--full-net", default="data/generated/sumo/kmc_pilot_m4/kmc_pilot.net.xml")
+    parser.add_argument("--interval-s", type=float, default=0.01,
+                        help="server send interval between frames (0 = unpaced)")
     args = parser.parse_args(argv)
 
     def resolve(value: str) -> Path:
@@ -75,7 +77,7 @@ def main(argv: list[str] | None = None) -> int:
             step_length_s=1.0,
             scenario_id=f"protocol_measure_{label}",
             synthetic_label="SYNTHETIC SEEDED DEMAND (M6/M7) recorded frames - not observed traffic",
-            send_interval_s=0.01,
+            send_interval_s=args.interval_s,
         ).start()
         frames_seen: list[dict] = []
         seqs: list[int] = []
@@ -103,9 +105,11 @@ def main(argv: list[str] | None = None) -> int:
                             ping_done = True
                         elif len(frames_seen) == 20 and not snapshot_done:
                             snap = client.request_snapshot()
+                            ref = snap.get("snapshot_of_seq", -1)
                             snapshot_ok = (
-                                snap.get("snapshot_of_seq") == seqs[-1]
-                                and snap.get("vehicles") == frames_seen[-1]["vehicles"]
+                                isinstance(ref, int)
+                                and 0 <= ref < len(payloads)
+                                and snap.get("vehicles") == payloads[ref]["vehicles"]
                             )
                             snapshot_done = True
                     elif message["type"] == "event":
@@ -152,6 +156,7 @@ def main(argv: list[str] | None = None) -> int:
             "origin_easting_m": origin_e,
             "origin_northing_m": origin_n,
             "source_frames": len(payloads),
+            "send_interval_s": args.interval_s,
             "frames_received": len(frames_seen),
             "ping_pong_ok": ping_ok,
             "resync_snapshot_ok": snapshot_ok,
