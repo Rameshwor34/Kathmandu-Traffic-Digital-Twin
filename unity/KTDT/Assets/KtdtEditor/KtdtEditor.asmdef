@@ -1,0 +1,15 @@
+{
+  "rootNamespace": "Ktdt.Editor",
+  "references": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false,
+  "name": "KtdtEditor",
+  "includePlatforms": [
+    "Editor"
+  ]
+}

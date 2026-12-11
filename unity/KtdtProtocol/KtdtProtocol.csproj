@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <AssemblyName>KtdtProtocol</AssemblyName>
+    <RootNamespace>Ktdt.Protocol</RootNamespace>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <Description>Pure-C# Traffic-Twin Protocol v1 framing (no UnityEngine, no JSON dependency). Byte-compatible with src/traffic_twin/protocol/codec.py.</Description>
+  </PropertyGroup>
+</Project>

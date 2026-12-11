@@ -1,0 +1,14 @@
+{
+  "rootNamespace": "TrafficTwin",
+  "references": [
+    "Newtonsoft.Json"
+  ],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false,
+  "name": "KtdtRuntime"
+}
