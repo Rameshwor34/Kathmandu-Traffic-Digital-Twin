@@ -875,3 +875,12 @@ Plan written before coding (directive §12):
 - Commits: `db10d84` (storage/corpus/goldens/ktdt skeleton),
   `f69ec17` (Unity/KtdtProtocol skeleton); checkpoint hash recorded in
   the immediately following docs commit.
+- M11 (2026-12-11): valley AOI extraction + lefthand SUMO net.
+  Commits: `e66fd00` (valley extraction 117.95 km² core, 31,233 nodes,
+  75,813 directed edges, 47 signals; netconvert 82,210 junctions,
+  330,555 edges, 47 TLS, lefthand=true). Full suite **1038 passed,
+  4 skipped, 1 deselected in 87.42 s**; storage 0.331 GB (21 files,
+  0 dup, 100% provenance). .NET tests 15 passed. Pushed to origin/main
+  verified (`e66fd00` == origin). Unity editor download 4.0 GB of 3.7 GB
+  (stalling near end — likely background curl resumed); owner licence
+  gate for batchmode compile still pending.
