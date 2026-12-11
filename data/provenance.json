@@ -14,7 +14,17 @@
     "data/derived": {
       "source": "M11 valley extraction from pinned Nepal PBF (Geofabrik) clipped to Bagmati five-municipality union; SUMO net via netconvert --proj.utm --lefthand (eclipse-sumo 1.29.0)",
       "licence": "OSM data ODbL 1.0 (OpenStreetMap contributors); boundary file as pinned in extraction metadata (localboundries.oknp.org Bagmati geojson)",
-      "command": ".venv\\Scripts\\python.exe scripts/extract_osm_pilot.py --aoi valley --output-dir data/derived/valley_network ; then python -m ktdt.build_all --only valley_network (netconvert stage)"
+      "command": ".venv\\Scripts\\python.exe scripts/extract_osm_pilot.py --aoi valley --output-dir data/derived/valley_network ; then python -m ktdt.build_all --only valley_network (netconvert stage)",
+      "valley_network": {
+        "source": "M11 valley extraction from pinned Nepal PBF (Geofabrik) clipped to Bagmati five-municipality union; SUMO net via netconvert --proj.utm --lefthand (eclipse-sumo 1.29.0)",
+        "licence": "OSM data ODbL 1.0 (OpenStreetMap contributors); boundary file as pinned in extraction metadata (localboundries.oknp.org Bagmati geojson)",
+        "command": ".venv\\Scripts\\python.exe scripts/extract_osm_pilot.py --aoi valley --output-dir data/derived/valley_network ; then python -m ktdt.build_all --only valley_network (netconvert stage)"
+      }
+    },
+    "data/sim_out": {
+      "source": "M12 synthetic TOD scenarios on valley net (seeded random walks, assumed vehicle mix, NOT observed traffic)",
+      "licence": "Synthetic model outputs, project-generated",
+      "command": ".venv\\Scripts\\python.exe scripts/run_m12_scenarios.py --valley-net data/derived/valley_sumonet/valley.net.xml --output-dir data/sim_out"
     }
   },
   "files": {}

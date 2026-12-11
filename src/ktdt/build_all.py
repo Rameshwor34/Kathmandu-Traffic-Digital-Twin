@@ -11,7 +11,8 @@ never counted as done.
 
 M10 stages: storage_report, sumo_verify, protocol_goldens.
 M11 stages: valley_network (five-municipality extraction + SUMO net).
-Later stages (M12 sims, M13 terrain/imagery, ...) are
+M12 stages: demand_and_sims (synthetic OD, 24h runs, FCD Parquet).
+Later stages (M13 terrain/imagery, ...) are
 added to STAGES as their milestones land; each must be a documented,
 re-runnable command (directive §5a).
 """
@@ -43,6 +44,14 @@ def _hash_inputs(paths: list[Path]) -> str:
             digest.update(path.read_bytes())
         else:
             digest.update(b"<missing>")
+    return digest.hexdigest()
+
+
+def _sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(chunk)
     return digest.hexdigest()
 
 
@@ -79,6 +88,7 @@ def stage_protocol_goldens() -> None:
 VALLEY_EXTRACTION_DIR = ROOT / "data" / "derived" / "valley_network"
 VALLEY_SUMONET_DIR = ROOT / "data" / "derived" / "valley_sumonet"
 VALLEY_NET_PATH = VALLEY_SUMONET_DIR / "valley.net.xml"
+M12_SIM_OUT_DIR = ROOT / "data" / "sim_out"
 
 
 def stage_valley_network() -> None:
@@ -148,6 +158,50 @@ def stage_valley_network() -> None:
     print(f"valley network ready: {VALLEY_EXTRACTION_DIR}, {VALLEY_NET_PATH}")
 
 
+def stage_demand_and_sims() -> None:
+    """M12: synthetic OD/demand, 24h runs on valley net, FCD + tripinfo -> Parquet.
+
+    Re-runnable command (directive §5a):
+      .venv python scripts/run_m12_scenarios.py \
+          --valley-net data/derived/valley_sumonet/valley.net.xml \
+          --output-dir data/sim_out
+
+    Runs TOD scenarios (morning/evening peaks, off-peak) with seeded
+    synthetic demand, generates tripinfo.xml and fcd.xml, converts both
+    to zstd Parquet via ktdt.sim_out_to_parquet. All outputs synthetic.
+    """
+    # Check if any M12 output already exists (cache by valley net + script)
+    manifest_glob = list(M12_SIM_OUT_DIR.glob("m12_valley_*/m12_manifest.json"))
+    if manifest_glob:
+        # Verify the latest manifest matches current valley net + script
+        latest = max(manifest_glob, key=lambda p: p.stat().st_mtime)
+        manifest = json.loads(latest.read_text(encoding="utf-8"))
+        valley_net_sha = manifest.get("valley_net_sha256", "")
+        if valley_net_sha and valley_net_sha == _sha256_file(VALLEY_NET_PATH):
+            print(f"M12 outputs exist and match valley net: {latest.parent}")
+            return
+
+    # Run M12 scenarios
+    command = [
+        sys.executable,
+        str(ROOT / "scripts" / "run_m12_scenarios.py"),
+        "--valley-net",
+        str(VALLEY_NET_PATH),
+        "--output-dir",
+        str(M12_SIM_OUT_DIR),
+    ]
+    print(f"M12 demand and sims: {' '.join(command)}")
+    completed = subprocess.run(command, cwd=ROOT, check=False, timeout=10800)
+    if completed.returncode != 0:
+        raise RuntimeError(f"M12 scenarios failed rc={completed.returncode}")
+
+    # Verify at least one scenario produced Parquet
+    parquet_count = sum(1 for _ in M12_SIM_OUT_DIR.rglob("*.parquet"))
+    if parquet_count == 0:
+        raise RuntimeError("M12 ran but produced no Parquet outputs")
+    print(f"M12 demand and sims done: {parquet_count} Parquet files under {M12_SIM_OUT_DIR}")
+
+
 STAGES: list[tuple[str, Callable[[], None], list[Path], str]] = [
     (
         "storage_report",
@@ -181,10 +235,20 @@ STAGES: list[tuple[str, Callable[[], None], list[Path], str]] = [
         ],
         "M11",
     ),
+    (
+        "demand_and_sims",
+        stage_demand_and_sims,
+        [
+            ROOT / "scripts" / "run_m12_scenarios.py",
+            ROOT / "src" / "traffic_twin" / "sumo" / "demand_m12.py",
+            ROOT / "src" / "ktdt" / "sim_out_to_parquet.py",
+            VALLEY_NET_PATH,
+        ],
+        "M12",
+    ),
 ]
 
 PENDING_STAGES: list[tuple[str, str]] = [
-    ("demand_and_sims (M12)", "synthetic OD, 24h runs, FCD Parquet"),
     ("terrain_imagery_buildings (M13)", "DEM/Sentinel/OSM bakers, category B"),
     ("unity_world (M14)", "editor bakers; needs Unity editor + licence"),
     ("unity_vehicle_layer (M15)", "instanced rendering + live client in editor"),
