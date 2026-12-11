@@ -755,8 +755,9 @@ next milestone. Unit-level history stays in `docs/PROGRESS.md`.
 
 - Start commit: `28c7a00265939431bb35afe58c971514e07c82e9` (M8 checkpoint;
   Desktop canonical copy, clean tree apart from the M9 work below).
-- End commit: recorded at push time (this checkpoint update is the
-  follow-up commit; see git log for the exact hash).
+- End commit: `bec588e` (feat: viewer + Unity client; preceded by
+  `0c9ae8a` live/auth/TLS; this checkpoint hash update is the follow-up
+  commit, verified identical local/remote at push).
 - Implemented:
   - Live source: `traci_runner.iter_traci_frames` yields v0 frames live
     (stats populated in `finally`); `run_traci_scenario` consumes it with
