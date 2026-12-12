@@ -11,9 +11,9 @@ milestone with actuals; never record an install as present without a path
 | SUMO 1.29.0 (pip wheel) | yes | PRESENT | `.venv\Lib\site-packages\sumo\bin\sumo.exe` via `find_sumo_executable()`; `ktdt.build_all` stage `sumo_verify` |
 | Node | viewer only | PRESENT | v24.17.0 (M9 syntax check) |
 | .NET SDK 8 | yes (M10) | INSTALLING (bg `bgp_26522e1a9001n0sCTAd8zb3jxk`) | winget `Microsoft.DotNet.SDK.8` 8.0.428 downloading/verifying; `C:\Program Files\dotnet\dotnet.exe` not yet present at last probe |
-| Unity Hub | yes | BROKEN via winget | winget reports installed (4.0.3.65535) but no `Unity Hub.exe` anywhere on disk (searched Program Files, (x86), LOCALAPPDATA\Programs, registry uninstall keys) after install + uninstall/reinstall cycle — installer does not materialize silently here. Fallback: direct editor installer (below) |
-| Unity Editor 6000.0.86f1 LTS | yes (M10) | DOWNLOADING/INSTALLING (bg `bgp_265299640001aRMGxELO5yazsC`) | Official archive: version `6000.0.86f1`, changeset `08914fffc5c2`, installer `https://download.unity3d.com/download_unity/08914fffc5c2/Windows64EditorInstaller/UnitySetup64-6000.0.86f1.exe` |
-| Unity Windows IL2CPP module | yes | PENDING editor | Install via Hub headless once Hub/editor present, or module installer from the same download_unity changeset dir |
+| Unity Hub | yes | PRESENT (installed) | `C:\Program Files\Unity\Hub\Editor\4.0.3.65535\Unity Hub.exe` (via direct download after winget failure) |
+| Unity Editor 2022.3.62f3 LTS | yes (M10/M14+) | INSTALLED | `C:\Program Files\Unity\Hub\Editor\2022.3.62f3\Editor\Unity.exe` (changeset `96770f904ca7`, revision 9860879); project updated from 6000.0.86f1 → 2022.3.62f3 due to Personal licence compatibility |
+| Unity Windows IL2CPP module | yes | NOT INSTALLED | Not installed for 2022.3.62f3 (Personal licence build target not required for editor compile); install via Hub when needed for Windows builds |
 | Unity licence (Personal) | yes | **OWNER STEP (only human step)** | See checklist below; polled every milestone by batchmode compile |
 | ffmpeg | renders (M19) | not yet probed | install at M19 |
 
@@ -30,6 +30,15 @@ account action; credentials are never entered in chat/scripts/repo):
 Until then: batchmode compile is polled each milestone
 (`Unity.exe -batchmode -nographics -quit -projectPath unity\KTDT -logFile logs\unity_compile.log`)
 and all non-Unity work continues without waiting.
+
+## Unity Compile Status (M12)
+
+- **Date**: 2026-12-12
+- **Unity Version**: 2022.3.62f3 (changeset 96770f904ca7, revision 9860879)
+- **Command**: `Unity.exe -batchmode -projectPath unity\KTDT -quit -logFile logs\unity_compile.log -nographics`
+- **Result**: SUCCESS (exit code 0)
+- **Log**: `logs/unity_compile.log`
+- **IL2CPP**: NOT installed for 2022.3.62f3 (not required for editor compile)
 
 ## Disk
 
