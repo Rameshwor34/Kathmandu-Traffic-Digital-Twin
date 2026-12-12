@@ -12,7 +12,8 @@ never counted as done.
 M10 stages: storage_report, sumo_verify, protocol_goldens.
 M11 stages: valley_network (five-municipality extraction + SUMO net).
 M12 stages: demand_and_sims (synthetic OD, 24h runs, FCD Parquet).
-Later stages (M13 terrain/imagery, ...) are
+M13 stages: terrain_imagery_buildings (DEM/Sentinel/OSM buildings, category B).
+Later stages (M14 Unity world, ...) are
 added to STAGES as their milestones land; each must be a documented,
 re-runnable command (directive §5a).
 """
@@ -89,6 +90,12 @@ VALLEY_EXTRACTION_DIR = ROOT / "data" / "derived" / "valley_network"
 VALLEY_SUMONET_DIR = ROOT / "data" / "derived" / "valley_sumonet"
 VALLEY_NET_PATH = VALLEY_SUMONET_DIR / "valley.net.xml"
 M12_SIM_OUT_DIR = ROOT / "data" / "sim_out"
+TERRAIN_IMAGERY_DIR = ROOT / "data" / "derived" / "terrain_imagery_buildings"
+TERRAIN_DEM_DIR = TERRAIN_IMAGERY_DIR / "dem"
+TERRAIN_SENTINEL_DIR = TERRAIN_IMAGERY_DIR / "sentinel"
+TERRAIN_BUILDINGS_DIR = TERRAIN_IMAGERY_DIR / "buildings"
+VALLEY_BOUNDARY_PATH = VALLEY_EXTRACTION_DIR / "boundary.geojson"
+VALLEY_POLICY_OSM_XML = VALLEY_EXTRACTION_DIR / "pilot.policy.osm.xml"
 
 
 def stage_valley_network() -> None:
@@ -202,6 +209,81 @@ def stage_demand_and_sims() -> None:
     print(f"M12 demand and sims done: {parquet_count} Parquet files under {M12_SIM_OUT_DIR}")
 
 
+def stage_terrain_imagery_buildings() -> None:
+    """M13: DEM (SRTM), Sentinel-2 imagery, OSM buildings for valley AOI (category B).
+
+    Re-runnable commands (directive §5a):
+      .venv python scripts/bake_dem.py \
+          --boundary data/derived/valley_network/boundary.geojson \
+          --output-dir data/derived/terrain_imagery_buildings/dem
+      .venv python scripts/bake_sentinel.py \
+          --boundary data/derived/valley_network/boundary.geojson \
+          --output-dir data/derived/terrain_imagery_buildings/sentinel
+      .venv python scripts/bake_buildings.py \
+          --boundary data/derived/valley_network/boundary.geojson \
+          --osm-xml data/derived/valley_network/pilot.policy.osm.xml \
+          --output-dir data/derived/terrain_imagery_buildings/buildings
+
+    Outputs:
+      - DEM: Cloud-Optimized GeoTIFF (EPSG:32645, LZW, tiled)
+      - Sentinel: Cloud-Optimized GeoTIFF (EPSG:32645, 4 bands, LZW, tiled)
+      - Buildings: GeoParquet + GeoJSON (EPSG:32645)
+    """
+    TERRAIN_IMAGERY_DIR.mkdir(parents=True, exist_ok=True)
+
+    # 1. DEM (SRTM)
+    dem_manifest = TERRAIN_DEM_DIR / "dem_manifest.json"
+    if not dem_manifest.is_file():
+        command = [
+            sys.executable,
+            str(ROOT / "scripts" / "bake_dem.py"),
+            "--boundary",
+            str(VALLEY_BOUNDARY_PATH),
+            "--output-dir",
+            str(TERRAIN_DEM_DIR),
+        ]
+        print(f"DEM bake: {' '.join(command)}")
+        completed = subprocess.run(command, cwd=ROOT, check=False, timeout=3600)
+        if completed.returncode != 0 or not dem_manifest.is_file():
+            raise RuntimeError(f"DEM bake failed rc={completed.returncode}")
+
+    # 2. Sentinel-2 imagery
+    sentinel_manifest = TERRAIN_SENTINEL_DIR / "sentinel_manifest.json"
+    if not sentinel_manifest.is_file():
+        command = [
+            sys.executable,
+            str(ROOT / "scripts" / "bake_sentinel.py"),
+            "--boundary",
+            str(VALLEY_BOUNDARY_PATH),
+            "--output-dir",
+            str(TERRAIN_SENTINEL_DIR),
+        ]
+        print(f"Sentinel bake: {' '.join(command)}")
+        completed = subprocess.run(command, cwd=ROOT, check=False, timeout=3600)
+        if completed.returncode != 0 or not sentinel_manifest.is_file():
+            raise RuntimeError(f"Sentinel bake failed rc={completed.returncode}")
+
+    # 3. OSM buildings
+    buildings_manifest = TERRAIN_BUILDINGS_DIR / "buildings_manifest.json"
+    if not buildings_manifest.is_file():
+        command = [
+            sys.executable,
+            str(ROOT / "scripts" / "bake_buildings.py"),
+            "--boundary",
+            str(VALLEY_BOUNDARY_PATH),
+            "--osm-xml",
+            str(VALLEY_POLICY_OSM_XML),
+            "--output-dir",
+            str(TERRAIN_BUILDINGS_DIR),
+        ]
+        print(f"Buildings bake: {' '.join(command)}")
+        completed = subprocess.run(command, cwd=ROOT, check=False, timeout=3600)
+        if completed.returncode != 0 or not buildings_manifest.is_file():
+            raise RuntimeError(f"Buildings bake failed rc={completed.returncode}")
+
+    print(f"Terrain/imagery/buildings ready: {TERRAIN_IMAGERY_DIR}")
+
+
 STAGES: list[tuple[str, Callable[[], None], list[Path], str]] = [
     (
         "storage_report",
@@ -246,10 +328,21 @@ STAGES: list[tuple[str, Callable[[], None], list[Path], str]] = [
         ],
         "M12",
     ),
+    (
+        "terrain_imagery_buildings",
+        stage_terrain_imagery_buildings,
+        [
+            ROOT / "scripts" / "bake_dem.py",
+            ROOT / "scripts" / "bake_sentinel.py",
+            ROOT / "scripts" / "bake_buildings.py",
+            VALLEY_BOUNDARY_PATH,
+            VALLEY_POLICY_OSM_XML,
+        ],
+        "M13",
+    ),
 ]
 
 PENDING_STAGES: list[tuple[str, str]] = [
-    ("terrain_imagery_buildings (M13)", "DEM/Sentinel/OSM bakers, category B"),
     ("unity_world (M14)", "editor bakers; needs Unity editor + licence"),
     ("unity_vehicle_layer (M15)", "instanced rendering + live client in editor"),
     ("replay_bake (M16)", ".ktdt baker after docs/protocol/REPLAY_FORMAT.md"),
