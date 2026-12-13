@@ -140,11 +140,18 @@ def _download_sentinel_bands(
     from tqdm import tqdm
     
     # Map standard Sentinel-2 band names to STAC asset names (Earth Search / Planetary Computer)
+    # Earth Search L2A uses: blue, green, red, nir08 for 10m bands
     band_asset_map = {
         "B02": ["blue", "coastal", "B02"],
         "B03": ["green", "B03"],
         "B04": ["red", "B04"],
         "B08": ["nir08", "nir", "B08"],
+        "B05": ["rededge1", "B05"],
+        "B06": ["rededge2", "B06"],
+        "B07": ["rededge3", "B07"],
+        "B8A": ["nir", "B8A"],
+        "B11": ["swir16", "B11"],
+        "B12": ["swir22", "B12"],
     }
     
     assets = item.get("assets", {})
@@ -172,7 +179,6 @@ def _download_sentinel_bands(
         href = asset.get("href")
         if not href:
             raise RuntimeError(f"Band {band} asset {asset_key} has no href")
-            raise RuntimeError(f"Band {band} asset has no href")
         
         # Sign URL if needed (Planetary Computer)
         if "planetarycomputer" in href or "pc-" in href:
@@ -180,7 +186,7 @@ def _download_sentinel_bands(
             href = planetary_computer.sign(href)
         
         local_path = temp_dir / f"{item['id']}_{band}.tif"
-        print(f"Downloading {band} from {href[:80]}...")
+        print(f"Downloading {band} (asset: {asset_key}) from {href[:80]}...")
         
         # Use rasterio to read windowed - but for full download, just stream
         resp = requests.get(href, stream=True, timeout=300)
