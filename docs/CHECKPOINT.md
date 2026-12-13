@@ -842,11 +842,10 @@ Plan written before coding (directive §12):
   3. Protocol goldens (`scripts/generate_protocol_goldens.py`,
      `tests/fixtures/protocol_v1/`) + Python, pure-C# `dotnet test`, and
      Unity EditMode consumers of the same bytes.
-  4. Install .NET SDK + Unity Hub + Unity 6 LTS `6000.0.86f1`
-     (changeset `08914fffc5c2`, official archive) with Windows IL2CPP
-     module; record in `docs/ENVIRONMENT.md`. Licence activation is the
-     single owner step (directive §3 checklist) — poll via batchmode
-     compile (`logs/unity_compile.log`); do not wait for it.
+  4. Install .NET SDK + Unity Hub + Unity **2022.3.62f3 LTS** (changeset
+      `96770f904ca7`, revision 9860879); record in `docs/ENVIRONMENT.md`.
+      Licence activation is the single owner step (directive §3 checklist) —
+      poll via batchmode compile (`logs/unity_compile.log`); do not wait for it.
   5. `unity/KTDT` skeleton: Packages manifest (HDRP etc.), ProjectVersion,
      asmdefs (KtdtRuntime/World/UI/Editor/Tests), copied M9 client sources.
   6. `.gitignore` for counted roots (goldens + C# sources exempt);
@@ -881,9 +880,8 @@ Plan written before coding (directive §12):
   330,555 edges, 47 TLS, lefthand=true). Full suite **1038 passed,
   4 skipped, 1 deselected in 87.42 s**; storage 0.331 GB (21 files,
   0 dup, 100% provenance). .NET tests 15 passed. Pushed to origin/main
-  verified (`e66fd00` == origin). Unity editor download 4.0 GB of 3.7 GB
-  (stalling near end — likely background curl resumed); owner licence
-  gate for batchmode compile still pending.
+  verified (`e66fd00` == origin). Unity **2022.3.62f3 LTS** installed
+  (changeset `96770f904ca7`); M12 batchmode compile SUCCESS (exit 0).
 
 ## M13R - Real geodata bakers: GLO-30 DEM, Sentinel-2 imagery, OSM buildings for valley AOI
 
