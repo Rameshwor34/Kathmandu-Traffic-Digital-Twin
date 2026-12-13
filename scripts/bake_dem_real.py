@@ -57,6 +57,7 @@ def _get_glo30_tile_urls(bounds_4326: tuple[float, float, float, float]) -> list
     
     GLO-30 tiles are 1x1 degree, named like Copernicus_DSM_COG_10_N27_00_E085_00_DEM.tif
     Available via Planetary Computer STAC API with signed URLs.
+    AWS URL pattern: https://copernicus-dem-30m.s3.amazonaws.com/{tile_name}/{tile_name}
     """
     minx, miny, maxx, maxy = bounds_4326
     
@@ -73,8 +74,8 @@ def _get_glo30_tile_urls(bounds_4326: tuple[float, float, float, float]) -> list
             lat_str = f"N{lat_tile:02d}_00" if lat_tile >= 0 else f"S{abs(lat_tile):02d}_00"
             lon_str = f"E{lon_tile:03d}_00" if lon_tile >= 0 else f"W{abs(lon_tile):03d}_00"
             tile_name = f"Copernicus_DSM_COG_10_{lat_str}_{lon_str}_DEM.tif"
-            # AWS public URL pattern (primary)
-            url = f"https://copernicus-dem-30m.s3.amazonaws.com/{tile_name}"
+            # AWS public URL pattern (corrected: tile_name appears as folder and file)
+            url = f"https://copernicus-dem-30m.s3.amazonaws.com/{tile_name.replace('.tif', '')}/{tile_name}"
             urls.append(url)
     
     return urls
@@ -221,10 +222,10 @@ def _mosaic_and_clip_dem(
         from rasterio.merge import merge
         mosaic, mosaic_transform = merge(src_datasets, bounds=(minx, miny, maxx, maxy), res=resolution)
         
-        # Write mosaic to temp file
+        # Write mosaic to temp file - mosaic is (bands, height, width), take first band
         mosaic_path = output_path.with_suffix('.mosaic.tif')
         with rasterio.open(mosaic_path, 'w', **profile) as dst:
-            dst.write(mosaic.astype(np.float32), 1)
+            dst.write(mosaic[0].astype(np.float32), 1)
         
         # Clip to exact boundary
         with rasterio.open(mosaic_path) as src:

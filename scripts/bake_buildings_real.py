@@ -39,6 +39,11 @@ import shapely
 from shapely.geometry import mapping, Point
 from shapely.ops import transform
 
+try:
+    import osmium
+except ImportError:
+    osmium = None
+
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT / "src") not in sys.path:
     sys.path.insert(0, str(ROOT / "src"))
@@ -52,13 +57,13 @@ def _sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
-class BuildingHandler:
-    """Osmium handler to extract building ways within boundary."""
+class BuildingHandler(osmium.SimpleHandler):
+    """Osmium handler to extract building ways within boundary using NodeLocationsForWays cache."""
     
     def __init__(self, boundary_geom, boundary_4326):
+        super().__init__()
         self.boundary_geom = boundary_geom
         self.boundary_4326 = boundary_4326
-        self.nodes = {}  # node_id -> (lon, lat)
         self.buildings = []
         bounds = boundary_4326.bounds
         # bounds might be a GeoPandas Series/DataFrame with string values
@@ -81,18 +86,6 @@ class BuildingHandler:
             self.max_lon = to_float(bounds[2])
             self.max_lat = to_float(bounds[3])
     
-    def node(self, node):
-        location = node.location
-        if not location.valid():
-            return
-        lon, lat = float(location.lon), float(location.lat)
-        # Quick bbox check - ensure all values are floats for comparison
-        if not (self.min_lon <= lon <= self.max_lon and self.min_lat <= lat <= self.max_lat):
-            return
-        # Precise check
-        if self.boundary_geom.covers(Point(lon, lat)):
-            self.nodes[node.id] = (lon, lat)
-    
     def way(self, way):
         tags = dict(way.tags)
         if "building" not in tags:
@@ -102,8 +95,23 @@ class BuildingHandler:
         if len(nd_refs) < 4:
             return
         
-        coords = [self.nodes.get(ref) for ref in nd_refs]
+        # Use the node location cache from the wrapper (populated by NodeLocationsForWays)
+        if hasattr(self, '_node_cache'):
+            coords = []
+            for ref in nd_refs:
+                loc = self._node_cache.get(ref)
+                if loc is not None:
+                    coords.append((float(loc.lon), float(loc.lat)))
+                else:
+                    coords.append(None)
+        else:
+            return
+        
         if None in coords:
+            return
+        
+        # Quick bbox check on first coordinate
+        if not (self.min_lon <= coords[0][0] <= self.max_lon and self.min_lat <= coords[0][1] <= self.max_lat):
             return
         
         # Ensure closed ring
@@ -140,29 +148,58 @@ def _extract_buildings_from_pbf(
     boundary_geom,
     boundary_4326,
 ) -> gpd.GeoDataFrame:
-    """Extract building polygons from PBF within boundary using pyosmium."""
+    """Extract building polygons from PBF within boundary using pyosmium with NodeLocationsForWays (single pass)."""
     import osmium
     
-    handler = BuildingHandler(boundary_geom, boundary_4326)
+    bounds = boundary_4326.bounds
+    def to_float(val):
+        if hasattr(val, 'iloc'):
+            return float(val.iloc[0])
+        return float(val)
     
-    # First pass: collect nodes
+    if hasattr(bounds, 'minx'):
+        min_lon = to_float(bounds.minx)
+        min_lat = to_float(bounds.miny)
+        max_lon = to_float(bounds.maxx)
+        max_lat = to_float(bounds.maxy)
+    else:
+        min_lon = to_float(bounds[0])
+        min_lat = to_float(bounds[1])
+        max_lon = to_float(bounds[2])
+        max_lat = to_float(bounds[3])
+    
+    # Create handler with node cache - NodeLocationsForWays does this in a single pass
+    print("  Extracting buildings with node location cache (single pass)...")
+    building_handler = BuildingHandler(boundary_geom, boundary_4326)
+    
+    # Use NodeLocationsForWays to cache node locations for ways in a single pass
+    # Create an index map for node locations - use sparse file array to avoid memory issues
+    node_cache = osmium.index.create_map('sparse_file_array')
+    node_loc_handler = osmium.NodeLocationsForWays(node_cache)
+    
+    # Wrap our building handler with the node location handler
+    class BuildingWithNodeCache(osmium.SimpleHandler):
+        def __init__(self, building_handler, node_cache):
+            super().__init__()
+            self.building_handler = building_handler
+            self.node_cache = node_cache
+        
+        def way(self, way):
+            # Pass the way to the building handler with node cache
+            self.building_handler._node_cache = self.node_cache
+            self.building_handler.way(way)
+    
+    # Apply in a single pass
     reader = osmium.io.Reader(str(pbf_path))
-    osmium.apply(reader, handler)
+    osmium.apply(reader, node_loc_handler, BuildingWithNodeCache(building_handler, node_cache))
     reader.close()
     
-    print(f"  Indexed {len(handler.nodes)} nodes within boundary")
+    print(f"  Found {len(building_handler.buildings)} building ways")
     
-    # Second pass: collect ways
-    reader = osmium.io.Reader(str(pbf_path))
-    osmium.apply(reader, handler)
-    reader.close()
-    
-    print(f"  Found {len(handler.buildings)} building ways")
-    
-    if not handler.buildings:
+    if not building_handler.buildings:
         return gpd.GeoDataFrame(geometry=[], crs="EPSG:4326")
     
-    gdf = gpd.GeoDataFrame(handler.buildings, geometry="geometry", crs="EPSG:4326")
+    gdf = gpd.GeoDataFrame(building_handler.buildings, geometry="geometry", crs="EPSG:4326")
     return gdf
 
 
