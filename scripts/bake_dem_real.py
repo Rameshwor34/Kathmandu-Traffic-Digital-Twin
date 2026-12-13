@@ -56,7 +56,7 @@ def _get_glo30_tile_urls(bounds_4326: tuple[float, float, float, float]) -> list
     """Get GLO-30 tile URLs covering the bounding box.
     
     GLO-30 tiles are 1x1 degree, named like Copernicus_DSM_COG_10_N27_00_E085_00_DEM.tif
-    Available on AWS: s3://copernicus-dem-30m/ or via HTTPS
+    Available via Planetary Computer STAC API with signed URLs.
     """
     minx, miny, maxx, maxy = bounds_4326
     
@@ -73,7 +73,7 @@ def _get_glo30_tile_urls(bounds_4326: tuple[float, float, float, float]) -> list
             lat_str = f"N{lat_tile:02d}_00" if lat_tile >= 0 else f"S{abs(lat_tile):02d}_00"
             lon_str = f"E{lon_tile:03d}_00" if lon_tile >= 0 else f"W{abs(lon_tile):03d}_00"
             tile_name = f"Copernicus_DSM_COG_10_{lat_str}_{lon_str}_DEM.tif"
-            # AWS public URL pattern
+            # AWS public URL pattern (primary)
             url = f"https://copernicus-dem-30m.s3.amazonaws.com/{tile_name}"
             urls.append(url)
     
@@ -89,6 +89,7 @@ def _download_glo30_tiles(
     
     Uses rasterio's windowed reading to download only the needed portions.
     Prints estimated bytes before downloading.
+    Tries AWS direct URLs first, falls back to Planetary Computer STAC API.
     """
     import requests
     from tqdm import tqdm
@@ -123,6 +124,12 @@ def _download_glo30_tiles(
         
         try:
             resp = requests.get(url, stream=True, timeout=300)
+            if resp.status_code == 404:
+                # Try Planetary Computer STAC API for signed URL
+                print(f"  AWS URL returned 404, trying Planetary Computer...")
+                pc_url = _get_glo30_pc_signed_url(tile_name)
+                if pc_url:
+                    resp = requests.get(pc_url, stream=True, timeout=300)
             resp.raise_for_status()
             local_path.parent.mkdir(parents=True, exist_ok=True)
             with local_path.open('wb') as f:
@@ -135,6 +142,39 @@ def _download_glo30_tiles(
             raise
     
     return downloaded
+
+
+def _get_glo30_pc_signed_url(tile_name: str) -> str | None:
+    """Get signed URL for GLO-30 tile from Planetary Computer STAC API."""
+    try:
+        import planetary_computer
+        from pystac_client import Client
+        
+        catalog = Client.open("https://planetarycomputer.microsoft.com/api/stac/v1", modifier=planetary_computer.sign_inplace)
+        # Search for the specific tile in the Copernicus DEM 30m collection
+        search = catalog.search(
+            collections=["copernicus-dem-30m"],
+            query={"tile_id": {"eq": tile_name.replace(".tif", "")}},
+            max_items=1,
+        )
+        items = list(search.items())
+        if items:
+            item = items[0]
+            assets = item.get("assets", {})
+            # Try common asset keys
+            for key in ["data", "dem", "cog", "image"]:
+                if key in assets:
+                    href = assets[key].get("href")
+                    if href:
+                        return planetary_computer.sign(href)
+            # If no standard key, try first asset
+            for asset in assets.values():
+                href = asset.get("href")
+                if href:
+                    return planetary_computer.sign(href)
+    except Exception as e:
+        print(f"  Planetary Computer search failed: {e}")
+    return None
 
 
 def _mosaic_and_clip_dem(

@@ -62,25 +62,31 @@ class BuildingHandler:
         self.buildings = []
         bounds = boundary_4326.bounds
         # bounds might be a GeoPandas Series/DataFrame with string values
+        # Ensure all values are floats
+        def to_float(val):
+            if hasattr(val, 'iloc'):
+                return float(val.iloc[0])
+            return float(val)
+        
         if hasattr(bounds, 'minx'):
             # GeoPandas bounds property
-            self.min_lon = float(bounds.minx.iloc[0])
-            self.min_lat = float(bounds.miny.iloc[0])
-            self.max_lon = float(bounds.maxx.iloc[0])
-            self.max_lat = float(bounds.maxy.iloc[0])
+            self.min_lon = to_float(bounds.minx)
+            self.min_lat = to_float(bounds.miny)
+            self.max_lon = to_float(bounds.maxx)
+            self.max_lat = to_float(bounds.maxy)
         else:
             # Tuple/list
-            self.min_lon = float(bounds[0])
-            self.min_lat = float(bounds[1])
-            self.max_lon = float(bounds[2])
-            self.max_lat = float(bounds[3])
+            self.min_lon = to_float(bounds[0])
+            self.min_lat = to_float(bounds[1])
+            self.max_lon = to_float(bounds[2])
+            self.max_lat = to_float(bounds[3])
     
     def node(self, node):
         location = node.location
         if not location.valid():
             return
         lon, lat = float(location.lon), float(location.lat)
-        # Quick bbox check
+        # Quick bbox check - ensure all values are floats for comparison
         if not (self.min_lon <= lon <= self.max_lon and self.min_lat <= lat <= self.max_lat):
             return
         # Precise check

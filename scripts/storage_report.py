@@ -73,6 +73,7 @@ class FileRow:
     licence: str = ""
     command: str = ""
     duplicate_of: str = ""
+    file_type: str = "real"  # real, synthetic, cache
 
 
 @dataclass
@@ -137,6 +138,14 @@ def collect(repo_root: Path, target_gb: float = 56.0) -> Report:
             row_prov = dict(defaults.get(root_rel) or {})
             # longest matching prefix default also applies (e.g. unity/KTDT/Assets/...)
             row_prov.update(per_file.get(rel) or {})
+            
+            # Determine if file is synthetic, real, or cache based on path/name
+            file_type = "real"
+            if "_synthetic" in path.name or "synthetic-placeholder" in str(row_prov.get("source", "")):
+                file_type = "synthetic"
+            elif ".ktdt_cache" in rel or "cache" in path.name.lower():
+                file_type = "cache"
+            
             row = FileRow(
                 path=rel,
                 sha256=sha,
@@ -146,6 +155,7 @@ def collect(repo_root: Path, target_gb: float = 56.0) -> Report:
                 licence=str(row_prov.get("licence", "") or ""),
                 command=str(row_prov.get("command", "") or ""),
             )
+            row.file_type = file_type  # type: ignore
             if sha in seen_sha:
                 row.duplicate_of = seen_sha[sha]
                 report.duplicate_files += 1
@@ -163,6 +173,16 @@ def collect(repo_root: Path, target_gb: float = 56.0) -> Report:
 def render_markdown(report: Report) -> str:
     cats = report.by_category()
     budgets = {label: budget for _root, (label, budget) in COUNTED_ROOTS.items()}
+    
+    # Real/synthetic/cache breakdown
+    type_breakdown = defaultdict(lambda: {"bytes": 0, "files": 0})
+    for row in report.rows:
+        if row.duplicate_of:
+            continue
+        ft = getattr(row, 'file_type', 'real')
+        type_breakdown[ft]["bytes"] += row.bytes
+        type_breakdown[ft]["files"] += 1
+    
     lines = [
         "# Storage report (directive v2 §4 counting rule)",
         "",
@@ -180,6 +200,21 @@ def render_markdown(report: Report) -> str:
         f"- Provenance coverage: {report.provenance_pct:.1f}% "
         f"({report.provenance_ok}/{len(report.rows)} rows with source+licence)",
         f"- Gross bytes under counted roots (before dedupe): {report.total_bytes_all} B",
+        "",
+        "## Real / Synthetic / Cache breakdown",
+        "",
+        "| Type | Bytes | GB | Files |",
+        "|---|---|---|---|",
+    ]
+    for ft in ["real", "synthetic", "cache"]:
+        entry = type_breakdown.get(ft, {"bytes": 0, "files": 0})
+        lines.append(
+            f"| {ft} | {entry['bytes']} | {entry['bytes'] / GB:.3f} | {entry['files']} |"
+        )
+    
+    lines += [
+        "",
+        "## Per-category breakdown",
         "",
         "| Category | Bytes | GB | Files | Budget GB | of budget |",
         "|---|---|---|---|---|---|",
