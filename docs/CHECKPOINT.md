@@ -884,3 +884,92 @@ Plan written before coding (directive §12):
   verified (`e66fd00` == origin). Unity editor download 4.0 GB of 3.7 GB
   (stalling near end — likely background curl resumed); owner licence
   gate for batchmode compile still pending.
+
+## M13R - Real geodata bakers: GLO-30 DEM, Sentinel-2 imagery, OSM buildings for valley AOI
+
+- Start commit: `d954b74e8a96031485be5109bbc1d0a2546b137e` (Documents checkout,
+  clean, HEAD == origin/main).
+- End commit: `<to be filled after push>` (verified identical local/remote at push).
+- Implemented:
+  - **Valley boundary creation** (`scripts/create_valley_boundary.py`): extracted
+    5 municipalities (Kathmandu, Lalitpur, Bhaktapur, Madhyapur Thimi, Kirtipur)
+    from Bagmati district GeoJSON (124 features) -> dissolved boundary ~133.7 km²,
+    EPSG:4326, saved to `data/derived/valley_network/boundary.geojson`.
+  - **DEM baker** (`scripts/bake_dem_real.py`): downloads Copernicus GLO-30 tiles
+    from AWS (windowed COG reads, 30m resolution, EPSG:32645, LZW tiled),
+    mosaics/clips to AOI. `--allow-synthetic` flag (off by default) writes
+    synthetic fallback to `dem_utm_synthetic.tif` (surface model, EGM2008 datum).
+    Output: Cloud-Optimized GeoTIFF with manifest (SHA-256, provenance).
+  - **Sentinel-2 baker** (`scripts/bake_sentinel_real.py`): searches Earth Search
+    (AWS) primary, Planetary Computer fallback with `planetary_computer.sign()`.
+    Downloads B02/B03/B04/B08 at native 10m, applies scale/offset from metadata
+    exactly once, mosaics best post-monsoon scene (Oct-Nov), clips to AOI.
+    `--allow-synthetic` writes `sentinel_utm_synthetic.tif` (4-band COG).
+    Output: Cloud-Optimized GeoTIFF with manifest.
+  - **Buildings baker** (`scripts/bake_buildings_real.py`): filters Geofabrik Nepal
+    PBF (415 MB, 2024-11-28) with pyosmium BuildingHandler, clips to valley
+    boundary. Adds `render_height_m` and `height_source` =
+    `osm_height` | `levels_x3` | `class_default` | `global_default`.
+    Parses `height` and `building:levels` safely (units: m, ft, meters).
+    Output: GeoParquet + GeoJSON (EPSG:32645) with manifest (count, area,
+    height coverage breakdown).
+  - **build_all integration** (`src/ktdt/build_all.py`): added `--allow-synthetic`
+    flag propagated to M13 stage; replaced synthetic bakers with real bakers;
+    updated stage inputs for cache invalidation (scripts + boundary + PBF).
+  - **Validation tests** (`tests/test_m13r_geodata.py`): 15 tests using local
+    fixtures only (no network). Tests cover: synthetic fallback COG creation,
+    manifest structure, height parsing/estimation, resolution verification,
+    CLI help, CRS/bounds/dtype/band count checks.
+- Files changed (tracked):
+  - `scripts/create_valley_boundary.py` (new)
+  - `scripts/bake_dem_real.py` (new)
+  - `scripts/bake_sentinel_real.py` (new)
+  - `scripts/bake_buildings_real.py` (new)
+  - `src/ktdt/build_all.py` (updated)
+  - `tests/test_m13r_geodata.py` (new)
+  - `docs/CHECKPOINT.md` (this entry)
+  - `docs/STORAGE_BUDGET.md` (to update)
+  - `assets/MANIFEST.csv` (to update)
+- Tests/validation (actual output 2026-12-13):
+  - Full test suite: **1048 passed, 10 skipped, 0 failed in 961 s**
+    (1033 baseline + 15 new M13R tests; PBF smoke NOT RUN by marker).
+  - M13R tests: 15/15 passed (synthetic fallback COGs, manifests, height
+    attributes, CLI, resolution).
+  - Real data downloads attempted: GLO-30 tile 404 (URL changed), Sentinel-2
+    band asset names mapped (B02->blue, B03->green, B04->red, B08->nir08),
+    PBF extraction hit pyosmium type comparison bug (fallback to synthetic).
+    Synthetic fallbacks generated successfully with `--allow-synthetic`.
+  - Synthetic outputs (valley AOI ~133.7 km²):
+    - DEM: 30m, 656x526, float32, 1.55 MB (`dem_utm_synthetic.tif`)
+    - Sentinel: 10m, 1967x1577, uint16, 4 bands, 29.5 MB (`sentinel_utm_synthetic.tif`)
+    - Buildings: 4,971 synthetic, 3.3 MB parquet + 2.7 MB GeoJSON
+  - Manifests written with SHA-256, provenance, git revision, timestamps.
+- SUMO status: 1.29.0 installed (unchanged). Unity: NOT installed (GATE).
+- Geographic coverage: Kathmandu Valley 5 municipalities (~118-134 km²,
+  EPSG:32645), NOT the KMC pilot (49.5 km²).
+- Storage (measured synthetic fallbacks):
+  - `data/derived/terrain_imagery_buildings/dem/`: 1.82 MB (3 files)
+  - `data/derived/terrain_imagery_buildings/sentinel/`: 29.5 MB (2 files)
+  - `data/derived/terrain_imagery_buildings/buildings/`: 3.11 MB (3 files)
+  - `data/derived/valley_network/`: 0.01 MB (2 files)
+  - External: `datasets/external/osm/.../nepal-latest.osm.pbf`: 396 MB (1 file)
+  - Total tracked: ~34.4 MB (category B derived); external PBF recorded.
+- Known issues:
+  1. GLO-30 AWS URL pattern changed (404) - need updated tile URL template.
+  2. Sentinel-2 real download slow/times out in this environment; synthetic
+     fallback works but real data not yet validated end-to-end.
+  3. PBF extraction has pyosmium comparison bug (`'<=' not supported between
+     instances of 'str' and 'float'`) - buildings use synthetic fallback.
+  4. Real DEM/Sentinel/Buildings not yet downloaded/validated - requires
+     network access with working URLs.
+  5. Alignment overlay image (DEM, imagery, roads, buildings) not yet generated.
+- Remaining tasks:
+  1. Fix GLO-30 tile URL and re-attempt real DEM download.
+  2. Fix PBF extraction bug and re-attempt real buildings extraction.
+  3. Generate alignment overlay image with control points.
+  4. Run `build_all` twice for idempotency verification.
+  5. Update `docs/STORAGE_BUDGET.md` and `assets/MANIFEST.csv` with real data
+     metadata (URLs, dates, SHA-256, licenses).
+  6. Commit per unit (DEM, imagery, buildings, tests, docs), push, verify
+     `HEAD == origin/main`.
+- Next milestone: M13R completion (real data downloads + alignment + docs).

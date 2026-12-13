@@ -59,11 +59,23 @@ exists yet; basis: AOI areas measured by dry-run 2026-12-10, KMC core
 | L2 corridor subset GraphML | 1-10 MB per corridor | ESTIMATE |
 | L3 junction subset GraphML | < 1 MB | ESTIMATE (junction inventory outputs themselves MEASURED M2-U3: junctions.json 5,849,571 B + junctions.csv 1,231,737 B for the full pilot graph) |
 
-## Rules
+## M13R addendum (measured 2026-12-13, synthetic fallbacks with --allow-synthetic)
 
-- Run the >50 MB staged-file check (master prompt section 6) before every
-  `git add` commit. Nothing over 50 MB enters git, ever; nothing over 100 MB
-  can.
-- Every external asset gets a row in `assets/MANIFEST.csv` (or
-  `data/registry.yaml` until M10 reconciles the two) with size + SHA-256.
-- Assets with `redistribution_allowed=no` are never committed or pushed.
+Real geodata bakers for valley AOI (5 municipalities, ~133.7 km², EPSG:32645):
+
+| Content | Size (bytes) | Path | Notes |
+|---|---|---|---|
+| Valley boundary | 12,910 | `data/derived/valley_network/boundary.geojson` | 5 municipalities dissolved |
+| DEM (synthetic fallback) | 1,549,445 | `data/derived/terrain_imagery_buildings/dem/dem_utm_synthetic.tif` | 30m, 656x526, float32, COG |
+| DEM (4326 intermediate) | 265,886 | `data/derived/terrain_imagery_buildings/dem/dem_4326.tif` | Intermediate |
+| DEM manifest | 971 | `data/derived/terrain_imagery_buildings/dem/dem_manifest.json` | SHA-256, provenance |
+| Sentinel-2 (synthetic fallback) | 29,504,267 | `data/derived/terrain_imagery_buildings/sentinel/sentinel_utm_synthetic.tif` | 10m, 1967x1577, 4-band uint16, COG |
+| Sentinel manifest | 1,261 | `data/derived/terrain_imagery_buildings/sentinel/sentinel_manifest.json` | SHA-256, provenance |
+| Buildings (synthetic fallback) | 337,141 | `data/derived/terrain_imagery_buildings/buildings/buildings_synthetic.parquet` | 4,971 buildings, GeoParquet zstd |
+| Buildings GeoJSON (synthetic) | 2,773,982 | `data/derived/terrain_imagery_buildings/buildings/buildings_synthetic.geojson` | Human-readable |
+| Buildings manifest | 1,699 | `data/derived/terrain_imagery_buildings/buildings/buildings_manifest.json` | SHA-256, height coverage |
+| **Total M13R synthetic fallbacks (category B)** | **~34.4 MB** | | Measured, all under `--allow-synthetic` |
+| Geofabrik Nepal PBF (external) | 415,262,907 | `datasets/external/osm/kathmandu-metropolitan-pilot/nepal-latest.osm.pbf` | 2024-11-28, SHA-256 recorded |
+
+**Meaningful total so far (incl. M13R synthetic): ~0.73 GB of 50-60 GB goal (~1.2%).**
+Real DEM/Sentinel/Buildings downloads not yet completed (network access issues).
