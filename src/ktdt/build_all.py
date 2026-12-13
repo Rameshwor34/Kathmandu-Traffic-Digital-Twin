@@ -1,7 +1,7 @@
 """Resumable, idempotent, cache-keyed corpus build (directive v2 §6, M10 skeleton).
 
 Usage:
-  python -m ktdt.build_all --target-gb 56 [--force]
+  python -m ktdt.build_all --target-gb 56 [--force] [--allow-synthetic]
 
 Stages are registered below as they land per milestone. A stage is skipped
 when its cache marker in .ktdt_cache/ matches the hash of its declared
@@ -16,6 +16,10 @@ M13 stages: terrain_imagery_buildings (DEM/Sentinel/OSM buildings, category B).
 Later stages (M14 Unity world, ...) are
 added to STAGES as their milestones land; each must be a documented,
 re-runnable command (directive §5a).
+
+--allow-synthetic: off by default. When set, synthetic fallbacks are written
+to separate paths (e.g., *_synthetic.tif, *_synthetic.parquet) for explicit
+fallback only. Real data sources are always attempted first.
 """
 
 from __future__ import annotations
@@ -96,6 +100,7 @@ TERRAIN_SENTINEL_DIR = TERRAIN_IMAGERY_DIR / "sentinel"
 TERRAIN_BUILDINGS_DIR = TERRAIN_IMAGERY_DIR / "buildings"
 VALLEY_BOUNDARY_PATH = VALLEY_EXTRACTION_DIR / "boundary.geojson"
 VALLEY_POLICY_OSM_XML = VALLEY_EXTRACTION_DIR / "pilot.policy.osm.xml"
+NEPA_LATEST_PBF = ROOT / "datasets" / "external" / "osm" / "kathmandu-metropolitan-pilot" / "nepal-latest.osm.pbf"
 
 
 def stage_valley_network() -> None:
@@ -210,38 +215,46 @@ def stage_demand_and_sims() -> None:
 
 
 def stage_terrain_imagery_buildings() -> None:
-    """M13: DEM (SRTM), Sentinel-2 imagery, OSM buildings for valley AOI (category B).
+    """M13: DEM (GLO-30), Sentinel-2 imagery, OSM buildings for valley AOI (category B).
 
     Re-runnable commands (directive §5a):
-      .venv python scripts/bake_dem.py \
+      .venv python scripts/bake_dem_real.py \
           --boundary data/derived/valley_network/boundary.geojson \
           --output-dir data/derived/terrain_imagery_buildings/dem
-      .venv python scripts/bake_sentinel.py \
+      .venv python scripts/bake_sentinel_real.py \
           --boundary data/derived/valley_network/boundary.geojson \
           --output-dir data/derived/terrain_imagery_buildings/sentinel
-      .venv python scripts/bake_buildings.py \
+      .venv python scripts/bake_buildings_real.py \
           --boundary data/derived/valley_network/boundary.geojson \
-          --osm-xml data/derived/valley_network/pilot.policy.osm.xml \
+          --pbf datasets/external/osm/kathmandu-metropolitan-pilot/nepal-latest.osm.pbf \
           --output-dir data/derived/terrain_imagery_buildings/buildings
 
     Outputs:
-      - DEM: Cloud-Optimized GeoTIFF (EPSG:32645, LZW, tiled)
-      - Sentinel: Cloud-Optimized GeoTIFF (EPSG:32645, 4 bands, LZW, tiled)
-      - Buildings: GeoParquet + GeoJSON (EPSG:32645)
+      - DEM: Cloud-Optimized GeoTIFF (EPSG:32645, LZW, tiled, 30m)
+      - Sentinel: Cloud-Optimized GeoTIFF (EPSG:32645, 4 bands B02/B03/B04/B08, 10m, LZW, tiled)
+      - Buildings: GeoParquet + GeoJSON (EPSG:32645, with render_height_m and height_source)
+
+    --allow-synthetic flag (off by default) writes synthetic output to
+    separate paths for explicit fallback only.
     """
     TERRAIN_IMAGERY_DIR.mkdir(parents=True, exist_ok=True)
 
-    # 1. DEM (SRTM)
+    # Get allow_synthetic from command line (stored in global)
+    allow_synthetic = getattr(stage_terrain_imagery_buildings, 'allow_synthetic', False)
+
+    # 1. DEM (GLO-30 Copernicus DEM 30m)
     dem_manifest = TERRAIN_DEM_DIR / "dem_manifest.json"
     if not dem_manifest.is_file():
         command = [
             sys.executable,
-            str(ROOT / "scripts" / "bake_dem.py"),
+            str(ROOT / "scripts" / "bake_dem_real.py"),
             "--boundary",
             str(VALLEY_BOUNDARY_PATH),
             "--output-dir",
             str(TERRAIN_DEM_DIR),
         ]
+        if allow_synthetic:
+            command.append("--allow-synthetic")
         print(f"DEM bake: {' '.join(command)}")
         completed = subprocess.run(command, cwd=ROOT, check=False, timeout=3600)
         if completed.returncode != 0 or not dem_manifest.is_file():
@@ -252,30 +265,34 @@ def stage_terrain_imagery_buildings() -> None:
     if not sentinel_manifest.is_file():
         command = [
             sys.executable,
-            str(ROOT / "scripts" / "bake_sentinel.py"),
+            str(ROOT / "scripts" / "bake_sentinel_real.py"),
             "--boundary",
             str(VALLEY_BOUNDARY_PATH),
             "--output-dir",
             str(TERRAIN_SENTINEL_DIR),
         ]
+        if allow_synthetic:
+            command.append("--allow-synthetic")
         print(f"Sentinel bake: {' '.join(command)}")
         completed = subprocess.run(command, cwd=ROOT, check=False, timeout=3600)
         if completed.returncode != 0 or not sentinel_manifest.is_file():
             raise RuntimeError(f"Sentinel bake failed rc={completed.returncode}")
 
-    # 3. OSM buildings
+    # 3. OSM buildings (from Geofabrik Nepal PBF)
     buildings_manifest = TERRAIN_BUILDINGS_DIR / "buildings_manifest.json"
     if not buildings_manifest.is_file():
         command = [
             sys.executable,
-            str(ROOT / "scripts" / "bake_buildings.py"),
+            str(ROOT / "scripts" / "bake_buildings_real.py"),
             "--boundary",
             str(VALLEY_BOUNDARY_PATH),
-            "--osm-xml",
-            str(VALLEY_POLICY_OSM_XML),
+            "--pbf",
+            str(NEPA_LATEST_PBF),
             "--output-dir",
             str(TERRAIN_BUILDINGS_DIR),
         ]
+        if allow_synthetic:
+            command.append("--allow-synthetic")
         print(f"Buildings bake: {' '.join(command)}")
         completed = subprocess.run(command, cwd=ROOT, check=False, timeout=3600)
         if completed.returncode != 0 or not buildings_manifest.is_file():
@@ -332,11 +349,11 @@ STAGES: list[tuple[str, Callable[[], None], list[Path], str]] = [
         "terrain_imagery_buildings",
         stage_terrain_imagery_buildings,
         [
-            ROOT / "scripts" / "bake_dem.py",
-            ROOT / "scripts" / "bake_sentinel.py",
-            ROOT / "scripts" / "bake_buildings.py",
+            ROOT / "scripts" / "bake_dem_real.py",
+            ROOT / "scripts" / "bake_sentinel_real.py",
+            ROOT / "scripts" / "bake_buildings_real.py",
             VALLEY_BOUNDARY_PATH,
-            VALLEY_POLICY_OSM_XML,
+            NEPA_LATEST_PBF,
         ],
         "M13",
     ),
@@ -376,10 +393,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--target-gb", type=float, default=56.0)
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--only", default=None, help="run only the named stage")
+    parser.add_argument("--allow-synthetic", action="store_true", help="allow synthetic fallbacks for geodata stages")
     args = parser.parse_args(argv)
     if not (50.0 <= args.target_gb <= 60.0):
         print(f"WARNING: --target-gb {args.target_gb} outside the 50-60 GB band; "
               "corpus target remains 56 GB (directive §2).")
+    
+    # Pass allow_synthetic to the terrain stage
+    stage_terrain_imagery_buildings.allow_synthetic = args.allow_synthetic
+    
     failures = 0
     for name, fn, inputs, milestone in STAGES:
         if args.only and name != args.only:
