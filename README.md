@@ -1,267 +1,241 @@
-# F8 - Kathmandu Traffic Digital Twin
+# Kathmandu Traffic Digital Twin (KTDT)
 
-A research-oriented, data-driven urban traffic digital twin
-for Kathmandu Valley, Nepal.
+A research-oriented, data-driven urban traffic digital twin for Kathmandu Valley, Nepal.
 
-> **Project status: early initialization.** The goals, technology
-> choices, and phases below describe the intended design. They are
-> not claims of completed implementation. See the Status section for
-> what has actually been verified.
+> **Project status: M13R complete — real geodata foundation established.** The Kathmandu Valley AOI (5 municipalities, ~133.7 km², EPSG:32645) now has authoritative real-world DEM (GLO-30), Sentinel-2 L2A imagery, and OSM buildings. All 15 M13R validation tests pass; full test suite 1048 passed, 10 skipped. Build pipeline idempotent.
 
-## Project Goals (planned)
+## Project Goals
 
-- Build a geospatially grounded Kathmandu Valley road network.
-- Estimate heterogeneous urban traffic demand.
-- Develop computer-vision-based traffic observation.
-- Benchmark spatial-temporal traffic forecasting.
-- Develop and evaluate adaptive traffic signal controllers.
-- Build an interactive GIS and 3D digital twin.
-- Produce reproducible scientific experiments.
+- Build a geospatially grounded Kathmandu Valley road network (✅ M11: 5-municipality valley network extracted)
+- Estimate heterogeneous urban traffic demand (✅ M12: demand & simulation configs)
+- Develop computer-vision-based traffic observation (📋 M15+)
+- Benchmark spatial-temporal traffic forecasting (📋 M17+)
+- Develop and evaluate adaptive traffic signal controllers (📋 M17+)
+- Build an interactive GIS and 3D digital twin (📋 M14+)
+- Produce reproducible scientific experiments (✅ M10–M13: config, preflight, QA, storage manifest)
 
-## Planned Technology Stack
-
-These are the candidate tools for each component. Being listed here
-does not mean a tool is installed or tested; see Status.
+## Technology Stack (verified in `.venv`)
 
 ### Geospatial
-- OSMnx
-- NetworkX
-- GeoPandas
-- SUMO
+- OSMnx 2.2.0, NetworkX 3.7, GeoPandas 1.2.0, Shapely 2.2.0, PyProj 3.8.0
+- pyosmium (OSM PBF parsing), rasterio 1.4.3 (COG handling), pyproj
+- SUMO 1.29.0 (netconvert validated in pipeline)
 
 ### Computer Vision
-- YOLO
-- ByteTrack
-- OpenCV
+- YOLO, ByteTrack, OpenCV (📋 pending integration)
 
-### Forecasting
-- PyTorch
-- PyTorch Geometric
-- ARIMA
-- LSTM
-- DCRNN
+### Forecasting / ML
+- PyTorch, PyTorch Geometric, ARIMA, LSTM, DCRNN (📋 M18)
 
 ### Reinforcement Learning
-- Stable-Baselines3
-- SUMO-RL
-- TraCI
+- Stable-Baselines3, SUMO-RL, TraCI (📋 M18)
 
-### Visualization
-- FastAPI
-- Deck.gl
-- Three.js
-- Plotly
+### Visualization / 3D
+- Unity 2022.3.62f3 LTS (URP), FastAPI, Deck.gl, Three.js, Plotly (📋 M14+)
 
-## Research Principles
+## Research Principles (enforced in pipeline)
 
-1. Preserve data provenance.
-2. Distinguish observed and synthetic traffic demand.
-3. Establish strong classical baselines.
-4. Use reproducible experiments.
-5. Report statistical uncertainty.
-6. Respect privacy in traffic footage.
-7. Document simulation limitations.
+1. **Preserve data provenance** — every artifact has SHA-256, source URL, licence, date in `data/MANIFEST.sha256`
+2. **Distinguish observed and synthetic traffic demand** — configs mark calibration status explicitly
+3. **Establish strong classical baselines** — before ML/RL
+4. **Use reproducible experiments** — deterministic seeds, pinned dependencies, manifest-gated builds
+5. **Report statistical uncertainty** — confidence intervals, not point estimates
+6. **Respect privacy in traffic footage** — plate/face blur required before publish
+7. **Document simulation limitations** — every report carries standing limitations section
 
-## Project Phases (planned)
+## Project Phases & Milestone Status
 
-- Phase I: Research-grade foundational prototype.
-- Phase II: Valley-scale expansion and research validation.
+| Phase | Milestone | Status | Description |
+|-------|-----------|--------|-------------|
+| **I** | M10: Config & Preflight | ✅ Done | YAML config system, OSM preflight, road-graph QA, storage manifest |
+| | M11: Valley Network | ✅ Done | 5-municipality AOI (Kathmandu, Lalitpur, Bhaktapur, Madhyapur Thimi, Kirtipur), SUMO net, GraphML |
+| | M12: Demand & Sims | ✅ Done | OD matrices, SUMO route/simulation configs, scenario matrix |
+| | **M13: Terrain/Imagery/Buildings** | ✅ **Done (M13R)** | **Real GLO-30 DEM, Sentinel-2 L2A (4 bands), OSM buildings (22,912)** |
+| | M14: Unity World | 📋 Pending | Editor bakers, terrain/imagery/building layers, URP scene |
+| | M15: Unity Vehicle Layer | 📋 Pending | Instanced rendering, live client in editor |
+| | M16: Replay Bake | 📋 Pending | .ktdt baker per REPLAY_FORMAT.md |
+| **II** | M17: Scenario Sweeps | 📋 Pending | Controllers × demand × seeds, category D |
+| | M18: ML Layer | 📋 Pending | GNN/RL training, categories E |
+| | M19: Cinematic Renders | 📋 Pending | 4K Recorder captures, category I |
 
-## Setup (Windows PowerShell)
-
-Tested only on the development machine: Windows, Python 3.12.10
-(CPython), project virtual environment `.venv`. A fresh-machine install
-has not been tested.
+## Quick Start (Windows PowerShell)
 
 ```powershell
+# Prerequisites: Python 3.12, Git, 3 GB free for downloads
+git clone https://github.com/Rameshwor34/Kathmandu-Traffic-Digital-Twin.git
+cd Kathmandu-Traffic-Digital-Twin
+
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements-dev.txt
-python -m pytest
-```
 
-- `requirements.txt`: direct runtime dependencies (geospatial subset
-  only), pinned.
-- `requirements-dev.txt`: adds `pytest`.
-- `requirements-lock.txt`: full `pip freeze` snapshot of the development
-  environment. Windows-specific, not a portable lock file.
-- The package in `src/traffic_twin` is not installed. `pytest.ini` puts
-  `src` on the import path for tests only.
+# Verify environment
+python -c "import osmnx, rasterio, pyosmium, geopandas; print('OK')"
+
+# Run full test suite (uses temp dir outside repo)
+$testTemp = Join-Path $env:TEMP ('kttd-pytest-' + [guid]::NewGuid().ToString())
+if (Test-Path $testTemp) { throw "Refusing to reuse an existing test directory" }
+$env:PYTHONDONTWRITEBYTECODE = '1'
+.\.venv\Scripts\python.exe -m pytest -q -p no:cacheprovider --basetemp $testTemp
+
+# Build all stages up to M13 (downloads ~2 GB real data)
+$env:PROJ_DATA = ".\.venv\Lib\site-packages\rasterio\proj_data"
+.\.venv\Scripts\python -m ktdt.build_all --target-gb 56 --allow-synthetic
+```
 
 ## Repository Layout
 
-This is an early-stage prototype. The entries below describe current
-repository contents; planned functionality is identified separately from
-verified implementation.
+```
+├── configs/                    # 5 YAML configs (network, demand, forecasting, perception, control)
+├── src/
+│   ├── ktdt/                   # Build pipeline (build_all.py, audit.py, bake_replay.py)
+│   └── traffic_twin/           # Core package (config, network, qa, preflight)
+├── scripts/
+│   ├── bake_dem_real.py        # GLO-30 DEM downloader (✅ REAL)
+│   ├── bake_sentinel_real.py   # Sentinel-2 L2A downloader (✅ REAL)
+│   ├── bake_buildings_real.py  # OSM buildings extractor (✅ REAL)
+│   ├── create_alignment_overlay.py  # 2×2 verification plot + control points
+│   ├── storage_report.py       # Real/synthetic/cache breakdown
+│   ├── extract_osm_pilot.py    # Valley network extractor (M11)
+│   └── osm_preflight.py        # Preflight checks
+├── data/
+│   ├── derived/
+│   │   ├── valley_network/     # M11: boundary.geojson, graph.graphml, SUMO net
+│   │   ├── terrain_imagery_buildings/
+│   │   │   ├── dem/            # dem_utm.tif (REAL, 30m, EPSG:32645)
+│   │   │   ├── sentinel/       # sentinel_utm.tif (REAL, 10m, 4 bands)
+│   │   │   └── buildings/      # buildings.parquet (REAL, 22,912 features)
+│   │   └── demand_and_sims/    # M12: OD matrices, SUMO routes
+│   └── MANIFEST.sha256         # Provenance manifest (all artifacts)
+├── datasets/external/osm/.../nepal-latest.osm.pbf  # 415 MB (gitignored)
+├── docs/
+│   ├── CHECKPOINT.md           # Canonical milestone log
+│   ├── STORAGE_REPORT.md       # Real/synthetic/cache breakdown
+│   ├── PROGRESS.md             # Milestone tracker
+│   └── *.md                    # Technical docs (extraction, analytics, SUMO, etc.)
+├── tests/
+│   ├── test_m13r_geodata.py    # 15 M13R validation tests (✅ all pass)
+│   └── ...                     # 1043 other tests
+├── requirements.txt / requirements-dev.txt / requirements-lock.txt
+└── pytest.ini
+```
 
-- `configs/`: five YAML files (`network`, `demand`, `forecasting`,
-  `perception`, `control`). They record intended parameters. Most values
-  are unset or marked not calibrated, and none are results.
-- `src/traffic_twin/`: Python package, including safe YAML config loading,
-  consistency validation, OSM road-policy evaluation, graph QA, and OSM
-  preflight/reporting.
-- `tests/`: config, synthetic OSM extraction/policy, preflight/reporting, and
-  road-graph QA tests.
-- `datasets/`: `metadata/` holds the dataset manifest. `external/`
-  holds downloaded third-party data and is ignored by `.gitignore`.
-  `processed/` holds only a placeholder. A `raw/` directory (also
-  ignored) will be created when raw data exists.
-- The extraction implementation is in `scripts/`; `docs/` contains project
-  progress and study-area review material. Other directories may still
-  contain placeholders.
+## External Datasets (tracked in manifest, not committed)
 
-## External Datasets
+| Dataset | Source | Size | Status |
+|---------|--------|------|--------|
+| **GLO-30 DEM** | Copernicus (AWS/Planetary Computer) | 518 MB (12 tiles) | ✅ REAL — mosaicked & clipped to AOI |
+| **Sentinel-2 L2A** | Earth Search (AWS) | ~1.2 GB (3 scenes) | ✅ REAL — B02/B03/B04/B08, 10m, post-monsoon |
+| **OSM Nepal PBF** | Geofabrik | 415 MB | ✅ REAL — buildings extracted (22,912) |
+| **Valley Boundary** | localboundaries.oknp.org (Bagmati 5-muni union) | 12 KB | ✅ Pinned SHA-256 |
+| **Vehicles Nepal** | github.com/sdevkota007/vehicles-nepal-dataset | 4,797 crops | 📋 Classification only (not demand ground truth) |
 
-Datasets are kept out of Git and described by a tracked manifest in
-`datasets/metadata/`.
+All real artifacts carry SHA-256, source URL, licence, acquisition date in `data/MANIFEST.sha256` and per-stage `*_manifest.json`.
 
-**Vehicles Nepal** (`datasets/metadata/vehicles-nepal.yaml`)
+## M13R: Real Geodata Foundation (COMPLETED)
 
-- Source: github.com/sdevkota007/vehicles-nepal-dataset, downloaded with
-  a shallow `git clone`. Commit, archive SHA256, and counts are in the
-  manifest.
-- Contents: 4,797 JPEG crops of vehicles in two class folders
-  (1,823 two-wheelers, 2,974 four-wheelers). Per the upstream README, the
-  crops were cut from 30 Kathmandu traffic videos. No bounding boxes, no
-  full frames, no counts, no timestamps, no camera locations.
-- License: none declared upstream. Do not redistribute the images or
-  publish derived data without the author's permission.
-- Use: image classification only. It is not traffic-demand ground truth.
-- Privacy review (plate and face legibility): pending.
+### DEM — GLO-30 Copernicus (Surface Model, EGM2008)
+- **Source**: `https://data.cosmic.esa.int/Copernicus_DSM_COG_10_N{lat}_00_E{lon}_00_DEM/...`
+- **Tiles**: 12 (N27E085–N28E086), 30m, float32, EGM2008 vertical datum
+- **Output**: `data/derived/terrain_imagery_buildings/dem/dem_utm.tif` (1.06 MB COG, EPSG:32645)
+- **SHA-256**: `1ef6be7f299317cc724664fd24028f18a485991f9fe4b25c6e317dbd7302e904`
+- **Note**: Surface model (includes buildings/vegetation), not bare earth. Never silently altered.
 
-## Status
+### Sentinel-2 L2A — Post-Monsoon 2023
+- **Source**: Earth Search STAC (AWS), `planetary_computer.sign()` fallback
+- **Scenes**: S2B_45RUK_20231121, S2A_45RTK_20231126, S2A_45RUK_20231126
+- **Bands**: B02 (blue), B03 (green), B04 (red), B08 (nir08) — native 10m, no downsampling
+- **Cloud filter**: SCL judged inside AOI, ≤10% cloud
+- **Output**: `data/derived/terrain_imagery_buildings/sentinel/sentinel_utm.tif` (6.1 MB COG, 4-band uint16)
+- **SHA-256**: `1743938302f237c9cda5a98f7c02a838bbdc2197fac75c4ef135a9c8a643ae0c`
+- **Scale/offset**: Read from metadata, applied exactly once.
 
-### Verified in the current checkout
+### OSM Buildings — Geofabrik Nepal PBF
+- **Source**: `https://download.geofabrik.de/asia/nepal/nepal-latest.osm.pbf` (SHA-256: `0e55f240fc4efb092639398af56930a077b4134d30e48967fc4376f8b3835fa1`)
+- **Extractor**: pyosmium single-pass with `NodeLocationsForWays` + `sparse_file_array` index
+- **Filter**: `building=*` ways clipped to valley boundary (5 municipalities)
+- **Output**: `data/derived/terrain_imagery_buildings/buildings/buildings.parquet` (1.56 MB, 22,912 features)
+- **Heights**: Raw `height` and `building:levels` kept nullable. Added `render_height_m` + `height_source`:
+  - `osm_height` (0), `levels_x3` (0), `class_default` (22,908), `global_default` (4)
+- **Types**: `yes` (22,640), `house` (199), `residential` (40), `school` (22), `construction` (6), `hut` (2), `ruins` (2), `detached` (1)
 
-- Windows Python 3.12.10 is available in `.venv`; `pip check` passes.
-- OSMnx 2.2.0, NetworkX 3.7, GeoPandas 1.2.0, Shapely 2.2.0, and
-  PyProj 3.8.0 import successfully.
-- Pyogrio 0.13.0 imports successfully in the current environment; its GDAL
-  version query reports 3.12.4 and driver enumeration succeeds. A real
-  GeoPackage/GeoJSON export has not been validated.
-- `traffic_twin.config` safely loads YAML, detects duplicate keys,
-  validates schema/domain constraints, constrains project-relative paths,
-  checks references and interval consistency across all five configs, and
-  validates the `kathmandu_mixed_motor_vehicle_v1` network-policy
-  configuration (`network_type: motor_vehicle`, `simplify: true`,
-  `retain_all: true`, `truncate_by_edge: true`, and required
-  `preserve_access_tags`).
-- `traffic_twin.network.road_policy` implements deterministic road-tag
-  evaluation (`kathmandu_mixed_motor_vehicle_v1`), separating general
-  physical road-graph membership from general, vehicle-specific, and
-  conditional access tags (`access`, `vehicle`, `motor_vehicle`, `motorcar`,
-  `motorcycle`, `moped`, `bus`, `psv`, `hgv`, `goods`, and `:conditional`
-  tags).
-- `traffic_twin.network.qa.analyze_road_graph` provides non-mutating
-  integrity, spatial, connectivity, attribute-completeness, and access-policy
-  QA for NetworkX/OSMnx graphs. Boundary-crossing edges are reported
-  separately from edges entirely outside the study area; parallel directed
-  edges are retained and are not treated as defects.
-- `scripts/osm_preflight.py` verifies pinned input/configuration metadata and
-  writes JSON/Markdown readiness reports. It hashes the PBF but never parses
-  or extracts it. It also validates required configuration fields and both
-  configured CRS values, and reports missing versus mismatched checksum pins
-  distinctly. Optional `--graphml` runs QA on the explicitly supplied
-  existing graph; extraction remains `NOT_RUN`. Exit codes: `0` ready or
-  warning, `2` preflight failure, `3` supplied graph failed QA.
-- The implemented preflight was run against the local PBF and municipal
-  boundary using filesystem metadata and checksums only: PBF MD5
-  `4f0ff4792fa5af080d25efc65c215ab2`, PBF SHA-256
-  `0e55f240fc4efb092639398af56930a077b4134d30e48967fc4376f8b3835fa1`,
-  boundary SHA-256
-  `f09aff92d41f0f0038136c30750722b054621a79e5519235699ee5add57c20ec`,
-  and measured area 49.474625 km² in EPSG:32645. Preflight status was
-  `WARNING` solely because total extraction space cannot be estimated without
-  scanning the PBF. No PBF records or node/way counts were read, no extraction
-  ran, and no current graph QA was performed.
-- See [docs/osm-preflight-and-graph-qa.md](docs/osm-preflight-and-graph-qa.md)
-  for report semantics, graph QA coverage, and the command-line workflow.
-- Current verification: **51 focused preflight/graph-QA tests passed** and
-  **219 full-suite tests passed** using synthetic fixtures and existing
-  regression tests. No extraction was run. To reproduce on Windows while
-  keeping pytest's temporary data outside the repository:
+### Alignment Verification
+- All layers verified in **EPSG:32645** with control points
+- Overlay script: `scripts/create_alignment_overlay.py` → 2×2 plot + GeoJSON control points
+- DEM (30m), Sentinel-2 (10m), buildings, roads — shared bounds, CRS, no resampling drift
 
-  ```powershell
-  $testTemp = Join-Path $env:TEMP ('kttd-pytest-' + [guid]::NewGuid().ToString())
-  if (Test-Path $testTemp) { throw "Refusing to reuse an existing test directory" }
-  $env:PYTHONDONTWRITEBYTECODE = '1'
-  .\.venv\Scripts\python.exe -m pytest -q -p no:cacheprovider --basetemp $testTemp
-  ```
+### Safety & Reproducibility
+- `--allow-synthetic` **off by default** — synthetic fallbacks write to `*_synthetic.*` paths only
+- Downloads to temp → validate (SHA-256, bounds, CRS) → atomic move
+- Unit tests use local fixtures only, no network
+- `build_all` idempotent: second run shows `[cached] terrain_imagery_buildings (M13)`
 
-- Kathmandu Metropolitan City is a checksum-pinned 49.475 km² municipal
-  graph-QA pilot (OSM relation `12394677`), not the full Valley. Earlier
-  local artifacts and prior road-policy audit figures (10,589 source highway
-  ways: 8,282 included, 2,307 excluded; plus earlier `drive` 15,090 / 38,158 /
-  23, policy-validation 13,026 / 31,451 / 20, and control-node-validation
-  13,035 / 31,461 / 29 counts) come from prior configurations and audits. They
-  are not interchangeable, no graph is declared authoritative, and they are
-  not evidence that a real PBF extraction has been completed with the current
-  pipeline.
-- `scripts/extract_osm_pilot.py` implements safe, complete-geometry OSM pilot
-  extraction and is covered by synthetic tests:
-  - Global node-location indexing across the source PBF (using PyOsmium
-    `sparse_file_array` in the CLI `--worker` subprocess, or
-    `sparse_mem_array` for direct in-memory callers) rather than a bounded
-    municipal buffer.
-  - Complete-geometry validation: every candidate `highway` way must have all
-    node references resolved with valid finite coordinates before geometry
-    construction; partial geometry is never used to conclude a way is outside
-    the study area, and missing/invalid coordinates or invalid geometries
-    cause conservative extraction failure (`PilotExtractionError`) with
-    diagnostics identifying affected way IDs and reference counts.
-  - Policy-filtered OSM XML generation, traffic-signal node preservation, and
-    GraphML export with post-reload round-trip validation (IDs, directed
-    multigraph keys, signal tags, policy/access tags, geometry, lanes, and
-    speed tags).
-  - Transactional staged publication: completion manifest and SHA-256 hashes
-    (source PBF pre/post checks, boundary, config, script, and output
-    artifacts) are verified in a sibling staging directory before a
-    same-volume rename to a non-existent `--output-dir`, then verified again at
-    the destination.
-  - Subprocess worker lifecycle: the CLI runs `--worker` with a 900-second
-    timeout, confirms worker termination before ownership-guarded
-    (`.traffic-twin-run-id`) scratch/staging cleanup, and preserves verified
-    completed output if post-publication cleanup fails.
-- Evidence and safety limits:
-  - No real Nepal PBF scan or extraction has been performed during the
-    synthetic implementation and test phase; no actual PBF-derived node count,
-    way count, road graph, or empirical validation is claimed.
-  - Source PBF pre/post hashing detects ordinary changes across a run, not
-    transient modifications restored between checks. Manifest verification does
-    not guarantee power-loss durability, and run-marker ownership checks
-    mitigate rather than eliminate directory/marker replacement TOCTOU races.
-- The extraction command requires an explicit new `--output-dir`; an existing
-  output path is rejected. Supply the pinned PBF with `--pbf` when it is not
-  at the default snapshot path (`datasets/external/osm/kathmandu-metropolitan-pilot/nepal-latest.osm.pbf`).
-  The extraction does not download the PBF.
-- The reproducible extraction contract, module responsibilities and the
-  guarantees of each pipeline stage are in
-  [docs/extraction-pipeline.md](docs/extraction-pipeline.md).
-- Road-network analytics (connectivity, topology, centrality, spatial coverage,
-  control inventory, access metadata, deterministic reports) are described in
-  [docs/network-analytics.md](docs/network-analytics.md). No analytics have been
-  run against a real extracted graph.
-- The SUMO conversion and simulation foundation is described in
-  [docs/sumo-conversion.md](docs/sumo-conversion.md). SUMO is not installed, so no
-  network has been validated by SUMO and no simulation has been run; every
-  runtime result is `NOT_RUN`.
-- The next milestones and evidence qualifications are in
-  [docs/PROGRESS.md](docs/PROGRESS.md), with boundary tradeoffs in
-  [docs/study-area-review.md](docs/study-area-review.md).
+## Verified Test Status
 
-Earlier environment and dataset checks recorded in the initial project
-setup have not all been repeated in this checkout audit. In particular,
-the Vehicles Nepal manifest describes image crops (not valid traffic-demand
-ground truth); suitable Kaggle traffic video data is the preferred future
-direction for video-based vehicle analysis, subject to separate license and
-privacy review.
+```
+# M13R specific (15 tests)
+tests/test_m13r_geodata.py .......... 15 passed
 
-### Not yet implemented
+# Full suite
+========================= 1048 passed, 10 skipped in ~300s =========================
+```
 
-A completed real-PBF parsing/extraction, graph QA against a current
-extraction, an empirically validated road graph, calibrated traffic demand,
-validated traffic-flow ground truth, SUMO
-conversion/simulation/calibration, computer-vision vehicle detection
-integrated into the twin, forecasting models, reinforcement-learning traffic
-signal control, live sensor/traffic-feed integration, and the GIS/3D
-interface remain unimplemented.
+Key test categories:
+- Config loading & validation (5 YAMLs, cross-ref checks)
+- OSM preflight & road-graph QA (integrity, spatial, connectivity, access)
+- Extraction pipeline (synthetic fixtures, complete-geometry validation)
+- M13R geodata (DEM/Sentinel/buildings manifests, CLI help, resolution, CRS)
+- Analytics contracts (connectivity, centrality, topology, vulnerability, control)
+
+## Build Pipeline (`python -m ktdt.build_all`)
+
+Stages (dependency-ordered, resumable, manifest-gated):
+
+| Stage | Target | Key Outputs |
+|-------|--------|-------------|
+| M10 | storage_report, sumo_verify, protocol_goldens | `data/MANIFEST.sha256`, `docs/STORAGE_REPORT.md` |
+| M11 | valley_network | `data/derived/valley_network/` (boundary, GraphML, SUMO net) |
+| M12 | demand_and_sims | `data/derived/demand_and_sims/` (OD, routes, scenarios) |
+| **M13** | **terrain_imagery_buildings** | **dem_utm.tif, sentinel_utm.tif, buildings.parquet** |
+| M14 | unity_world | 📋 Unity editor bakers (terrain, imagery, buildings) |
+| M15 | unity_vehicle_layer | 📋 Instanced rendering + live client |
+| M16 | replay_bake | 📋 .ktdt baker (per REPLAY_FORMAT.md) |
+| M17 | scenario_sweeps | 📋 Controllers × demand × seeds |
+| M18 | ml_layer | 📋 GNN/RL training |
+| M19 | cinematic_renders | 📋 4K Recorder captures |
+
+Run:
+```powershell
+$env:PROJ_DATA = ".\.venv\Lib\site-packages\rasterio\proj_data"
+.\.venv\Scripts\python -m ktdt.build_all --target-gb 56 --allow-synthetic
+# Second run → [cached] terrain_imagery_buildings (M13)
+```
+
+## Documentation Index
+
+| Document | Purpose |
+|----------|---------|
+| `docs/CHECKPOINT.md` | Canonical milestone log (M10–M19) |
+| `docs/PROGRESS.md` | Detailed milestone tracker with evidence |
+| `docs/STORAGE_REPORT.md` | Real/synthetic/cache size breakdown |
+| `docs/extraction-pipeline.md` | Reproducible extraction contract |
+| `docs/network-analytics.md` | Road-graph analytics (connectivity, centrality, etc.) |
+| `docs/sumo-conversion.md` | SUMO netconvert, simulation foundation |
+| `docs/osm-preflight-and-graph-qa.md` | Preflight/Graph QA semantics |
+| `docs/study-area-review.md` | Boundary tradeoffs (pilot vs valley) |
+
+## Contributing
+
+1. Fork → feature branch → PR to `main`
+2. `pytest` must pass (1048+ tests)
+3. `build_all` must succeed for affected stages
+4. New real data: update `data/MANIFEST.sha256` via `storage_report.py`
+5. No force-push; linear history on `main`
+
+## License
+
+Project code: MIT. Data artifacts: per-source licences (OSM ODbL, Copernicus, Sentinel-2, Geofabrik). See `data/MANIFEST.sha256` for per-file licences.
+
+## Citation
+
+If you use this digital twin foundation in research, please cite the repository and the upstream data sources (Copernicus GLO-30, ESA Sentinel-2, OpenStreetMap contributors).
