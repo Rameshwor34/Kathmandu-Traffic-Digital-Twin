@@ -6,16 +6,16 @@ The S1 audit findings come first, because every later unit depends on them. "Cla
 
 | # | Finding | Evidence | Status / unit |
 |---|---|---|---|
-| A1 | `docs/HANDOFF.md` does not exist in the Desktop copy. Handoff state was reconstructed from CHECKPOINT/PROGRESS/DECISIONS. | directory listing of `docs/` | Open: check the Documents copy in S2 |
+| A1 | `docs/HANDOFF.md` does not exist in the Desktop copy. Handoff state was reconstructed from CHECKPOINT/PROGRESS/DECISIONS. | directory listing of `docs/` | Closed in S2: exists in neither copy |
 | A2 | Local `main` == last-fetched `origin/main` == `e1050df` (M13R buildings/DEM fix). Reflog: 107 entries, all `Rameshwor Poudel <104821101+Rameshwor34@users.noreply.github.com>`. | `.git/refs`, `.git/FETCH_HEAD`, `.git/logs/HEAD` | A live `git fetch` was not run in S1 (shell unavailable) |
 | A3 | The repo-local config sets only `user.email` (noreply). `user.name` must come from the global config. | `.git/config` | The owner confirms in S1 preflight |
 | A4 | Labelling contradiction: `STORAGE_REPORT.md` (2026-12-13) says 0.513 GB, 100% "real", 0 synthetic. The M13R CHECKPOINT entry says the DEM, Sentinel-2 and buildings outputs were synthetic fallbacks (4,971 synthetic buildings), and two later commits claim real data. | `docs/STORAGE_REPORT.md`, CHECKPOINT §M13R | S4: per-file real/synthetic audit before any claim |
 | A5 | Two valley areas are in use: 117.95 km² ("core", M11 network) and ~133.7 km² (M13R dissolved boundary from 5 municipalities). Earlier pilot (KMC) was 49.475 km². | CHECKPOINT M11/M13R, PROGRESS | S3 |
 | A6 | Building counts 22,912 vs 233,653 are not in the docs I read; the source is unlocated. | grep of `docs/*.md` | S4 |
 | A7 | SUMO net (M11): 82,210 junctions / 330,555 edges vs graph 31,233 nodes / 75,813 directed edges, 47 TLS. Internal junctions/edges likely inflate the counts. | CHECKPOINT M11 | S5 |
-| A8 | Documents copy: DECISIONS (M10) says it is stale at `85b7462` and ignored, but the M13R entry says it *started* in the Documents checkout at `d954b74`. These contradict each other; the Documents copy may hold unpushed work (the `_parse_*` fix). | DECISIONS.md:274, CHECKPOINT §M13R | S2 |
-| A9 | ENVIRONMENT.md says Unity 2022.3.62f3 is installed and compiles. The M13R entry says "Unity: NOT installed". `pyproject.toml` says "Unity HDRP". | docs | Fix the docs in S2; render pipeline decision in S10 |
-| A10 | Docs carry a 56 GB storage target (STORAGE_BUDGET/REPORT, "gold band FAIL"). That target is retired as a goal. | `docs/STORAGE_*.md` | Docs edit in S2 (no data change) |
+| A8 | Documents copy: DECISIONS (M10) says it is stale at `85b7462` and ignored, but the M13R entry says it *started* in the Documents checkout at `d954b74`. These contradict each other; the Documents copy may hold unpushed work (the `_parse_*` fix). | DECISIONS.md:274, CHECKPOINT §M13R | Closed in S2: Documents was at `e1050df` with 3 uncommitted files; see DECISIONS ADR 2026-12-14 (S2) |
+| A9 | ENVIRONMENT.md says Unity 2022.3.62f3 is installed and compiles. The M13R entry says "Unity: NOT installed". `pyproject.toml` says "Unity HDRP". | docs | Recorded in S2 (ENVIRONMENT authoritative); render pipeline decision in S10 |
+| A10 | Docs carry a 56 GB storage target (STORAGE_BUDGET/REPORT, "gold band FAIL"). That target is retired as a goal. | `docs/STORAGE_*.md` | Closed in S2: retired in DECISIONS and STORAGE_BUDGET |
 | A11 | Last recorded full suite: 1048 passed, 10 skipped, 961 s (M13R, 2026-12-13). Not re-run in S1. | CHECKPOINT | Re-run in S2 |
 | A12 | Root holds ~30 `.pytest-tmp-*` dirs (git-ignored). `.freebuff/` is untracked and has its own `.gitignore`. | listing, `.gitignore:128` | Owner decides cleanup; nothing deleted |
 | A13 | Netconvert-guessed signal programs are synthetic. No observed timings or counts exist in the repo. | sumo-conversion.md, DECISIONS | Paper constraint |

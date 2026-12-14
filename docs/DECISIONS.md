@@ -275,3 +275,38 @@ integrity rule 4).
   Desktop canonical — ignored from now on (§1).
 - Licence gate remains owner-only (Hub sign-in + Personal licence);
   polled by batchmode compile each milestone, never blocking other work.
+
+
+## ADR 2026-12-14 (S2): Desktop/Documents reconciliation; storage goal retired
+
+- **Supersedes** the M10 entry above that called the Documents copy stale at
+  `85b7462`. Audited read-only on 2026-12-14: Documents is at `e1050df`
+  (Desktop's HEAD before S1), with no unpushed commits, no stashes, no other
+  branches, no untracked non-ignored files, and 3 uncommitted files.
+- `docs/HANDOFF.md` exists in neither copy (PLAN A1 closed: it never existed).
+- Disposition of every Documents-only change:
+
+| Documents-only change | Disposition | Reason |
+|---|---|---|
+| `scripts/bake_buildings_real.py`: `_parse_height`/`_parse_levels` numeric handling (uncommitted) | Superseded by `4ae89c5` | Partial fix: still failed 28 of 71 regression cases, incl. `ValueError` on `"1.2.3m"` inside `_add_height_attributes`. Replaced by a complete fix plus `tests/test_bake_buildings_parsing.py` (HEAD failed 31/71; fix passes 71/71 in `.venv`, win32, Python 3.12.10). |
+| `data/MANIFEST.sha256` (uncommitted, 30 files) | Not ported | Generated manifest of the Documents copy's own `data/` tree. Desktop's tracked manifest describes Desktop's tree (279 files). |
+| `docs/STORAGE_REPORT.md` (uncommitted) | Not ported | Generated from that manifest. It reports 4 synthetic files (34,164,835 B) where Desktop's report says 0 synthetic: evidence for PLAN A4, to be resolved file-by-file in S4. |
+
+- Desktop is canonical. The Documents copy is left untouched; it holds the only
+  record of which M13R outputs were synthetic, so the owner should keep it at
+  least until S4 has compared its `data/` tree.
+- **Storage target retired (PLAN A10, owner directive 2026-12-14):** the
+  50-60 GB / 56 GB figures in `docs/STORAGE_BUDGET.md` and the "gold band"
+  check in `docs/STORAGE_REPORT.md` are historical and informational only.
+  Never generate or download data to fill a budget. Byte counts and the
+  real/synthetic split stay useful as provenance.
+- **Stale statement (PLAN A9):** the CHECKPOINT M13R line "Unity: NOT installed
+  (GATE)" is wrong; `docs/ENVIRONMENT.md` (Unity 2022.3.62f3, batchmode compile
+  exit 0 at M12) is authoritative. CHECKPOINT is an append-only log and is not
+  rewritten. The render pipeline (`pyproject.toml` says HDRP) is decided in S10;
+  URP is proposed.
+- **Environment conflict found:** see `docs/ENVIRONMENT.md`, "Known conflict:
+  PROJ database (S2)". `tests/test_m13r_geodata.py` gives 9 passed, 6 failed in
+  `.venv` on the owner machine (DEM, Sentinel and manifest classes). The same
+  file gives 15 passed on clean Linux (Python 3.13, rasterio from PyPI). The
+  failures are not caused by `4ae89c5`: none of those code paths changed.

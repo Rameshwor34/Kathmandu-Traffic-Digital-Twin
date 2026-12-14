@@ -46,3 +46,26 @@ and all non-Unity work continues without waiting.
 - Directive transient allowance: up to 140 GB; guard: ≥80 GB free must
   remain after each job's projected output (§6). Counted corpus target
   56 GB (band 50–60 GB, hard stop 60 GB) — see `docs/STORAGE_REPORT.md`.
+
+
+## Known conflict: PROJ database (S2, 2026-12-14)
+
+- Symptom (observed in `.venv`, `tests/test_m13r_geodata.py::TestBakeDemReal`):
+  `rasterio._err.CPLE_AppDefinedError: PROJ: proj_create_from_database:
+  C:\Program Files\PostgreSQL\18\share\...`. rasterio is loading the PROJ
+  database shipped with PostgreSQL 18 / PostGIS instead of its own bundled one,
+  so CRS operations fail.
+- Effect: 6 of 15 tests in `tests/test_m13r_geodata.py` fail on this machine
+  (DEM, Sentinel and manifest classes). The error text was read for the DEM
+  fallback test; the other 5 use the same rasterio CRS paths, but their
+  messages were NOT individually verified.
+- Likely cause: a machine- or user-level `PROJ_LIB` or `PROJ_DATA` variable set by
+  the PostgreSQL/PostGIS installer. Check (PowerShell):
+  `$env:PROJ_LIB; $env:PROJ_DATA;
+  [Environment]::GetEnvironmentVariable('PROJ_LIB','Machine');
+  [Environment]::GetEnvironmentVariable('PROJ_LIB','User')`
+- Session-only workaround (does not change the system):
+  `Remove-Item Env:PROJ_LIB, Env:PROJ_DATA -ErrorAction SilentlyContinue`
+  before running pytest or the bakers in the same PowerShell window.
+- A permanent fix (removing the variable) may affect PostGIS tooling; the owner
+  decides. No code change was made for this.

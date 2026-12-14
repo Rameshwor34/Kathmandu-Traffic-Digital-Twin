@@ -1,5 +1,9 @@
 # STORAGE_BUDGET
 
+> **Retired as a goal (2026-12-14, S2).** The 50-60 GB / 56 GB figures below
+> are historical. Storage size is not a project goal; never generate or
+> download data to fill a budget. See `docs/DECISIONS.md`, ADR 2026-12-14 (S2).
+
 Measured on this machine, Windows PowerShell. Update every milestone with
 actual measured sizes. Only meaningful content counts toward the long-term
 50-60 GB content goal: source datasets, processed layers, licensed assets,
