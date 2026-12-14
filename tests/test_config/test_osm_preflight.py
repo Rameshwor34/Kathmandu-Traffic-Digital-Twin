@@ -296,6 +296,7 @@ def test_cli_study_area_reader_accepts_synthetic_configured_feature(tmp_path):
                     {
                         "type": "Feature",
                         "properties": {
+                            "aoi_id": "valley",
                             "DISTRICT": "KATHMANDU",
                             "GaPa_NaPa": "Kathmandu",
                         },

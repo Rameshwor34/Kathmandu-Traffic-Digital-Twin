@@ -6,7 +6,7 @@ EPSG:32645 with control points for manual QA.
 
 Re-runnable command (directive §5a):
   .venv python scripts/create_alignment_overlay.py \
-      --boundary data/derived/valley_network/boundary.geojson \
+      --boundary configs/boundaries/kathmandu_valley_5mun.geojson \
       --dem data/derived/terrain_imagery_buildings/dem/dem_utm.tif \
       --sentinel data/derived/terrain_imagery_buildings/sentinel/sentinel_utm.tif \
       --buildings data/derived/terrain_imagery_buildings/buildings/buildings.parquet \

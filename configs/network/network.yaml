@@ -5,24 +5,31 @@ project:
   status: prototype
 
 study_area:
-  name: Kathmandu Metropolitan City (municipal graph QA pilot)
-  aoi_id: kmc_pilot
+  name: Kathmandu Valley (five core municipalities - Kathmandu, Kirtipur, Lalitpur, Bhaktapur, Madhyapur Thimi)
+  aoi_id: valley
   boundary:
-    path: datasets/external/boundaries/bagmati.geojson
+    # Pinned in S3 (2026-12-15): one tracked single-feature GeoJSON, regenerated and
+    # verified by scripts/create_valley_boundary.py (--check) from the source below.
+    path: configs/boundaries/kathmandu_valley_5mun.geojson
     feature_filter:
-      DISTRICT: KATHMANDU
-      GaPa_NaPa: Kathmandu
-    source: Open Knowledge Nepal LocalBoundaries
+      aoi_id: valley
+    source: Open Knowledge Nepal LocalBoundaries (union of five local-level units)
     source_url: https://localboundries.oknp.org/data/local-level/bagmati.geojson
+    source_file: datasets/external/boundaries/bagmati.geojson
+    source_sha256: f09aff92d41f0f0038136c30750722b054621a79e5519235699ee5add57c20ec
     retrieved_at: '2026-11-28'
-    sha256: f09aff92d41f0f0038136c30750722b054621a79e5519235699ee5add57c20ec
+    sha256: 036a968d7929ca9590f4cb751d68dad3baf2e2377fdb40457a6247943401702a
     license: CC BY 4.0
     geometry_crs: OGC:CRS84
-    area_km2_epsg32645: 49.475
-    osm_relation_id_name_crosscheck: 12394677
-  boundary_status: pilot_selected_not_full_valley
+    area_km2_epsg32645: 117.948
+  boundary_status: valley_pinned_s3
+  metadata_path: datasets/metadata/kathmandu-valley-5mun.yaml
 
-  scope_note: This administrative pilot does not represent the full Kathmandu Valley.
+  scope_note: >-
+    Five core municipalities of the Kathmandu Valley (117.948 km2 core, 500 m
+    extraction buffer). Not the whole valley basin: the rural municipalities and
+    other valley local units are outside this AOI. Experiments start on a 2-5
+    junction corridor inside it.
 
 coordinate_reference_systems:
   geographic: EPSG:4326

@@ -6,7 +6,7 @@ mosaics and clips to AOI boundary, writes Cloud-Optimized GeoTIFF (COG) with LZW
 
 Re-runnable command (directive §5a):
   .venv python scripts/bake_dem_real.py \
-      --boundary data/derived/valley_network/boundary.geojson \
+      --boundary configs/boundaries/kathmandu_valley_5mun.geojson \
       --output-dir data/derived/terrain_imagery_buildings/dem
 
 GLO-30 is a surface model (includes buildings/vegetation), not bare earth.
