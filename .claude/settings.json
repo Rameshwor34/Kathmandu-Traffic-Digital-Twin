@@ -1,0 +1,19 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./.venv/**)",
+      "Read(./data/raw/**)",
+      "Read(./data/sim_out/**)",
+      "Read(./**/*.pbf)",
+      "Read(./**/*.tif)",
+      "Read(./**/*.parquet)",
+      "Read(./**/*.graphml)",
+      "Read(./**/*.osm.xml)",
+      "Read(./**/*.net.xml)",
+      "Read(./unity/KTDT/Library/**)",
+      "Read(./unity/KTDT/Temp/**)"
+    ]
+  }
+}
