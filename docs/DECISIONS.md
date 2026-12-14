@@ -310,3 +310,34 @@ integrity rule 4).
   `.venv` on the owner machine (DEM, Sentinel and manifest classes). The same
   file gives 15 passed on clean Linux (Python 3.13, rasterio from PyPI). The
   failures are not caused by `4ae89c5`: none of those code paths changed.
+
+
+## ADR 2026-12-15 (S3): one pinned study boundary - five-municipality valley, 117.948 km2
+
+- **Decision (owner, 2026-12-15):** the study area is the union of five local units
+  from Open Knowledge Nepal `bagmati.geojson` (sha256 `f09aff92...c20ec`, CC BY 4.0):
+  KATHMANDU/Kathmandu 49.475, LALITPUR/Lalitpur 36.090, KATHMANDU/Kirtipur 14.716,
+  BHAKTAPUR/Madhyapur Thimi 11.127, BHAKTAPUR/Bhaktapur 6.540 = **117.948 km2**
+  (EPSG:32645), with the existing 500 m extraction buffer (159.983 km2). This supersedes
+  the KMC pilot (49.475 km2) as the configured AOI. It is not the whole valley basin.
+- **Pinned file:** `configs/boundaries/kathmandu_valley_5mun.geojson` (tracked, 11,696 B,
+  sha256 `036a968d...401702a`), single feature `aoi_id: valley`, written deterministically by
+  `scripts/create_valley_boundary.py`; `--check` re-derives it from the source and compares
+  geometry (symmetric difference < 1 m2). Pinned in `configs/network/network.yaml`,
+  `assets/MANIFEST.csv` (`valley_boundary_geojson`) and
+  `datasets/metadata/kathmandu-valley-5mun.yaml` (read by preflight via `study_area.metadata_path`).
+- **117.95 vs 133.7 km2 explained:** same polygon (symmetric difference 0.000000 km2). The old
+  `create_valley_boundary.py` reported `deg2 * 111.32**2`, which ignores latitude; the ratio
+  1.1337 matches 1/cos(27.68 deg). 133.7 km2 was never a real area.
+- **Found:** `data/derived/valley_network/boundary.geojson` on Desktop is a byte-identical copy of
+  the whole Bagmati province file (124 features, 20,297.8 km2), not a valley outline, yet it was the
+  `--boundary` for the M13R DEM/Sentinel/buildings bakes in `src/ktdt/build_all.py`. `build_all.py`
+  and the bakers' usage now point at the pinned file. M13R outputs baked against the province file
+  are suspect; S4 re-checks them (likely cause of 233,653 vs 22,912 buildings, NOT VERIFIED).
+- **Code changes:** `src/traffic_twin/valley_boundary.py` (selection by (DISTRICT, GaPa_NaPa), area
+  in EPSG:32645, canonical serialisation); `extraction/dryrun.py` finds the manifest row by the
+  configured `relative_path` (falls back to `bagmati_boundary_geojson`); `osm/preflight.py` reads
+  dataset metadata from `study_area.metadata_path` (default: KMC pilot file). `extract_osm_pilot.py`
+  still selects the same union itself (`--aoi valley`); a test asserts both give the same polygon.
+- **Not changed:** the M11 network/SUMO net (already built on this union). Other MANIFEST rows with
+  unquoted commas (M13R synthetic fallbacks) are left for S4.

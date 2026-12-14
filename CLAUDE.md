@@ -37,7 +37,8 @@ Filling a storage budget is not a goal. Never generate or download data to fill 
 - `src/traffic_twin/`: config, osm (preflight), extraction (PBF to GraphML), network (QA, road policy), analysis, sumo (netconvert, demand, runner, TraCI), protocol, `coords.py`, `stable_ids.py`, `tiling.py`
 - `src/ktdt/`: `build_all.py` (staged, cached build), `audit.py`, `sim_out_to_parquet.py`, `bake_replay.py`
 - `scripts/`: extraction, bakers (`bake_dem_real.py`, `bake_sentinel_real.py`, `bake_buildings_real.py`), `create_valley_boundary.py`, `check_repository.ps1`
-- `configs/network/network.yaml`: AOI, CRS (EPSG:4326 to EPSG:32645), buffer
+- `configs/network/network.yaml`: AOI (valley, 117.948 km2 + 500 m), CRS (EPSG:4326 to EPSG:32645), buffer
+- `configs/boundaries/kathmandu_valley_5mun.geojson`: pinned AOI; verify with `scripts\create_valley_boundary.py --check`
 - `data/registry.yaml`, `data/MANIFEST.sha256`, `data/provenance.json`: tracked manifests. Everything else under `data/` is git-ignored.
 - `datasets/external/`: Nepal PBF (ignored). `VehiclesNepal/`: license UNREVIEWED; never publish derivatives.
 - `tests/`: pytest suite. `unity/KTDT/`: Unity project (only .cs/.asmdef/manifest tracked). `viewer/`: web viewer.

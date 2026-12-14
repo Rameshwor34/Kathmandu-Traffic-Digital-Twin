@@ -1,30 +1,30 @@
 # STATE (update at every session end)
 
-Updated: 2026-12-14, S2
+Updated: 2026-12-15, S3
 
 ## HEAD
-- After S2: see the S2 docs commit (`docs: record S2 reconciliation ...`), on top of `4ae89c5` (fix) and `e87aef7` (S1).
+- After S3: the S3 docs commit, on top of `00f246a` (boundary pin). Earlier: `4bc6047`, `4ae89c5` (S2), `e87aef7`, `a4f0db5` (S1).
 
 ## Done
-- S1: audit (A1–A13 in `docs/PLAN.md`), setup files, plan. Pushed `a4f0db5`, `e87aef7`.
-- S2: Documents copy audited read-only (at `e1050df`, 3 uncommitted files; disposition table in
-  DECISIONS ADR 2026-12-14 (S2)). HANDOFF.md exists in neither copy.
-- S2: `_parse_height`/`_parse_levels` fix + 71 regression tests (`4ae89c5`): HEAD failed 31/71,
-  the Documents partial fix 28/71; the new fix passes 71/71 in `.venv` (win32, py3.12.10).
-- S2: storage target retired; A8–A10 doc contradictions recorded; PROJ conflict documented.
-- S2 test evidence (`.venv`, win32, py3.12.10, 2026-12-15, via VS Code Testing):
-  all files except the two below: 1043 collected, 1039 passed, 4 skipped, 0 failed (716 s);
-  `test_bake_buildings_parsing.py` 71 passed; `test_m13r_geodata.py` 9 passed, 6 failed (PROJ conflict).
+- S1: audit (A1-A13 in `docs/PLAN.md`), setup files, plan.
+- S2: Documents copy reconciled (DECISIONS ADR S2); `_parse_*` fix + 71 tests (`4ae89c5`); storage target retired.
+- S3: study area pinned to the five-municipality valley, 117.948 km2 (EPSG:32645) + 500 m buffer
+  (owner decision). `configs/boundaries/kathmandu_valley_5mun.geojson` sha256 `036a968d...`;
+  verify with `scripts/create_valley_boundary.py --check`. 133.7 km2 was a deg2 area formula (DECISIONS ADR S3).
+- S3 test evidence (`.venv`, win32, py3.12.10, VS Code Testing, 2026-12-15): full suite
+  1135 passed, 4 skipped, 6 failed in 1669 s. The 6 are the known PROJ-conflict failures in
+  `test_m13r_geodata.py`. Linux (py3.13): 1134 passed, 8 skipped, 2 Windows-path tests fail by design.
 
 ## Next
-- S3: pin one 5-municipality boundary (SHA, area); explain 117.95 vs 133.7 km².
+- S4: rebake DEM/Sentinel/buildings against the pinned boundary, real data only. The M13R outputs on
+  Desktop were baked against a copy of the whole Bagmati province (20,297.8 km2), so treat them as invalid.
+  Explain 22,912 vs 233,653 buildings; fix real/synthetic labels (A4) and the remaining malformed
+  MANIFEST.csv rows; profile the >600 s overlay timeout first.
 
 ## Blockers / open questions for owner
-- PROJ conflict: rasterio loads PostgreSQL 18/PostGIS `proj.db`; 6 tests in
-  `tests/test_m13r_geodata.py` fail on this machine (pass on clean Linux). See ENVIRONMENT.md.
-  Owner decides whether to remove the machine `PROJ_LIB`/`PROJ_DATA` variable.
+- PROJ conflict: rasterio loads PostgreSQL 18/PostGIS `proj.db`; 6 tests fail on this machine (see
+  ENVIRONMENT.md). S4 rasterio bakes will hit it too: decide on the PROJ_LIB/PROJ_DATA fix before S4.
 - Push from the cloud sandbox is blocked (403); pushes go through VS Code Sync on the owner PC.
-- Commit e1050df and earlier use author email `p.rameshwarpoudel20342074@gmail.com`; S1+ use the
-  noreply address from repo config. Owner: verify the Gmail address on GitHub if those should count.
-- Keep the Documents copy until S4 compares its `data/` tree (only record of synthetic M13R outputs).
-- Real/synthetic labelling of M13R geodata is contradictory (A4); no claims from it until S4.
+- Commits up to e1050df use `p.rameshwarpoudel20342074@gmail.com`; S1+ use the noreply address.
+- Keep the Documents copy until S4 compares its `data/` tree.
+- S4 downloads (GLO-30 tiles, Sentinel-2 scenes) need owner approval if any single download is > 200 MB.
