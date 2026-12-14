@@ -3,7 +3,7 @@
 
 Re-runnable command (directive §5a):
   .venv python scripts/bake_buildings.py \
-      --boundary data/derived/valley_network/boundary.geojson \
+      --boundary configs/boundaries/kathmandu_valley_5mun.geojson \
       --osm-xml data/derived/valley_network/pilot.policy.osm.xml \
       --output-dir data/derived/terrain_imagery_buildings/buildings
 

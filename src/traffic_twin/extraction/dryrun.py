@@ -83,6 +83,25 @@ def load_manifest(path: str | Path) -> dict[str, dict[str, str]]:
     return manifest
 
 
+def manifest_row_for_path(
+    manifest: Mapping[str, Mapping[str, str]], relative_path: str
+) -> tuple[str | None, Mapping[str, str] | None]:
+    """Find the manifest row whose ``relative_path`` equals ``relative_path``.
+
+    Paths are compared in POSIX form, so ``a\\b`` and ``a/b`` match. Falls back
+    to ``BOUNDARY_ASSET_ID`` only when no row names the configured path, which
+    keeps configs that point straight at the source asset working.
+    """
+    wanted = relative_path.replace("\\", "/").strip().removeprefix("./")
+    for asset_id, row in manifest.items():
+        candidate = (row.get("relative_path") or "").replace("\\", "/").strip().removeprefix("./")
+        if candidate and candidate == wanted:
+            return asset_id, row
+    if BOUNDARY_ASSET_ID in manifest:
+        return BOUNDARY_ASSET_ID, manifest[BOUNDARY_ASSET_ID]
+    return None, None
+
+
 def _verify_file(path: Path, expected_sha256: str | None, *, verify_hash: bool) -> dict[str, Any]:
     exists = path.is_file()
     actual: str | None = None
@@ -163,11 +182,13 @@ def build_extraction_plan(
         problems.append(f"boundary SHA-256 does not match config pin: {boundary_rel}")
 
     boundary_manifest_match: bool | None = None
-    if manifest is not None and BOUNDARY_ASSET_ID in manifest:
-        row = manifest[BOUNDARY_ASSET_ID]
-        boundary_manifest_match = boundary_check["sha256_actual"] == row.get("sha256")
-        if boundary_manifest_match is False:
-            problems.append(f"boundary SHA-256 does not match MANIFEST asset {BOUNDARY_ASSET_ID}")
+    boundary_asset_id: str | None = None
+    if manifest is not None:
+        boundary_asset_id, row = manifest_row_for_path(manifest, boundary_rel)
+        if row is not None:
+            boundary_manifest_match = boundary_check["sha256_actual"] == row.get("sha256")
+            if boundary_manifest_match is False:
+                problems.append(f"boundary SHA-256 does not match MANIFEST asset {boundary_asset_id}")
 
     area_km2: float | None = None
     buffered_km2: float | None = None
@@ -223,7 +244,7 @@ def build_extraction_plan(
         "crs": {"storage": storage_crs, "metric": metric_crs, "boundary_source": source_crs},
         "boundary": {
             "path": boundary_rel,
-            "asset_id": BOUNDARY_ASSET_ID,
+            "asset_id": boundary_asset_id,
             "feature_count_in_file": feature_count,
             "area_km2": area_km2,
             "buffered_area_km2": buffered_km2,
@@ -337,6 +358,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 __all__ = [
     "BOUNDARY_ASSET_ID",
+    "manifest_row_for_path",
     "DEFAULT_AUDIT_TAGS",
     "DEFAULT_OUTPUT_DIR",
     "DEFAULT_PBF_ASSET_ID",

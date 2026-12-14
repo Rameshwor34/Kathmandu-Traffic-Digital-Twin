@@ -3,7 +3,7 @@
 
 Re-runnable command (directive §5a):
   .venv python scripts/bake_dem.py \
-      --boundary data/derived/valley_network/boundary.geojson \
+      --boundary configs/boundaries/kathmandu_valley_5mun.geojson \
       --output-dir data/derived/terrain_imagery_buildings/dem
 
 Creates a synthetic DEM for the valley AOI (explicitly labeled SYNTHETIC).

@@ -74,7 +74,7 @@ def test_blank_aoi_id_rejected():
 
 def test_real_network_config_carries_contract():
     config = load_config("configs/network/network.yaml")
-    assert config["study_area"]["aoi_id"] == "kmc_pilot"
+    assert config["study_area"]["aoi_id"] == "valley"
     settings = config["osm_extraction"]
     assert settings["tier"] == "L1_valley"
     assert settings["seed"] == 42

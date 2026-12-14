@@ -98,7 +98,7 @@ TERRAIN_IMAGERY_DIR = ROOT / "data" / "derived" / "terrain_imagery_buildings"
 TERRAIN_DEM_DIR = TERRAIN_IMAGERY_DIR / "dem"
 TERRAIN_SENTINEL_DIR = TERRAIN_IMAGERY_DIR / "sentinel"
 TERRAIN_BUILDINGS_DIR = TERRAIN_IMAGERY_DIR / "buildings"
-VALLEY_BOUNDARY_PATH = VALLEY_EXTRACTION_DIR / "boundary.geojson"
+VALLEY_BOUNDARY_PATH = ROOT / "configs" / "boundaries" / "kathmandu_valley_5mun.geojson"  # pinned in S3
 VALLEY_POLICY_OSM_XML = VALLEY_EXTRACTION_DIR / "pilot.policy.osm.xml"
 NEPA_LATEST_PBF = ROOT / "datasets" / "external" / "osm" / "kathmandu-metropolitan-pilot" / "nepal-latest.osm.pbf"
 
@@ -219,13 +219,13 @@ def stage_terrain_imagery_buildings() -> None:
 
     Re-runnable commands (directive §5a):
       .venv python scripts/bake_dem_real.py \
-          --boundary data/derived/valley_network/boundary.geojson \
+          --boundary configs/boundaries/kathmandu_valley_5mun.geojson \
           --output-dir data/derived/terrain_imagery_buildings/dem
       .venv python scripts/bake_sentinel_real.py \
-          --boundary data/derived/valley_network/boundary.geojson \
+          --boundary configs/boundaries/kathmandu_valley_5mun.geojson \
           --output-dir data/derived/terrain_imagery_buildings/sentinel
       .venv python scripts/bake_buildings_real.py \
-          --boundary data/derived/valley_network/boundary.geojson \
+          --boundary configs/boundaries/kathmandu_valley_5mun.geojson \
           --pbf datasets/external/osm/kathmandu-metropolitan-pilot/nepal-latest.osm.pbf \
           --output-dir data/derived/terrain_imagery_buildings/buildings
 

@@ -6,7 +6,7 @@ clips to boundary, writes GeoParquet + metadata with height attributes.
 
 Re-runnable command (directive §5a):
   .venv python scripts/bake_buildings_real.py \
-      --boundary data/derived/valley_network/boundary.geojson \
+      --boundary configs/boundaries/kathmandu_valley_5mun.geojson \
       --pbf datasets/external/osm/kathmandu-metropolitan-pilot/nepal-latest.osm.pbf \
       --output-dir data/derived/terrain_imagery_buildings/buildings
 

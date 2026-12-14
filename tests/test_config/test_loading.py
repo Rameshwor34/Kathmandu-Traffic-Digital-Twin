@@ -72,7 +72,7 @@ def test_cross_config_rejects_boundary_path_escape(tmp_path):
     shutil.copytree(ROOT / "configs", tmp_path / "configs")
     network = tmp_path / "configs/network/network.yaml"
     content = network.read_text(encoding="utf-8").replace(
-        "datasets/external/boundaries/bagmati.geojson", "../../outside.geojson"
+        "configs/boundaries/kathmandu_valley_5mun.geojson", "../../outside.geojson"
     )
     network.write_text(content, encoding="utf-8")
     with pytest.raises(ConfigError, match="invalid project-relative path"):

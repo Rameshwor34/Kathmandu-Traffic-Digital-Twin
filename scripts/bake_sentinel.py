@@ -3,7 +3,7 @@
 
 Re-runnable command (directive §5a):
   .venv python scripts/bake_sentinel.py \
-      --boundary data/derived/valley_network/boundary.geojson \
+      --boundary configs/boundaries/kathmandu_valley_5mun.geojson \
       --output-dir data/derived/terrain_imagery_buildings/sentinel
 
 Generates SYNTHETIC Sentinel-2 L2A imagery placeholder for the valley AOI,

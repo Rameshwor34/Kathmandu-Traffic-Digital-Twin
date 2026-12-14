@@ -1,0 +1,51 @@
+dataset:
+  id: kathmandu_valley_5mun_boundary
+  purpose: valley_study_area_s3
+  # Five core municipalities only; the rural municipalities and other local
+  # units of the valley basin are outside this AOI.
+  represents_full_kathmandu_valley: false
+  feature:
+    aoi_id: valley
+
+source:
+  publisher: Open Knowledge Nepal
+  project: LocalBoundaries
+  url: https://localboundries.oknp.org/data/local-level/bagmati.geojson
+  repository: https://github.com/openknowledgenp/localboundaries
+  license: CC BY 4.0
+  attribution: Open Knowledge Nepal, LocalBoundaries, CC BY 4.0
+  retrieved_at: '2026-11-28'
+  upstream_bytes: 1085038
+  upstream_sha256: f09aff92d41f0f0038136c30750722b054621a79e5519235699ee5add57c20ec
+  derivation: >-
+    Union of five features selected by (DISTRICT, GaPa_NaPa) - KATHMANDU/Kathmandu,
+    KATHMANDU/Kirtipur, LALITPUR/Lalitpur, BHAKTAPUR/Bhaktapur,
+    BHAKTAPUR/Madhyapur Thimi - by scripts/create_valley_boundary.py.
+  # Pinned derived file (configs/boundaries/kathmandu_valley_5mun.geojson).
+  bytes: 11696
+  sha256: 036a968d7929ca9590f4cb751d68dad3baf2e2377fdb40457a6247943401702a
+
+geometry:
+  format: GeoJSON
+  crs: OGC:CRS84
+  projected_area_crs_for_calculation: EPSG:32645
+  area_km2: 117.948
+  area_method: Shapely polygon area after PyProj coordinate transform to UTM zone 45N
+  components_km2:
+    Kathmandu: 49.475
+    Lalitpur: 36.090
+    Kirtipur: 14.716
+    Madhyapur Thimi: 11.127
+    Bhaktapur: 6.540
+
+cross_check:
+  # A union of five local units has no single OpenStreetMap relation.
+  openstreetmap_relation_id: null
+  note: >-
+    Identity is checked per component via (DISTRICT, GaPa_NaPa). An earlier label
+    of ~133.7 km2 came from a deg2 * 111.32**2 estimate that ignored latitude.
+
+limitations:
+  - Administrative limits of five municipalities, not a physical or planning boundary of the whole Kathmandu Valley.
+  - Verify the data publisher's source vintage before interpreting boundary precision.
+  - This geometry contains no traffic observations, demand, or calibration information.

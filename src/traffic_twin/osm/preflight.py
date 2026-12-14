@@ -21,6 +21,7 @@ from traffic_twin.config import (
     ConfigError,
     PROJECT_ROOT,
     load_config,
+    resolve_project_path,
     validate_all_configs,
 )
 
@@ -215,6 +216,18 @@ def _check_configuration_details(
         invalid=invalid,
     )
     return checks
+
+
+DEFAULT_DATASET_METADATA = "datasets/metadata/kathmandu-metropolitan-pilot.yaml"
+
+
+def _dataset_metadata_path(config: dict[str, Any], root: Path) -> Path:
+    """Dataset metadata named by ``study_area.metadata_path``, else the KMC pilot file."""
+    study_area = config.get("study_area")
+    configured = study_area.get("metadata_path") if isinstance(study_area, dict) else None
+    if isinstance(configured, str) and configured.strip():
+        return resolve_project_path(configured, root)
+    return root / DEFAULT_DATASET_METADATA
 
 
 def _read_dataset_metadata(path: Path) -> dict[str, Any]:
@@ -652,7 +665,7 @@ def run_extraction_preflight(
 
     checks: list[dict[str, Any]] = []
     network_config_path = root / "configs/network/network.yaml"
-    metadata_path = root / "datasets/metadata/kathmandu-metropolitan-pilot.yaml"
+    metadata_path = root / DEFAULT_DATASET_METADATA
     config: dict[str, Any] = {}
     dataset_metadata: dict[str, Any] = {}
     config_bytes: bytes | None = None
@@ -685,6 +698,8 @@ def run_extraction_preflight(
         checks.extend(_check_configuration_details(config))
 
     try:
+        if config:
+            metadata_path = _dataset_metadata_path(config, root)
         dataset_metadata = _read_dataset_metadata(metadata_path)
     except ConfigError as exc:
         _record(

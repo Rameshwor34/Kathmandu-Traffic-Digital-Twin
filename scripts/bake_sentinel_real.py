@@ -8,7 +8,7 @@ Reads scale and offset from metadata and applies exactly once.
 
 Re-runnable command (directive §5a):
   .venv python scripts/bake_sentinel_real.py \
-      --boundary data/derived/valley_network/boundary.geojson \
+      --boundary configs/boundaries/kathmandu_valley_5mun.geojson \
       --output-dir data/derived/terrain_imagery_buildings/sentinel
 
 --allow-synthetic flag (off by default) writes synthetic output to
