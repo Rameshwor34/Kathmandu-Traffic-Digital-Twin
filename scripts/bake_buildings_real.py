@@ -23,7 +23,10 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
+import numbers
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -203,41 +206,74 @@ def _extract_buildings_from_pbf(
     return gdf
 
 
-def _parse_height(value: Optional[str]) -> Optional[float]:
-    """Parse height value safely, handling various units."""
-    if value is None:
-        return None
-    # Handle NaN float values
-    if isinstance(value, float) and np.isnan(value):
-        return None
-    value = str(value).strip().lower()
-    try:
-        # Try direct float
-        return float(value)
-    except ValueError:
-        pass
-    
-    # Try to extract number from strings like "10m", "10 meters", "32.8ft"
-    import re
-    match = re.match(r'^([\d.]+)\s*(m|meter|metres?|meters?|ft|feet)?$', value)
-    if match:
-        num = float(match.group(1))
-        unit = match.group(2) or 'm'
-        if unit in ('ft', 'feet'):
-            return num * 0.3048
-        return num
-    
-    return None
+_HEIGHT_PATTERN = re.compile(
+    r"^(\d+(?:\.\d+)?|\.\d+)\s*(m|meters?|metres?|ft|feet)?$"
+)
+_FEET_TO_METRES = 0.3048
 
 
-def _parse_levels(value: Optional[str]) -> Optional[int]:
-    """Parse building:levels value safely."""
+def _numeric_scalar(value: Any) -> tuple[bool, Optional[float]]:
+    """Classify a tag value that GeoPandas may hand over as a number.
+
+    Returns ``(is_numeric, finite_value)``. ``is_numeric`` is True for Python
+    and NumPy real scalars (and booleans, which are rejected as measurements);
+    ``finite_value`` is the value as a float, or None when it is NaN, infinite
+    or boolean. Missing OSM tags arrive as ``float('nan')``.
+    """
+    if isinstance(value, (bool, np.bool_)):
+        return True, None
+    if isinstance(value, (numbers.Real, np.integer, np.floating)):
+        as_float = float(value)
+        return True, as_float if math.isfinite(as_float) else None
+    return False, None
+
+
+def _parse_height(value: Any) -> Optional[float]:
+    """Parse an OSM ``height`` tag to metres, or None if missing or invalid.
+
+    Accepts numbers (Python or NumPy) and strings such as "10", "10 m",
+    "10 metres" or "32.8 ft". Rejects NaN, infinities, booleans, malformed
+    strings ("1.2.3m") and non-positive heights.
+    """
     if value is None:
         return None
-    try:
-        return int(float(value.strip()))
-    except (ValueError, TypeError):
+    is_numeric, height = _numeric_scalar(value)
+    if not is_numeric:
+        text = str(value).strip().lower()
+        if not text:
+            return None
+        try:
+            height = float(text)
+        except ValueError:
+            match = _HEIGHT_PATTERN.match(text)
+            if match is None:
+                return None
+            height = float(match.group(1))
+            if match.group(2) in ("ft", "feet"):
+                height *= _FEET_TO_METRES
+    if height is None or not math.isfinite(height) or height <= 0:
         return None
+    return height
+
+
+def _parse_levels(value: Any) -> Optional[int]:
+    """Parse an OSM ``building:levels`` tag to an int, or None if invalid.
+
+    Accepts numbers (Python or NumPy) and numeric strings ("2", "2.0").
+    Fractional values truncate toward zero ("2.7" -> 2), as before.
+    Rejects NaN, infinities, booleans, malformed strings and negatives.
+    """
+    if value is None:
+        return None
+    is_numeric, levels = _numeric_scalar(value)
+    if not is_numeric:
+        try:
+            levels = float(str(value).strip())
+        except ValueError:
+            return None
+    if levels is None or not math.isfinite(levels) or levels < 0:
+        return None
+    return int(levels)
 
 
 def _estimate_height(building_type: str, levels: Optional[int]) -> tuple[Optional[float], str]:
