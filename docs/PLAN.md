@@ -1,0 +1,60 @@
+# KTDT plan (written S1, 2026-12-14)
+
+The S1 audit findings come first, because every later unit depends on them. "Claimed" means a doc says it; "verified" means a command was run in that session.
+
+## S1 audit findings
+
+| # | Finding | Evidence | Status / unit |
+|---|---|---|---|
+| A1 | `docs/HANDOFF.md` does not exist in the Desktop copy. Handoff state was reconstructed from CHECKPOINT/PROGRESS/DECISIONS. | directory listing of `docs/` | Open: check the Documents copy in S2 |
+| A2 | Local `main` == last-fetched `origin/main` == `e1050df` (M13R buildings/DEM fix). Reflog: 107 entries, all `Rameshwor Poudel <104821101+Rameshwor34@users.noreply.github.com>`. | `.git/refs`, `.git/FETCH_HEAD`, `.git/logs/HEAD` | A live `git fetch` was not run in S1 (shell unavailable) |
+| A3 | The repo-local config sets only `user.email` (noreply). `user.name` must come from the global config. | `.git/config` | The owner confirms in S1 preflight |
+| A4 | Labelling contradiction: `STORAGE_REPORT.md` (2026-12-13) says 0.513 GB, 100% "real", 0 synthetic. The M13R CHECKPOINT entry says the DEM, Sentinel-2 and buildings outputs were synthetic fallbacks (4,971 synthetic buildings), and two later commits claim real data. | `docs/STORAGE_REPORT.md`, CHECKPOINT §M13R | S4: per-file real/synthetic audit before any claim |
+| A5 | Two valley areas are in use: 117.95 km² ("core", M11 network) and ~133.7 km² (M13R dissolved boundary from 5 municipalities). Earlier pilot (KMC) was 49.475 km². | CHECKPOINT M11/M13R, PROGRESS | S3 |
+| A6 | Building counts 22,912 vs 233,653 are not in the docs I read; the source is unlocated. | grep of `docs/*.md` | S4 |
+| A7 | SUMO net (M11): 82,210 junctions / 330,555 edges vs graph 31,233 nodes / 75,813 directed edges, 47 TLS. Internal junctions/edges likely inflate the counts. | CHECKPOINT M11 | S5 |
+| A8 | Documents copy: DECISIONS (M10) says it is stale at `85b7462` and ignored, but the M13R entry says it *started* in the Documents checkout at `d954b74`. These contradict each other; the Documents copy may hold unpushed work (the `_parse_*` fix). | DECISIONS.md:274, CHECKPOINT §M13R | S2 |
+| A9 | ENVIRONMENT.md says Unity 2022.3.62f3 is installed and compiles. The M13R entry says "Unity: NOT installed". `pyproject.toml` says "Unity HDRP". | docs | Fix the docs in S2; render pipeline decision in S10 |
+| A10 | Docs carry a 56 GB storage target (STORAGE_BUDGET/REPORT, "gold band FAIL"). That target is retired as a goal. | `docs/STORAGE_*.md` | Docs edit in S2 (no data change) |
+| A11 | Last recorded full suite: 1048 passed, 10 skipped, 961 s (M13R, 2026-12-13). Not re-run in S1. | CHECKPOINT | Re-run in S2 |
+| A12 | Root holds ~30 `.pytest-tmp-*` dirs (git-ignored). `.freebuff/` is untracked and has its own `.gitignore`. | listing, `.gitignore:128` | Owner decides cleanup; nothing deleted |
+| A13 | Netconvert-guessed signal programs are synthetic. No observed timings or counts exist in the repo. | sumo-conversion.md, DECISIONS | Paper constraint |
+
+## Units (one per session)
+
+**S1: Audit, git preflight, setup files, plan.** Done when `.claude/settings.json`, `.claude/agents/{scout,runner,reviewer}.md`, `CLAUDE.md`, `docs/STATE.md` and `docs/PLAN.md` are committed and pushed, with `HEAD == origin/main` shown.
+
+**S2: Reconcile Desktop and Documents copies.** Read-only first: `git log --oneline --all`, `git status`, and `git diff` of Documents vs Desktop `e1050df`. List unpushed commits and uncommitted files, and locate HANDOFF.md. Port the `_parse_*` fix with its tests (fail before, pass after). Fix the doc contradictions A8–A10. Re-run the full suite.
+Done: a table of every Documents-only change with its disposition (ported / dropped + why); suite green; pushed. The Documents copy is never deleted.
+
+**S3: Pin one valley boundary.** Choose a single 5-municipality boundary file (Kathmandu, Lalitpur, Bhaktapur, Madhyapur Thimi, Kirtipur). Record its source URL, licence, SHA-256, CRS, and area in EPSG:32645. Explain 117.95 vs 133.7 km² (buffer? core vs dissolved? different source?) with a script that prints both areas. Changing the study area needs owner approval.
+Done: `configs/` points to one boundary; a test asserts its SHA and area (tolerance 0.01 km²); a DECISIONS entry.
+
+**S4: Real-only geodata rebake.** Profile the >600 s overlay timeout first (cProfile or timing per stage). Rebake the DEM (GLO-30), Sentinel-2 and OSM buildings, clipped to the S3 boundary. Real data only: fail hard if a source is missing, and keep synthetic fallbacks off. Explain 22,912 vs 233,653 buildings (area, tag filter, multipolygon relations, clip). Produce an alignment overlay with control points. Fix the real/synthetic labels in MANIFEST and STORAGE_REPORT (A4).
+Done: per-file provenance table; overlay PNG; tests. Ask first if any download is over 200 MB.
+
+**S5: SUMO network audit.** Report junctions/edges with and without internal elements (`internal` function, `:`-prefixed IDs), dead ends, strongly connected components, the share of edges reachable from the largest SCC, TLS count vs OSM `highway=traffic_signals`, and a short smoke run with teleport counts.
+Done: `scripts/audit_sumo_net.py` + a JSON report + tests; counts reconciled against A7.
+
+**S6: Experiment harness.** Pick a 2–5 junction corridor (verified signalised; see the junction protocol below). Config-driven runs: controller × demand level/OD pattern × seed. Metrics: delay, queue, throughput, teleports, with warm-up excluded. Deterministic output paths plus a manifest.
+
+**S7: Baselines.** Fixed-time, Webster, actuated, max-pressure. Webster gets a unit test against a textbook example.
+
+**S8: Sweeps and figures.** At least 5 demand levels/OD patterns × at least 10 seeds. 95% CIs, paired tests (Wilcoxon signed-rank on shared seeds, Holm correction) and rank-stability statistics (Kendall's τ across scenarios). RL (PPO/DQN) only after the baselines are complete. Every result gets a row in `paper/claims.csv` (claim → script → output file).
+
+**S9: Paper draft.** Frame it as a testbed plus robustness study. Every number in it is traceable through `claims.csv`; every citation is verified online; the reviewer agent pass happens before sharing. No GNN forecasting claim on synthetic demand.
+
+**S10+: Visuals.** First a deck.gl/Three.js dashboard (dark theme, flows, signals, queues, controller A/B replay from recorded runs). Then Unity: terrain, buildings, instanced vehicles. Proposed render pipeline: URP. On an RTX 5060 8 GB / 16 GB RAM machine, URP with GPU instancing and LOD handles thousands of vehicles. HDRP adds cost the demo doesn't need. HDRP would need specific features to justify it (volumetrics, physically based sky).
+
+## Manual turning-count protocol (owner collects; draft, refined in S6)
+- Choose 2–3 junctions from the S6 corridor, visually confirmed to have operating signals (not police-controlled at count time). Note this, since OSM signal tags are not proof of operation.
+- Per junction: 2 weekday peaks (08:30–10:00 and 16:30–18:00) plus 1 off-peak hour, counted in 15-min bins.
+- Count each approach × movement (left/through/right/U), by class: motorcycle, car/taxi, microbus/van, bus, truck, other.
+- Record cycle length and green splits with a stopwatch over 5 cycles, and note any manual override.
+- Video is optional for recounting. No faces or plates are published, and raw video stays private.
+- Output: one CSV per session (`date, junction_id, approach, movement, class, bin_start, count, observer`) plus a notes file. Observed data is labelled `observed` and stored under `data/observed/` (ignored; summary tracked).
+
+## Risks
+- Real signal timings are unknown. Treat all programs as synthetic until the protocol data exist.
+- Demand is synthetic. Claims are limited to ranking robustness under assumed demand, not accuracy.
+- The full suite is slow (961 s). Use targeted tests per commit and the full suite at session end.
