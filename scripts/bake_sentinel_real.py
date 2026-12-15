@@ -41,6 +41,8 @@ isolate_proj_environment()
 import geopandas as gpd
 import numpy as np
 import pyproj
+import shapely
+import shapely.geometry
 import rasterio
 from rasterio.mask import mask
 from rasterio.warp import calculate_default_transform, reproject, Resampling
@@ -58,260 +60,6 @@ def _sha256_file(path: Path) -> str:
         for chunk in iter(lambda: handle.read(1 << 20), b""):
             digest.update(chunk)
     return digest.hexdigest()
-
-
-def _search_earth_search(
-    bounds_4326: tuple[float, float, float, float],
-    start_date: str,
-    end_date: str,
-    max_cloud: float = 20.0,
-) -> list[dict]:
-    """Search Earth Search STAC API for Sentinel-2 L2A scenes."""
-    from pystac_client import Client
-    
-    catalog = Client.open("https://earth-search.aws.element84.com/v1")
-    search = catalog.search(
-        collections=["sentinel-2-l2a"],
-        bbox=bounds_4326,
-        datetime=f"{start_date}/{end_date}",
-        query={"eo:cloud_cover": {"lt": max_cloud}},
-        max_items=100,
-    )
-    items = list(search.items())
-    return [item.to_dict() for item in items]
-
-
-def _search_planetary_computer(
-    bounds_4326: tuple[float, float, float, float],
-    start_date: str,
-    end_date: str,
-    max_cloud: float = 20.0,
-) -> list[dict]:
-    """Search Planetary Computer STAC API for Sentinel-2 L2A scenes."""
-    import planetary_computer
-    from pystac_client import Client
-    
-    catalog = Client.open("https://planetarycomputer.microsoft.com/api/stac/v1", modifier=planetary_computer.sign_inplace)
-    search = catalog.search(
-        collections=["sentinel-2-l2a"],
-        bbox=bounds_4326,
-        datetime=f"{start_date}/{end_date}",
-        query={"eo:cloud_cover": {"lt": max_cloud}},
-        max_items=100,
-    )
-    items = list(search.items())
-    return [item.to_dict() for item in items]
-
-
-def _calculate_aoi_cloud_cover(item: dict, aoi_geom) -> float:
-    """Calculate cloud cover percentage within AOI using SCL band.
-    
-    This is a simplified version - in practice would need to read SCL band
-    and compute cloud pixels within AOI. For now, use scene-level cloud cover.
-    """
-    # TODO: Implement SCL-based AOI cloud cover calculation
-    # For now, return scene-level cloud cover as proxy
-    return item.get("properties", {}).get("eo:cloud_cover", 100.0)
-
-
-def _select_best_scenes(
-    items: list[dict],
-    aoi_geom,
-    max_scenes: int = 3,
-) -> list[dict]:
-    """Select best scenes: single best post-monsoon date, add only to fill gaps."""
-    # Sort by cloud cover (ascending) then by date (prefer post-monsoon Oct-Nov)
-    def scene_score(item):
-        props = item.get("properties", {})
-        cloud = props.get("eo:cloud_cover", 100.0)
-        date_str = props.get("datetime", "")
-        try:
-            dt = datetime.fromisoformat(date_str.replace("Z", "+00:00"))
-            month = dt.month
-            # Post-monsoon bonus (Oct=10, Nov=11)
-            monsoon_bonus = 0 if month in (10, 11) else 10
-        except:
-            monsoon_bonus = 10
-        return (cloud + monsoon_bonus, -dt.timestamp() if 'dt' in locals() else 0)
-    
-    sorted_items = sorted(items, key=scene_score)
-    return sorted_items[:max_scenes]
-
-
-def _download_sentinel_bands(
-    item: dict,
-    bands: list[str],
-    aoi_bounds_4326: tuple[float, float, float, float],
-    temp_dir: Path,
-) -> dict[str, Path]:
-    """Download Sentinel-2 bands as COGs using windowed reads."""
-    import requests
-    from tqdm import tqdm
-    
-    # Map standard Sentinel-2 band names to STAC asset names (Earth Search / Planetary Computer)
-    # Earth Search L2A uses: blue, green, red, nir08 for 10m bands
-    band_asset_map = {
-        "B02": ["blue", "coastal", "B02"],
-        "B03": ["green", "B03"],
-        "B04": ["red", "B04"],
-        "B08": ["nir08", "nir", "B08"],
-        "B05": ["rededge1", "B05"],
-        "B06": ["rededge2", "B06"],
-        "B07": ["rededge3", "B07"],
-        "B8A": ["nir", "B8A"],
-        "B11": ["swir16", "B11"],
-        "B12": ["swir22", "B12"],
-    }
-    
-    assets = item.get("assets", {})
-    downloaded = {}
-    
-    for band in bands:
-        asset_key = None
-        # Try mapped names first
-        for candidate in band_asset_map.get(band, [band]):
-            if candidate in assets:
-                asset_key = candidate
-                break
-        
-        # Fallback: try to find by partial match with "10m" in name
-        if asset_key is None:
-            for key in assets:
-                if band.lower() in key.lower() and "10m" in key.lower():
-                    asset_key = key
-                    break
-        
-        if asset_key is None:
-            raise RuntimeError(f"Band {band} not found in item assets: {list(assets.keys())}")
-        
-        asset = assets[asset_key]
-        href = asset.get("href")
-        if not href:
-            raise RuntimeError(f"Band {band} asset {asset_key} has no href")
-        
-        # Sign URL if needed (Planetary Computer)
-        if "planetarycomputer" in href or "pc-" in href:
-            import planetary_computer
-            href = planetary_computer.sign(href)
-        
-        local_path = temp_dir / f"{item['id']}_{band}.tif"
-        print(f"Downloading {band} (asset: {asset_key}) from {href[:80]}...")
-        
-        # Use rasterio to read windowed - but for full download, just stream
-        resp = requests.get(href, stream=True, timeout=300)
-        resp.raise_for_status()
-        local_path.parent.mkdir(parents=True, exist_ok=True)
-        with local_path.open('wb') as f:
-            for chunk in resp.iter_content(chunk_size=1 << 20):
-                f.write(chunk)
-        
-        downloaded[band] = local_path
-        print(f"  Downloaded {band}: {local_path.stat().st_size/1e6:.1f} MB")
-    
-    return downloaded
-
-
-def _apply_scale_offset(
-    src: rasterio.io.DatasetReader,
-    band_idx: int,
-) -> np.ndarray:
-    """Read band and apply scale/offset from metadata exactly once."""
-    data = src.read(band_idx)
-    scale = src.scales[band_idx - 1] if src.scales else 1.0
-    offset = src.offsets[band_idx - 1] if src.offsets else 0.0
-    if scale != 1.0 or offset != 0.0:
-        data = data.astype(np.float32) * scale + offset
-    return data
-
-
-def _mosaic_and_clip_sentinel(
-    scene_paths: dict[str, list[Path]],  # band -> list of scene paths
-    bands: list[str],
-    boundary_geom,
-    boundary_utm,
-    output_path: Path,
-    target_crs: str = "EPSG:32645",
-    resolution: float = 10.0,
-) -> dict[str, Any]:
-    """Mosaic Sentinel-2 scenes per band and clip to boundary."""
-    
-    minx, miny, maxx, maxy = boundary_utm.bounds
-    width = int(np.ceil((maxx - minx) / resolution))
-    height = int(np.ceil((maxy - miny) / resolution))
-    transform_utm = rasterio.transform.from_bounds(minx, miny, maxx, maxy, width, height)
-    
-    # Mosaic each band
-    band_arrays = []
-    for band in bands:
-        paths = scene_paths[band]
-        src_datasets = [rasterio.open(p) for p in paths]
-        try:
-            from rasterio.merge import merge
-            mosaic, _ = merge(src_datasets, bounds=(minx, miny, maxx, maxy), res=resolution)
-            band_arrays.append(mosaic[0])  # merge returns (bands, height, width)
-        finally:
-            for ds in src_datasets:
-                ds.close()
-    
-    # Write multi-band COG
-    profile = {
-        "driver": "COG",
-        "dtype": "uint16",
-        "nodata": 0,
-        "width": width,
-        "height": height,
-        "count": len(bands),
-        "crs": target_crs,
-        "transform": transform_utm,
-        "compress": "lzw",
-        "tiled": True,
-        "blockxsize": 256,
-        "blockysize": 256,
-    }
-    
-    mosaic_path = output_path.with_suffix('.mosaic.tif')
-    with rasterio.open(mosaic_path, 'w', **profile) as dst:
-        for i, arr in enumerate(band_arrays):
-            dst.write(arr.astype(np.uint16), i + 1)
-            dst.set_band_description(i + 1, bands[i])
-    
-    # Clip to exact boundary
-    with rasterio.open(mosaic_path) as src:
-        out_image, out_transform = mask(
-            src, [mapping(boundary_utm)], crop=True, nodata=src.nodata
-        )
-        out_meta = src.meta.copy()
-        out_meta.update({
-            "driver": "COG",
-            "height": out_image.shape[1],
-            "width": out_image.shape[2],
-            "transform": out_transform,
-            "compress": "lzw",
-            "tiled": True,
-            "blockxsize": 256,
-            "blockysize": 256,
-        })
-    
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    with rasterio.open(output_path, 'w', **out_meta) as dst:
-        dst.write(out_image)
-    
-    mosaic_path.unlink(missing_ok=True)
-    
-    with rasterio.open(output_path) as src:
-        return {
-            "path": str(output_path),
-            "crs": str(src.crs),
-            "bounds": list(src.bounds),
-            "width": src.width,
-            "height": src.height,
-            "count": src.count,
-            "dtype": str(src.dtypes[0]),
-            "nodata": src.nodata,
-            "sha256": _sha256_file(output_path),
-            "size_bytes": output_path.stat().st_size,
-            "band_descriptions": list(src.descriptions) if src.descriptions else [],
-        }
 
 
 def _create_synthetic_sentinel(
@@ -373,137 +121,162 @@ def _create_synthetic_sentinel(
         }
 
 
+EARTH_SEARCH_URL = "https://earth-search.aws.element84.com/v1"
+COLLECTION = "sentinel-2-l2a"
+BANDS = ("B02", "B03", "B04", "B08")
+SENTINEL_NOTICE = "Contains modified Copernicus Sentinel data [year of acquisition] processed by ESA"
+
+
+def _search_items(boundary_4326, start: str, end: str, max_scene_cloud: float) -> list[Any]:
+    from pystac_client import Client
+
+    client = Client.open(EARTH_SEARCH_URL)
+    search = client.search(
+        collections=[COLLECTION],
+        intersects=mapping(boundary_4326),
+        datetime=f"{start}/{end}",
+        query={"eo:cloud_cover": {"lt": max_scene_cloud}},
+        max_items=200,
+    )
+    return list(search.items())
+
+
+def _href(asset_href: str) -> str:
+    return asset_href if asset_href.startswith(("/vsi", "/", ".")) or ":\\" in asset_href else "/vsicurl/" + asset_href
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--boundary", required=True, help="Path to valley boundary GeoJSON")
+    parser.add_argument("--boundary", required=True, help="Pinned study boundary GeoJSON (EPSG:4326)")
     parser.add_argument("--output-dir", required=True, help="Output directory for imagery")
-    parser.add_argument("--max-cloud", type=float, default=20.0, help="Max cloud cover pct (scene-level)")
-    parser.add_argument("--assets", nargs="+", default=["B02", "B03", "B04", "B08"], help="Sentinel bands")
-    parser.add_argument("--resolution", type=float, default=10.0, help="Resolution in meters (10m native for B02/B03/B04/B08)")
-    parser.add_argument("--start-date", default="2023-10-01", help="Start date for search (post-monsoon)")
-    parser.add_argument("--end-date", default="2023-11-30", help="End date for search")
-    parser.add_argument("--allow-synthetic", action="store_true", help="Allow synthetic fallback")
-    parser.add_argument("--force", action="store_true", help="Force re-generate")
+    parser.add_argument("--start-date", default="2024-10-01", help="Search window start (post-monsoon)")
+    parser.add_argument("--end-date", default="2024-12-31", help="Search window end")
+    parser.add_argument("--max-scene-cloud", type=float, default=30.0,
+                        help="Scene-level eo:cloud_cover prefilter (percent); final choice uses AOI cloud")
+    parser.add_argument("--max-candidates", type=int, default=12,
+                        help="Lowest scene-cloud candidates whose AOI cloud is measured")
+    parser.add_argument("--resolution", type=float, default=10.0, help="Grid resolution in metres")
+    parser.add_argument("--allow-synthetic", action="store_true",
+                        help="Allow a labelled synthetic fallback if no scene can be read (off by default)")
     args = parser.parse_args(argv)
+
+    from rasterio.enums import Resampling as _Resampling  # noqa: E402
+    from traffic_twin.rasters import StudyGrid, mask_outside, valid_stats, warp_sources, write_cog  # noqa: E402
+    from traffic_twin.sentinel import (  # noqa: E402
+        SceneScore, aoi_cloud_fraction, asset_key, asset_scale_offset, choose_scene, to_reflectance)
 
     boundary_path = Path(args.boundary)
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
-
-    # Load boundary
     gdf = gpd.read_file(boundary_path)
     if gdf.crs is None:
         gdf.set_crs(epsg=4326, inplace=True)
-    boundary_geom = gdf.geometry.union_all()
-    project = pyproj.Transformer.from_crs("EPSG:4326", "EPSG:32645", always_xy=True).transform
-    boundary_utm = transform(project, boundary_geom)
-    bounds_4326 = gdf.total_bounds
+    boundary_4326 = gdf.to_crs(epsg=4326).geometry.union_all()
+    to_utm = pyproj.Transformer.from_crs("EPSG:4326", "EPSG:32645", always_xy=True)
+    boundary_utm = shapely.transform(boundary_4326, to_utm.transform, interleaved=False)
+    boundary_sha = _sha256_file(boundary_path)
+    grid = StudyGrid.from_boundary(boundary_utm, args.resolution)
+    inside = ~np.isnan(mask_outside(np.ones((grid.height, grid.width), dtype="float32"), grid, boundary_utm))
+    print(f"Boundary: {boundary_path} (sha256 {boundary_sha})")
+    print(f"Grid: {grid.width} x {grid.height} cells at {grid.resolution} m; {int(inside.sum())} inside")
 
-    print(f"Valley boundary: {boundary_path}")
-    print(f"Bounds (EPSG:4326): {bounds_4326}")
-    print(f"Output dir: {output_dir}")
-    print(f"Max cloud: {args.max_cloud}%")
-    print(f"Bands: {args.assets}")
-    print(f"Resolution: {args.resolution}m (native for B02/B03/B04/B08)")
-    print(f"Search date range: {args.start_date} to {args.end_date}")
-    print(f"Allow synthetic: {args.allow_synthetic}")
+    started = datetime.now(timezone.utc)
+    try:
+        items = _search_items(boundary_4326, args.start_date, args.end_date, args.max_scene_cloud)
+        print(f"STAC: {len(items)} items {args.start_date}..{args.end_date} with eo:cloud_cover < {args.max_scene_cloud}")
+        covering = [it for it in items if shapely.geometry.shape(it.geometry).contains(boundary_4326)]
+        covering.sort(key=lambda it: (it.properties.get("eo:cloud_cover", 100.0), it.datetime))
+        candidates = covering[: args.max_candidates]
+        print(f"Footprint covers the whole AOI: {len(covering)}; scoring {len(candidates)} by AOI cloud (SCL)")
+        if not candidates:
+            raise RuntimeError("no scene footprint contains the study area")
+        scores = []
+        for item in candidates:
+            scl_href = _href(item.assets[asset_key(item.assets, "SCL")].href)
+            scl = warp_sources([scl_href], grid, resampling=_Resampling.nearest, src_nodata=0)
+            cloud, missing = aoi_cloud_fraction(scl, inside)
+            score = SceneScore(item.id, item.datetime.isoformat(), float(item.properties.get("eo:cloud_cover", -1)),
+                               cloud, missing)
+            scores.append(score)
+            print(f"  {item.id}: scene {score.scene_cloud_pct:.1f}% | AOI cloud {cloud:.4f} | AOI no-data {missing:.4f}")
+        chosen = choose_scene(scores)
+        item = next(it for it in candidates if it.id == chosen.item_id)
+        print(f"Chosen: {chosen}")
+    except Exception as exc:
+        if not args.allow_synthetic:
+            raise RuntimeError(f"Sentinel-2 scene selection failed ({exc}); --allow-synthetic not set") from exc
+        print(f"[warn] Sentinel-2 unavailable ({exc}); writing LABELLED synthetic imagery")
+        info = _create_synthetic_sentinel(output_dir, boundary_utm, tuple(boundary_4326.bounds), list(BANDS))
+        (output_dir / "sentinel_synthetic_manifest.json").write_text(json.dumps({
+            "stage": "bake_sentinel_real", "source": "synthetic-placeholder",
+            "note": "SYNTHETIC imagery - Sentinel-2 unavailable; not observed data", "output": info,
+            "completed_at_utc": datetime.now(timezone.utc).isoformat()}, indent=2) + "\n", encoding="utf-8")
+        return 0
 
-    sentinel_real_path = output_dir / "sentinel_utm.tif"
-    sentinel_synthetic_path = output_dir / "sentinel_utm_synthetic.tif"
-    
-    if sentinel_real_path.is_file() and not args.force:
-        print(f"Real Sentinel imagery already exists: {sentinel_real_path}")
-        with rasterio.open(sentinel_real_path) as src:
-            metadata = {
-                "path": str(sentinel_real_path),
-                "crs": str(src.crs),
-                "bounds": list(src.bounds),
-                "width": src.width,
-                "height": src.height,
-                "count": src.count,
-                "dtype": str(src.dtypes[0]),
-                "nodata": src.nodata,
-                "sha256": _sha256_file(sentinel_real_path),
-                "size_bytes": sentinel_real_path.stat().st_size,
-                "band_descriptions": list(src.descriptions) if src.descriptions else [],
-            }
-        source = "sentinel-2-l2a"
-        note = "Sentinel-2 L2A (Earth Search/Planetary Computer), 10m, scale/offset applied"
-    else:
-        # Try to download real Sentinel-2 data
-        try:
-            print("Searching Earth Search (AWS)...")
-            items = _search_earth_search(bounds_4326, args.start_date, args.end_date, args.max_cloud)
-            print(f"Found {len(items)} scenes on Earth Search")
-            
-            if not items:
-                print("Searching Planetary Computer (fallback)...")
-                items = _search_planetary_computer(bounds_4326, args.start_date, args.end_date, args.max_cloud)
-                print(f"Found {len(items)} scenes on Planetary Computer")
-            
-            if not items:
-                raise RuntimeError("No Sentinel-2 scenes found on Earth Search or Planetary Computer")
-            
-            # Select best scenes
-            best_items = _select_best_scenes(items, boundary_geom)
-            print(f"Selected {len(best_items)} best scenes:")
-            for item in best_items:
-                props = item.get("properties", {})
-                print(f"  {item['id']}: cloud={props.get('eo:cloud_cover'):.1f}%, date={props.get('datetime')}")
-            
-            # Download bands for each scene
-            with tempfile.TemporaryDirectory() as tmpdir:
-                temp_dir = Path(tmpdir)
-                scene_paths = {band: [] for band in args.assets}
-                for item in best_items:
-                    downloaded = _download_sentinel_bands(item, args.assets, bounds_4326, temp_dir)
-                    for band, path in downloaded.items():
-                        scene_paths[band].append(path)
-                
-                metadata = _mosaic_and_clip_sentinel(
-                    scene_paths, args.assets, boundary_geom, boundary_utm, 
-                    sentinel_real_path, resolution=args.resolution
-                )
-            
-            source = "sentinel-2-l2a"
-            note = "Sentinel-2 L2A (Earth Search/Planetary Computer), 10m, scale/offset applied"
-            print(f"Real Sentinel ready: {metadata['path']} ({metadata['size_bytes']} bytes)")
-            
-        except Exception as e:
-            print(f"Failed to download real Sentinel-2: {e}")
-            if args.allow_synthetic:
-                print("Falling back to synthetic Sentinel (explicitly allowed)...")
-                metadata = _create_synthetic_sentinel(output_dir, boundary_utm, bounds_4326, args.assets, args.resolution)
-                shutil.move(metadata['path'], sentinel_synthetic_path)
-                metadata['path'] = str(sentinel_synthetic_path)
-                source = "synthetic-placeholder"
-                note = "SYNTHETIC Sentinel-2 imagery - download failed, synthetic fallback enabled via --allow-synthetic"
-                print(f"Synthetic Sentinel ready: {metadata['path']} ({metadata['size_bytes']} bytes)")
-            else:
-                raise RuntimeError(f"Sentinel-2 download failed and --allow-synthetic not set: {e}")
+    layers, band_meta = [], []
+    for band in BANDS:
+        key = asset_key(item.assets, band)
+        asset = item.assets[key]
+        href = _href(asset.href)
+        scale_offset = asset_scale_offset(asset.to_dict())
+        if scale_offset is None:
+            with rasterio.open(href) as src:
+                scale_offset = (float(src.scales[0]), float(src.offsets[0]))
+        dn = warp_sources([href], grid, resampling=_Resampling.bilinear, src_nodata=0)
+        layers.append(to_reflectance(dn, *scale_offset))
+        band_meta.append({"band": band, "asset": key, "href": asset.href,
+                          "scale": scale_offset[0], "offset": scale_offset[1]})
+        print(f"  {band}: asset {key}, scale {scale_offset[0]}, offset {scale_offset[1]}")
+    scl = warp_sources([_href(item.assets[asset_key(item.assets, "SCL")].href)], grid,
+                       resampling=_Resampling.nearest, src_nodata=0)
 
-    # Write manifest
+    stack = mask_outside(np.stack(layers).astype("float32"), grid, boundary_utm)
+    scl = mask_outside(scl, grid, boundary_utm)
+    reflectance_path = output_dir / "sentinel_utm.tif"
+    scl_path = output_dir / "sentinel_scl_utm.tif"
+    year = item.datetime.year
+    notice = SENTINEL_NOTICE.replace("[year of acquisition]", str(year))
+    write_cog(reflectance_path, stack, grid, nodata=float("nan"), descriptions=[f"{b}_reflectance" for b in BANDS],
+              tags={"item_id": item.id, "datetime": item.datetime.isoformat(), "notice": notice})
+    write_cog(scl_path, scl.astype("float32"), grid, nodata=float("nan"), descriptions=["SCL"],
+              tags={"item_id": item.id})
+
     manifest = {
         "stage": "bake_sentinel_real",
-        "source": source,
-        "note": note,
-        "boundary": str(boundary_path),
-        "boundary_sha256": _sha256_file(boundary_path),
-        "resolution_m": args.resolution,
-        "bands": args.assets,
-        "search_start_date": args.start_date,
-        "search_end_date": args.end_date,
-        "max_cloud_pct": args.max_cloud,
+        "source": "sentinel-2-l2a",
+        "data_kind": "observed (Copernicus Sentinel-2 L2A surface reflectance)",
+        "method": "Earth Search STAC; single scene with least SCL cloud inside the boundary; windowed WarpedVRT "
+                  "bilinear resampling to a snapped EPSG:32645 grid; reflectance = DN*scale+offset (DN 0 = no data); "
+                  "cells outside the boundary set to NaN (traffic_twin.rasters / traffic_twin.sentinel, S4)",
+        "stac_api": EARTH_SEARCH_URL,
+        "collection": COLLECTION,
+        "search": {"start": args.start_date, "end": args.end_date, "max_scene_cloud_pct": args.max_scene_cloud,
+                   "items_found": len(items), "items_covering_aoi": len(covering)},
+        "candidates": [score.__dict__ for score in scores],
+        "chosen": chosen.__dict__,
+        "item_id": item.id,
+        "datetime": item.datetime.isoformat(),
+        "mgrs_tile": item.properties.get("s2:mgrs_tile") or item.properties.get("grid:code"),
+        "processing_baseline": item.properties.get("s2:processing_baseline"),
+        "bands": band_meta,
+        "notice": notice,
+        "boundary": boundary_path.as_posix(),
+        "boundary_sha256": boundary_sha,
+        "resolution_m": grid.resolution,
         "output_crs": "EPSG:32645",
-        "output": metadata,
-        "git_revision": subprocess.run(
-            ["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True
-        ).stdout.strip(),
+        "outputs": {
+            "reflectance": {"path": reflectance_path.as_posix(), "sha256": _sha256_file(reflectance_path),
+                            "size_bytes": reflectance_path.stat().st_size},
+            "scl": {"path": scl_path.as_posix(), "sha256": _sha256_file(scl_path),
+                    "size_bytes": scl_path.stat().st_size},
+        },
+        "reflectance_stats": {band: valid_stats(stack[i]) for i, band in enumerate(BANDS)},
+        "git_revision": subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip(),
+        "started_at_utc": started.isoformat(),
         "completed_at_utc": datetime.now(timezone.utc).isoformat(),
     }
-    manifest_path = output_dir / "sentinel_manifest.json"
-    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-    print(f"Manifest: {manifest_path}")
+    (output_dir / "sentinel_manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    print(f"Sentinel-2: {reflectance_path} ({manifest['outputs']['reflectance']['size_bytes']} bytes), item {item.id}")
     return 0
 
 

@@ -27,6 +27,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
 
@@ -45,6 +46,7 @@ import pyproj
 import rasterio
 from rasterio.mask import mask
 from rasterio.warp import calculate_default_transform, reproject, Resampling
+import shapely
 from shapely.geometry import mapping, box
 from shapely.ops import transform
 
@@ -88,193 +90,6 @@ def _get_glo30_tile_urls(bounds_4326: tuple[float, float, float, float]) -> list
             urls.append(url)
     
     return urls
-
-
-def _download_glo30_tiles(
-    bounds_4326: tuple[float, float, float, float],
-    temp_dir: Path,
-    max_bytes: int = 3_000_000_000,
-) -> list[Path]:
-    """Download GLO-30 tiles covering the AOI using windowed COG reads.
-    
-    Uses rasterio's windowed reading to download only the needed portions.
-    Prints estimated bytes before downloading.
-    Tries AWS direct URLs first, falls back to Planetary Computer STAC API.
-    """
-    import requests
-    from tqdm import tqdm
-    
-    urls = _get_glo30_tile_urls(bounds_4326)
-    print(f"GLO-30 tiles needed: {len(urls)}")
-    for url in urls:
-        print(f"  {url}")
-    
-    # Estimate download size by checking Content-Length headers
-    total_estimated = 0
-    for url in urls:
-        try:
-            resp = requests.head(url, timeout=30)
-            if resp.status_code == 200:
-                size = int(resp.headers.get('Content-Length', 0))
-                total_estimated += size
-                print(f"  {url}: {size/1e6:.1f} MB")
-            else:
-                print(f"  {url}: HEAD failed ({resp.status_code})")
-        except Exception as e:
-            print(f"  {url}: HEAD error: {e}")
-    
-    print(f"Estimated total download: {total_estimated/1e6:.1f} MB")
-    if total_estimated > max_bytes:
-        raise RuntimeError(f"Estimated download {total_estimated/1e9:.2f} GB exceeds {max_bytes/1e9:.1f} GB cap")
-    
-    downloaded = []
-    for url in urls:
-        tile_name = url.split('/')[-1]
-        local_path = temp_dir / tile_name
-        
-        try:
-            resp = requests.get(url, stream=True, timeout=300)
-            if resp.status_code == 404:
-                # Try Planetary Computer STAC API for signed URL
-                print(f"  AWS URL returned 404, trying Planetary Computer...")
-                pc_url = _get_glo30_pc_signed_url(tile_name)
-                if pc_url:
-                    resp = requests.get(pc_url, stream=True, timeout=300)
-            resp.raise_for_status()
-            local_path.parent.mkdir(parents=True, exist_ok=True)
-            with local_path.open('wb') as f:
-                for chunk in resp.iter_content(chunk_size=1 << 20):
-                    f.write(chunk)
-            downloaded.append(local_path)
-            print(f"Downloaded: {tile_name} ({local_path.stat().st_size/1e6:.1f} MB)")
-        except Exception as e:
-            print(f"Failed to download {tile_name}: {e}")
-            raise
-    
-    return downloaded
-
-
-def _get_glo30_pc_signed_url(tile_name: str) -> str | None:
-    """Get signed URL for GLO-30 tile from Planetary Computer STAC API."""
-    try:
-        import planetary_computer
-        from pystac_client import Client
-        
-        catalog = Client.open("https://planetarycomputer.microsoft.com/api/stac/v1", modifier=planetary_computer.sign_inplace)
-        # Search for the specific tile in the Copernicus DEM 30m collection
-        search = catalog.search(
-            collections=["copernicus-dem-30m"],
-            query={"tile_id": {"eq": tile_name.replace(".tif", "")}},
-            max_items=1,
-        )
-        items = list(search.items())
-        if items:
-            item = items[0]
-            assets = item.get("assets", {})
-            # Try common asset keys
-            for key in ["data", "dem", "cog", "image"]:
-                if key in assets:
-                    href = assets[key].get("href")
-                    if href:
-                        return planetary_computer.sign(href)
-            # If no standard key, try first asset
-            for asset in assets.values():
-                href = asset.get("href")
-                if href:
-                    return planetary_computer.sign(href)
-    except Exception as e:
-        print(f"  Planetary Computer search failed: {e}")
-    return None
-
-
-def _mosaic_and_clip_dem(
-    tile_paths: list[Path],
-    boundary_geom,
-    boundary_utm,
-    output_path: Path,
-    target_crs: str = "EPSG:32645",
-    resolution: float = 30.0,
-) -> dict[str, Any]:
-    """Mosaic GLO-30 tiles and clip to boundary."""
-    
-    # First, reproject boundary to 4326 for tile intersection
-    to_4326 = pyproj.Transformer.from_crs("EPSG:32645", "EPSG:4326", always_xy=True).transform
-    boundary_4326 = transform(to_4326, boundary_utm)
-    
-    # Open all tiles and mosaic
-    src_datasets = [rasterio.open(p) for p in tile_paths]
-    
-    try:
-        # Calculate output bounds in target CRS
-        minx, miny, maxx, maxy = boundary_utm.bounds
-        width = int(np.ceil((maxx - minx) / resolution))
-        height = int(np.ceil((maxy - miny) / resolution))
-        transform_utm = rasterio.transform.from_bounds(minx, miny, maxx, maxy, width, height)
-        
-        # Create output profile
-        profile = {
-            "driver": "GTiff",
-            "dtype": "float32",
-            "nodata": -32768,
-            "width": width,
-            "height": height,
-            "count": 1,
-            "crs": target_crs,
-            "transform": transform_utm,
-            "compress": "lzw",
-            "tiled": True,
-            "blockxsize": 256,
-            "blockysize": 256,
-        }
-        
-        # Mosaic using rasterio.merge
-        from rasterio.merge import merge
-        mosaic, mosaic_transform = merge(src_datasets, bounds=(minx, miny, maxx, maxy), res=resolution)
-        
-        # Write mosaic to temp file - mosaic is (bands, height, width), take first band
-        mosaic_path = output_path.with_suffix('.mosaic.tif')
-        with rasterio.open(mosaic_path, 'w', **profile) as dst:
-            dst.write(mosaic[0].astype(np.float32), 1)
-        
-        # Clip to exact boundary
-        with rasterio.open(mosaic_path) as src:
-            out_image, out_transform = mask(
-                src, [mapping(boundary_utm)], crop=True, nodata=src.nodata
-            )
-            out_meta = src.meta.copy()
-            out_meta.update({
-                "driver": "COG",
-                "height": out_image.shape[1],
-                "width": out_image.shape[2],
-                "transform": out_transform,
-                "compress": "lzw",
-                "tiled": True,
-                "blockxsize": 256,
-                "blockysize": 256,
-            })
-        
-        output_path.parent.mkdir(parents=True, exist_ok=True)
-        with rasterio.open(output_path, 'w', **out_meta) as dst:
-            dst.write(out_image)
-        
-        # Clean up mosaic temp file
-        mosaic_path.unlink(missing_ok=True)
-        
-        with rasterio.open(output_path) as src:
-            return {
-                "path": str(output_path),
-                "crs": str(src.crs),
-                "bounds": list(src.bounds),
-                "width": src.width,
-                "height": src.height,
-                "dtype": str(src.dtypes[0]),
-                "nodata": src.nodata,
-                "sha256": _sha256_file(output_path),
-                "size_bytes": output_path.stat().st_size,
-            }
-    finally:
-        for ds in src_datasets:
-            ds.close()
 
 
 def _create_synthetic_dem(
@@ -329,100 +144,112 @@ def _create_synthetic_dem(
         }
 
 
+GLO30_LICENCE_URL = "https://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Data/DEM/resources/license/License-COPDEM-30.pdf"
+GLO30_NOTICE = (
+    "produced using Copernicus WorldDEM-30 (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH "
+    "2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved"
+)
+MIN_VALID_FRACTION = 0.99
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--boundary", required=True, help="Path to valley boundary GeoJSON")
-    parser.add_argument("--output-dir", required=True, help="Output directory for DEM")
-    parser.add_argument("--resolution", type=float, default=30.0, help="Resolution in meters")
-    parser.add_argument("--allow-synthetic", action="store_true", help="Allow synthetic fallback")
-    parser.add_argument("--force", action="store_true", help="Force re-generate")
+    parser.add_argument("--boundary", required=True, help="Pinned study boundary GeoJSON (EPSG:4326)")
+    parser.add_argument("--output-dir", required=True, help="Output directory for the DEM")
+    parser.add_argument("--resolution", type=float, default=30.0, help="Grid resolution in metres (EPSG:32645)")
+    parser.add_argument("--tiles", nargs="*", default=None,
+                        help="Local GLO-30 tile files to use instead of the public AWS COGs")
+    parser.add_argument("--allow-synthetic", action="store_true",
+                        help="Allow a labelled synthetic fallback if no real tiles can be read (off by default)")
     args = parser.parse_args(argv)
+
+    from traffic_twin.rasters import StudyGrid, mask_outside, valid_stats, warp_sources, write_cog  # noqa: E402
 
     boundary_path = Path(args.boundary)
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
-
-    # Load boundary
     gdf = gpd.read_file(boundary_path)
     if gdf.crs is None:
         gdf.set_crs(epsg=4326, inplace=True)
-    boundary_geom = gdf.geometry.union_all()
-    project = pyproj.Transformer.from_crs("EPSG:4326", "EPSG:32645", always_xy=True).transform
-    boundary_utm = transform(project, boundary_geom)
-    bounds_4326 = gdf.total_bounds
+    boundary_geom = gdf.to_crs(epsg=4326).geometry.union_all()
+    to_utm = pyproj.Transformer.from_crs("EPSG:4326", "EPSG:32645", always_xy=True)
+    boundary_utm = shapely.transform(boundary_geom, to_utm.transform, interleaved=False)
+    boundary_sha = _sha256_file(boundary_path)
+    grid = StudyGrid.from_boundary(boundary_utm, args.resolution)
+    print(f"Boundary: {boundary_path} (sha256 {boundary_sha})")
+    print(f"Grid: {grid.width} x {grid.height} cells at {grid.resolution} m, EPSG:32645, bounds {grid.bounds}")
 
-    print(f"Valley boundary: {boundary_path}")
-    print(f"Bounds (EPSG:4326): {bounds_4326}")
-    print(f"Output dir: {output_dir}")
-    print(f"Resolution: {args.resolution}m")
-    print(f"Source: GLO-30 (Copernicus DEM 30m) - surface model, EGM2008 datum")
-    print(f"Allow synthetic: {args.allow_synthetic}")
-
-    # Check if real DEM already exists
-    dem_real_path = output_dir / "dem_utm.tif"
-    dem_synthetic_path = output_dir / "dem_utm_synthetic.tif"
-    
-    if dem_real_path.is_file() and not args.force:
-        print(f"Real DEM already exists: {dem_real_path}")
-        with rasterio.open(dem_real_path) as src:
-            metadata = {
-                "path": str(dem_real_path),
-                "crs": str(src.crs),
-                "bounds": list(src.bounds),
-                "width": src.width,
-                "height": src.height,
-                "dtype": str(src.dtypes[0]),
-                "nodata": src.nodata,
-                "sha256": _sha256_file(dem_real_path),
-                "size_bytes": dem_real_path.stat().st_size,
-            }
-        source = "glo30"
-        note = "GLO-30 Copernicus DEM 30m (surface model, EGM2008 datum)"
+    if args.tiles:
+        sources = [str(Path(tile)) for tile in args.tiles]
     else:
-        # Try to download real GLO-30 data
-        try:
-            with tempfile.TemporaryDirectory() as tmpdir:
-                temp_dir = Path(tmpdir)
-                tile_paths = _download_glo30_tiles(bounds_4326, temp_dir)
-                metadata = _mosaic_and_clip_dem(
-                    tile_paths, boundary_geom, boundary_utm, dem_real_path, 
-                    resolution=args.resolution
-                )
-            source = "glo30"
-            note = "GLO-30 Copernicus DEM 30m (surface model, EGM2008 datum)"
-            print(f"Real DEM ready: {metadata['path']} ({metadata['size_bytes']} bytes)")
-        except Exception as e:
-            print(f"Failed to download real DEM: {e}")
-            if args.allow_synthetic:
-                print("Falling back to synthetic DEM (explicitly allowed)...")
-                metadata = _create_synthetic_dem(boundary_utm, output_dir, args.resolution)
-                # Move to synthetic path
-                shutil.move(metadata['path'], dem_synthetic_path)
-                metadata['path'] = str(dem_synthetic_path)
-                source = "synthetic-placeholder"
-                note = "SYNTHETIC DEM - GLO-30 download failed, synthetic fallback enabled via --allow-synthetic"
-                print(f"Synthetic DEM ready: {metadata['path']} ({metadata['size_bytes']} bytes)")
-            else:
-                raise RuntimeError(f"GLO-30 download failed and --allow-synthetic not set: {e}")
+        sources = ["/vsicurl/" + url for url in _get_glo30_tile_urls(tuple(boundary_geom.bounds))]
+    print("Sources:")
+    for source in sources:
+        print(f"  {source}")
 
-    # Write manifest
+    started = datetime.now(timezone.utc)
+    try:
+        dem = warp_sources(sources, grid, resampling=Resampling.bilinear)
+    except Exception as exc:
+        if not args.allow_synthetic:
+            raise RuntimeError(f"could not read GLO-30 tiles ({exc}); --allow-synthetic not set") from exc
+        print(f"[warn] GLO-30 unreadable ({exc}); writing LABELLED synthetic DEM")
+        info = _create_synthetic_dem(boundary_utm, output_dir, resolution=args.resolution)
+        (output_dir / "dem_synthetic_manifest.json").write_text(json.dumps({
+            "stage": "bake_dem_real", "source": "synthetic-placeholder",
+            "note": "SYNTHETIC DEM - GLO-30 unreadable; not observed data", "output": info,
+            "completed_at_utc": datetime.now(timezone.utc).isoformat()}, indent=2) + "\n", encoding="utf-8")
+        return 0
+
+    inside = mask_outside(np.ones((grid.height, grid.width), dtype="float32"), grid, boundary_utm)
+    cells_inside = int(np.count_nonzero(~np.isnan(inside)))
+    dem = mask_outside(dem, grid, boundary_utm)
+    stats = valid_stats(dem)
+    valid_fraction = stats.get("valid_cells", 0) / cells_inside if cells_inside else 0.0
+    stats["cells_inside_boundary"] = cells_inside
+    stats["valid_fraction_inside_boundary"] = round(valid_fraction, 6)
+    print(f"Elevation stats (m, EGM2008): {json.dumps(stats)}")
+    if valid_fraction < MIN_VALID_FRACTION:
+        raise RuntimeError(
+            f"only {valid_fraction:.2%} of cells inside the boundary have elevation; refusing to write"
+        )
+
+    dem_path = output_dir / "dem_utm.tif"
+    write_cog(dem_path, dem.astype("float32"), grid, nodata=float("nan"),
+              descriptions=["elevation_m_EGM2008"],
+              tags={"source": "Copernicus DEM GLO-30 (DSM)", "vertical_datum": "EGM2008 (EPSG:3855)",
+                    "notice": GLO30_NOTICE})
+    with rasterio.open(dem_path) as written:
+        output_info = {
+            "path": dem_path.as_posix(), "crs": str(written.crs), "bounds": list(written.bounds),
+            "width": written.width, "height": written.height, "dtype": written.dtypes[0],
+            "nodata": "nan", "resolution_m": grid.resolution,
+            "sha256": _sha256_file(dem_path), "size_bytes": dem_path.stat().st_size,
+        }
+
     manifest = {
         "stage": "bake_dem_real",
-        "source": source,
-        "note": note,
-        "boundary": str(boundary_path),
-        "boundary_sha256": _sha256_file(boundary_path),
-        "resolution_m": args.resolution,
+        "source": "glo30",
+        "data_kind": "observed (Copernicus DEM GLO-30, digital SURFACE model)",
+        "method": "WarpedVRT bilinear resampling of GLO-30 onto a snapped EPSG:32645 grid; cells with centres "
+                  "outside the boundary set to NaN (traffic_twin.rasters, S4)",
+        "vertical_datum": "EGM2008 orthometric height, EPSG:3855",
+        "surface_model_caveat": "DSM: includes buildings and vegetation; not bare-earth terrain",
+        "licence_url": GLO30_LICENCE_URL,
+        "required_notice": GLO30_NOTICE,
+        "sources": sources,
+        "boundary": boundary_path.as_posix(),
+        "boundary_sha256": boundary_sha,
+        "resolution_m": grid.resolution,
         "output_crs": "EPSG:32645",
-        "output": metadata,
-        "git_revision": subprocess.run(
-            ["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True
-        ).stdout.strip(),
-        "completed_at_utc": __import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat(),
+        "output": output_info,
+        "elevation_stats_m": stats,
+        "git_revision": subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip(),
+        "started_at_utc": started.isoformat(),
+        "completed_at_utc": datetime.now(timezone.utc).isoformat(),
     }
-    manifest_path = output_dir / "dem_manifest.json"
-    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-    print(f"Manifest: {manifest_path}")
+    (output_dir / "dem_manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    print(f"DEM: {dem_path} ({output_info['size_bytes']} bytes)")
     return 0
 
 
