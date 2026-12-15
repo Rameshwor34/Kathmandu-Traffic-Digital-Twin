@@ -163,7 +163,8 @@ def main(argv: list[str] | None = None) -> int:
     from rasterio.enums import Resampling as _Resampling  # noqa: E402
     from traffic_twin.rasters import StudyGrid, mask_outside, valid_stats, warp_sources, write_cog  # noqa: E402
     from traffic_twin.sentinel import (  # noqa: E402
-        SceneScore, aoi_cloud_fraction, asset_key, asset_scale_offset, choose_scene, to_reflectance)
+        SceneScore, aoi_cloud_fraction, asset_key, asset_scale_offset, check_reflectance_physical, choose_scene,
+        effective_scale_offset, to_reflectance)
 
     boundary_path = Path(args.boundary)
     output_dir = Path(args.output_dir)
@@ -222,15 +223,20 @@ def main(argv: list[str] | None = None) -> int:
         if scale_offset is None:
             with rasterio.open(href) as src:
                 scale_offset = (float(src.scales[0]), float(src.offsets[0]))
+        scale, offset, offset_note = effective_scale_offset(
+            scale_offset[0], scale_offset[1], COLLECTION, item.properties.get("s2:processing_baseline"))
         dn = warp_sources([href], grid, resampling=_Resampling.bilinear, src_nodata=0)
-        layers.append(to_reflectance(dn, *scale_offset))
-        band_meta.append({"band": band, "asset": key, "href": asset.href,
-                          "scale": scale_offset[0], "offset": scale_offset[1]})
-        print(f"  {band}: asset {key}, scale {scale_offset[0]}, offset {scale_offset[1]}")
+        layers.append(to_reflectance(dn, scale, offset))
+        band_meta.append({"band": band, "asset": key, "href": asset.href, "stac_scale": scale_offset[0],
+                          "stac_offset": scale_offset[1], "scale": scale, "offset": offset,
+                          "offset_note": offset_note})
+        print(f"  {band}: asset {key}, scale {scale}, offset {offset} ({offset_note})")
     scl = warp_sources([_href(item.assets[asset_key(item.assets, "SCL")].href)], grid,
                        resampling=_Resampling.nearest, src_nodata=0)
 
     stack = mask_outside(np.stack(layers).astype("float32"), grid, boundary_utm)
+    negative = check_reflectance_physical(stack, BANDS)
+    print(f"Negative reflectance fraction per band: {negative}")
     scl = mask_outside(scl, grid, boundary_utm)
     reflectance_path = output_dir / "sentinel_utm.tif"
     scl_path = output_dir / "sentinel_scl_utm.tif"
@@ -271,6 +277,7 @@ def main(argv: list[str] | None = None) -> int:
                     "size_bytes": scl_path.stat().st_size},
         },
         "reflectance_stats": {band: valid_stats(stack[i]) for i, band in enumerate(BANDS)},
+        "negative_fraction": negative,
         "git_revision": subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip(),
         "started_at_utc": started.isoformat(),
         "completed_at_utc": datetime.now(timezone.utc).isoformat(),

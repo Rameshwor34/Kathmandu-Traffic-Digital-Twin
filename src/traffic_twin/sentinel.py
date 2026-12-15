@@ -64,6 +64,57 @@ def to_reflectance(dn: np.ndarray, scale: float, offset: float) -> np.ndarray:
     return reflectance
 
 
+# Element84 Earth Search ``sentinel-2-l2a`` COGs from processing baseline 04.00
+# on already have ESA's BOA_ADD_OFFSET (-1000 DN) removed, yet the STAC items
+# still publish ``raster:bands`` offset -0.1. Applying both shifts reflectance
+# down by 0.1 (S4: 81% of blue cells over Kathmandu came out negative).
+# Evidence: github.com/sertit/eoreader/discussions/120 (checked against source
+# granules); the ``earthsearch:boa_offset_applied`` flag is reported unreliable,
+# so the processing baseline decides. The physical check below guards the rule.
+PROVIDER_HARMONIZED_COLLECTIONS = frozenset({"sentinel-2-l2a"})
+OFFSET_EVIDENCE_URL = "https://github.com/sertit/eoreader/discussions/120"
+MAX_NEGATIVE_FRACTION = 0.01
+
+
+def processing_baseline_at_least(baseline: Any, minimum: float = 4.0) -> bool:
+    """True when an ``s2:processing_baseline`` such as "05.11" is >= ``minimum``."""
+    try:
+        return float(str(baseline)) >= minimum
+    except (TypeError, ValueError):
+        return False
+
+
+def effective_scale_offset(scale: float, offset: float, collection: str,
+                           processing_baseline: Any) -> tuple[float, float, str]:
+    """(scale, offset, note) to turn DN into surface reflectance for this asset."""
+    if offset != 0.0 and collection in PROVIDER_HARMONIZED_COLLECTIONS \
+            and processing_baseline_at_least(processing_baseline):
+        return scale, 0.0, (f"STAC offset {offset} not applied: {collection} DN are already harmonized for "
+                            f"baseline {processing_baseline} >= 04.00 ({OFFSET_EVIDENCE_URL})")
+    return scale, offset, "STAC raster:bands scale/offset applied as published"
+
+
+def negative_fractions(stack: np.ndarray, bands: Iterable[str]) -> dict[str, float]:
+    """Fraction of valid (finite) cells below zero, per band of a (bands, rows, cols) stack."""
+    fractions: dict[str, float] = {}
+    for band, layer in zip(bands, stack):
+        valid = layer[np.isfinite(layer)]
+        fractions[band] = float(np.mean(valid < 0)) if valid.size else float("nan")
+    return fractions
+
+
+def check_reflectance_physical(stack: np.ndarray, bands: Iterable[str],
+                               max_negative_fraction: float = MAX_NEGATIVE_FRACTION) -> dict[str, float]:
+    """Raise ValueError when any band has more negative surface reflectance than a
+    scene can physically show (dark water/shadow only); returns the fractions."""
+    fractions = negative_fractions(stack, bands)
+    bad = {b: f for b, f in fractions.items() if not np.isfinite(f) or f > max_negative_fraction}
+    if bad:
+        raise ValueError(f"implausible reflectance: negative fraction per band {bad} exceeds "
+                         f"{max_negative_fraction}; check the DN scale/offset convention")
+    return fractions
+
+
 def aoi_cloud_fraction(scl: np.ndarray, inside: np.ndarray) -> tuple[float, float]:
     """(cloud fraction, no-data fraction) of SCL cells inside the study area.
 
@@ -98,6 +149,9 @@ def choose_scene(scores: Iterable[SceneScore], max_nodata: float = 0.001) -> Sce
 
 
 __all__ = [
+    "MAX_NEGATIVE_FRACTION", "OFFSET_EVIDENCE_URL", "PROVIDER_HARMONIZED_COLLECTIONS",
+    "check_reflectance_physical", "effective_scale_offset", "negative_fractions",
+    "processing_baseline_at_least",
     "BAND_ASSETS", "SCL_CLOUDY", "SceneScore", "aoi_cloud_fraction", "asset_key",
     "asset_scale_offset", "choose_scene", "to_reflectance",
 ]
