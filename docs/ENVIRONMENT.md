@@ -44,8 +44,9 @@ and all non-Unity work continues without waiting.
 
 - C: free at M10 start: 124,399,607,808 B (measured `Get-PSDrive C`).
 - Directive transient allowance: up to 140 GB; guard: ≥80 GB free must
-  remain after each job's projected output (§6). Counted corpus target
-  56 GB (band 50–60 GB, hard stop 60 GB) — see `docs/STORAGE_REPORT.md`.
+  remain after each job's projected output (§6). The counted-corpus
+  size target (56 GB) is retired (DECISIONS ADR S2); `docs/STORAGE_REPORT.md` is now a
+  data inventory with labels and provenance.
 
 
 ## Known conflict: PROJ database (S2, 2026-12-14)
@@ -68,4 +69,14 @@ and all non-Unity work continues without waiting.
   `Remove-Item Env:PROJ_LIB, Env:PROJ_DATA -ErrorAction SilentlyContinue`
   before running pytest or the bakers in the same PowerShell window.
 - A permanent fix (removing the variable) may affect PostGIS tooling; the owner
-  decides. No code change was made for this.
+  decides.
+- **Resolved in code (S4, `9b27f08`):** the machine sets both
+  `PROJ_LIB=C:\Program Files\PostgreSQL\18\share\contrib\postgis-3.6\proj` and
+  `GDAL_DATA=C:\Program Files\PostgreSQL\18\gdal-data`.
+  `traffic_twin.proj_env.isolate_proj_environment()` removes `PROJ_LIB`, `PROJ_DATA`
+  and `GDAL_DATA` for the current process when they point outside the interpreter
+  prefix, and prints `[proj_env] ignoring foreign PROJ/GDAL data ...`. It runs from
+  `tests/conftest.py` and before the geo imports in `bake_dem_real.py`,
+  `bake_sentinel_real.py`, `bake_buildings_real.py` and `create_alignment_overlay.py`.
+  The system variables are unchanged, so PostGIS keeps working. After the fix the
+  6 `test_m13r_geodata.py` failures pass in `.venv`.

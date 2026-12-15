@@ -341,3 +341,77 @@ integrity rule 4).
   still selects the same union itself (`--aoi valley`); a test asserts both give the same polygon.
 - **Not changed:** the M11 network/SUMO net (already built on this union). Other MANIFEST rows with
   unquoted commas (M13R synthetic fallbacks) are left for S4.
+
+
+## ADR 2026-12-15 (S4): real-only geodata rebake on the pinned boundary
+
+- **M13R geodata are invalid and superseded.** All three M13R bakes used
+  `data/derived/valley_network/boundary.geojson`, which is the whole Bagmati province
+  (124 features, 20,297.8 km2; S3), not the valley. They are kept untouched under
+  `data/derived/terrain_imagery_buildings/` and labelled `superseded` by
+  `scripts/storage_report.py`. Defects found in the old code, in addition to the boundary:
+  - DEM: merged EPSG:4326 GLO-30 tiles using EPSG:32645 metre bounds and a 30 "degree"
+    resolution, then wrote the array under a UTM transform without reprojecting. On a synthetic
+    tile it returned 0 valid cells of 441 sampled.
+  - Sentinel-2: full-tile band downloads, float reflectance cast to uint16, scene chosen by
+    scene-level cloud; the Planetary Computer fallback called `.get()` on a pystac Item.
+  - Buildings: ways only (no multipolygon relations), largest clipped part only,
+    `except Exception: pass`, a hard-coded PBF date 2024-11-28 (the PBF header says
+    2026-11-27T21:21:21Z), and reuse of any existing parquet.
+  - The ">600 s overlay timeout" follows from the size of the M13R inputs (Sentinel
+    26,227 x 16,299 x 4, about 6.8 GB as float32; DEM 8,743 x 5,433). This was computed from the
+    M13R manifests, NOT profiled. The new overlay takes 137-156 s end to end.
+- **22,912 vs 233,653 buildings.** The new extractor keeps 233,825 buildings, of which 233,654
+  come from closed ways and 171 from multipolygon relations. The brief's 233,653 has no source in
+  git history or the docs; it is within one of the closed-way count, so it was probably a
+  ways-only count of the same area (NOT VERIFIED). The M13R 22,912 cannot be attributed to a single
+  defect above without rerunning the old code, which was not done.
+- **Environment:** PostgreSQL 18/PostGIS sets `PROJ_LIB` and `GDAL_DATA` machine-wide.
+  `traffic_twin.proj_env` drops them per process when they point outside the interpreter
+  prefix (`9b27f08`); `tests/conftest.py` and the four geo scripts call it. The 6 Windows
+  failures in `test_m13r_geodata.py` are gone.
+- **Method** (outputs under `data/derived/s4_geodata/`; synthetic fallbacks only with
+  `--allow-synthetic`, which no S4 run used):
+  - `traffic_twin.rasters`: a grid snapped to the pinned boundary in EPSG:32645; `WarpedVRT`
+    windowed resampling, so only the study window of remote COGs is read; NaN outside the
+    boundary; COG output.
+  - DEM: Copernicus GLO-30 tile N27 E085, a DSM (buildings and trees included, not bare earth),
+    EGM2008 heights (EPSG:3855), bilinear to 30 m. The bake refuses to write if < 99 % of
+    boundary cells have elevation. Licence URL and the required notice are in the manifest.
+  - Sentinel-2 L2A: Earth Search STAC; the footprint must contain the AOI; the scene with the
+    least SCL cloud inside the AOI wins (then the latest). B02/B03/B04/B08 + SCL at 10 m.
+  - **Reflectance convention (bug found and fixed, `9d1df15`):** Earth Search `sentinel-2-l2a`
+    DN for processing baseline >= 04.00 already have BOA_ADD_OFFSET removed, but the STAC
+    `raster:bands` still publish offset -0.1. Applying it made 81 % of blue and 38 % of red cells
+    negative. Evidence: github.com/sertit/eoreader/discussions/120 (checked against source
+    granules there) plus this scene's statistics. The baker now applies scale only for that case,
+    records `stac_offset`, the applied offset and the reason per band, and refuses output when
+    more than 1 % of valid cells in any band are negative.
+  - Buildings: `traffic_twin.buildings` (libosmium areas from closed ways and multipolygon
+    relations, `building=no` excluded, every clipped part kept, every object counted with an
+    accounting invariant, provenance from the PBF header, reuse only on matching hashes).
+  - Co-registration: `traffic_twin.alignment` grid-searches the shift of the OSM building mask
+    (+-30 m in 10 m steps) that maximises mean NDVI(2-cell ring) - mean NDVI(buildings) on
+    SCL-clear cells. This replaces the M13R lattice "control points", which measured nothing.
+    **Bug found and fixed (`7e143cd`):** NDVI was unbounded where red + NIR ~ 0, which produced a
+    contrast of ~1,227 and a spurious 20 m offset; NDVI is now NaN for negative bands or a band
+    sum < 0.02, and the overlay refuses an index outside [-1, 1].
+- **Results** (Windows `.venv`, Python 3.12.10; job logs in `.ktdt_cache/joblogs/`):
+
+  | Layer | Result | Wall time |
+  |---|---|---|
+  | DEM `dem_utm.tif` (sha256 `31e4d8ce...`) | 658 x 528 cells at 30 m; 131,086 of 131,086 boundary cells valid (= 117.98 km2); elevation min 1,243.7, median 1,313.6, p98 1,399.6, max 2,250.2 m (EGM2008, DSM) | 20.0 s |
+  | Sentinel-2 `sentinel_utm.tif` (sha256 `4ec127a1...`) | scene S2A_45RUL_20241227_0_L2A (baseline 05.11), chosen from 12 scored of 29 covering of 34 found (2024-10-01..12-31, scene cloud < 30 %); AOI cloud 0.0, AOI no-data 0.0; 1,179,470 cells; median reflectance B02 0.081, B03 0.096, B04 0.110, B08 0.171; negative fraction 0.0 in every band | 194.3 s |
+  | Buildings `buildings.parquet` (sha256 `64ed10c2...`, code `b05c011`) | 233,825 kept (233,654 ways, 171 relations, 17 multipolygons, 1,518 clipped); 8,302,410 building ways and 2,090 relations read; 7,946,328 outside the bbox, 124,303 outside the boundary, 1 geometry error, 4 closed ways not assembled; footprint 23.49 km2 (19.9 % of the valley), mean 100.4 m2, median 79.1 m2 | 1,806.5 s |
+  | Heights | only 223 buildings (0.1 %) have an observed `height`; 13,148 come from `building:levels` x 3 m, 220,038 from class defaults and 416 from the global default. Building heights are estimates, not observations. | - |
+  | Co-registration `alignment.json` (sha256 `4cbe383f...`) | best shift (0, 0) m; contrast 0.0575 at (0, 0) vs 0.041-0.051 at the four 10 m neighbours and 0.027-0.031 at +-30 m; OSM footprints and Sentinel-2 agree within one 10 m cell. The DEM is on the same grid but was not co-registered independently. | 156.0 s |
+
+- **Labels (A4):** `scripts/storage_report.py` used to call every file "real". Files now carry
+  observed / derived / simulated / synthetic / superseded / project / cache by a documented rule
+  (`5c0738c`). Inventory on 2026-12-15: 288 files, 0.556 GB, provenance 100 %, 0 duplicates;
+  derived 19, simulated 79 (M12 SUMO runs on synthetic demand), superseded 157, project 33,
+  synthetic 0. The four `*_synthetic*` rows in `assets/MANIFEST.csv` point at files that are no
+  longer on disk; they are marked absent and superseded.
+- **Consequences for the paper:** the DEM is a surface model, so it cannot stand in for terrain
+  under buildings; building heights are mostly estimated; neither feeds a traffic claim. These
+  layers serve the visual demo and the network-context figures only.
