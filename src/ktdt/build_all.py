@@ -94,10 +94,11 @@ VALLEY_EXTRACTION_DIR = ROOT / "data" / "derived" / "valley_network"
 VALLEY_SUMONET_DIR = ROOT / "data" / "derived" / "valley_sumonet"
 VALLEY_NET_PATH = VALLEY_SUMONET_DIR / "valley.net.xml"
 M12_SIM_OUT_DIR = ROOT / "data" / "sim_out"
-TERRAIN_IMAGERY_DIR = ROOT / "data" / "derived" / "terrain_imagery_buildings"
+TERRAIN_IMAGERY_DIR = ROOT / "data" / "derived" / "s4_geodata"  # S4 rebake; M13R outputs (province boundary) superseded
 TERRAIN_DEM_DIR = TERRAIN_IMAGERY_DIR / "dem"
 TERRAIN_SENTINEL_DIR = TERRAIN_IMAGERY_DIR / "sentinel"
 TERRAIN_BUILDINGS_DIR = TERRAIN_IMAGERY_DIR / "buildings"
+TERRAIN_ALIGNMENT_DIR = TERRAIN_IMAGERY_DIR / "alignment"
 VALLEY_BOUNDARY_PATH = ROOT / "configs" / "boundaries" / "kathmandu_valley_5mun.geojson"  # pinned in S3
 VALLEY_POLICY_OSM_XML = VALLEY_EXTRACTION_DIR / "pilot.policy.osm.xml"
 NEPA_LATEST_PBF = ROOT / "datasets" / "external" / "osm" / "kathmandu-metropolitan-pilot" / "nepal-latest.osm.pbf"
@@ -220,19 +221,20 @@ def stage_terrain_imagery_buildings() -> None:
     Re-runnable commands (directive §5a):
       .venv python scripts/bake_dem_real.py \
           --boundary configs/boundaries/kathmandu_valley_5mun.geojson \
-          --output-dir data/derived/terrain_imagery_buildings/dem
+          --output-dir data/derived/s4_geodata/dem
       .venv python scripts/bake_sentinel_real.py \
           --boundary configs/boundaries/kathmandu_valley_5mun.geojson \
-          --output-dir data/derived/terrain_imagery_buildings/sentinel
+          --output-dir data/derived/s4_geodata/sentinel
       .venv python scripts/bake_buildings_real.py \
           --boundary configs/boundaries/kathmandu_valley_5mun.geojson \
           --pbf datasets/external/osm/kathmandu-metropolitan-pilot/nepal-latest.osm.pbf \
-          --output-dir data/derived/terrain_imagery_buildings/buildings
+          --output-dir data/derived/s4_geodata/buildings
 
     Outputs:
-      - DEM: Cloud-Optimized GeoTIFF (EPSG:32645, LZW, tiled, 30m)
-      - Sentinel: Cloud-Optimized GeoTIFF (EPSG:32645, 4 bands B02/B03/B04/B08, 10m, LZW, tiled)
-      - Buildings: GeoParquet + GeoJSON (EPSG:32645, with render_height_m and height_source)
+      - DEM: COG, EPSG:32645, 30 m, float32 NaN nodata, GLO-30 DSM heights (EGM2008)
+      - Sentinel: COG, EPSG:32645, 10 m, B02/B03/B04/B08 float32 reflectance + SCL
+      - Buildings: GeoParquet (EPSG:32645) with height_source and extraction accounting
+      - Alignment: overlay PNG + measured vector/raster offset (alignment.json)
 
     --allow-synthetic flag (off by default) writes synthetic output to
     separate paths for explicit fallback only.
@@ -298,6 +300,23 @@ def stage_terrain_imagery_buildings() -> None:
         if completed.returncode != 0 or not buildings_manifest.is_file():
             raise RuntimeError(f"Buildings bake failed rc={completed.returncode}")
 
+    # 4. Overlay + measured co-registration (S4)
+    alignment_report = TERRAIN_ALIGNMENT_DIR / "alignment.json"
+    command = [
+        sys.executable,
+        str(ROOT / "scripts" / "create_alignment_overlay.py"),
+        "--boundary", str(VALLEY_BOUNDARY_PATH),
+        "--dem", str(TERRAIN_DEM_DIR / "dem_utm.tif"),
+        "--sentinel", str(TERRAIN_SENTINEL_DIR / "sentinel_utm.tif"),
+        "--scl", str(TERRAIN_SENTINEL_DIR / "sentinel_scl_utm.tif"),
+        "--buildings", str(TERRAIN_BUILDINGS_DIR / "buildings.parquet"),
+        "--output-dir", str(TERRAIN_ALIGNMENT_DIR),
+    ]
+    print(f"Alignment overlay: {' '.join(command)}")
+    completed = subprocess.run(command, cwd=ROOT, check=False, timeout=1800)
+    if completed.returncode != 0 or not alignment_report.is_file():
+        raise RuntimeError(f"Alignment overlay failed rc={completed.returncode}")
+
     print(f"Terrain/imagery/buildings ready: {TERRAIN_IMAGERY_DIR}")
 
 
@@ -352,10 +371,15 @@ STAGES: list[tuple[str, Callable[[], None], list[Path], str]] = [
             ROOT / "scripts" / "bake_dem_real.py",
             ROOT / "scripts" / "bake_sentinel_real.py",
             ROOT / "scripts" / "bake_buildings_real.py",
+            ROOT / "scripts" / "create_alignment_overlay.py",
+            ROOT / "src" / "traffic_twin" / "buildings.py",
+            ROOT / "src" / "traffic_twin" / "rasters.py",
+            ROOT / "src" / "traffic_twin" / "sentinel.py",
+            ROOT / "src" / "traffic_twin" / "alignment.py",
             VALLEY_BOUNDARY_PATH,
             NEPA_LATEST_PBF,
         ],
-        "M13",
+        "S4",
     ),
 ]
 
