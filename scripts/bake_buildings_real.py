@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """M13R: Real OSM buildings extractor for Kathmandu Valley AOI (category B derived data).
 
-Filters Geofabrik Nepal .osm.pbf for building=* ways within AOI using pyosmium,
-clips to boundary, writes GeoParquet + metadata with height attributes.
+Assembles building=* areas (closed ways and multipolygon relations) from the
+Geofabrik Nepal .osm.pbf with libosmium (traffic_twin.buildings), clips them to
+the pinned boundary, accounts for every dropped object, and writes GeoParquet
+plus a manifest with PBF/boundary hashes and the PBF header timestamp.
 
 Re-runnable command (directive §5a):
   .venv python scripts/bake_buildings_real.py \
@@ -67,152 +69,6 @@ def _sha256_file(path: Path) -> str:
         for chunk in iter(lambda: handle.read(1 << 20), b""):
             digest.update(chunk)
     return digest.hexdigest()
-
-
-class BuildingHandler(osmium.SimpleHandler):
-    """Osmium handler to extract building ways within boundary using NodeLocationsForWays cache."""
-    
-    def __init__(self, boundary_geom, boundary_4326):
-        super().__init__()
-        self.boundary_geom = boundary_geom
-        self.boundary_4326 = boundary_4326
-        self.buildings = []
-        bounds = boundary_4326.bounds
-        # bounds might be a GeoPandas Series/DataFrame with string values
-        # Ensure all values are floats
-        def to_float(val):
-            if hasattr(val, 'iloc'):
-                return float(val.iloc[0])
-            return float(val)
-        
-        if hasattr(bounds, 'minx'):
-            # GeoPandas bounds property
-            self.min_lon = to_float(bounds.minx)
-            self.min_lat = to_float(bounds.miny)
-            self.max_lon = to_float(bounds.maxx)
-            self.max_lat = to_float(bounds.maxy)
-        else:
-            # Tuple/list
-            self.min_lon = to_float(bounds[0])
-            self.min_lat = to_float(bounds[1])
-            self.max_lon = to_float(bounds[2])
-            self.max_lat = to_float(bounds[3])
-    
-    def way(self, way):
-        tags = dict(way.tags)
-        if "building" not in tags:
-            return
-        
-        nd_refs = [nd.ref for nd in way.nodes]
-        if len(nd_refs) < 4:
-            return
-        
-        # Use the node location cache from the wrapper (populated by NodeLocationsForWays)
-        if hasattr(self, '_node_cache'):
-            coords = []
-            for ref in nd_refs:
-                loc = self._node_cache.get(ref)
-                if loc is not None:
-                    coords.append((float(loc.lon), float(loc.lat)))
-                else:
-                    coords.append(None)
-        else:
-            return
-        
-        if None in coords:
-            return
-        
-        # Quick bbox check on first coordinate
-        if not (self.min_lon <= coords[0][0] <= self.max_lon and self.min_lat <= coords[0][1] <= self.max_lat):
-            return
-        
-        # Ensure closed ring
-        if coords[0] != coords[-1]:
-            coords.append(coords[0])
-        
-        try:
-            poly = shapely.Polygon(coords)
-            if not poly.is_valid:
-                poly = shapely.make_valid(poly)
-            if poly.geom_type == "Polygon" and poly.area > 0:
-                if poly.intersects(self.boundary_geom):
-                    # Clip to boundary
-                    clipped = poly.intersection(self.boundary_geom)
-                    if not clipped.is_empty and clipped.geom_type in ("Polygon", "MultiPolygon"):
-                        # Handle MultiPolygon by taking the largest part
-                        if clipped.geom_type == "MultiPolygon":
-                            clipped = max(clipped.geoms, key=lambda g: g.area)
-                        self.buildings.append({
-                            "osm_id": str(way.id),
-                            "geometry": clipped,
-                            "building": tags.get("building", "yes"),
-                            "building_levels": tags.get("building:levels"),
-                            "height": tags.get("height"),
-                            "addr_housenumber": tags.get("addr:housenumber"),
-                            "addr_street": tags.get("addr:street"),
-                        })
-        except Exception:
-            pass
-
-
-def _extract_buildings_from_pbf(
-    pbf_path: Path,
-    boundary_geom,
-    boundary_4326,
-) -> gpd.GeoDataFrame:
-    """Extract building polygons from PBF within boundary using pyosmium with NodeLocationsForWays (single pass)."""
-    import osmium
-    
-    bounds = boundary_4326.bounds
-    def to_float(val):
-        if hasattr(val, 'iloc'):
-            return float(val.iloc[0])
-        return float(val)
-    
-    if hasattr(bounds, 'minx'):
-        min_lon = to_float(bounds.minx)
-        min_lat = to_float(bounds.miny)
-        max_lon = to_float(bounds.maxx)
-        max_lat = to_float(bounds.maxy)
-    else:
-        min_lon = to_float(bounds[0])
-        min_lat = to_float(bounds[1])
-        max_lon = to_float(bounds[2])
-        max_lat = to_float(bounds[3])
-    
-    # Create handler with node cache - NodeLocationsForWays does this in a single pass
-    print("  Extracting buildings with node location cache (single pass)...")
-    building_handler = BuildingHandler(boundary_geom, boundary_4326)
-    
-    # Use NodeLocationsForWays to cache node locations for ways in a single pass
-    # Create an index map for node locations - use sparse file array to avoid memory issues
-    node_cache = osmium.index.create_map('sparse_file_array')
-    node_loc_handler = osmium.NodeLocationsForWays(node_cache)
-    
-    # Wrap our building handler with the node location handler
-    class BuildingWithNodeCache(osmium.SimpleHandler):
-        def __init__(self, building_handler, node_cache):
-            super().__init__()
-            self.building_handler = building_handler
-            self.node_cache = node_cache
-        
-        def way(self, way):
-            # Pass the way to the building handler with node cache
-            self.building_handler._node_cache = self.node_cache
-            self.building_handler.way(way)
-    
-    # Apply in a single pass
-    reader = osmium.io.Reader(str(pbf_path))
-    osmium.apply(reader, node_loc_handler, BuildingWithNodeCache(building_handler, node_cache))
-    reader.close()
-    
-    print(f"  Found {len(building_handler.buildings)} building ways")
-    
-    if not building_handler.buildings:
-        return gpd.GeoDataFrame(geometry=[], crs="EPSG:4326")
-    
-    gdf = gpd.GeoDataFrame(building_handler.buildings, geometry="geometry", crs="EPSG:4326")
-    return gdf
 
 
 _HEIGHT_PATTERN = re.compile(
@@ -436,181 +292,150 @@ def _create_synthetic_buildings(boundary_geom, boundary_utm, count: int = 5000) 
     return gpd.GeoDataFrame(buildings, geometry="geometry", crs="EPSG:32645")
 
 
+def _pbf_header(pbf_path: Path) -> dict[str, Any]:
+    """Provenance read from the PBF itself (never hard-coded)."""
+    import osmium
+
+    reader = osmium.io.Reader(str(pbf_path), osmium.osm.osm_entity_bits.NOTHING)
+    try:
+        header = reader.header()
+        return {
+            "osmosis_replication_timestamp": header.get("osmosis_replication_timestamp") or None,
+            "osmosis_replication_sequence_number": header.get("osmosis_replication_sequence_number") or None,
+            "generator": header.get("generator") or None,
+        }
+    finally:
+        reader.close()
+
+
+def _manifest_matches(manifest_path: Path, boundary_sha: str, pbf_sha: str) -> bool:
+    """True only if an existing real bake used exactly this boundary and PBF."""
+    if not manifest_path.is_file():
+        return False
+    try:
+        previous = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return (
+        previous.get("source") == "osm"
+        and previous.get("boundary_sha256") == boundary_sha
+        and previous.get("pbf_sha256") == pbf_sha
+        and previous.get("extractor") == EXTRACTOR_ID
+    )
+
+
+EXTRACTOR_ID = "traffic_twin.buildings.extract_buildings/v1 (libosmium areas, S4)"
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--boundary", required=True, help="Path to valley boundary GeoJSON")
-    parser.add_argument("--pbf", required=True, help="Path to Geofabrik Nepal OSM PBF")
+    parser.add_argument("--boundary", required=True, help="Pinned study boundary GeoJSON (EPSG:4326)")
+    parser.add_argument("--pbf", required=True, help="Path to the Geofabrik Nepal OSM PBF")
     parser.add_argument("--output-dir", required=True, help="Output directory for buildings")
-    parser.add_argument("--allow-synthetic", action="store_true", help="Allow synthetic fallback")
-    parser.add_argument("--force", action="store_true", help="Force re-extraction")
+    parser.add_argument("--allow-synthetic", action="store_true",
+                        help="Allow a labelled synthetic fallback when the PBF is missing (off by default)")
+    parser.add_argument("--force", action="store_true", help="Re-extract even if a matching bake exists")
     args = parser.parse_args(argv)
 
     boundary_path = Path(args.boundary)
     pbf_path = Path(args.pbf)
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
+    manifest_path = output_dir / "buildings_manifest.json"
 
-    # Load boundary
     gdf_boundary = gpd.read_file(boundary_path)
     if gdf_boundary.crs is None:
         gdf_boundary.set_crs(epsg=4326, inplace=True)
-    boundary_geom = gdf_boundary.geometry.union_all()
-    project = pyproj.Transformer.from_crs("EPSG:4326", "EPSG:32645", always_xy=True).transform
-    boundary_utm = transform(project, boundary_geom)
+    boundary_geom = gdf_boundary.to_crs(epsg=4326).geometry.union_all()
+    boundary_sha = _sha256_file(boundary_path)
+    print(f"Boundary: {boundary_path} (sha256 {boundary_sha})")
 
-    print(f"Boundary: {boundary_path}")
-    print(f"PBF: {pbf_path} ({pbf_path.stat().st_size/1e6:.1f} MB)")
-    print(f"Output dir: {output_dir}")
-    print(f"Allow synthetic: {args.allow_synthetic}")
+    if not pbf_path.is_file():
+        if not args.allow_synthetic:
+            raise RuntimeError(f"PBF not found at {pbf_path} and --allow-synthetic not set")
+        project = pyproj.Transformer.from_crs("EPSG:4326", "EPSG:32645", always_xy=True).transform
+        buildings_gdf = _create_synthetic_buildings(boundary_geom, transform(project, boundary_geom))
+        parquet_path = output_dir / "buildings_synthetic.parquet"
+        buildings_gdf.to_parquet(parquet_path, compression="zstd")
+        manifest = {
+            "stage": "bake_buildings_real", "source": "synthetic-placeholder",
+            "note": "SYNTHETIC buildings - PBF missing; --allow-synthetic was set. Not observed data.",
+            "boundary": boundary_path.as_posix(), "boundary_sha256": boundary_sha,
+            "outputs": {"parquet": {"path": parquet_path.as_posix(), "sha256": _sha256_file(parquet_path),
+                                    "size_bytes": parquet_path.stat().st_size}},
+            "completed_at_utc": datetime.now(timezone.utc).isoformat(),
+        }
+        (output_dir / "buildings_synthetic_manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+        print(f"SYNTHETIC buildings written: {parquet_path}")
+        return 0
 
-    parquet_real_path = output_dir / "buildings.parquet"
-    geojson_real_path = output_dir / "buildings.geojson"
-    parquet_synthetic_path = output_dir / "buildings_synthetic.parquet"
-    geojson_synthetic_path = output_dir / "buildings_synthetic.geojson"
-    
-    if parquet_real_path.is_file() and not args.force:
-        print(f"Real buildings already exist: {parquet_real_path}")
-        buildings_gdf = gpd.read_parquet(parquet_real_path)
-        # Ensure height attributes exist
-        if "render_height_m" not in buildings_gdf.columns:
-            buildings_gdf, coverage = _add_height_attributes(buildings_gdf)
-            buildings_gdf.to_parquet(parquet_real_path, compression="zstd")
-        else:
-            coverage = {
-                "osm_height": int((buildings_gdf["height_source"] == "osm_height").sum()),
-                "levels_x3": int((buildings_gdf["height_source"] == "levels_x3").sum()),
-                "class_default": int((buildings_gdf["height_source"] == "class_default").sum()),
-                "global_default": int((buildings_gdf["height_source"] == "global_default").sum()),
-                "total": len(buildings_gdf),
-                "estimated_pct": round((buildings_gdf["height_source"] != "osm_height").sum() / len(buildings_gdf) * 100, 1) if len(buildings_gdf) > 0 else 0.0,
-            }
-        source = "osm"
-        note = "OSM buildings (Geofabrik Nepal PBF, filtered with pyosmium)"
-        print(f"Loaded {len(buildings_gdf)} buildings from cache")
-    else:
-        # Verify PBF exists
-        if not pbf_path.is_file():
-            if args.allow_synthetic:
-                print(f"PBF not found at {pbf_path}, falling back to synthetic...")
-                buildings_gdf = _create_synthetic_buildings(boundary_geom, boundary_utm)
-                source = "synthetic-placeholder"
-                note = "SYNTHETIC buildings - PBF not found, synthetic fallback enabled via --allow-synthetic"
-                coverage = {
-                    "osm_height": 0,
-                    "levels_x3": 0,
-                    "class_default": 0,
-                    "global_default": len(buildings_gdf),
-                    "total": len(buildings_gdf),
-                    "estimated_pct": 100.0,
-                }
-            else:
-                raise RuntimeError(f"PBF not found at {pbf_path} and --allow-synthetic not set")
-        else:
-            try:
-                print("Extracting buildings from PBF...")
-                buildings_gdf = _extract_buildings_from_pbf(pbf_path, boundary_geom, gdf_boundary)
-                
-                if len(buildings_gdf) == 0:
-                    if args.allow_synthetic:
-                        print("[warn] No buildings found in PBF, generating synthetic placeholder...")
-                        buildings_gdf = _create_synthetic_buildings(boundary_geom, boundary_utm)
-                        source = "synthetic-placeholder"
-                        note = "SYNTHETIC buildings - no buildings in PBF, synthetic fallback enabled via --allow-synthetic"
-                        coverage = {
-                            "osm_height": 0,
-                            "levels_x3": 0,
-                            "class_default": 0,
-                            "global_default": len(buildings_gdf),
-                            "total": len(buildings_gdf),
-                            "estimated_pct": 100.0,
-                        }
-                    else:
-                        raise RuntimeError("No buildings found in PBF and --allow-synthetic not set")
-                else:
-                    print(f"  Found {len(buildings_gdf)} buildings in 4326")
-                    # Reproject to UTM 45N
-                    buildings_gdf = buildings_gdf.to_crs(epsg=32645)
-                    # Add height attributes
-                    buildings_gdf, coverage = _add_height_attributes(buildings_gdf)
-                    source = "osm"
-                    note = "OSM buildings (Geofabrik Nepal PBF, filtered with pyosmium)"
-                    print(f"  Height coverage: {coverage}")
-                    
-            except Exception as e:
-                print(f"Failed to extract buildings from PBF: {e}")
-                if args.allow_synthetic:
-                    print("Falling back to synthetic buildings (explicitly allowed)...")
-                    buildings_gdf = _create_synthetic_buildings(boundary_geom, boundary_utm)
-                    source = "synthetic-placeholder"
-                    note = f"SYNTHETIC buildings - extraction failed: {e}, synthetic fallback enabled via --allow-synthetic"
-                    coverage = {
-                        "osm_height": 0,
-                        "levels_x3": 0,
-                        "class_default": 0,
-                        "global_default": len(buildings_gdf),
-                        "total": len(buildings_gdf),
-                        "estimated_pct": 100.0,
-                    }
-                else:
-                    raise RuntimeError(f"Building extraction failed and --allow-synthetic not set: {e}")
+    pbf_sha = _sha256_file(pbf_path)
+    print(f"PBF: {pbf_path} ({pbf_path.stat().st_size / 1e6:.1f} MB, sha256 {pbf_sha})")
+    if not args.force and _manifest_matches(manifest_path, boundary_sha, pbf_sha):
+        print(f"Up to date: {manifest_path} matches boundary, PBF and extractor; use --force to rebuild.")
+        return 0
 
-    # Write outputs
-    if source == "synthetic-placeholder":
-        parquet_path = parquet_synthetic_path
-        geojson_path = geojson_synthetic_path
-    else:
-        parquet_path = parquet_real_path
-        geojson_path = geojson_real_path
-    
+    from traffic_twin.buildings import KEPT_TAGS, extract_buildings  # noqa: E402  (after PROJ isolation)
+
+    started = datetime.now(timezone.utc)
+    records, extraction = extract_buildings(pbf_path, boundary_geom)
+    stats_dict = extraction.as_dict()
+    print(f"Extraction: {json.dumps(stats_dict)}")
+    if not records:
+        raise RuntimeError("No buildings intersect the boundary; refusing to write an empty real bake")
+
+    buildings_gdf = gpd.GeoDataFrame(records, geometry="geometry", crs="EPSG:4326").to_crs(epsg=32645)
+    for key in KEPT_TAGS:  # stable schema even when no kept building carries a tag
+        column = key.replace(":", "_")
+        if column not in buildings_gdf.columns:
+            buildings_gdf[column] = None
+    buildings_gdf, coverage = _add_height_attributes(buildings_gdf)
+    buildings_gdf = buildings_gdf.sort_values(["osm_type", "osm_id"], kind="stable").reset_index(drop=True)
+
+    parquet_path = output_dir / "buildings.parquet"
     buildings_gdf.to_parquet(parquet_path, compression="zstd")
-    buildings_gdf.to_file(geojson_path, driver="GeoJSON")
-    print(f"  Written {len(buildings_gdf)} buildings to {parquet_path}")
-    print(f"  Written GeoJSON to {geojson_path}")
 
-    # Summary stats
-    stats = {
-        "count": len(buildings_gdf),
-        "area_m2_sum": float(buildings_gdf.geometry.area.sum()),
-        "area_m2_mean": float(buildings_gdf.geometry.area.mean()) if len(buildings_gdf) > 0 else 0.0,
-        "building_types": buildings_gdf["building"].value_counts().to_dict() if len(buildings_gdf) > 0 else {},
-        "height_coverage": coverage,
-    }
-
-    # Write manifest
+    area = buildings_gdf["area_m2"]
     manifest = {
         "stage": "bake_buildings_real",
-        "source": source,
-        "note": note,
-        "pbf": str(pbf_path),
-        "pbf_sha256": _sha256_file(pbf_path) if pbf_path.is_file() else None,
-        "pbf_url": "https://download.geofabrik.de/asia/nepal/nepal-latest.osm.pbf",
-        "pbf_date": "2024-11-28",  # Date from assets/MANIFEST.csv
-        "boundary": str(boundary_path),
-        "boundary_sha256": _sha256_file(boundary_path),
+        "source": "osm",
+        "data_kind": "observed (OpenStreetMap contributors; ODbL)",
+        "extractor": EXTRACTOR_ID,
+        "note": "OSM building areas (closed ways + multipolygon relations) clipped to the pinned boundary",
+        "pbf": pbf_path.as_posix(),
+        "pbf_sha256": pbf_sha,
+        "pbf_size_bytes": pbf_path.stat().st_size,
+        "pbf_header": _pbf_header(pbf_path),
+        "boundary": boundary_path.as_posix(),
+        "boundary_sha256": boundary_sha,
         "output_crs": "EPSG:32645",
         "outputs": {
             "parquet": {
-                "path": str(parquet_path),
+                "path": parquet_path.as_posix(),
                 "sha256": _sha256_file(parquet_path),
                 "size_bytes": parquet_path.stat().st_size,
             },
-            "geojson": {
-                "path": str(geojson_path),
-                "sha256": _sha256_file(geojson_path),
-                "size_bytes": geojson_path.stat().st_size,
-            },
         },
-        "stats": stats,
-        "git_revision": subprocess.run(
-            ["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True
-        ).stdout.strip(),
+        "extraction": stats_dict,
+        "stats": {
+            "count": int(len(buildings_gdf)),
+            "from_ways": int((buildings_gdf["osm_type"] == "way").sum()),
+            "from_relations": int((buildings_gdf["osm_type"] == "relation").sum()),
+            "footprint_m2_sum": float(area.sum()),
+            "footprint_m2_mean": float(area.mean()),
+            "footprint_m2_median": float(area.median()),
+            "footprint_m2_p95": float(area.quantile(0.95)),
+            "building_types_top20": buildings_gdf["building"].value_counts().head(20).to_dict(),
+            "height_coverage": coverage,
+        },
+        "heights_note": "Only height_source == 'osm_height' is observed; levels_x3/class_default/global_default are estimates.",
+        "git_revision": subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip(),
+        "started_at_utc": started.isoformat(),
         "completed_at_utc": datetime.now(timezone.utc).isoformat(),
     }
-    manifest_path = output_dir / "buildings_manifest.json"
     manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-    print(f"Buildings ready: {parquet_path} ({parquet_path.stat().st_size} bytes)")
+    print(f"Buildings: {len(buildings_gdf)} -> {parquet_path}")
     print(f"Manifest: {manifest_path}")
-    print(f"Stats: {stats}")
     return 0
 
 

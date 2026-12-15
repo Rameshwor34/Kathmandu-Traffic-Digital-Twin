@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Hand-written S4 fixture: synthetic geometry near Kathmandu, not real OSM data.
+     Boundary used by the tests: box(85.30,27.70,85.32,27.72) minus its NE quarter
+     box(85.31,27.71,85.32,27.72) (an L shape). -->
+<osm version="0.6" generator="ktdt-s4-fixture">
+  <!-- w1: inside -->
+  <node id="1" lat="27.7010" lon="85.3010"/><node id="2" lat="27.7010" lon="85.3020"/>
+  <node id="3" lat="27.7020" lon="85.3020"/><node id="4" lat="27.7020" lon="85.3010"/>
+  <way id="101"><nd ref="1"/><nd ref="2"/><nd ref="3"/><nd ref="4"/><nd ref="1"/>
+    <tag k="building" v="yes"/><tag k="building:levels" v="3"/></way>
+  <!-- w2: crosses east edge x=85.32 (south half) -->
+  <node id="5" lat="27.7010" lon="85.3190"/><node id="6" lat="27.7010" lon="85.3210"/>
+  <node id="7" lat="27.7020" lon="85.3210"/><node id="8" lat="27.7020" lon="85.3190"/>
+  <way id="102"><nd ref="5"/><nd ref="6"/><nd ref="7"/><nd ref="8"/><nd ref="5"/>
+    <tag k="building" v="house"/><tag k="height" v="7 m"/></way>
+  <!-- w3: in bbox, inside the removed NE quarter -> outside boundary -->
+  <node id="9" lat="27.7150" lon="85.3150"/><node id="10" lat="27.7150" lon="85.3160"/>
+  <node id="11" lat="27.7160" lon="85.3160"/><node id="12" lat="27.7160" lon="85.3150"/>
+  <way id="103"><nd ref="9"/><nd ref="10"/><nd ref="11"/><nd ref="12"/><nd ref="9"/>
+    <tag k="building" v="yes"/></way>
+  <!-- w4: far outside bbox -->
+  <node id="13" lat="27.6000" lon="85.5000"/><node id="14" lat="27.6000" lon="85.5010"/>
+  <node id="15" lat="27.6010" lon="85.5010"/><node id="16" lat="27.6010" lon="85.5000"/>
+  <way id="104"><nd ref="13"/><nd ref="14"/><nd ref="15"/><nd ref="16"/><nd ref="13"/>
+    <tag k="building" v="yes"/></way>
+  <!-- w5: building=no inside -->
+  <node id="17" lat="27.7030" lon="85.3030"/><node id="18" lat="27.7030" lon="85.3040"/>
+  <node id="19" lat="27.7040" lon="85.3040"/><node id="20" lat="27.7040" lon="85.3030"/>
+  <way id="105"><nd ref="17"/><nd ref="18"/><nd ref="19"/><nd ref="20"/><nd ref="17"/>
+    <tag k="building" v="no"/></way>
+  <!-- w6: unclosed building way -->
+  <node id="21" lat="27.7050" lon="85.3050"/><node id="22" lat="27.7050" lon="85.3060"/>
+  <node id="23" lat="27.7060" lon="85.3060"/>
+  <way id="106"><nd ref="21"/><nd ref="22"/><nd ref="23"/><tag k="building" v="yes"/></way>
+  <!-- r1: multipolygon building with a hole (outer w107, inner w108 untagged) -->
+  <node id="24" lat="27.7070" lon="85.3070"/><node id="25" lat="27.7070" lon="85.3100"/>
+  <node id="26" lat="27.7100" lon="85.3100"/><node id="27" lat="27.7100" lon="85.3070"/>
+  <node id="28" lat="27.7080" lon="85.3080"/><node id="29" lat="27.7080" lon="85.3090"/>
+  <node id="30" lat="27.7090" lon="85.3090"/><node id="31" lat="27.7090" lon="85.3080"/>
+  <way id="107"><nd ref="24"/><nd ref="25"/><nd ref="26"/><nd ref="27"/><nd ref="24"/></way>
+  <way id="108"><nd ref="28"/><nd ref="29"/><nd ref="30"/><nd ref="31"/><nd ref="28"/></way>
+  <relation id="201"><member type="way" ref="107" role="outer"/><member type="way" ref="108" role="inner"/>
+    <tag k="type" v="multipolygon"/><tag k="building" v="school"/><tag k="name" v="Fixture School"/></relation>
+  <!-- w9: building:part only, not a building -->
+  <node id="32" lat="27.7110" lon="85.3010"/><node id="33" lat="27.7110" lon="85.3020"/>
+  <node id="34" lat="27.7120" lon="85.3020"/><node id="35" lat="27.7120" lon="85.3010"/>
+  <way id="109"><nd ref="32"/><nd ref="33"/><nd ref="34"/><nd ref="35"/><nd ref="32"/>
+    <tag k="building:part" v="yes"/></way>
+  <!-- w10: self-intersecting bow-tie building inside -->
+  <node id="36" lat="27.7130" lon="85.3030"/><node id="37" lat="27.7140" lon="85.3040"/>
+  <node id="38" lat="27.7130" lon="85.3040"/><node id="39" lat="27.7140" lon="85.3030"/>
+  <way id="110"><nd ref="36"/><nd ref="37"/><nd ref="38"/><nd ref="39"/><nd ref="36"/>
+    <tag k="building" v="yes"/></way>
+</osm>
