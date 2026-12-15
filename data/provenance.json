@@ -1,5 +1,5 @@
 {
-  "comment": "Provenance defaults for counted corpus (directive v2 §5). Per-file rows override defaults. Roots without defaults fail provenance coverage until a fetcher/baker registers rows here — intentional.",
+  "comment": "Provenance defaults for counted corpus (directive v2 §5). Per-file rows override defaults. Roots without defaults fail provenance coverage until a fetcher/baker registers rows here — intentional. defaults_by_prefix (S4): matching path prefixes override the root default key by key, longest last; an optional 'label' sets the data label (see scripts/storage_report.py).",
   "defaults_by_root": {
     "unity/KTDT/Assets": {
       "source": "repo-authored (M10 skeleton; third-party assets must be registered per-file when added)",
@@ -25,6 +25,37 @@
       "source": "M12 synthetic TOD scenarios on valley net (seeded random walks, assumed vehicle mix, NOT observed traffic)",
       "licence": "Synthetic model outputs, project-generated",
       "command": ".venv\\Scripts\\python.exe scripts/run_m12_scenarios.py --valley-net data/derived/valley_sumonet/valley.net.xml --output-dir data/sim_out"
+    }
+  },
+  "defaults_by_prefix": {
+    "data/derived/s4_geodata/dem/": {
+      "source": "Copernicus DEM GLO-30 DSM tile N27 E085 (AWS copernicus-dem-30m COG, EGM2008 heights), bilinear to EPSG:32645 30 m, clipped to the pinned valley boundary (S4)",
+      "licence": "Copernicus DEM GLO-30 licence https://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Data/DEM/resources/license/License-COPDEM-30.pdf; notice: produced using Copernicus WorldDEM-30 (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved",
+      "command": ".venv\\Scripts\\python.exe scripts/bake_dem_real.py --boundary configs/boundaries/kathmandu_valley_5mun.geojson --output-dir data/derived/s4_geodata/dem",
+      "label": "derived"
+    },
+    "data/derived/s4_geodata/sentinel/": {
+      "source": "Copernicus Sentinel-2 L2A scene S2A_45RUL_20241227_0_L2A via Earth Search STAC (AWS sentinel-cogs), B02/B03/B04/B08 + SCL at 10 m EPSG:32645, clipped to the pinned valley boundary (S4)",
+      "licence": "Copernicus Sentinel data terms (free, full and open); notice: Contains modified Copernicus Sentinel data 2024 processed by ESA",
+      "command": ".venv\\Scripts\\python.exe scripts/bake_sentinel_real.py --boundary configs/boundaries/kathmandu_valley_5mun.geojson --output-dir data/derived/s4_geodata/sentinel",
+      "label": "derived"
+    },
+    "data/derived/s4_geodata/buildings/": {
+      "source": "OpenStreetMap building areas from the Geofabrik Nepal PBF (replication timestamp 2026-11-27T21:21:21Z, sha256 0e55f240...), libosmium area assembly, clipped to the pinned valley boundary (S4); heights mostly estimated",
+      "licence": "ODbL 1.0 (OpenStreetMap contributors)",
+      "command": ".venv\\Scripts\\python.exe scripts/bake_buildings_real.py --boundary configs/boundaries/kathmandu_valley_5mun.geojson --output-dir data/derived/s4_geodata/buildings",
+      "label": "derived"
+    },
+    "data/derived/s4_geodata/alignment/": {
+      "source": "co-registration check computed from the S4 DEM, Sentinel-2 and OSM building layers (traffic_twin.alignment)",
+      "licence": "ODbL 1.0 (OpenStreetMap contributors); Copernicus Sentinel data terms (free, full and open); notice: Contains modified Copernicus Sentinel data 2024 processed by ESA; Copernicus DEM GLO-30 licence https://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Data/DEM/resources/license/License-COPDEM-30.pdf; notice: produced using Copernicus WorldDEM-30 (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved",
+      "command": ".venv\\Scripts\\python.exe scripts/create_alignment_overlay.py --boundary configs/boundaries/kathmandu_valley_5mun.geojson --dem data/derived/s4_geodata/dem/dem_utm.tif --sentinel data/derived/s4_geodata/sentinel/sentinel_utm.tif --scl data/derived/s4_geodata/sentinel/sentinel_scl_utm.tif --buildings data/derived/s4_geodata/buildings/buildings.parquet --output-dir data/derived/s4_geodata/alignment",
+      "label": "derived"
+    },
+    "data/derived/terrain_imagery_buildings/": {
+      "source": "M13R bakes (GLO-30 / Sentinel-2 / OSM, plus synthetic fallbacks) against data/derived/valley_network/boundary.geojson, which is the whole Bagmati province; SUPERSEDED by data/derived/s4_geodata",
+      "licence": "ODbL 1.0 (OpenStreetMap contributors); Copernicus Sentinel data terms; Copernicus DEM GLO-30 licence",
+      "command": "M13R bake_*_real.py runs (see per-folder manifests); superseded in S4"
     }
   },
   "files": {}
