@@ -28,7 +28,9 @@ for extra in (ROOT, ROOT / "src"):
         sys.path.insert(0, str(extra))
 
 from traffic_twin.sentinel import (  # noqa: E402
-    SceneScore, aoi_cloud_fraction, asset_key, asset_scale_offset, choose_scene, to_reflectance)
+    OFFSET_EVIDENCE_URL, SceneScore, aoi_cloud_fraction, asset_key, asset_scale_offset,
+    check_reflectance_physical, choose_scene, effective_scale_offset, negative_fractions,
+    processing_baseline_at_least, to_reflectance)
 
 TO_UTM = Transformer.from_crs("EPSG:4326", "EPSG:32645", always_xy=True)
 AOI_LL = box(85.30, 27.65, 85.34, 27.69)
@@ -71,6 +73,31 @@ def test_choose_scene_prefers_aoi_cloud_then_latest():
         choose_scene([c])
 
 
+def test_earth_search_offset_is_not_applied_twice():
+    assert processing_baseline_at_least("05.11") and processing_baseline_at_least("04.00")
+    assert not processing_baseline_at_least("03.01") and not processing_baseline_at_least(None)
+    scale, offset, note = effective_scale_offset(0.0001, -0.1, "sentinel-2-l2a", "05.11")
+    assert (scale, offset) == (0.0001, 0.0) and OFFSET_EVIDENCE_URL in note
+    # Older baselines, other collections, or no published offset keep the STAC values.
+    assert effective_scale_offset(0.0001, -0.1, "sentinel-2-l2a", "03.01")[:2] == (0.0001, -0.1)
+    assert effective_scale_offset(0.0001, -0.1, "sentinel-2-c1-l2a", "05.11")[:2] == (0.0001, -0.1)
+    assert effective_scale_offset(0.0001, 0.0, "sentinel-2-l2a", "05.11")[:2] == (0.0001, 0.0)
+
+
+def test_physical_check_rejects_double_offset_reflectance():
+    rng = np.random.default_rng(1)
+    dn = rng.integers(500, 3000, size=(4, 50, 50)).astype("float32")
+    good = dn * 1e-4
+    good[:, 0, 0] = np.nan
+    assert negative_fractions(good, "ABCD") == {"A": 0.0, "B": 0.0, "C": 0.0, "D": 0.0}
+    assert check_reflectance_physical(good, "ABCD")["A"] == 0.0
+    with pytest.raises(ValueError, match="implausible reflectance"):
+        check_reflectance_physical(good - 0.1, "ABCD")  # the S4 bug: offset applied twice
+    empty = np.full((1, 3, 3), np.nan, dtype="float32")
+    with pytest.raises(ValueError):
+        check_reflectance_physical(empty, "A")
+
+
 # --- bake script end to end with a fake STAC item list -------------------------------
 
 def _write_utm(path: Path, data: np.ndarray, west: float, north: float, res: float) -> str:
@@ -82,13 +109,19 @@ def _write_utm(path: Path, data: np.ndarray, west: float, north: float, res: flo
     return str(path)
 
 
-def _fake_item(tmp_path: Path, name: str, scene_cloud: float, cloud_over_aoi: bool, when: str):
+# Harmonized Earth Search DN (offset already removed): reflectance = DN * 1e-4.
+FAKE_DN = (800, 1000, 1200, 2500)
+FAKE_REFLECTANCE = [0.08, 0.10, 0.12, 0.25]
+
+
+def _fake_item(tmp_path: Path, name: str, scene_cloud: float, cloud_over_aoi: bool, when: str,
+               baseline: str = "05.10"):
     x0, y0, x1, y1 = (*TO_UTM.transform(*SCENE_LL.bounds[:2]), *TO_UTM.transform(*SCENE_LL.bounds[2:]))
     west, north = float(np.floor(x0 / 20) * 20), float(np.ceil(y1 / 20) * 20)
     cols, rows = int((x1 - west) / 10) + 2, int((north - y0) / 10) + 2
     assets = {}
     for i, (band, key) in enumerate((("B02", "blue"), ("B03", "green"), ("B04", "red"), ("B08", "nir"))):
-        dn = np.full((rows, cols), 1000 + 500 * i, dtype="uint16")  # reflectance 0.0, 0.05, 0.10, 0.15
+        dn = np.full((rows, cols), FAKE_DN[i], dtype="uint16")
         href = _write_utm(tmp_path / f"{name}_{key}.tif", dn, west, north, 10.0)
         assets[key] = SimpleNamespace(href=href, to_dict=lambda: {"raster:bands": [{"scale": 0.0001, "offset": -0.1}]})
     scl = np.full((rows // 2, cols // 2), 4, dtype="uint8")  # vegetation everywhere
@@ -104,7 +137,7 @@ def _fake_item(tmp_path: Path, name: str, scene_cloud: float, cloud_over_aoi: bo
                                     to_dict=lambda: {})
     return SimpleNamespace(id=name, geometry=mapping(SCENE_LL), assets=assets,
                            properties={"eo:cloud_cover": scene_cloud, "s2:mgrs_tile": "45RUL",
-                                       "s2:processing_baseline": "05.10"},
+                                       "s2:processing_baseline": baseline},
                            datetime=datetime.fromisoformat(when).replace(tzinfo=timezone.utc))
 
 
@@ -128,7 +161,9 @@ def test_bake_picks_clear_aoi_scene_and_writes_reflectance(tmp_path, monkeypatch
         assert ds.count == 4 and ds.crs.to_epsg() == 32645 and ds.res == (10.0, 10.0)
         data = ds.read()
     centre = data[:, data.shape[1] // 2, data.shape[2] // 2]
-    assert centre == pytest.approx([0.0, 0.05, 0.10, 0.15], abs=1e-5)
+    assert centre == pytest.approx(FAKE_REFLECTANCE, abs=1e-5)
+    assert all(b["stac_offset"] == -0.1 and b["offset"] == 0.0 for b in manifest["bands"])
+    assert manifest["negative_fraction"] == {"B02": 0.0, "B03": 0.0, "B04": 0.0, "B08": 0.0}
     assert np.isnan(data[0, 0, 0])  # outside the boundary
 
 
@@ -140,3 +175,17 @@ def test_bake_without_covering_scene_refuses(tmp_path, monkeypatch):
     gpd.GeoDataFrame(geometry=[AOI_LL], crs="EPSG:4326").to_file(boundary, driver="GeoJSON")
     with pytest.raises(RuntimeError, match="allow-synthetic"):
         baker.main(["--boundary", str(boundary), "--output-dir", str(tmp_path / "s2")])
+
+
+def test_bake_refuses_physically_implausible_reflectance(tmp_path, monkeypatch):
+    import scripts.bake_sentinel_real as baker
+
+    # A pre-04.00 baseline keeps the published -0.1 offset; with harmonized DN that
+    # yields negative blue reflectance everywhere, which the bake must refuse.
+    items = [_fake_item(tmp_path, "S2B_old_baseline", 1.0, False, "2024-11-09T05:00:00", baseline="03.01")]
+    monkeypatch.setattr(baker, "_search_items", lambda *a, **k: items)
+    boundary = tmp_path / "boundary.geojson"
+    gpd.GeoDataFrame({"aoi_id": ["valley"]}, geometry=[AOI_LL], crs="EPSG:4326").to_file(boundary, driver="GeoJSON")
+    with pytest.raises(ValueError, match="implausible reflectance"):
+        baker.main(["--boundary", str(boundary), "--output-dir", str(tmp_path / "s2")])
+    assert not (tmp_path / "s2" / "sentinel_utm.tif").exists()
