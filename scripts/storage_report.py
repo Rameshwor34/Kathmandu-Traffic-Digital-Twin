@@ -1,20 +1,35 @@
-"""Storage accounting for the 50-60 GB meaningful corpus (directive v2, M10).
+"""Data inventory: provenance, duplicates and data labels for the counted roots.
 
-Counts files under the directive §4 roots, dedupes by SHA-256, and writes:
-  - docs/STORAGE_REPORT.md  (per-category bytes/files/share/provenance)
-  - data/MANIFEST.sha256    (TSV: sha256, bytes, path, category, source,
+Counts files under the counted roots, dedupes by SHA-256, gives every file a
+data label (observed / derived / simulated / synthetic / superseded / project /
+cache) and writes:
+  - docs/STORAGE_REPORT.md  (per-label and per-category bytes/files, provenance)
+  - data/MANIFEST.sha256    (TSV: sha256, bytes, path, category, label, source,
                              licence, command, date)
 
 Provenance for a file comes from data/provenance.json:
-  {"defaults_by_root": {root: {source, licence, command}},
-   "files": {relpath: {source, licence, command}}}
-Per-file rows override root defaults. A file with empty source or licence
-counts against provenance coverage (integrity tests require 100%).
+  {"defaults_by_root":   {root: {source, licence, command[, label]}},
+   "defaults_by_prefix": {path prefix: {source, licence, command[, label]}},
+   "files":              {relpath: {source, licence, command[, label]}}}
+Root defaults apply first, then every matching prefix (shorter first, so the
+longest wins key by key), then the per-file row. A file with empty source or licence counts against provenance coverage
+(integrity tests require 100%).
+
+Labels (S4, audit finding A4; first matching rule wins):
+  cache       .ktdt_cache paths or "cache" in the file name
+  synthetic   "_synthetic" in the name, a source that says synthetic, or a
+              sibling *manifest*.json whose source is "synthetic-placeholder"
+  superseded  under a SUPERSEDED_PREFIXES entry (kept, never used for results)
+  <explicit>  a "label" given in provenance.json
+  by root     data/raw -> observed; data/derived -> derived (products of
+              observed sources); data/scenarios, data/sim_out, StreamingAssets,
+              renders, builds -> simulated; Unity Assets/Packages -> project
+The 50-60 GB storage target is retired (DECISIONS ADR S2) and is not reported.
 
 Usage:
-  python scripts/storage_report.py [--root REPO] [--target-gb 56]
-      [--manifest PATH] [--report PATH] [--check]   # --check: fail if
-      # provenance <100%, duplicates exist, or counted total outside 50-60GB
+  python scripts/storage_report.py [--root REPO] [--manifest PATH]
+      [--report PATH] [--check]   # --check: fail if provenance <100% or
+      # duplicates exist
 """
 
 from __future__ import annotations
@@ -35,7 +50,12 @@ if str(SRC) not in sys.path:
 
 GB = 1000 ** 3
 
-# root -> (category label, budget GB from directive §4)
+# Kept for callers (ktdt.audit, build_all); the target itself is retired (DECISIONS ADR S2).
+TARGET_MIN_GB = 50.0
+TARGET_MAX_GB = 60.0
+HARD_STOP_GB = 60.0
+
+# root -> (category label, retired M10 budget GB; budgets are no longer reported)
 COUNTED_ROOTS: dict[str, tuple[str, float]] = {
     "data/raw": ("A open geospatial raw", 6.0),
     "data/derived": ("B derived terrain/imagery/meshes", 5.0),
@@ -50,6 +70,37 @@ COUNTED_ROOTS: dict[str, tuple[str, float]] = {
     "renders": ("I rendered video/frames", 6.0),
 }
 
+LABELS: dict[str, str] = {
+    "observed": "raw observed data (OSM extracts, satellite/DEM downloads) as acquired",
+    "derived": "products computed from observed sources (may embed model assumptions; see source)",
+    "simulated": "model outputs (SUMO runs, scenario packs, replays); NOT observed traffic",
+    "synthetic": "placeholders or fallbacks; never observed, never valid for results",
+    "superseded": "kept for the record but invalid for any result (reason in SUPERSEDED_PREFIXES)",
+    "project": "repo-authored files (code, configuration, Unity assets)",
+    "cache": "rebuildable cache",
+}
+
+ROOT_LABELS: dict[str, str] = {
+    "data/raw": "observed",
+    "data/derived": "derived",
+    "data/scenarios": "simulated",
+    "data/sim_out": "simulated",
+    "data/ml": "derived",
+    "data/models": "derived",
+    "unity/KTDT/Assets": "project",
+    "unity/KTDT/Packages": "project",
+    "unity/KTDT/StreamingAssets": "simulated",
+    "builds": "simulated",
+    "renders": "simulated",
+}
+
+SUPERSEDED_PREFIXES: dict[str, str] = {
+    "data/derived/terrain_imagery_buildings/": (
+        "M13R geodata baked against the whole Bagmati-province boundary (20,297.8 km2), "
+        "not the pinned valley; replaced by data/derived/s4_geodata (DECISIONS ADR S4)"
+    ),
+}
+
 # Patterns to exclude from counted corpus (auxiliary/temporary files)
 EXCLUDE_PATTERNS = {
     "*.smoke_stderr.log",
@@ -57,10 +108,6 @@ EXCLUDE_PATTERNS = {
     ".smoke_stderr.log",
     ".smoke_stdout.log",
 }
-
-TARGET_MIN_GB = 50.0
-TARGET_MAX_GB = 60.0
-HARD_STOP_GB = 60.0
 
 
 @dataclass
@@ -73,7 +120,7 @@ class FileRow:
     licence: str = ""
     command: str = ""
     duplicate_of: str = ""
-    file_type: str = "real"  # real, synthetic, cache
+    label: str = "derived"
 
 
 @dataclass
@@ -100,6 +147,15 @@ class Report:
             out[row.category]["files"] += 1
         return dict(out)
 
+    def by_label(self) -> dict[str, dict[str, int]]:
+        out: dict[str, dict[str, int]] = {label: {"bytes": 0, "files": 0} for label in LABELS}
+        for row in self.rows:
+            if row.duplicate_of:
+                continue
+            out[row.label]["bytes"] += row.bytes
+            out[row.label]["files"] += 1
+        return out
+
 
 def sha256_of(path: Path) -> str:
     digest = hashlib.sha256()
@@ -112,16 +168,61 @@ def sha256_of(path: Path) -> str:
 def load_provenance(repo_root: Path) -> dict:
     path = repo_root / "data" / "provenance.json"
     if not path.is_file():
-        return {"defaults_by_root": {}, "files": {}}
+        return {"defaults_by_root": {}, "defaults_by_prefix": {}, "files": {}}
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _provenance_for(rel: str, root_rel: str, provenance: dict) -> dict:
+    """Root default, then every matching prefix default (shorter first), then the per-file row."""
+    row: dict = {}
+    root_default = (provenance.get("defaults_by_root") or {}).get(root_rel) or {}
+    row.update({k: v for k, v in root_default.items() if not isinstance(v, dict)})
+    prefixes = provenance.get("defaults_by_prefix") or {}
+    for prefix in sorted((p for p in prefixes if rel.startswith(p)), key=len):
+        row.update(prefixes[prefix])
+    row.update((provenance.get("files") or {}).get(rel) or {})
+    return row
+
+
+def _sibling_manifest_is_synthetic(path: Path, cache: dict[Path, bool]) -> bool:
+    """True when a *manifest*.json next to ``path`` declares synthetic placeholder output."""
+    folder = path.parent
+    if folder not in cache:
+        synthetic = False
+        for manifest in folder.glob("*manifest*.json"):
+            try:
+                data = json.loads(manifest.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            text = f"{data.get('source', '')} {data.get('data_kind', '')}".lower() if isinstance(data, dict) else ""
+            if "synthetic-placeholder" in text or text.startswith("synthetic"):
+                synthetic = True
+        cache[folder] = synthetic
+    return cache[folder]
+
+
+def classify(rel: str, name: str, root_rel: str, provenance_row: dict, sibling_synthetic: bool) -> str:
+    """Data label for one counted file (see module docstring for the rule order)."""
+    source = str(provenance_row.get("source", "") or "").lower()
+    if ".ktdt_cache" in rel or "cache" in name.lower():
+        return "cache"
+    if "_synthetic" in name.lower() or "synthetic-placeholder" in source or sibling_synthetic:
+        return "synthetic"
+    if any(rel.startswith(prefix) for prefix in SUPERSEDED_PREFIXES):
+        return "superseded"
+    explicit = provenance_row.get("label")
+    if explicit:
+        if explicit not in LABELS:
+            raise ValueError(f"{rel}: unknown label {explicit!r} in data/provenance.json")
+        return str(explicit)
+    return ROOT_LABELS.get(root_rel, "derived")
 
 
 def collect(repo_root: Path, target_gb: float = 56.0) -> Report:
     provenance = load_provenance(repo_root)
-    defaults = provenance.get("defaults_by_root") or {}
-    per_file = provenance.get("files") or {}
     report = Report(root=repo_root, target_gb=target_gb, run_date=date.today().isoformat())
     seen_sha: dict[str, str] = {}
+    sibling_cache: dict[Path, bool] = {}
     for root_rel, (category, _budget) in COUNTED_ROOTS.items():
         root_dir = repo_root / root_rel
         if not root_dir.is_dir():
@@ -129,23 +230,12 @@ def collect(repo_root: Path, target_gb: float = 56.0) -> Report:
         for path in sorted(root_dir.rglob("*")):
             if not path.is_file():
                 continue
-            # Skip auxiliary/excluded files
             rel = path.relative_to(repo_root).as_posix()
             if any(Path(rel).match(pat) for pat in EXCLUDE_PATTERNS):
                 continue
             size = path.stat().st_size
             sha = sha256_of(path)
-            row_prov = dict(defaults.get(root_rel) or {})
-            # longest matching prefix default also applies (e.g. unity/KTDT/Assets/...)
-            row_prov.update(per_file.get(rel) or {})
-            
-            # Determine if file is synthetic, real, or cache based on path/name
-            file_type = "real"
-            if "_synthetic" in path.name or "synthetic-placeholder" in str(row_prov.get("source", "")):
-                file_type = "synthetic"
-            elif ".ktdt_cache" in rel or "cache" in path.name.lower():
-                file_type = "cache"
-            
+            row_prov = _provenance_for(rel, root_rel, provenance)
             row = FileRow(
                 path=rel,
                 sha256=sha,
@@ -154,8 +244,9 @@ def collect(repo_root: Path, target_gb: float = 56.0) -> Report:
                 source=str(row_prov.get("source", "") or ""),
                 licence=str(row_prov.get("licence", "") or ""),
                 command=str(row_prov.get("command", "") or ""),
+                label=classify(rel, path.name, root_rel, row_prov,
+                               _sibling_manifest_is_synthetic(path, sibling_cache)),
             )
-            row.file_type = file_type  # type: ignore
             if sha in seen_sha:
                 row.duplicate_of = seen_sha[sha]
                 report.duplicate_files += 1
@@ -172,66 +263,51 @@ def collect(repo_root: Path, target_gb: float = 56.0) -> Report:
 
 def render_markdown(report: Report) -> str:
     cats = report.by_category()
-    budgets = {label: budget for _root, (label, budget) in COUNTED_ROOTS.items()}
-    
-    # Real/synthetic/cache breakdown
-    type_breakdown = defaultdict(lambda: {"bytes": 0, "files": 0})
-    for row in report.rows:
-        if row.duplicate_of:
-            continue
-        ft = getattr(row, 'file_type', 'real')
-        type_breakdown[ft]["bytes"] += row.bytes
-        type_breakdown[ft]["files"] += 1
-    
+    labels = report.by_label()
     lines = [
-        "# Storage report (directive v2 §4 counting rule)",
+        "# Data inventory (counted roots)",
         "",
         f"- Generated: {report.run_date} by `python scripts/storage_report.py`",
-        f"- Target: {report.target_gb:.0f} GB (counted band "
-        f"{TARGET_MIN_GB:.0f}–{TARGET_MAX_GB:.0f} GB, hard stop {HARD_STOP_GB:.0f} GB)",
-        f"- **Counted corpus: {report.counted_bytes} B "
-        f"({report.counted_bytes / GB:.3f} GB)** of "
-        f"{report.target_gb:.0f} GB target "
-        f"({100.0 * report.counted_bytes / (report.target_gb * GB):.1f}%)",
-        f"- Gold band check: "
-        f"{'PASS' if TARGET_MIN_GB * GB <= report.counted_bytes <= TARGET_MAX_GB * GB else 'FAIL (outside 50-60 GB)'}",
-        f"- Files counted (deduped): {len(report.rows) - report.duplicate_files} "
+        f"- **Counted: {report.counted_bytes} B ({report.counted_bytes / GB:.3f} GB)** "
+        f"in {len(report.rows) - report.duplicate_files} unique files "
         f"({report.duplicate_files} duplicate files excluded)",
         f"- Provenance coverage: {report.provenance_pct:.1f}% "
         f"({report.provenance_ok}/{len(report.rows)} rows with source+licence)",
         f"- Gross bytes under counted roots (before dedupe): {report.total_bytes_all} B",
+        "- The 50-60 GB storage target is retired (DECISIONS ADR S2); size is not a goal.",
         "",
-        "## Real / Synthetic / Cache breakdown",
+        "## Data labels",
         "",
-        "| Type | Bytes | GB | Files |",
-        "|---|---|---|---|",
+        "Only `observed` and `derived` files may support a real-world claim; `simulated` files",
+        "are model outputs on synthetic demand, and `synthetic`/`superseded` files support nothing.",
+        "",
+        "| Label | Bytes | GB | Files | Meaning |",
+        "|---|---|---|---|---|",
     ]
-    for ft in ["real", "synthetic", "cache"]:
-        entry = type_breakdown.get(ft, {"bytes": 0, "files": 0})
-        lines.append(
-            f"| {ft} | {entry['bytes']} | {entry['bytes'] / GB:.3f} | {entry['files']} |"
-        )
-    
+    for label, meaning in LABELS.items():
+        entry = labels[label]
+        lines.append(f"| {label} | {entry['bytes']} | {entry['bytes'] / GB:.3f} | {entry['files']} | {meaning} |")
+    lines += [
+        "",
+        "Superseded prefixes:",
+        "",
+    ]
+    lines += [f"- `{prefix}`: {reason}" for prefix, reason in SUPERSEDED_PREFIXES.items()]
     lines += [
         "",
         "## Per-category breakdown",
         "",
-        "| Category | Bytes | GB | Files | Budget GB | of budget |",
-        "|---|---|---|---|---|---|",
+        "| Category | Bytes | GB | Files |",
+        "|---|---|---|---|",
     ]
-    for label in budgets:
+    for _root, (label, _budget) in COUNTED_ROOTS.items():
         entry = cats.get(label, {"bytes": 0, "files": 0})
-        budget = budgets[label]
-        of_budget = f"{100.0 * entry['bytes'] / (budget * GB):.1f}%" if budget else "—"
-        lines.append(
-            f"| {label} | {entry['bytes']} | {entry['bytes'] / GB:.3f} | "
-            f"{entry['files']} | {budget:.0f} | {of_budget} |"
-        )
+        lines.append(f"| {label} | {entry['bytes']} | {entry['bytes'] / GB:.3f} | {entry['files']} |")
     lines += [
         "",
-        "Manifest: `data/MANIFEST.sha256` (path, SHA-256, bytes, category, "
+        "Manifest: `data/MANIFEST.sha256` (path, SHA-256, bytes, category, label, "
         "source, licence, producing command). Legacy `data/generated/` "
-        "(M0–M9 outputs) is outside the §4 roots and not counted here.",
+        "(M0–M9 outputs) is outside the counted roots and not counted here.",
         "",
     ]
     return "\n".join(lines)
@@ -239,14 +315,14 @@ def render_markdown(report: Report) -> str:
 
 def render_manifest(report: Report) -> str:
     lines = [
-        "# KTDT counted-corpus manifest (directive v2 §4/§5)",
-        "# columns: sha256<TAB>bytes<TAB>path<TAB>category<TAB>source<TAB>licence<TAB>command<TAB>date",
+        "# KTDT counted-corpus manifest",
+        "# columns: sha256<TAB>bytes<TAB>path<TAB>category<TAB>label<TAB>source<TAB>licence<TAB>command<TAB>date",
         f"# generated {report.run_date} by scripts/storage_report.py; counted_bytes={report.counted_bytes}",
     ]
     for row in report.rows:
         dup = f" duplicate_of={row.duplicate_of}" if row.duplicate_of else ""
         lines.append("\t".join([
-            row.sha256, str(row.bytes), row.path, row.category,
+            row.sha256, str(row.bytes), row.path, row.category, row.label,
             row.source, row.licence, row.command + dup, report.run_date,
         ]))
     return "\n".join(lines) + ("\n" if len(lines) > 3 else "")
@@ -255,11 +331,12 @@ def render_manifest(report: Report) -> str:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", default=str(ROOT))
-    parser.add_argument("--target-gb", type=float, default=56.0)
+    parser.add_argument("--target-gb", type=float, default=56.0,
+                        help="ignored; kept for callers (storage target retired, DECISIONS ADR S2)")
     parser.add_argument("--manifest", default=None)
     parser.add_argument("--report", default=None)
     parser.add_argument("--check", action="store_true",
-                        help="exit 1 if provenance<100%, duplicates, or outside 50-60 GB")
+                        help="exit 1 if provenance < 100%% or duplicates exist")
     args = parser.parse_args(argv)
     repo_root = Path(args.root).resolve()
     report = collect(repo_root, target_gb=args.target_gb)
@@ -269,10 +346,11 @@ def main(argv: list[str] | None = None) -> int:
     report_path.parent.mkdir(parents=True, exist_ok=True)
     manifest_path.write_text(render_manifest(report), encoding="utf-8")
     report_path.write_text(render_markdown(report), encoding="utf-8")
+    label_summary = ", ".join(f"{k}={v['files']}" for k, v in report.by_label().items() if v["files"])
     print(
         f"counted={report.counted_bytes} B ({report.counted_bytes / GB:.3f} GB) "
         f"files={len(report.rows)} dup={report.duplicate_files} "
-        f"provenance={report.provenance_pct:.1f}% target={args.target_gb:.0f}GB"
+        f"provenance={report.provenance_pct:.1f}% labels: {label_summary}"
     )
     print(f"manifest: {manifest_path}")
     print(f"report: {report_path}")
@@ -282,8 +360,6 @@ def main(argv: list[str] | None = None) -> int:
             problems.append(f"provenance {report.provenance_pct:.1f}% < 100%")
         if report.duplicate_files:
             problems.append(f"{report.duplicate_files} duplicate file(s)")
-        if not (TARGET_MIN_GB * GB <= report.counted_bytes <= TARGET_MAX_GB * GB):
-            problems.append(f"counted {report.counted_bytes / GB:.3f} GB outside 50-60 GB")
         if problems:
             print("CHECK FAIL: " + "; ".join(problems))
             return 1

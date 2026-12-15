@@ -1,35 +1,44 @@
-# Storage report (directive v2 §4 counting rule)
+# Data inventory (counted roots)
 
-- Generated: 2026-12-13 by `python scripts/storage_report.py`
-- Target: 56 GB (counted band 50–60 GB, hard stop 60 GB)
-- **Counted corpus: 512562620 B (0.513 GB)** of 56 GB target (0.9%)
-- Gold band check: FAIL (outside 50-60 GB)
-- Files counted (deduped): 279 (0 duplicate files excluded)
-- Provenance coverage: 100.0% (279/279 rows with source+licence)
-- Gross bytes under counted roots (before dedupe): 512562620 B
+- Generated: 2026-12-15 by `python scripts/storage_report.py`
+- **Counted: 555586165 B (0.556 GB)** in 288 unique files (0 duplicate files excluded)
+- Provenance coverage: 100.0% (288/288 rows with source+licence)
+- Gross bytes under counted roots (before dedupe): 555586165 B
+- The 50-60 GB storage target is retired (DECISIONS ADR S2); size is not a goal.
 
-## Real / Synthetic / Cache breakdown
+## Data labels
 
-| Type | Bytes | GB | Files |
-|---|---|---|---|
-| real | 512562620 | 0.513 | 279 |
-| synthetic | 0 | 0.000 | 0 |
-| cache | 0 | 0.000 | 0 |
+Only `observed` and `derived` files may support a real-world claim; `simulated` files
+are model outputs on synthetic demand, and `synthetic`/`superseded` files support nothing.
+
+| Label | Bytes | GB | Files | Meaning |
+|---|---|---|---|---|
+| observed | 0 | 0.000 | 0 | raw observed data (OSM extracts, satellite/DEM downloads) as acquired |
+| derived | 374220875 | 0.374 | 19 | products computed from observed sources (may embed model assumptions; see source) |
+| simulated | 45839247 | 0.046 | 79 | model outputs (SUMO runs, scenario packs, replays); NOT observed traffic |
+| synthetic | 0 | 0.000 | 0 | placeholders or fallbacks; never observed, never valid for results |
+| superseded | 135474270 | 0.135 | 157 | kept for the record but invalid for any result (reason in SUPERSEDED_PREFIXES) |
+| project | 51773 | 0.000 | 33 | repo-authored files (code, configuration, Unity assets) |
+| cache | 0 | 0.000 | 0 | rebuildable cache |
+
+Superseded prefixes:
+
+- `data/derived/terrain_imagery_buildings/`: M13R geodata baked against the whole Bagmati-province boundary (20,297.8 km2), not the pinned valley; replaced by data/derived/s4_geodata (DECISIONS ADR S4)
 
 ## Per-category breakdown
 
-| Category | Bytes | GB | Files | Budget GB | of budget |
-|---|---|---|---|---|---|
-| A open geospatial raw | 0 | 0.000 | 0 | 6 | 0.0% |
-| B derived terrain/imagery/meshes | 466671600 | 0.467 | 167 | 5 | 9.3% |
-| C SUMO scenario packs | 0 | 0.000 | 0 | 1 | 0.0% |
-| D SUMO simulation outputs | 45839247 | 0.046 | 79 | 16 | 0.3% |
-| E ML datasets | 0 | 0.000 | 0 | 4 | 0.0% |
-| E ML models/logs | 0 | 0.000 | 0 | 3 | 0.0% |
-| F Unity Assets | 33771 | 0.000 | 31 | 6 | 0.0% |
-| F Unity Assets (Packages) | 18002 | 0.000 | 2 | 0 | — |
-| G baked replay StreamingAssets | 0 | 0.000 | 0 | 6 | 0.0% |
-| H Windows player builds | 0 | 0.000 | 0 | 4 | 0.0% |
-| I rendered video/frames | 0 | 0.000 | 0 | 6 | 0.0% |
+| Category | Bytes | GB | Files |
+|---|---|---|---|
+| A open geospatial raw | 0 | 0.000 | 0 |
+| B derived terrain/imagery/meshes | 509695145 | 0.510 | 176 |
+| C SUMO scenario packs | 0 | 0.000 | 0 |
+| D SUMO simulation outputs | 45839247 | 0.046 | 79 |
+| E ML datasets | 0 | 0.000 | 0 |
+| E ML models/logs | 0 | 0.000 | 0 |
+| F Unity Assets | 33771 | 0.000 | 31 |
+| F Unity Assets (Packages) | 18002 | 0.000 | 2 |
+| G baked replay StreamingAssets | 0 | 0.000 | 0 |
+| H Windows player builds | 0 | 0.000 | 0 |
+| I rendered video/frames | 0 | 0.000 | 0 |
 
-Manifest: `data/MANIFEST.sha256` (path, SHA-256, bytes, category, source, licence, producing command). Legacy `data/generated/` (M0–M9 outputs) is outside the §4 roots and not counted here.
+Manifest: `data/MANIFEST.sha256` (path, SHA-256, bytes, category, label, source, licence, producing command). Legacy `data/generated/` (M0–M9 outputs) is outside the counted roots and not counted here.
