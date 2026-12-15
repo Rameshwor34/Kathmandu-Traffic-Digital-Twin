@@ -25,6 +25,15 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+# Load rasterio/pyproj with their bundled PROJ/GDAL data, not a machine-wide
+# PROJ_LIB/PROJ_DATA/GDAL_DATA from another product (docs/ENVIRONMENT.md, S2/S4).
+_SRC_DIR = Path(__file__).resolve().parents[1] / "src"
+if str(_SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(_SRC_DIR))
+from traffic_twin.proj_env import isolate_proj_environment  # noqa: E402
+
+isolate_proj_environment()
+
 import geopandas as gpd
 import matplotlib
 matplotlib.use("Agg")
