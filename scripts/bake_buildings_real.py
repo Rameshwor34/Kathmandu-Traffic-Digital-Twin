@@ -378,7 +378,7 @@ def main(argv: list[str] | None = None) -> int:
     from traffic_twin.buildings import KEPT_TAGS, extract_buildings  # noqa: E402  (after PROJ isolation)
 
     started = datetime.now(timezone.utc)
-    records, extraction = extract_buildings(pbf_path, boundary_geom)
+    records, extraction = extract_buildings(pbf_path, boundary_geom, progress=lambda msg: print(msg, flush=True))
     stats_dict = extraction.as_dict()
     print(f"Extraction: {json.dumps(stats_dict)}")
     if not records:
