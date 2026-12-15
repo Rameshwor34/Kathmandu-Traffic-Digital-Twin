@@ -41,7 +41,7 @@
       "label": "derived"
     },
     "data/derived/s4_geodata/buildings/": {
-      "source": "OpenStreetMap building areas from the Geofabrik Nepal PBF (replication timestamp 2026-11-27T21:21:21Z, sha256 0e55f240...), libosmium area assembly, clipped to the pinned valley boundary (S4); heights mostly estimated",
+      "source": "OpenStreetMap building areas from the Nepal PBF (Geofabrik per M11 records; download URL not recorded; replication timestamp 2026-11-27T21:21:21Z, sha256 0e55f240...), libosmium area assembly, clipped to the pinned valley boundary (S4); heights mostly estimated",
       "licence": "ODbL 1.0 (OpenStreetMap contributors)",
       "command": ".venv\\Scripts\\python.exe scripts/bake_buildings_real.py --boundary configs/boundaries/kathmandu_valley_5mun.geojson --output-dir data/derived/s4_geodata/buildings",
       "label": "derived"
