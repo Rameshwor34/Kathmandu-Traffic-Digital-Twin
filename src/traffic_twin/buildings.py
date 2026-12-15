@@ -36,6 +36,11 @@ from shapely.geometry.base import BaseGeometry
 from shapely.prepared import prep
 
 METRIC_CRS = "EPSG:32645"
+# A building whose first outer-ring vertex lies more than this many degrees
+# outside the boundary's bounding box cannot intersect it (no building is
+# ~1 km across), so it is rejected before any geometry is built.
+QUICK_REJECT_MARGIN_DEG = 0.01
+PROGRESS_EVERY = 500_000
 _TO_METRIC = Transformer.from_crs("EPSG:4326", METRIC_CRS, always_xy=True)
 
 KEPT_TAGS = ("building", "building:levels", "height", "min_height", "building:min_level",
@@ -103,7 +108,17 @@ def area_m2(geometry: BaseGeometry) -> float:
     return shapely.transform(geometry, _TO_METRIC.transform, interleaved=False).area
 
 
-def extract_buildings(source: Path | str, boundary: BaseGeometry) -> tuple[list[dict[str, Any]], ExtractionStats]:
+def _first_vertex(area: Any) -> tuple[float, float] | None:
+    for ring in area.outer_rings():
+        for node in ring:
+            if node.location.valid():
+                return node.location.lon, node.location.lat
+            return None
+    return None
+
+
+def extract_buildings(source: Path | str, boundary: BaseGeometry,
+                      progress: Any = None) -> tuple[list[dict[str, Any]], ExtractionStats]:
     """Extract building footprints (EPSG:4326) intersecting ``boundary`` (EPSG:4326).
 
     ``source`` may be any format libosmium reads (.osm.pbf, .osm, .osm.bz2).
@@ -118,6 +133,9 @@ def extract_buildings(source: Path | str, boundary: BaseGeometry) -> tuple[list[
     minx, miny, maxx, maxy = boundary.bounds
     wkb = osmium.geom.WKBFactory()
     records: list[dict[str, Any]] = []
+    qx0, qy0 = minx - QUICK_REJECT_MARGIN_DEG, miny - QUICK_REJECT_MARGIN_DEG
+    qx1, qy1 = maxx + QUICK_REJECT_MARGIN_DEG, maxy + QUICK_REJECT_MARGIN_DEG
+    seen = 0
 
     processor = (
         osmium.FileProcessor(str(source))
@@ -126,6 +144,9 @@ def extract_buildings(source: Path | str, boundary: BaseGeometry) -> tuple[list[
         .with_filter(osmium.filter.KeyFilter("building"))
     )
     for obj in processor:
+        seen += 1
+        if progress is not None and seen % PROGRESS_EVERY == 0:
+            progress(f"  ... {seen:,} building objects read, {stats.kept:,} kept so far")
         if obj.is_way():
             stats.building_ways_seen += 1
             if obj.is_closed():
@@ -146,6 +167,11 @@ def extract_buildings(source: Path | str, boundary: BaseGeometry) -> tuple[list[
         tags = {tag.k: tag.v for tag in obj.tags}
         if tags.get("building") == "no":
             stats.excluded_building_no += 1
+            continue
+
+        vertex = _first_vertex(obj)
+        if vertex is not None and not (qx0 <= vertex[0] <= qx1 and qy0 <= vertex[1] <= qy1):
+            stats.dropped_outside_bbox += 1
             continue
 
         try:
@@ -203,4 +229,4 @@ def extract_buildings(source: Path | str, boundary: BaseGeometry) -> tuple[list[
     return records, stats
 
 
-__all__ = ["ExtractionStats", "KEPT_TAGS", "METRIC_CRS", "area_m2", "extract_buildings"]
+__all__ = ["ExtractionStats", "KEPT_TAGS", "METRIC_CRS", "QUICK_REJECT_MARGIN_DEG", "area_m2", "extract_buildings"]
