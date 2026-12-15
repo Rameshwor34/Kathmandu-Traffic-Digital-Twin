@@ -27,11 +27,22 @@ from shapely.geometry.base import BaseGeometry
 from traffic_twin.rasters import StudyGrid
 
 
-def ndvi(red: np.ndarray, nir: np.ndarray) -> np.ndarray:
-    """(NIR - red) / (NIR + red); NaN where undefined."""
-    with np.errstate(divide="ignore", invalid="ignore"):
-        value = (nir - red) / (nir + red)
-    value[~np.isfinite(value)] = np.nan
+# Sentinel-2 L2A reflectance (scale 1e-4, offset -0.1 since baseline 04.00) can be
+# slightly negative over dark targets. With red + NIR near zero the NDVI ratio is
+# unbounded, so a handful of water/shadow cells would dominate any mean. Cells
+# with a negative band or a band sum below this floor are undefined (NaN).
+NDVI_MIN_BAND_SUM = 0.02
+
+
+def ndvi(red: np.ndarray, nir: np.ndarray, min_band_sum: float = NDVI_MIN_BAND_SUM) -> np.ndarray:
+    """(NIR - red) / (NIR + red) in [-1, 1]; NaN where a band is negative, missing
+    or the band sum is below ``min_band_sum`` (reflectance units)."""
+    red = np.asarray(red, dtype="float64")
+    nir = np.asarray(nir, dtype="float64")
+    total = nir + red
+    defined = np.isfinite(total) & (red >= 0) & (nir >= 0) & (total >= min_band_sum)
+    value = np.full(np.broadcast(red, nir).shape, np.nan)
+    np.divide(nir - red, total, out=value, where=defined)
     return value.astype("float32")
 
 
@@ -108,4 +119,4 @@ def estimate_offset(index: np.ndarray, buildings: np.ndarray, cell_m: float, max
                         int(buildings.sum()), surface)
 
 
-__all__ = ["OffsetResult", "estimate_offset", "footprint_mask", "ndvi"]
+__all__ = ["NDVI_MIN_BAND_SUM", "OffsetResult", "estimate_offset", "footprint_mask", "ndvi"]

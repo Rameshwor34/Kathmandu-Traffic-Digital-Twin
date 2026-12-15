@@ -68,6 +68,36 @@ def test_ndvi_and_input_checks():
         estimate_offset(np.zeros((3, 3)), np.zeros((3, 3), dtype=bool), 10.0)
 
 
+def test_ndvi_is_bounded_for_dark_and_negative_reflectance():
+    # Regression (S4): L2A offset -0.1 makes dark cells slightly negative; the raw
+    # ratio for red=-0.0099, nir=0.01 is ~199 and dominated the offset contrast.
+    red = np.array([-0.0099, 0.004, 0.05, 0.08, np.nan], dtype="float32")
+    nir = np.array([0.0100, 0.006, -0.01, 0.40, 0.3], dtype="float32")
+    out = ndvi(red, nir)
+    assert np.isnan(out[0]) and np.isnan(out[1]) and np.isnan(out[2]) and np.isnan(out[4])
+    assert out[3] == pytest.approx((0.40 - 0.08) / 0.48, rel=1e-6)
+    rng = np.random.default_rng(7)
+    r, n = rng.uniform(-0.1, 0.6, 10_000), rng.uniform(-0.1, 0.6, 10_000)
+    finite = ndvi(r, n)[np.isfinite(ndvi(r, n))]
+    assert finite.size > 0 and finite.min() >= -1.0 and finite.max() <= 1.0
+
+
+def test_dark_outliers_do_not_move_the_peak():
+    rng = np.random.default_rng(3)
+    shape = (60, 60)
+    buildings = np.zeros(shape, dtype=bool)
+    for r0, c0 in [(10, 10), (10, 35), (30, 20), (40, 45), (45, 8)]:
+        buildings[r0:r0 + 5, c0:c0 + 6] = True
+    red = np.where(buildings, 0.15, 0.05) + rng.normal(0, 0.005, shape)
+    nir = np.where(buildings, 0.18, 0.35) + rng.normal(0, 0.005, shape)
+    # A few near-zero (shadow/water) cells around buildings, as in the real scene.
+    for r, c in [(9, 12), (16, 37), (29, 22), (46, 47)]:
+        red[r, c], nir[r, c] = -0.0099, 0.0100
+    result = estimate_offset(ndvi(red, nir), buildings, 10.0, max_shift_cells=3)
+    assert (result.best_dx_m, result.best_dy_m) == (0.0, 0.0)
+    assert -2.0 <= result.best_contrast <= 2.0
+
+
 def test_overlay_script_end_to_end(tmp_path):
     import json
 

@@ -116,6 +116,11 @@ def main(argv: list[str] | None = None) -> int:
     index = ndvi(red, nir)
     excluded = ~np.isfinite(scl) | np.isin(scl, SCL_CLOUDY)
     index[excluded] = np.nan
+    finite = index[np.isfinite(index)]
+    if finite.size == 0 or float(finite.min()) < -1.0 or float(finite.max()) > 1.0:
+        raise RuntimeError("NDVI outside [-1, 1]; refusing to estimate an offset from it")
+    print(f"NDVI: {finite.size} defined cells ({finite.size / index.size:.4f}), "
+          f"min {finite.min():.3f}, median {np.median(finite):.3f}, max {finite.max():.3f}")
     mask = footprint_mask(buildings.geometry, grid)
     result = estimate_offset(index, mask, grid.resolution, max_shift_cells=args.max_shift_cells)
     print(f"Offset estimate: dx={result.best_dx_m} m, dy={result.best_dy_m} m, "
