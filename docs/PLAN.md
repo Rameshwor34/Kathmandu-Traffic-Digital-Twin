@@ -41,7 +41,7 @@ Status: done in S5 (2026-12-18). See ADR S5 for the speed, service-road and turn
 **S5b: Kathmandu network v2 and corridor.** Done (2026-12-18), see ADR S5b: speeds, service roads, access, turn restrictions, Durbar Marg signal, corridor `narayanhiti_north`.
 
 **S6: Experiment harness.** Uses `data/derived/valley_sumonet_v2/` and `configs/experiments/s6_corridor.yaml`. Pick a 2–5 junction corridor (verified signalised; see the junction protocol below). Config-driven runs: controller × demand level/OD pattern × seed. Metrics: delay, queue, throughput, teleports, with warm-up excluded. Deterministic output paths plus a manifest.
-Status: done in S6 (2026-12-18), see ADR S6. Run `scripts/run_experiments.py --config <yaml>`.
+Status: done in S6 (2026-12-18), see ADR S6. Run `scripts/run_experiments.py --config <yaml>`, then `scripts/check_warmup.py --config <yaml>`.
 
 **S7: Baselines.** Fixed-time, Webster, actuated, max-pressure. Webster gets a unit test against a textbook example.
 

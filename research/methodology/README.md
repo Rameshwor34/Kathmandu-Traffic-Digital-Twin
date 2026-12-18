@@ -1,10 +1,10 @@
 # Methodology
 
-This is the research method for the KTDT paper. It describes what has been built (S1 to S5b) and
-what is planned (S6 to S9), and it marks each part as **done**, **planned** or **assumed**. It adds
+This is the research method for the KTDT paper. It describes what has been built (S1 to S6) and
+what is planned (S7 to S9), and it marks each part as **done**, **planned** or **assumed**. It adds
 no results: the controller comparison has not been run yet.
 
-Sources inside this repository: `docs/PLAN.md`, `docs/DECISIONS.md` (ADR S3 to S5b),
+Sources inside this repository: `docs/PLAN.md`, `docs/DECISIONS.md` (ADR S3 to S6),
 `configs/sumo/kathmandu_net.yaml`, `configs/experiments/s6_corridor.yaml`,
 `configs/demand/demand.yaml` and `configs/control/control.yaml`. Literature is cited by the ids in
 [`../literature_review/papers.csv`](../literature_review/papers.csv).
@@ -49,7 +49,7 @@ uncertainty does not need it, provided the demand range is wide and stated.
 | Imagery | Sentinel-2 L2A, tile S2A_45RUL_20241227 | Real |
 | Buildings | OSM footprints, 233,825 kept; heights mostly estimated (223 observed) | Real footprints, estimated heights |
 | Signal programs | netconvert defaults | **Synthetic** |
-| Demand | seeded random connected walks | **Synthetic** |
+| Demand | Poisson gateway-to-gateway trips with assumed weights (S6) | **Synthetic** |
 | Vehicle mix | motorcycle 0.45, car 0.25, tempo 0.10, bus 0.10, truck 0.10 | **Assumed**, not measured |
 
 Every derived file carries a provenance record, and every counted file is labelled real, synthetic
@@ -98,24 +98,27 @@ Published timings come from Bajracharya and Dhungel (2023) and are labelled `pub
 [`../data_collection_protocol/`](../data_collection_protocol/) is done. If two or more junctions are
 not operating, the study stays valid as a what-if analysis, and the paper must say so.
 
-## 6. Demand design (planned, S6 and S8)
+## 6. Demand design (generator done in S6; full sweep planned, S8)
 
-Demand is the controlled source of uncertainty in this study.
+Demand is the controlled source of uncertainty in this study. All of it is **synthetic**.
 
-- **Generator:** `traffic_twin.sumo.demand_scenarios.generate_scenario` (seeded random connected
-  walks), the current synthetic baseline.
-- **Factors:** at least 5 demand levels or OD patterns (S8). Levels scale total corridor inflow;
-  patterns change which approaches and turns carry the demand. Demand matters by its pattern as well
-  as its volume (wang2012roadusage, colak2016congested), so both are varied.
-- **Seeds:** at least 10 per condition, shared across controllers so that comparisons are paired.
-  `configs/control/control.yaml` lists 3 seeds today (42, 123, 2026); S8 must extend it.
+- **Generator:** `traffic_twin.experiments.demand`. Vehicles arrive as a Poisson process at the main
+  roads that cross the corridor subnetwork's boundary (12 entries, 12 exits). Each picks an exit with
+  a weight of road class × lanes × OD-pattern multiplier, and follows the free-flow shortest path.
+  All weights are **assumed**. It replaces the earlier random-walk generator, whose trips were short
+  walks and not journeys across the corridor.
+- **Factors:** demand level (total vehicles/hour entering) and OD pattern. Demand matters by its
+  pattern as well as its volume (wang2012roadusage, colak2016congested), so both are varied.
+- **Pilot values** (`configs/experiments/s6_pilot.yaml`): 1,000 to 3,000 vehicles/hour in steps of 500;
+  patterns `balanced`, `north_south` and `to_centre`. They were chosen to bracket the saturation
+  found with placeholder timings, not from counts. S8 may extend them.
+- **Pairing:** the routes of a (pattern, level, seed) are computed once, so every controller gets
+  byte-identical traffic. The cost is that drivers never re-route around congestion.
+- **Seeds:** at least 10 per condition in S8, shared across controllers. The pilot uses 3 (42, 43, 44).
 - **Vehicle mix:** the assumed mix above, held fixed in the main sweep. Mix sensitivity is a
   candidate ablation (`experiments/ablations/`).
 - **Later, with observed counts:** replace or anchor the synthetic demand with OD estimation from
   turning counts (osorio2019od, krishnakumari2020od) and report calibration separately.
-
-The exact level values are chosen in S6 from the corridor's capacity and recorded in the experiment
-config. None is fixed yet.
 
 ## 7. Controllers (planned, S7)
 
@@ -157,21 +160,32 @@ baselines come first (zhang2022expression), and any RL result must report all se
 **Safety rules for every controller** (`configs/control/control.yaml`): conflict-free phases, minimum
 green, yellow and all-red clearance enforced; invalid actions rejected; fixed-time as fallback.
 
-## 8. Simulation protocol (planned, S6)
+## 8. Simulation protocol (done, S6)
 
-- SUMO 1.29.0, the v2 network, the corridor only (other junctions keep their defaults).
-- One run = controller × demand condition × seed, defined by a config file.
-- Deterministic output paths plus a run manifest (config hash, network SHA-256, SUMO version, seed).
-- A warm-up period is excluded from every metric. Its length is set in S6 from the time the corridor
-  takes to reach a steady vehicle count, and recorded.
-- Teleports are counted and reported per run. A run with teleports on the corridor is flagged, not
-  silently kept.
+- SUMO 1.29.0 on a subnetwork cut from v2: the corridor plus about 350 m on each side, 371 junctions
+  and 813 edges, with only the four corridor signals. The build fails unless signal programs,
+  controlled connections, speeds and permissions equal the valley network. Traffic cannot divert
+  around the area.
+- One run = controller × OD pattern × demand level × seed, defined by a config file.
+- Deterministic output paths plus a manifest (config hash, network SHA-256, SUMO version, code hash).
+- 600 s warm-up, 1,800 s measured, 1,200 s drain while demand continues.
+- **Warm-up check** (`scripts/check_warmup.py`). With placeholder timings the load settles within
+  600 s at 1,000 and 1,500 vehicles/hour (`to_centre` at 1,500 is marginal). From 2,000 up it grows for the
+  whole run, so no steady state exists and no warm-up length creates one. Steady and oversaturated
+  conditions are therefore reported separately, and the check is repeated per controller.
+- Teleports are counted per run. A run with teleports in the window is flagged, not silently kept.
 
-## 9. Metrics
+## 9. Metrics (done, S6)
 
-Primary (S6 harness): mean delay per vehicle, mean queue length, throughput, teleports.
-Secondary (`configs/control/control.yaml`): travel time, number of stops, emissions.
-Each is reported per junction and for the corridor as a whole.
+- **Mean and 95th-percentile delay** per vehicle: time loss plus departure delay, over all vehicles
+  *scheduled* in the measured window. Vehicles still driving, or never able to enter, are included
+  with their delay so far (a lower bound) and counted. Averaging finished trips only would reward a
+  controller that blocks traffic.
+- **Queue:** vehicles below 0.1 m/s within 150 m upstream of a signal, per junction and in total.
+- **Throughput:** vehicles leaving the subnetwork in the window, per hour.
+- **Travel time** (finished trips only), **teleports** and **collisions**.
+
+Number of stops and emissions, listed in `configs/control/control.yaml`, are not measured yet.
 
 ## 10. Statistics (planned, S8)
 

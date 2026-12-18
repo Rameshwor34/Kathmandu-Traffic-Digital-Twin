@@ -53,7 +53,9 @@ Updated: 2026-12-18, S6 + research folder
   rebuild of v2 was verified in S6.
 - S6: experiment harness (DECISIONS ADR S6): corridor subnetwork, synthetic gateway demand, controller
   interface, delay/queue/throughput metrics, resumable batch runner. Pilot: 45 of 45 runs, repeatable
-  to the byte; saturation with placeholder timings between 1,500 and 2,500 vehicles/hour.
+  to the byte; saturation with placeholder timings between 1,500 and 2,000 vehicles/hour.
+  Warm-up check (`scripts/check_warmup.py`): 600 s is enough below saturation; from 2,000 vehicles/hour
+  up the load never settles, so S8 must report those levels separately.
 - S6 test evidence: Windows `.venv` (py3.12.10), full suite at `ed048ee`: 1254 passed, 4 skipped,
   0 failed in 142 s. Linux (py3.13): 1252 passed, 4 skipped, 2 failed (the `C:/` path tests).
 - Cross-platform check: Windows and Linux give identical sha256 for `valley_v2.net.xml`

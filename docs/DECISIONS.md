@@ -548,11 +548,17 @@ in the context of Kathmandu Valley"). They live in `configs/sumo/kathmandu_net.y
   (pattern, level, seed) with duarouter. SUMO's own routing at departure uses live speeds, so it would
   have given each controller different traffic. Cost: drivers never re-route around congestion.
 - **Timeline.** 600 s warm-up, 1,800 s measured, 1,200 s drain with demand still running.
+  `scripts/check_warmup.py` tests the warm-up: a demand is steady if, for every seed, the mean load
+  (vehicles driving or waiting to enter) in the second half after the warm-up is at most 1.25 times
+  that in the first half. With placeholder timings 1,000 and 1,500 vehicles/hour pass, except
+  `to_centre` at 1,500 (growth up to 1.37). **Every level from 2,000 up fails in every pattern**: the
+  load keeps growing, so no warm-up length helps and delay depends on the run length.
 - **Metrics.** Delay = time loss + departure delay over vehicles SCHEDULED in the window, including
   those still driving or never admitted (their delay is a lower bound and they are counted). Averaging
   finished trips only would reward a controller that blocks traffic. Queue = vehicles below 0.1 m/s
   within 150 m upstream of a signal. Also throughput, teleports and collisions in the window.
-- **Reproducibility.** A run is reused only if network, config, seed and harness code are unchanged.
+- **Reproducibility.** A run is reused only if network, config, seed, harness code and SUMO version are
+  unchanged.
   Forcing all 45 pilot runs again gave a byte-identical `runs.csv`.
 - **Pilot** (`data/sim_out/s6_pilot/`, 3 patterns x 5 levels x 3 seeds, placeholder timings; 45 of 45
   runs completed, no collisions). Mean delay in seconds over 3 seeds:
@@ -566,7 +572,10 @@ in the context of Kathmandu Valley"). They live in `configs/sumo/kathmandu_net.y
   | 3,000 | 761 | 770 | 1,046 |
 
   Throughput levels off near 2,000-2,200 vehicles/hour (1,850 for `to_centre`), so saturation begins
-  between 1,500 and 2,500. From 2,500 up, some vehicles are never admitted and teleports appear (up to
+  between 1,500 and 2,000 (see the warm-up check). From 2,500 up, some vehicles are never admitted and teleports appear (up to
   15 per run): controller rankings there need care. These numbers describe placeholder timings and
   assumed demand. They are not an estimate of Kathmandu delay or capacity.
+- **For S8:** report steady and oversaturated demand separately. Oversaturated delay is comparable
+  between controllers only at the same run length, and must not be read as a stable average. Repeat the
+  warm-up check per controller, because a better controller raises capacity.
 - **For S7:** register controllers in `traffic_twin.experiments.controllers`; no runner change needed.
