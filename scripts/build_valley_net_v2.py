@@ -11,9 +11,11 @@ output directory. The M11 network in data/derived/valley_sumonet is not touched.
   2. netconvert with SUMO's OSM type map plus the Kathmandu overrides
   3. netconvert again to merge the declared micro-junctions into signals and to set
      permissions on closed ways
-  4. refuse the result if a banned turn survives, if traffic can enter a
+  4. netconvert a third time to apply the declared lane use at corridor signals
+  5. refuse the result if a banned turn survives, if traffic can enter a
      closed way, if a speed exceeds the cap, if an unjoined junction moved,
-     or if the S6 corridor is not drivable between its signals
+     if any connection differs from the declared
+     lane use, or if the S6 corridor is not drivable between its signals
 """
 
 from __future__ import annotations
@@ -83,11 +85,13 @@ def main(argv: list[str] | None = None) -> int:
     from traffic_twin.sumo.corridor import load_corridor, verify_corridor
     from traffic_twin.sumo.kathmandu_net import (
         forbidden_turns,
+        lane_use_problems,
         load_policy,
         load_restrictions,
         prepare_osm,
         render_closures,
         render_joins,
+        render_lane_use,
         render_typemap,
     )
     from traffic_twin.sumo.net_audit import parse_sumo_net, read_osm_tags
@@ -140,11 +144,17 @@ def main(argv: list[str] | None = None) -> int:
     closures = work_dir / "closures.edg.xml"
     closure_xml, closed_edges = render_closures(base, tags_v2.way_tags)
     closures.write_text(closure_xml, encoding="utf-8", newline="\n")
-    patch_network(base_path, net_path, node_file=joins, edge_file=closures)
+    joined_path = work_dir / "joined.net.xml"
+    patch_network(base_path, joined_path, node_file=joins, edge_file=closures)
+    joined = parse_sumo_net(joined_path)
+    lane_use = work_dir / "lane_use.con.xml"
+    lane_use.write_text(render_lane_use(policy, joined), encoding="utf-8", newline="\n")
+    patch_network(joined_path, net_path, connection_file=lane_use)
     strip_generation_header(net_path)
 
     net = parse_sumo_net(net_path)
     problems = check_network(net, base, tags_v2, policy, restrictions)
+    problems += lane_use_problems(policy, joined, net)
     corridor = verify_corridor(net, load_corridor(corridor_path))
     problems += corridor["problems"]
     if problems:

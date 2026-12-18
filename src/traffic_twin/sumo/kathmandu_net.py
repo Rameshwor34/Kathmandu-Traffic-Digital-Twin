@@ -40,6 +40,14 @@ class SignalJoin:
 
 
 @dataclass(frozen=True)
+class LaneUse:
+    """The complete set of connections leaving one approach edge."""
+
+    from_edge: str
+    connections: tuple[tuple[int, str, int], ...]  # from lane, to edge, to lane
+
+
+@dataclass(frozen=True)
 class NetPolicy:
     cap_kmh: float
     default_kmh: Mapping[str, float]
@@ -48,6 +56,7 @@ class NetPolicy:
     closed_values: frozenset[str]
     turn_restrictions: bool
     signal_joins: tuple[SignalJoin, ...]
+    lane_use: tuple[LaneUse, ...] = ()
 
 
 def load_policy(path: str | Path) -> NetPolicy:
@@ -65,6 +74,10 @@ def load_policy(path: str | Path) -> NetPolicy:
             signal_joins=tuple(
                 SignalJoin(j["id"], tuple(j["nodes"]), str(j["source"]).strip())
                 for j in raw.get("signal_joins") or ()
+            ),
+            lane_use=tuple(
+                LaneUse(u["from"], tuple((int(a), str(b), int(c)) for a, b, c in u["connections"]))
+                for u in raw.get("lane_use") or ()
             ),
         )
     except (KeyError, TypeError, AttributeError) as exc:
@@ -119,6 +132,51 @@ def render_joins(policy: NetPolicy, net: SumoNet) -> str:
         )
     ET.indent(root, space="  ")
     return ET.tostring(root, encoding="unicode") + "\n"
+
+
+def render_lane_use(policy: NetPolicy, net: SumoNet) -> str:
+    """Connection file that replaces every connection of the declared approaches."""
+    root = ET.Element("connections")
+    for use in policy.lane_use:
+        source = net.edges.get(use.from_edge)
+        if source is None:
+            raise KathmanduNetError(f"lane use: edge {use.from_edge} is not in the network")
+        current = {c.to_edge for c in net.connections if c.from_edge == use.from_edge}
+        if current != {to for _, to, _ in use.connections}:
+            raise KathmanduNetError(
+                f"lane use of {use.from_edge} must keep the same movements: {sorted(current)}"
+            )
+        if {lane for lane, _, _ in use.connections} != set(range(len(source.lanes))):
+            raise KathmanduNetError(f"lane use of {use.from_edge} must use every lane")
+        for target in sorted(current):
+            ET.SubElement(root, "delete", {"from": use.from_edge, "to": target})
+        for from_lane, target, to_lane in use.connections:
+            ET.SubElement(
+                root,
+                "connection",
+                {"from": use.from_edge, "to": target, "fromLane": str(from_lane),
+                 "toLane": str(to_lane)},
+            )
+    ET.indent(root, space="  ")
+    return ET.tostring(root, encoding="unicode") + "\n"
+
+
+def lane_use_problems(policy: NetPolicy, before: SumoNet, after: SumoNet) -> list[str]:
+    """The declared approaches must match exactly, and every other one be untouched."""
+
+    def by_edge(net: SumoNet) -> dict[str, set[tuple[int, str, int]]]:
+        result: dict[str, set[tuple[int, str, int]]] = {}
+        for c in net.connections:
+            result.setdefault(c.from_edge, set()).add((c.from_lane, c.to_edge, c.to_lane))
+        return result
+
+    old, new = by_edge(before), by_edge(after)
+    wanted = {**old, **{u.from_edge: set(u.connections) for u in policy.lane_use}}
+    return [
+        f"connections of {edge} differ from the declared lane use"
+        for edge in sorted(set(wanted) | set(new))
+        if wanted.get(edge) != new.get(edge)
+    ]
 
 
 def access_decision(tags: Mapping[str, str], policy: NetPolicy) -> str:
@@ -290,15 +348,18 @@ def forbidden_turns(net: SumoNet, relations: Iterable[Mapping[str, Any]]) -> dic
 
 __all__ = [
     "KathmanduNetError",
+    "LaneUse",
     "NetPolicy",
     "SignalJoin",
     "access_decision",
     "forbidden_turns",
+    "lane_use_problems",
     "load_policy",
     "load_restrictions",
     "prepare_osm",
     "render_closures",
     "render_joins",
+    "render_lane_use",
     "render_typemap",
     "restriction_turn",
 ]
