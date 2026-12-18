@@ -1,0 +1,43 @@
+# Does the S7 result (max-pressure best at low demand, actuated best near saturation)
+# depend on the assumed max-pressure settings? One setting changes at a time.
+id: s7_mp_sensitivity
+corridor: configs/experiments/s6_corridor.yaml
+controllers:
+  - name: mp_base
+    kind: max_pressure
+    parameters: {decision_interval_s: 5, reach_m: 150, permitted_factor: 0.5}
+  - name: mp_slow_10s
+    kind: max_pressure
+    parameters: {decision_interval_s: 10, reach_m: 150, permitted_factor: 0.5}
+  - name: mp_slow_20s
+    kind: max_pressure
+    parameters: {decision_interval_s: 20, reach_m: 150, permitted_factor: 0.5}
+  - name: mp_reach_75
+    kind: max_pressure
+    parameters: {decision_interval_s: 5, reach_m: 75, permitted_factor: 0.5}
+  - name: mp_reach_300
+    kind: max_pressure
+    parameters: {decision_interval_s: 5, reach_m: 300, permitted_factor: 0.5}
+  - name: mp_permitted_0
+    kind: max_pressure
+    parameters: {decision_interval_s: 5, reach_m: 150, permitted_factor: 0.0}
+  - name: mp_permitted_1
+    kind: max_pressure
+    parameters: {decision_interval_s: 5, reach_m: 150, permitted_factor: 1.0}
+  - name: actuated
+    kind: actuated
+    parameters: {max_gap_s: 3.0, detector_gap_s: 2.0}
+demand:
+  observed: false              # all demand below is SYNTHETIC and uncalibrated
+  levels_veh_h: [1500, 2500]
+  gateway_weight: {primary: 2, secondary: 1, tertiary: 0.5}
+  patterns:
+    balanced: {}
+    to_centre: {north-south: 3, east-south: 3}
+seeds: [42, 43, 44]
+timeline: {warmup_s: 600, measure_s: 1800, drain_s: 1200}
+queue_reach_m: 150
+time_to_teleport_s: 300
+# Shared by every controller except the placeholder, and used to check all of them.
+# ASSUMED values; 6 s is the shortest green in netconvert's own programs.
+signal_timing: {yellow_s: 3, all_red_s: 2, min_green_s: 6, max_green_s: 60}

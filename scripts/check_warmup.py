@@ -24,26 +24,15 @@ import sys
 import xml.etree.ElementTree as ET
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
-from statistics import fmean
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
+from traffic_twin.experiments.runner import load_growth  # noqa: E402
+
 GROWTH_LIMIT = 1.25
-
-
-def load_growth(load: list[int], warmup_s: int) -> float:
-    """Mean load in the second half after the warm-up, over the first half."""
-    after = load[warmup_s:]
-    if len(after) < 2:
-        raise ValueError("the run must last longer than the warm-up")
-    middle = len(after) // 2
-    first = fmean(after[:middle])
-    if first == 0:
-        raise ValueError("no traffic after the warm-up")
-    return fmean(after[middle:]) / first
 
 
 def simulate(job: tuple[str, str, str, int, int]) -> list[int]:

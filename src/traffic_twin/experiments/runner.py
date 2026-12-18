@@ -13,6 +13,11 @@ Metric definitions
 * queue: vehicles slower than 0.1 m/s within ``queue_reach_m`` upstream of a
   signal, averaged over window seconds.
 * throughput: vehicles that left the network during the window, per hour.
+* load growth: mean number of vehicles driving or waiting to enter in the second
+  half after the warm-up, over the first half. Above about 1.25 the demand exceeds
+  capacity under this controller and delay depends on the run length.
+* signal checks: :class:`~traffic_twin.experiments.signals.SafetyMonitor` on the
+  lights SUMO showed over the whole run.
 * teleports: teleport starts during the window; a run with many is unreliable.
 """
 
@@ -30,6 +35,7 @@ from typing import Any, Mapping, Sequence
 
 from traffic_twin.experiments.controllers import Controller
 from traffic_twin.experiments.demand import read_routes
+from traffic_twin.experiments.signals import SafetyMonitor, SignalTiming
 from traffic_twin.sumo.net_audit import SumoNet
 from traffic_twin.sumo.netconvert import _tool_environment
 from traffic_twin.sumo.smoke import find_sumo_executable
@@ -96,6 +102,18 @@ def approach_edges(
     return result
 
 
+def load_growth(load: Sequence[int], warmup_s: int) -> float:
+    """Mean load in the second half after the warm-up, over the first half."""
+    after = load[warmup_s:]
+    if len(after) < 2:
+        raise ValueError("the run must last longer than the warm-up")
+    middle = len(after) // 2
+    first = fmean(after[:middle])
+    if first == 0:
+        raise ValueError("no traffic after the warm-up")
+    return fmean(after[middle:]) / first
+
+
 def cohort_metrics(
     departures: Mapping[str, float], tripinfo: str | Path, timeline: Timeline
 ) -> dict[str, Any]:
@@ -144,6 +162,7 @@ def run_once(
     timeline: Timeline,
     seed: int,
     workdir: str | Path,
+    timing: SignalTiming,
     queue_reach_m: float = 150.0,
     time_to_teleport_s: float = 300.0,
     connect_timeout_s: float = 60.0,
@@ -171,6 +190,8 @@ def run_once(
     queue_sum: Counter[str] = Counter()
     queue_max: Counter[str] = Counter()
     arrived = teleports = collisions = 0
+    load: list[int] = []
+    monitor = SafetyMonitor(timing)
     started = time.perf_counter()
     with log_path.open("w", encoding="utf-8") as log:
         process = subprocess.Popen(
@@ -189,9 +210,15 @@ def run_once(
             halting = traci.constants.LAST_STEP_VEHICLE_HALTING_NUMBER
             for edge in watched:
                 conn.edge.subscribe(edge, (halting,))
+            lights = traci.constants.TL_RED_YELLOW_GREEN_STATE
+            for signal in signals:
+                conn.trafficlight.subscribe(signal, (lights,))
             controller.start(conn, signals)
             for now in range(1, timeline.end + 1):
                 conn.simulationStep()
+                for signal, seen in conn.trafficlight.getAllSubscriptionResults().items():
+                    monitor.observe(signal, seen[lights])
+                load.append(conn.vehicle.getIDCount() + len(conn.simulation.getPendingVehicles()))
                 controller.step(conn, float(now))
                 if not begin < now <= end:
                     continue
@@ -226,6 +253,7 @@ def run_once(
         s: {
             "mean_queue_veh": round(queue_sum[s] / timeline.measure_s, 3),
             "max_queue_veh": queue_max[s],
+            "stage_starts": monitor.stage_starts[s],
         }
         for s in signals
     }
@@ -235,7 +263,12 @@ def run_once(
         "mean_queue_veh": round(sum(queue_sum.values()) / timeline.measure_s, 3),
         "teleports": teleports,
         "collisions": collisions,
+        "load_growth": round(load_growth(load, timeline.warmup_s), 3),
+        "signal_violations": sum(monitor.violations.values()),
+        "violation_kinds": dict(monitor.violations),
+        "short_all_red": monitor.short_all_red,
         "per_signal": per_signal,
+        "controller_plan": controller.describe() if hasattr(controller, "describe") else None,
         "wall_seconds": round(time.perf_counter() - started, 2),
     }
 
@@ -245,5 +278,6 @@ __all__ = [
     "Timeline",
     "approach_edges",
     "cohort_metrics",
+    "load_growth",
     "run_once",
 ]
