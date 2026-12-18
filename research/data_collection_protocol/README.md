@@ -185,9 +185,8 @@ whether video was taken (yes/no only; not where it is stored).
 
 ## 7. Storage and provenance
 
-- Store field files under `data/observed/`. **`docs/PLAN.md` says this directory is ignored,
-  but the current `.gitignore` has no rule for it.** Add `data/observed/` to `.gitignore` before
-  the first session so private raw files cannot be committed by accident.
+- Store field files under `data/observed/`, which `.gitignore` excludes, so private raw files
+  (counts, notes, video) cannot be committed by accident.
 - What is tracked in git: a summary per session (totals per approach × movement × class and
   observed cycle/greens) and a row in `data/registry.yaml` with the source labelled `observed`,
   the dates, and the sha256 of each raw file.
