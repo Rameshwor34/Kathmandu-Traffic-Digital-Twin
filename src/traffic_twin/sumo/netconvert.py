@@ -16,6 +16,7 @@ stays exact and reversible.
 from __future__ import annotations
 
 import copy
+import importlib.util
 import os
 import shutil
 import subprocess
@@ -36,12 +37,25 @@ def sumo_home(explicit: str | Path | None = None) -> Path | None:
     env = os.environ.get("SUMO_HOME")
     if env:
         return Path(env)
+    # Locate the package without importing it: its __init__ points PROJ_LIB and
+    # PROJ_DATA at SUMO's own database for the whole process, after which
+    # rasterio can no longer resolve any EPSG code.
     try:
-        import sumo as _sumo_pkg
-
-        return Path(_sumo_pkg.__file__).resolve().parent
-    except Exception:
+        spec = importlib.util.find_spec("sumo")
+    except (ImportError, ValueError):
         return None
+    if spec is None or not spec.origin:
+        return None
+    return Path(spec.origin).resolve().parent
+
+
+def _tool_environment(executable: Path) -> dict[str, str]:
+    """Environment for a SUMO child process, with SUMO's own PROJ data if bundled."""
+    env = dict(os.environ)
+    proj = executable.resolve().parent.parent / "data" / "proj"
+    if proj.is_dir():
+        env["PROJ_LIB"] = env["PROJ_DATA"] = str(proj)
+    return env
 
 
 def find_netconvert(explicit: str | Path | None = None, *, sumo_home_path: str | Path | None = None) -> Path | None:
@@ -144,7 +158,8 @@ def run_netconvert(
         "-o", str(destination),
     ]
     completed = subprocess.run(
-        command, capture_output=True, text=True, timeout=timeout_s, check=False
+        command, capture_output=True, text=True, timeout=timeout_s, check=False,
+        env=_tool_environment(executable),
     )
     result = {
         "command": command,

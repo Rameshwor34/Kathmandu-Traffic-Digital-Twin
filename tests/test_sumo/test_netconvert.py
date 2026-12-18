@@ -1,5 +1,6 @@
 """Tests for netconvert sample conversion (M4). Skips without SUMO."""
 
+import os
 from pathlib import Path
 
 import pytest
@@ -9,6 +10,7 @@ from traffic_twin.sumo.netconvert import (
     find_netconvert,
     parse_net_summary,
     run_netconvert,
+    sumo_home,
 )
 
 FIXTURE = Path(__file__).resolve().parents[1] / "data" / "mini_kathmandu.osm.xml"
@@ -56,3 +58,14 @@ def test_clip_empty_bbox(tmp_path):
     out = tmp_path / "clip.osm.xml"
     counts = clip_osm_xml(FIXTURE, out, bbox=(0.0, 0.0, 0.01, 0.01))
     assert counts == {"nodes_written": 0, "ways_written": 0}
+
+
+@pytest.mark.requires_sumo
+@pytest.mark.skipif(NETCONVERT is None, reason="netconvert not found (install eclipse-sumo into .venv)")
+def test_locating_sumo_leaves_the_proj_environment_alone(tmp_path, monkeypatch):
+    # "import sumo" sets PROJ_LIB/PROJ_DATA process-wide and breaks rasterio.
+    for name in ("SUMO_HOME", "PROJ_LIB", "PROJ_DATA"):
+        monkeypatch.delenv(name, raising=False)
+    assert sumo_home() is not None
+    run_netconvert(FIXTURE, tmp_path / "n.net.xml")
+    assert "PROJ_LIB" not in os.environ and "PROJ_DATA" not in os.environ
