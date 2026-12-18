@@ -1,0 +1,13 @@
+# Reference PDFs. fetch_papers.ps1 downloads all 40 here for personal reading.
+# Git tracks only the PDFs whose licence allows redistribution (papers.csv: commit_pdf = yes).
+# Everything else stays local, because its copyright does not allow republishing in a public repo.
+*.pdf
+*.part
+!kusic2023.pdf
+!barringtonleigh2017osm.pdf
+!osorio2019od.pdf
+!wang2012roadusage.pdf
+!colak2016congested.pdf
+!savithramma2023hetero.pdf
+!noaeen2022review.pdf
+!benavoli2017bayes.pdf
