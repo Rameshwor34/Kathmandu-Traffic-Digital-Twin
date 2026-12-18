@@ -43,11 +43,13 @@ Updated: 2026-12-18, S5b
   did not help, so the M11 net is unchanged.
 - S5 test evidence: full suite on Linux (Python 3.13, newer numpy/pandas/rasterio than the lock
   file): 1214 passed, 4 skipped, 2 failed. Both failures are `C:/` path tests that also fail on
-  Linux at `49a6cb3`. The Windows `.venv` run of the S5 code is NOT VERIFIED.
+  Linux at `49a6cb3`. The Windows run is recorded under S5b.
 - S5b: the four open decisions were delegated by the owner and applied (DECISIONS ADR S5b). New
   network `data/derived/valley_sumonet_v2/`; S6 corridor `narayanhiti_north` with 4 signals.
 - S5b test evidence: full suite on Linux: 1233 passed, 4 skipped, 2 failed (the same two `C:/`
-  path tests). The Windows `.venv` run and a Windows rebuild of v2 are NOT VERIFIED.
+  path tests). Windows `.venv` (py3.12.10), external basetemp, 2026-12-18, at `6e59880`:
+  1235 passed, 4 skipped, 0 failed in 149 s; this also clears the S4 basetemp failure. A Windows
+  rebuild of v2 is still NOT VERIFIED.
 
 ## Next
 - Owner, on site: `docs/corridor-field-check.md` (do the four signals run, and their timings).
