@@ -44,11 +44,12 @@ DEFAULT_LANES_BY_CLASS: Mapping[str, int] = {
     "road": 1,
 }
 
-#: Configured speed defaults in km/h, also modelling choices.
+#: Configured speed defaults in km/h, also modelling choices. Kept equal to
+#: configs/sumo/kathmandu_net.yaml (a test compares them).
 DEFAULT_SPEED_KMH_BY_CLASS: Mapping[str, float] = {
     "motorway": 80.0,
     "motorway_link": 50.0,
-    "trunk": 60.0,
+    "trunk": 50.0,
     "trunk_link": 40.0,
     "primary": 50.0,
     "primary_link": 40.0,

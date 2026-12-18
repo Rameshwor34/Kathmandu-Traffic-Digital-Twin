@@ -176,6 +176,55 @@ def run_netconvert(
     return result
 
 
+def patch_network(
+    net: str | Path,
+    output_net: str | Path,
+    *,
+    node_file: str | Path | None = None,
+    edge_file: str | Path | None = None,
+    netconvert: str | Path | None = None,
+    timeout_s: int = 600,
+) -> None:
+    """Apply node (junction joins) and edge (permissions) patches to a finished net.
+
+    A separate pass, because nodes loaded together with OSM input are placed
+    before the projection and end up far outside the network.
+    """
+    executable = find_netconvert(netconvert)
+    if executable is None:
+        raise NetconvertError("netconvert not found (set SUMO_HOME or install eclipse-sumo)")
+    destination = Path(output_net)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    completed = subprocess.run(
+        [
+            str(executable), "--sumo-net-file", str(net),
+            *(["--node-files", str(node_file)] if node_file else []),
+            *(["--edge-files", str(edge_file)] if edge_file else []),
+            "--offset.disable-normalization", "true", "-o", str(destination),
+        ],
+        capture_output=True, text=True, timeout=timeout_s, check=False,
+        env=_tool_environment(executable),
+    )
+    if completed.returncode != 0 or not destination.is_file():
+        raise NetconvertError(
+            f"netconvert failed rc={completed.returncode}: {completed.stderr[-500:]}"
+        )
+
+
+def strip_generation_header(net_path: str | Path) -> None:
+    """Remove netconvert's header comment and CRs, so equal inputs give equal bytes.
+
+    The comment holds a time stamp and absolute paths, which differ on every run
+    and machine. The build manifest records the same facts.
+    """
+    path = Path(net_path)
+    data = path.read_bytes().replace(b"\r\n", b"\n")
+    start, end = data.find(b"<!-- generated on"), data.find(b"-->")
+    if start == -1 or end == -1 or start > data.find(b"<net"):
+        raise NetconvertError(f"no netconvert header found in {path}")
+    path.write_bytes(data[:start].rstrip() + b"\n" + data[end + 3 :].lstrip())
+
+
 def parse_net_summary(net_path: str | Path) -> dict[str, Any]:
     """Parse counts, junction types, TLS logics and location offset from a .net.xml."""
     tree = ET.parse(net_path)
@@ -210,6 +259,8 @@ __all__ = [
     "clip_osm_xml",
     "find_netconvert",
     "parse_net_summary",
+    "patch_network",
     "run_netconvert",
+    "strip_generation_header",
     "sumo_home",
 ]
