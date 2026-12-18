@@ -1,0 +1,215 @@
+# Methodology
+
+This is the research method for the KTDT paper. It describes what has been built (S1 to S5b) and
+what is planned (S6 to S9), and it marks each part as **done**, **planned** or **assumed**. It adds
+no results: the controller comparison has not been run yet.
+
+Sources inside this repository: `docs/PLAN.md`, `docs/DECISIONS.md` (ADR S3 to S5b),
+`configs/sumo/kathmandu_net.yaml`, `configs/experiments/s6_corridor.yaml`,
+`configs/demand/demand.yaml` and `configs/control/control.yaml`. Literature is cited by the ids in
+[`../literature_review/papers.csv`](../literature_review/papers.csv).
+
+## 1. Research question and claim scope
+
+**Question.** On a reproducible, provenance-tracked SUMO model of a Kathmandu corridor, does the
+ranking of signal controllers (fixed-time, Webster, actuated, max-pressure; RL later) stay the same
+when the demand changes?
+
+**Why this question.** Real signal timings and turning counts for Kathmandu are not public, and the
+demand in this model is synthetic. A claim about absolute delay in Kathmandu would need calibration
+data the project does not have. A claim about whether controller rankings are robust to demand
+uncertainty does not need it, provided the demand range is wide and stated.
+
+**What the paper may claim** (from `docs/PLAN.md`, S8 and S9):
+
+- How each controller ranks under each tested demand condition, with confidence intervals.
+- Whether the ranking is stable across conditions (Kendall's tau).
+- That the testbed (network build, provenance, configs, seeds) is reproducible.
+
+**What it may not claim:**
+
+- Real-world accuracy or calibration, until observed counts exist.
+- That the corridor is signal-controlled today, until the field check says so.
+- Any traffic forecasting result on synthetic demand (a model would only learn the generator).
+
+## 2. Study area (done, S3)
+
+- The union of five municipalities: Kathmandu, Lalitpur, Bhaktapur, Madhyapur Thimi and Kirtipur.
+- Area 117.948 km² in EPSG:32645 (UTM 45N), plus a 500 m buffer (159.983 km² buffered).
+- Pinned file: `configs/boundaries/kathmandu_valley_5mun.geojson`, checked by
+  `scripts/create_valley_boundary.py --check` and a test on its SHA-256 and area.
+- Changing the study area needs the owner's approval.
+
+## 3. Data and provenance (done, S4)
+
+| Layer | Source | Status |
+|---|---|---|
+| Road network | OpenStreetMap, Geofabrik Nepal extract, pinned PBF | Real |
+| Terrain | Copernicus GLO-30 DSM, 30 m | Real |
+| Imagery | Sentinel-2 L2A, tile S2A_45RUL_20241227 | Real |
+| Buildings | OSM footprints, 233,825 kept; heights mostly estimated (223 observed) | Real footprints, estimated heights |
+| Signal programs | netconvert defaults | **Synthetic** |
+| Demand | seeded random connected walks | **Synthetic** |
+| Vehicle mix | motorcycle 0.45, car 0.25, tempo 0.10, bus 0.10, truck 0.10 | **Assumed**, not measured |
+
+Every derived file carries a provenance record, and every counted file is labelled real, synthetic
+or superseded. OSM completeness varies by place (barringtonleigh2017osm), so OSM attributes are
+treated as evidence, not truth.
+
+## 4. Network model (done, S5 and S5b)
+
+Built with OSMnx (boeing2017osmnx) and SUMO netconvert 1.29.0 into
+`data/derived/valley_sumonet_v2/`. Kathmandu-specific rules (ADR S5b, `configs/sumo/kathmandu_net.yaml`):
+
+- **Speed limits.** Trunk and primary 50 km/h, secondary 40, tertiary/unclassified/residential 30,
+  living street, service and track 20. The 50 km/h value is the police limit on major valley roads;
+  the lower values are assumptions for narrow streets. An OSM `maxspeed` wins but is capped at 50.
+- **Service roads** open to cars, taxis and motorcycles at 20 km/h; buses and trucks stay off.
+  Private and restricted ways are closed explicitly (238 ways, plus 5 for motorcycles only).
+- **Turn restrictions** restored from the pinned PBF: 55 usable. The build fails if a banned turn
+  remains possible.
+- **Durbar Marg signal** added from published evidence by merging its 8 micro-nodes.
+
+Audit of the v2 network (quote only "real" elements, never SUMO's internal ones):
+
+| Measure | v2 |
+|---|---|
+| Real junctions / edges | 31,414 / 76,234 |
+| Edges cars can use | 96.9 % |
+| Largest strongly connected part (cars) | 99.1 % |
+| Signal controllers | 48 |
+
+Known limits: lane counts are tagged on only 8.2 % of road length, and OSM misses some turn bans.
+The 47 OSM signal nodes form 26 groups at a 60 m radius, so never report "47 signalised intersections".
+
+## 5. Experimental corridor (done, S5b; field status unverified)
+
+Corridor `narayanhiti_north`, west to east:
+
+| Junction | SUMO id | Signal evidence | Published timing |
+|---|---|---|---|
+| Keshar Mahal (Kanti Path / Tridevi Sadak) | `313286659` | OSM signal tag; published study | 115 s cycle, 5 phases |
+| Durbar Marg | `durbar_marg` | Published study only | 116 s cycle, 3 phases |
+| Narayanhiti Path / Hattisar Sadak | `31151322` | OSM signal tag | none |
+| Sama Marg | `296319783` | OSM signal tag | none |
+
+Published timings come from Bajracharya and Dhungel (2023) and are labelled `published`, not
+`observed`. Every junction has `field_status: unverified` until the field check in
+[`../data_collection_protocol/`](../data_collection_protocol/) is done. If two or more junctions are
+not operating, the study stays valid as a what-if analysis, and the paper must say so.
+
+## 6. Demand design (planned, S6 and S8)
+
+Demand is the controlled source of uncertainty in this study.
+
+- **Generator:** `traffic_twin.sumo.demand_scenarios.generate_scenario` (seeded random connected
+  walks), the current synthetic baseline.
+- **Factors:** at least 5 demand levels or OD patterns (S8). Levels scale total corridor inflow;
+  patterns change which approaches and turns carry the demand. Demand matters by its pattern as well
+  as its volume (wang2012roadusage, colak2016congested), so both are varied.
+- **Seeds:** at least 10 per condition, shared across controllers so that comparisons are paired.
+  `configs/control/control.yaml` lists 3 seeds today (42, 123, 2026); S8 must extend it.
+- **Vehicle mix:** the assumed mix above, held fixed in the main sweep. Mix sensitivity is a
+  candidate ablation (`experiments/ablations/`).
+- **Later, with observed counts:** replace or anchor the synthetic demand with OD estimation from
+  turning counts (osorio2019od, krishnakumari2020od) and report calibration separately.
+
+The exact level values are chosen in S6 from the corridor's capacity and recorded in the experiment
+config. None is fixed yet.
+
+## 7. Controllers (planned, S7)
+
+All four baselines run inside SUMO on the same corridor, phases and clearance intervals.
+
+**Fixed-time.** One plan per junction, the same for all demand conditions. Starting point: the
+published cycles (115 s, 116 s) where known, netconvert defaults elsewhere. Labelled synthetic.
+
+**Webster.** Optimal cycle and green splits from the flows of each demand condition (Webster 1958):
+
+```
+C0  = (1.5 L + 5) / (1 - Y)          L = total lost time per cycle (s)
+Y   = sum over phases of y_i          y_i = critical flow ratio q_i / s_i of phase i
+g_i = (C0 - L) * y_i / Y              effective green of phase i
+```
+
+with C0 clipped to a stated range. S7 adds a unit test against a textbook worked example, as
+`docs/PLAN.md` requires.
+
+**Actuated.** SUMO's built-in actuated control: each phase runs between a minimum and maximum green
+and ends early when the detector gap exceeds a threshold. The parameter values are set in S7 and
+recorded.
+
+**Max-pressure** (Varaiya 2013). At each decision step, choose the phase with the largest pressure:
+
+```
+pressure(phase) = sum over movements (i -> j) served by the phase of  s_ij * (x_i - x_j)
+```
+
+where x_i is the queue on the incoming lane, x_j on the outgoing lane, and s_ij the saturation flow.
+If the acyclic version gives phase orders that are unrealistic for drivers, the cyclic variant
+(levin2020cyclicmp) is used instead and the choice is reported.
+
+**RL (later).** Disabled (`reinforcement_learning.enabled: false`). It starts only after the four
+baselines are complete and compared. Candidates: DQN, PPO, multi-agent PPO. Strong classical
+baselines come first (zhang2022expression), and any RL result must report all seeds
+(henderson2018matters, agarwal2021precipice).
+
+**Safety rules for every controller** (`configs/control/control.yaml`): conflict-free phases, minimum
+green, yellow and all-red clearance enforced; invalid actions rejected; fixed-time as fallback.
+
+## 8. Simulation protocol (planned, S6)
+
+- SUMO 1.29.0, the v2 network, the corridor only (other junctions keep their defaults).
+- One run = controller × demand condition × seed, defined by a config file.
+- Deterministic output paths plus a run manifest (config hash, network SHA-256, SUMO version, seed).
+- A warm-up period is excluded from every metric. Its length is set in S6 from the time the corridor
+  takes to reach a steady vehicle count, and recorded.
+- Teleports are counted and reported per run. A run with teleports on the corridor is flagged, not
+  silently kept.
+
+## 9. Metrics
+
+Primary (S6 harness): mean delay per vehicle, mean queue length, throughput, teleports.
+Secondary (`configs/control/control.yaml`): travel time, number of stops, emissions.
+Each is reported per junction and for the corridor as a whole.
+
+## 10. Statistics (planned, S8)
+
+Following demsar2006stats, henderson2018matters and agarwal2021precipice:
+
+1. **Per condition:** mean and 95 % confidence interval over seeds for each controller and metric
+   (bootstrap over seeds; the exact method is fixed in S8 and recorded).
+2. **Pairwise:** Wilcoxon signed-rank test on paired seeds for every controller pair, with Holm
+   correction across the pairs and metrics tested. Effect sizes are reported next to p-values.
+3. **Ranking stability:** rank the controllers in each condition, then compute Kendall's tau between
+   the rankings of every pair of conditions. A Bayesian check (benavoli2017bayes) is optional.
+4. **Ledger:** every number that reaches the paper gets a row in
+   [`../paper/claims.csv`](../paper/claims.csv): claim, script, output file.
+
+## 11. Calibration and validation (planned, after field data)
+
+Once turning counts exist (protocol in [`../data_collection_protocol/`](../data_collection_protocol/)):
+
+- Compare simulated and observed 15-minute turning volumes with the GEH statistic, a common
+  convention in traffic model validation. The acceptance threshold is chosen and stated before the
+  comparison.
+- Compare simulated cycle and green times with the stopwatch observations.
+- Report calibration in its own section, and keep the synthetic-demand results labelled as such.
+
+## 12. Reproducibility
+
+- Pinned inputs with SHA-256: boundary, PBF, network (`a62b8ff3...`).
+- Configs in `configs/`; seeds listed; SUMO version recorded per run.
+- Tests: `pytest` with an external basetemp (see `CLAUDE.md`).
+- Every derived file has a provenance label; synthetic data is never presented as observed.
+
+## 13. Threats to validity
+
+| Threat | How it is handled |
+|---|---|
+| Synthetic demand and assumed vehicle mix | Claims limited to ranking robustness; wide demand range; mix ablation |
+| Signals may not operate as tagged, or police override them | Field check; what-if framing if not operating |
+| Lane counts mostly untagged | Corridor lanes checked on site; lane counts used are reported |
+| SUMO's lane-based model vs motorcycle filtering in Kathmandu | Stated as a limit; sublane model not adopted yet (a candidate ablation) |
+| Results depend on seeds | At least 10 paired seeds, intervals and non-parametric tests |
+| Simulator-specific results (libsignal) | Simulator version pinned; scenario files published |
