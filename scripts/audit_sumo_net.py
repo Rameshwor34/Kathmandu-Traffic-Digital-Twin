@@ -2,11 +2,13 @@
 
 Usage:
   python scripts/audit_sumo_net.py [--net PATH] [--osm PATH] [--metadata PATH]
-      [--boundary PATH] [--output-dir DIR] [--smoke-trips N ...] [--seed INT]
+      [--boundary PATH] [--output-dir DIR] [--work-dir DIR]
+      [--smoke-trips N ...] [--seed INT]
 
 Writes <output-dir>/sumo_net_audit.json. With --smoke-trips it also runs SUMO on
 N synthetic trips per value, each between random edges of the largest strongly
-connected component, under <output-dir>/smoke_<N>/. Exit codes: 0 done,
+connected component. Run files go to <work-dir>/smoke_<N>/, outside the counted
+data roots; only the report is kept. Exit codes: 0 done,
 1 a smoke run did not complete, 2 an input is missing or does not belong to the
 network being audited.
 
@@ -107,6 +109,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--metadata", default="data/derived/valley_network/metadata.json")
     parser.add_argument("--boundary", default="configs/boundaries/kathmandu_valley_5mun.geojson")
     parser.add_argument("--output-dir", default="data/derived/s5_net_audit")
+    parser.add_argument("--work-dir", default=".ktdt_cache/s5_net_audit")
     parser.add_argument("--smoke-trips", type=int, nargs="*", default=[])
     parser.add_argument("--smoke-end", type=float, default=5400.0)
     parser.add_argument("--seed", type=int, default=42)
@@ -162,7 +165,7 @@ def main(argv: list[str] | None = None) -> int:
         report["smoke_runs"] = []
         for n_trips in args.smoke_trips:
             result = run_smoke(
-                net_path, net, output_dir / f"smoke_{n_trips}",
+                net_path, net, _resolve(args.work_dir) / f"smoke_{n_trips}",
                 n_trips=n_trips, seed=args.seed, end_s=args.smoke_end, timeout_s=args.timeout,
             )
             report["smoke_runs"].append(result)
