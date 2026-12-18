@@ -58,6 +58,8 @@ Updated: 2026-12-18, S6 + research folder
   up the load never settles, so S8 must report those levels separately.
 - S6 test evidence: Windows `.venv` (py3.12.10), full suite at `ed048ee`: 1254 passed, 4 skipped,
   0 failed in 142 s. Linux (py3.13): 1252 passed, 4 skipped, 2 failed (the `C:/` path tests).
+- After the merge with the research folder and the warm-up check, Windows `.venv`, 2026-12-18:
+  1256 passed, 4 skipped, 0 failed; pilot and warm-up reports have the same sha256 as on Linux.
 - Cross-platform check: Windows and Linux give identical sha256 for `valley_v2.net.xml`
   (`a62b8ff3...`), `corridor.net.xml` (`a4cc4ee9...`) and the pilot `runs.csv` (`ff735e7b...`).
   `valley_v2.osm.xml` differs only in line endings (CRLF on Windows).

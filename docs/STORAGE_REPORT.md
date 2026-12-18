@@ -1,9 +1,9 @@
 # Data inventory (counted roots)
 
 - Generated: 2026-12-18 by `python scripts/storage_report.py`
-- **Counted: 784341254 B (0.784 GB)** in 300 unique files (0 duplicate files excluded)
-- Provenance coverage: 100.0% (300/300 rows with source+licence)
-- Gross bytes under counted roots (before dedupe): 784341254 B
+- **Counted: 784344141 B (0.784 GB)** in 301 unique files (0 duplicate files excluded)
+- Provenance coverage: 100.0% (301/301 rows with source+licence)
+- Gross bytes under counted roots (before dedupe): 784344141 B
 - The 50-60 GB storage target is retired (DECISIONS ADR S2); size is not a goal.
 
 ## Data labels
@@ -15,7 +15,7 @@ are model outputs on synthetic demand, and `synthetic`/`superseded` files suppor
 |---|---|---|---|---|
 | observed | 0 | 0.000 | 0 | raw observed data (OSM extracts, satellite/DEM downloads) as acquired |
 | derived | 602927913 | 0.603 | 27 | products computed from observed sources (may embed model assumptions; see source) |
-| simulated | 45887298 | 0.046 | 83 | model outputs (SUMO runs, scenario packs, replays); NOT observed traffic |
+| simulated | 45890185 | 0.046 | 84 | model outputs (SUMO runs, scenario packs, replays); NOT observed traffic |
 | synthetic | 0 | 0.000 | 0 | placeholders or fallbacks; never observed, never valid for results |
 | superseded | 135474270 | 0.135 | 157 | kept for the record but invalid for any result (reason in SUPERSEDED_PREFIXES) |
 | project | 51773 | 0.000 | 33 | repo-authored files (code, configuration, Unity assets) |
@@ -32,7 +32,7 @@ Superseded prefixes:
 | A open geospatial raw | 0 | 0.000 | 0 |
 | B derived terrain/imagery/meshes | 738438758 | 0.738 | 186 |
 | C SUMO scenario packs | 0 | 0.000 | 0 |
-| D SUMO simulation outputs | 45850723 | 0.046 | 81 |
+| D SUMO simulation outputs | 45853610 | 0.046 | 82 |
 | E ML datasets | 0 | 0.000 | 0 |
 | E ML models/logs | 0 | 0.000 | 0 |
 | F Unity Assets | 33771 | 0.000 | 31 |
