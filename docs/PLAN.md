@@ -44,8 +44,9 @@ Status: done in S5 (2026-12-18). See ADR S5 for the speed, service-road and turn
 Status: done in S6 (2026-12-18), see ADR S6. Run `scripts/run_experiments.py --config <yaml>`, then `scripts/check_warmup.py --config <yaml>`.
 
 **S7: Baselines.** Fixed-time, Webster, actuated, max-pressure. Webster gets a unit test against a textbook example.
+Status: done in S7 (2026-12-18), see ADR S7. Run `scripts/run_experiments.py --config configs/experiments/s7_baselines.yaml`.
 
-**S8: Sweeps and figures.** At least 5 demand levels/OD patterns × at least 10 seeds. 95% CIs, paired tests (Wilcoxon signed-rank on shared seeds, Holm correction) and rank-stability statistics (Kendall's τ across scenarios). RL (PPO/DQN) only after the baselines are complete. Every result gets a row in `paper/claims.csv` (claim → script → output file).
+**S8: Sweeps and figures.** First fix one tuning rule for all controllers, on seeds that are not reported (ADR S7). At least 5 demand levels/OD patterns × at least 10 seeds. 95% CIs, paired tests (Wilcoxon signed-rank on shared seeds, Holm correction) and rank-stability statistics (Kendall's τ across scenarios). RL (PPO/DQN) only after the baselines are complete. Every result gets a row in `paper/claims.csv` (claim → script → output file).
 
 **S9: Paper draft.** Frame it as a testbed plus robustness study. Every number in it is traceable through `claims.csv`; every citation is verified online; the reviewer agent pass happens before sharing. No GNN forecasting claim on synthetic demand.
 

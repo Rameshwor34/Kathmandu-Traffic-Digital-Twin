@@ -1,8 +1,9 @@
 # STATE (update at every session end)
 
-Updated: 2026-12-18, S6 + research folder
+Updated: 2026-12-18, S7
 
 ## HEAD
+- After S7: the S7 docs commit, on top of the lane-use and controller commits. Earlier:
 - After S6: the S6 docs commit, on top of the harness commit. Earlier:
 - After S5b: the S5b docs commit, on top of the network v2 commits. Earlier:
 - After S5: the S5 docs commit, on top of `bf698a1` (run files), `95bdb08` (PROJ fix),
@@ -71,12 +72,18 @@ Updated: 2026-12-18, S6 + research folder
   `research/literature_review/rank_evidence.md`). PDFs were NOT downloaded here (the sandbox proxy
   blocks the hosts); `fetch_papers.ps1` is written but NOT VERIFIED (no PowerShell here). Only the
   8 `commit_pdf = yes` PDFs are un-ignored in `research/literature_review/papers/.gitignore`.
+- S7: baselines (DECISIONS ADR S7): fixed-time, Webster, actuated and max-pressure on common stages
+  and clearance, with an independent safety monitor. 225 + 96 runs. Max-pressure has the lowest delay up to
+  2,000 vehicles/hour; above that actuated usually does, but that order depends on max-pressure's
+  decision interval. Three seeds: a hypothesis, not a result.
+- S7 also corrected lane use at Durbar Marg and Narayanhiti. The network is now `053f1dd9...`, the
+  subnetwork `4a08722f...`; hashes and pilot numbers recorded under S6 are superseded.
+- S7 test evidence: Linux (py3.13): 1280 passed, 4 skipped, 2 failed (the `C:/` path tests).
 
 ## Next
-- S7: baselines (fixed-time, Webster, actuated, max-pressure) as classes in
-  `traffic_twin.experiments.controllers`. First decision: common phase sets, yellow/all-red and minimum
-  green for all controllers, because netconvert's placeholder phases differ in style per junction.
-- Owner, on site: `docs/corridor-field-check.md` (do the four signals run, and their timings).
+- S8: sweep with at least 10 seeds and statistics. First decide, with the owner, the tuning rule that all
+  controllers get, and whether to add a coordinated fixed-time plan.
+- Owner, on site: `docs/corridor-field-check.md`, now including which lanes turn where.
 - `run_m12_scenarios.py` and `ktdt.build_all` still point at the M11 net; switch when next touched.
 
 ## Blockers / open questions for owner

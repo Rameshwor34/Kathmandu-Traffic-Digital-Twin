@@ -15,7 +15,9 @@ For each junction, at one weekday peak and once off-peak, record:
 - traffic police directing by hand: yes / no / sometimes
 - cycle length and green time of each approach, by stopwatch, over 5 cycles
 - turns that are banned by sign or barrier
-- number of lanes actually used per approach
+- number of lanes actually used per approach, and which way each lane turns. The model ASSUMES, from
+  the kerb: Durbar Marg northbound left / left / right / U-turn; Narayanhiti Path eastbound at Durbar
+  Marg straight / right; Narayanhiti Path westbound at Hattisar left / straight
 
 Then set `field_status` in `s6_corridor.yaml` to `operating` or `not_operating`, with the date
 in a comment. A signal overridden by police all peak counts as `not_operating` for a controller
