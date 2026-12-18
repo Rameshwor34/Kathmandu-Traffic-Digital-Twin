@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import xml.etree.ElementTree as ET
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -11,12 +12,15 @@ import yaml
 from traffic_twin.sumo.corridor import CorridorError, load_corridor, verify_corridor
 from traffic_twin.sumo.kathmandu_net import (
     KathmanduNetError,
+    LaneUse,
     access_decision,
     forbidden_turns,
+    lane_use_problems,
     load_policy,
     prepare_osm,
     render_closures,
     render_joins,
+    render_lane_use,
     render_typemap,
     restriction_turn,
 )
@@ -270,3 +274,40 @@ def test_stripped_networks_are_byte_identical(tmp_path):
     assert len(digests) == 1
     with pytest.raises(Exception, match="no netconvert header"):
         strip_generation_header(path)
+
+
+@pytest.mark.requires_sumo
+@pytest.mark.skipif(find_netconvert() is None, reason="SUMO not installed")
+def test_lane_use_replaces_one_approach_only(tmp_path, policy):
+    nodes, edges = tmp_path / "x.nod.xml", tmp_path / "x.edg.xml"
+    nodes.write_text(
+        "<nodes>" + "".join(
+            f'<node id="{n}" x="{x}" y="{y}"/>'
+            for n, x, y in (("c", 0, 0), ("w", -100, 0), ("e", 100, 0), ("n", 0, 100))
+        ) + "</nodes>", encoding="utf-8")
+    edges.write_text(
+        '<edges><edge id="in" from="w" to="c" numLanes="3"/><edge id="back" from="c" to="w"/>'
+        '<edge id="east" from="c" to="e"/><edge id="north" from="c" to="n"/>'
+        '<edge id="south_in" from="n" to="c"/></edges>', encoding="utf-8")
+    import subprocess
+
+    base = tmp_path / "b.net.xml"
+    subprocess.run([str(find_netconvert()), "-n", str(nodes), "-e", str(edges), "--lefthand",
+                    "-o", str(base)], check=True, capture_output=True)
+    before = parse_sumo_net(base)
+    good = replace(policy, lane_use=(
+        LaneUse("in", ((0, "north", 0), (1, "north", 0), (2, "east", 0), (2, "back", 0))),))
+    patch, out = tmp_path / "l.con.xml", tmp_path / "o.net.xml"
+    patch.write_text(render_lane_use(good, before), encoding="utf-8")
+    patch_network(base, out, connection_file=patch)
+    after = parse_sumo_net(out)
+    assert lane_use_problems(good, before, after) == []
+    if lane_use_problems(good, before, before) == []:
+        pytest.fail("the check cannot tell a patched network from an unpatched one")
+    for bad, message in (
+        (LaneUse("in", ((0, "north", 0), (1, "east", 0))), "same movements"),
+        (LaneUse("in", ((0, "north", 0), (0, "east", 0), (0, "back", 0))), "every lane"),
+        (LaneUse("gone", ()), "not in the network"),
+    ):
+        with pytest.raises(KathmanduNetError, match=message):
+            render_lane_use(replace(policy, lane_use=(bad,)), before)

@@ -182,10 +182,11 @@ def patch_network(
     *,
     node_file: str | Path | None = None,
     edge_file: str | Path | None = None,
+    connection_file: str | Path | None = None,
     netconvert: str | Path | None = None,
     timeout_s: int = 600,
 ) -> None:
-    """Apply node (junction joins) and edge (permissions) patches to a finished net.
+    """Apply node (junction joins), edge (permissions) and connection (lane use) patches to a finished net.
 
     A separate pass, because nodes loaded together with OSM input are placed
     before the projection and end up far outside the network.
@@ -200,6 +201,7 @@ def patch_network(
             str(executable), "--sumo-net-file", str(net),
             *(["--node-files", str(node_file)] if node_file else []),
             *(["--edge-files", str(edge_file)] if edge_file else []),
+            *(["--connection-files", str(connection_file)] if connection_file else []),
             "--offset.disable-normalization", "true", "-o", str(destination),
         ],
         capture_output=True, text=True, timeout=timeout_s, check=False,

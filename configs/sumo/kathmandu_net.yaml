@@ -48,3 +48,30 @@ signal_joins:
       Bajracharya and Dhungel (2023), 2nd International Conference on Integrated
       Transport for Sustainable Mobility, Kathmandu: pretimed signal at
       27.713127 N 85.317840 E
+
+# Lane use at corridor signals (added in S7). netconvert let some approach lanes
+# serve U-turns only: 3 of 4 lanes from Durbar Marg, and one of two lanes from the
+# west at Durbar Marg and from the east at Narayanhiti. That wastes most of the
+# approach. Each entry replaces ALL connections of one approach edge, written as
+# [from lane, to edge, to lane]; lane 0 is the kerb (left) lane. ASSUMED lane use:
+# check it on site (docs/corridor-field-check.md).
+lane_use:
+  - from: "169442477"        # Durbar Marg northbound, 4 lanes
+    connections:
+      - [0, "-4840283#1", 0]       # left, west to Keshar Mahal
+      - [1, "-4840283#1", 1]
+      - [1, "672195634", 0]        # straight, short service stub
+      - [2, "165226102#1", 0]      # right, east to Narayanhiti
+      - [3, "28579337#0", 3]       # U-turn
+  - from: "4840283#1"        # Narayanhiti Path eastbound at Durbar Marg, 2 lanes
+    connections:
+      - [0, "672195634", 0]        # left, short service stub
+      - [0, "165226102#1", 0]      # straight, east
+      - [1, "28579337#0", 2]       # right, south into Durbar Marg
+      - [1, "28579337#0", 3]
+      - [1, "-4840283#1", 1]       # U-turn
+  - from: "-28598634"        # Narayanhiti Path westbound at Hattisar, 2 lanes
+    connections:
+      - [0, "4840288#0", 0]        # left, south into Hattisar Sadak
+      - [1, "-753805280#3", 0]     # straight, west
+      - [1, "28598634", 1]         # U-turn
