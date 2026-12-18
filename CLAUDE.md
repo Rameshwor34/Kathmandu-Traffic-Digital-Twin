@@ -30,6 +30,7 @@ Filling a storage budget is not a goal. Never generate or download data to fill 
 - Markers: `requires_external_data`, `requires_sumo` (they must skip cleanly when the dependency is absent).
 - Repo check: `.\scripts\check_repository.ps1`
 - Build: `.\.venv\Scripts\python.exe -m ktdt.build_all` (synthetic fallbacks only with `--allow-synthetic`).
+- Net audit: `.\.venv\Scripts\python.exe scripts\audit_sumo_net.py --smoke-trips 1000` (about 4 min; SUMO needs about 2.7 GB).
 - SUMO 1.29.0 comes from the eclipse-sumo wheel in `.venv` (`find_sumo_executable()`).
 - Unity 2022.3.62f3 editor compile: `Unity.exe -batchmode -nographics -quit -projectPath unity\KTDT -logFile logs\unity_compile.log`
 
