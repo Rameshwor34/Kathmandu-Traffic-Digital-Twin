@@ -1,6 +1,6 @@
 # STATE (update at every session end)
 
-Updated: 2026-12-18, S5b
+Updated: 2026-12-18, S5b + research folder
 
 ## HEAD
 - After S5b: the S5b docs commit, on top of the network v2 commits. Earlier:
@@ -51,6 +51,14 @@ Updated: 2026-12-18, S5b
   1235 passed, 4 skipped, 0 failed in 149 s; this also clears the S4 basetemp failure. A Windows
   rebuild of v2 is still NOT VERIFIED.
 
+- Research folder (2026-12-18, docs only, no code changed): `research/` filled
+  (`831d9a0` literature review, then methodology, data protocol + CSV templates, figures plan,
+  paper plan + empty `claims.csv`, README References; last commit `69121401`). 40 papers, each
+  rank checked online on 2026-12-18 (20 journals SJR 2025 Q1, 20 conferences ICORE A*; evidence in
+  `research/literature_review/rank_evidence.md`). PDFs were NOT downloaded here (the sandbox proxy
+  blocks the hosts); `fetch_papers.ps1` is written but NOT VERIFIED (no PowerShell here). Only the
+  8 `commit_pdf = yes` PDFs are un-ignored in `research/literature_review/papers/.gitignore`.
+
 ## Next
 - Owner, on site: `docs/corridor-field-check.md` (do the four signals run, and their timings).
   S6 can start before this, but the paper cannot call the corridor signal-controlled without it.
@@ -58,7 +66,15 @@ Updated: 2026-12-18, S5b
 - `run_m12_scenarios.py` and `ktdt.build_all` still point at the M11 net; switch when next touched.
 
 ## Blockers / open questions for owner
-- Push from the cloud sandbox is blocked (403); pushes go through VS Code Sync on the owner PC.
+- Push from the cloud sandbox worked on 2026-12-18 (the remote prints a "repository moved" notice
+  to the same URL).
+- GitHub reports the repo as PUBLIC, while the docs call it private. Owner to confirm. While it
+  is public, only the 8 openly licensed paper PDFs may be committed (owner asked on 2026-12-18 to
+  commit all 40; that waits on the visibility decision).
+- Owner: run `research\literature_review\fetch_papers.ps1` after `git pull`, then commit the
+  licensed PDFs it downloads.
+- `docs/PLAN.md` says `data/observed/` is ignored, but `.gitignore` has no rule for it yet; add it
+  before the first field session.
 - `src/ktdt/audit.py` and `build_all.py --target-gb` still refer to the retired 50-60 GB target;
   clean up when those tools are next touched.
 - `assets/MANIFEST.csv` `osm_nepal_pbf` has an empty `source_url`; the owner should confirm where
