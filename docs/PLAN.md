@@ -38,7 +38,9 @@ Status: done in S4 (2026-12-15). Profiling was replaced by a size calculation (s
 Done: `scripts/audit_sumo_net.py` + a JSON report + tests; counts reconciled against A7.
 Status: done in S5 (2026-12-18). See ADR S5 for the speed, service-road and turn-restriction defects that need an owner decision before S6.
 
-**S6: Experiment harness.** Pick a 2–5 junction corridor (verified signalised; see the junction protocol below). Config-driven runs: controller × demand level/OD pattern × seed. Metrics: delay, queue, throughput, teleports, with warm-up excluded. Deterministic output paths plus a manifest.
+**S5b: Kathmandu network v2 and corridor.** Done (2026-12-18), see ADR S5b: speeds, service roads, access, turn restrictions, Durbar Marg signal, corridor `narayanhiti_north`.
+
+**S6: Experiment harness.** Uses `data/derived/valley_sumonet_v2/` and `configs/experiments/s6_corridor.yaml`. Pick a 2–5 junction corridor (verified signalised; see the junction protocol below). Config-driven runs: controller × demand level/OD pattern × seed. Metrics: delay, queue, throughput, teleports, with warm-up excluded. Deterministic output paths plus a manifest.
 
 **S7: Baselines.** Fixed-time, Webster, actuated, max-pressure. Webster gets a unit test against a textbook example.
 
