@@ -169,6 +169,8 @@ data/scenarios/
 data/sim_out/
 data/ml/
 data/models/
+# Field counts, signal timings and any video (private raw; summaries are tracked elsewhere)
+data/observed/
 builds/
 renders/
 .ktdt_cache/
