@@ -560,6 +560,8 @@ in the context of Kathmandu Valley"). They live in `configs/sumo/kathmandu_net.y
 - **Reproducibility.** A run is reused only if network, config, seed, harness code and SUMO version are
   unchanged.
   Forcing all 45 pilot runs again gave a byte-identical `runs.csv`.
+- **Superseded numbers:** the pilot and warm-up figures below were measured before S7 corrected the lane
+  use at Durbar Marg and Narayanhiti. ADR S7 has the current ones.
 - **Pilot** (`data/sim_out/s6_pilot/`, 3 patterns x 5 levels x 3 seeds, placeholder timings; 45 of 45
   runs completed, no collisions). Mean delay in seconds over 3 seeds:
 
@@ -579,3 +581,52 @@ in the context of Kathmandu Valley"). They live in `configs/sumo/kathmandu_net.y
   between controllers only at the same run length, and must not be read as a stable average. Repeat the
   warm-up check per controller, because a better controller raises capacity.
 - **For S7:** register controllers in `traffic_twin.experiments.controllers`; no runner change needed.
+
+
+## ADR 2026-12-18 (S7): baseline controllers; corrected lane use at two junctions
+
+- **Network defect found and fixed.** netconvert had let some lanes serve U-turns only: 3 of the 4 lanes
+  from Durbar Marg, and one of two lanes from the west at Durbar Marg and from the east at Narayanhiti.
+  `configs/sumo/kathmandu_net.yaml` (`lane_use`) now declares those approaches, and the build fails if
+  any other connection in the valley changes. Only the Durbar Marg signal program changed. New net
+  sha256 `053f1dd9...` (was `a62b8ff3...`), subnetwork `4a08722f...`. The lane use is ASSUMED: check it
+  on site. The v2 audit was rerun; its figures did not change. The M11-vs-v2 trip comparison in ADR
+  S5b was made on the earlier v2 net and was not repeated. Other junctions in the valley may have the
+  same defect: not checked.
+- **Pilot repeated** on the corrected net with placeholder timings: mean delay 48-51 s at 1,000
+  vehicles/hour, 60-85 at 1,500, 190-437 at 2,000. The load still grows from 2,000 up in every pattern.
+  `to_centre` also fails the check at 1,000 and 1,500, through one seed each (1.255 and 1.478).
+- **Common rules** (`traffic_twin.experiments.signals`). All baselines use the green phases of the network
+  program, 3 s yellow, 2 s all-red, 6 s minimum and (actuated) 60 s maximum green; all ASSUMED. A
+  monitor checks the lights SUMO showed, independently of the controller: 0 violations in the 276 runs
+  of the baselines. The placeholder has no all-red at most junctions, so it is a reference, not a baseline.
+- **Controllers** (`traffic_twin.experiments.controllers`):
+  - *Fixed-time:* 115 s and 116 s cycles at Keshar Mahal and Durbar Marg (published), 90 s elsewhere;
+    splits in proportion to the placeholder greens, since published splits do not exist.
+  - *Webster:* checked against two published worked examples (67.4 s and 80 s). Designed from the EXPECTED
+    flows of the demand being run, estimated from a separate sample, so it knows the average demand but
+    not the seed's arrivals. Saturation flow 1,800 vehicles/hour/lane, yielding turns 50 %: ASSUMED.
+  - *Actuated:* SUMO's built-in logic with its default gaps.
+  - *Max-pressure* (Varaiya 2013), acyclic, deciding every 5 s, with perfect detection of vehicles and
+    their next turn within 150 m. That information does not exist in Kathmandu today.
+- **Results** (`data/sim_out/s7_baselines/`, 3 patterns x 5 levels x 3 seeds x 5 controllers = 225 runs).
+  Mean delay in seconds, averaged over patterns and seeds:
+
+  | Vehicles/hour | placeholder | fixed-time | Webster | actuated | max-pressure |
+  |---|---|---|---|---|---|
+  | 1,000 | 50 | 65 | 45 | 41 | 25 |
+  | 1,500 | 72 | 90 | 60 | 47 | 32 |
+  | 2,000 | 326 | 322 | 79 | 54 | 48 |
+  | 2,500 | 641 | 653 | 182 | 84 | 163 |
+  | 3,000 | 907 | 859 | 378 | 295 | 457 |
+
+  Lowest delay by case (pattern x seed, baselines only): max-pressure 26 of 27 up to 2,000
+  vehicles/hour; actuated 14, Webster 3 and max-pressure 1 of 18 at 2,500 and 3,000.
+- **Sensitivity** (`configs/experiments/s7_mp_sensitivity.yaml`, 96 runs, 2 patterns). Below saturation
+  max-pressure beats actuated with every setting tried. At 2,500 the order depends on its tuning: deciding
+  every 20 s instead of 5 s gives 72 and 105 s, against 70 and 110 s for actuated.
+- **What may be claimed now:** nothing statistical (3 seeds). The working hypothesis for S8 is that the
+  ranking changes near saturation AND that this change is sensitive to controller settings. S8 must
+  fix the tuning rule before running, on seeds it does not report, for every controller alike.
+- **Limits:** synthetic demand, assumed lane use and saturation flow, lane-based motorcycles, no
+  coordination (offsets) in any baseline, no pedestrian phases.

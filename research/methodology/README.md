@@ -1,10 +1,10 @@
 # Methodology
 
-This is the research method for the KTDT paper. It describes what has been built (S1 to S6) and
-what is planned (S7 to S9), and it marks each part as **done**, **planned** or **assumed**. It adds
-no results: the controller comparison has not been run yet.
+This is the research method for the KTDT paper. It describes what has been built (S1 to S7) and
+what is planned (S8 to S9), and it marks each part as **done**, **planned** or **assumed**. It adds
+no results: the statistical controller comparison (S8) has not been run yet.
 
-Sources inside this repository: `docs/PLAN.md`, `docs/DECISIONS.md` (ADR S3 to S6),
+Sources inside this repository: `docs/PLAN.md`, `docs/DECISIONS.md` (ADR S3 to S7),
 `configs/sumo/kathmandu_net.yaml`, `configs/experiments/s6_corridor.yaml`,
 `configs/demand/demand.yaml` and `configs/control/control.yaml`. Literature is cited by the ids in
 [`../literature_review/papers.csv`](../literature_review/papers.csv).
@@ -120,37 +120,43 @@ Demand is the controlled source of uncertainty in this study. All of it is **syn
 - **Later, with observed counts:** replace or anchor the synthetic demand with OD estimation from
   turning counts (osorio2019od, krishnakumari2020od) and report calibration separately.
 
-## 7. Controllers (planned, S7)
+## 7. Controllers (baselines done, S7)
 
-All four baselines run inside SUMO on the same corridor, phases and clearance intervals.
+All baselines run on the same corridor, the same stages (the green phases of the network program) and the
+same clearance: 3 s yellow, 2 s all-red, 6 s minimum green. These times are **assumed**. netconvert's own
+program is kept as a reference called `placeholder`; it is not a baseline.
 
-**Fixed-time.** One plan per junction, the same for all demand conditions. Starting point: the
-published cycles (115 s, 116 s) where known, netconvert defaults elsewhere. Labelled synthetic.
+**Fixed-time.** One plan per junction for all demand conditions: the published cycles (115 s, 116 s)
+where known, 90 s elsewhere, splits in proportion to the placeholder greens.
 
-**Webster.** Optimal cycle and green splits from the flows of each demand condition (Webster 1958):
-
-```
-C0  = (1.5 L + 5) / (1 - Y)          L = total lost time per cycle (s)
-Y   = sum over phases of y_i          y_i = critical flow ratio q_i / s_i of phase i
-g_i = (C0 - L) * y_i / Y              effective green of phase i
-```
-
-with C0 clipped to a stated range. S7 adds a unit test against a textbook worked example, as
-`docs/PLAN.md` requires.
-
-**Actuated.** SUMO's built-in actuated control: each phase runs between a minimum and maximum green
-and ends early when the detector gap exceeds a threshold. The parameter values are set in S7 and
-recorded.
-
-**Max-pressure** (Varaiya 2013). At each decision step, choose the phase with the largest pressure:
+**Webster.** Cycle and splits from the expected flows of each demand condition (Webster 1958):
 
 ```
-pressure(phase) = sum over movements (i -> j) served by the phase of  s_ij * (x_i - x_j)
+C0  = (1.5 L + 5) / (1 - Y)          L = total lost time per cycle (s), here the clearance times
+Y   = sum over stages of y_i          y_i = critical lane flow ratio q_i / s_i of stage i
+g_i = (C - L) * y_i / Y               green of stage i, at least the minimum green
 ```
 
-where x_i is the queue on the incoming lane, x_j on the outgoing lane, and s_ij the saturation flow.
-If the acyclic version gives phase orders that are unrealistic for drivers, the cyclic variant
-(levin2020cyclicmp) is used instead and the choice is reported.
+C is C0 limited to 150 s. Saturation flow is 1,800 vehicles/hour/lane, and 50 % of that for yielding
+turns (**assumed**). The flows come from a separate design sample, so Webster knows the average demand
+but not the arrivals of the seed it is tested on. The code reproduces two published worked examples.
+
+**Actuated.** SUMO's built-in gap-based logic: green between 6 and 60 s, ending when no vehicle arrives
+within 3 s.
+
+**Max-pressure** (Varaiya 2013), acyclic. Every 5 s after the minimum green, serve the stage with the
+largest pressure:
+
+```
+pressure(stage) = sum over movements (i -> j) of  lanes_ij * (x_ij - sum_k r_jk * x_jk)
+```
+
+x_ij counts vehicles within 150 m that will make movement i -> j, and r_jk is the observed share turning
+to k on the next road. Roads leaving the corridor count as empty. It assumes perfect detection of vehicles
+and their next turn, which Kathmandu does not have.
+
+**Settings matter.** In S7 max-pressure's rank near saturation changed with its decision interval, so S8
+tunes every controller by one rule, on seeds that are not reported.
 
 **RL (later).** Disabled (`reinforcement_learning.enabled: false`). It starts only after the four
 baselines are complete and compared. Candidates: DQN, PPO, multi-agent PPO. Strong classical
@@ -170,7 +176,7 @@ green, yellow and all-red clearance enforced; invalid actions rejected; fixed-ti
 - Deterministic output paths plus a manifest (config hash, network SHA-256, SUMO version, code hash).
 - 600 s warm-up, 1,800 s measured, 1,200 s drain while demand continues.
 - **Warm-up check** (`scripts/check_warmup.py`). With placeholder timings the load settles within
-  600 s at 1,000 and 1,500 vehicles/hour (`to_centre` at 1,500 is marginal). From 2,000 up it grows for the
+  600 s at 1,000 and 1,500 vehicles/hour, except one `to_centre` seed at each level. From 2,000 up it grows for the
   whole run, so no steady state exists and no warm-up length creates one. Steady and oversaturated
   conditions are therefore reported separately, and the check is repeated per controller.
 - Teleports are counted per run. A run with teleports in the window is flagged, not silently kept.
@@ -212,7 +218,7 @@ Once turning counts exist (protocol in [`../data_collection_protocol/`](../data_
 
 ## 12. Reproducibility
 
-- Pinned inputs with SHA-256: boundary, PBF, network (`a62b8ff3...`).
+- Pinned inputs with SHA-256: boundary, PBF, network (`053f1dd9...`).
 - Configs in `configs/`; seeds listed; SUMO version recorded per run.
 - Tests: `pytest` with an external basetemp (see `CLAUDE.md`).
 - Every derived file has a provenance label; synthetic data is never presented as observed.
@@ -223,6 +229,7 @@ Once turning counts exist (protocol in [`../data_collection_protocol/`](../data_
 |---|---|
 | Synthetic demand and assumed vehicle mix | Claims limited to ranking robustness; wide demand range; mix ablation |
 | Signals may not operate as tagged, or police override them | Field check; what-if framing if not operating |
+| Lane use at corridor signals is assumed | Declared in `kathmandu_net.yaml`; checked on site |
 | Lane counts mostly untagged | Corridor lanes checked on site; lane counts used are reported |
 | SUMO's lane-based model vs motorcycle filtering in Kathmandu | Stated as a limit; sublane model not adopted yet (a candidate ablation) |
 | Results depend on seeds | At least 10 paired seeds, intervals and non-parametric tests |

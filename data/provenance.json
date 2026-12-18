@@ -86,6 +86,18 @@
       "licence": "Synthetic model outputs, project-generated",
       "command": ".venv\\Scripts\\python.exe scripts/run_experiments.py --config configs/experiments/s6_pilot.yaml",
       "label": "simulated"
+    },
+    "data/sim_out/s7_baselines/": {
+      "source": "SUMO 1.29.0 corridor runs of the S7 baseline controllers on SYNTHETIC uncalibrated gateway demand, NOT observed traffic",
+      "licence": "Synthetic model outputs, project-generated",
+      "command": ".venv\\Scripts\\python.exe scripts/run_experiments.py --config configs/experiments/s7_baselines.yaml",
+      "label": "simulated"
+    },
+    "data/sim_out/s7_mp_sensitivity/": {
+      "source": "SUMO 1.29.0 max-pressure settings test (S7) on SYNTHETIC uncalibrated gateway demand, NOT observed traffic",
+      "licence": "Synthetic model outputs, project-generated",
+      "command": ".venv\\Scripts\\python.exe scripts/run_experiments.py --config configs/experiments/s7_mp_sensitivity.yaml",
+      "label": "simulated"
     }
   },
   "files": {
