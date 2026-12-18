@@ -6,7 +6,8 @@ Usage:
 
 Every run is controller x OD pattern x demand level x seed. Controllers get
 byte-identical route files. Raw files go to .ktdt_cache/experiments/<id>/ and a
-finished run is reused only if its inputs and the harness code are unchanged.
+finished run is reused only if its inputs, the harness code and the SUMO version
+are unchanged.
 The summary goes to data/sim_out/<id>/: runs.csv and manifest.json.
 
 All demand is SYNTHETIC; results describe the model, not Kathmandu traffic.
@@ -19,6 +20,7 @@ import argparse
 import csv
 import hashlib
 import json
+import subprocess
 import sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -40,9 +42,18 @@ def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def code_sha256() -> str:
-    """Hash of the code that decides a run's result."""
-    digest = hashlib.sha256()
+def sumo_version() -> str:
+    from traffic_twin.sumo.smoke import find_sumo_executable
+
+    done = subprocess.run(
+        [str(find_sumo_executable()), "--version"], capture_output=True, text=True, check=True
+    )
+    return done.stdout.strip().splitlines()[0]
+
+
+def code_sha256(simulator: str) -> str:
+    """Hash of the simulator version and the code that decide a run's result."""
+    digest = hashlib.sha256(simulator.encode())
     for path in sorted((SRC / "traffic_twin" / "experiments").glob("*.py")):
         digest.update(path.name.encode() + path.read_bytes().replace(b"\r\n", b"\n"))
     return digest.hexdigest()
@@ -133,7 +144,8 @@ def main(argv: list[str] | None = None) -> int:
         }
     print(f"{plan.id}: {len(demand)} demand files, {len(plan.runs)} runs", flush=True)
 
-    code = code_sha256()
+    simulator = sumo_version()
+    code = code_sha256(simulator)
     jobs = []
     for run in plan.runs:
         item = demand[run.demand_id]
@@ -173,6 +185,7 @@ def main(argv: list[str] | None = None) -> int:
         "config": {"path": args.config, "sha256": _sha256(ROOT / args.config)},
         "corridor_sha256": _sha256(ROOT / plan.corridor),
         "subnet_sha256": net_sha,
+        "sumo_version": simulator,
         "harness_code_sha256": code,
         "signals": signals,
         "gateways": [vars(g) for g in gateways],
