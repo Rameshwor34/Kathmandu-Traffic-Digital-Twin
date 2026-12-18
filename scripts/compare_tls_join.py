@@ -1,7 +1,7 @@
 """Compare netconvert signal/junction joining on identical synthetic trips (S5).
 
 Usage:
-  python scripts/compare_tls_join.py [--osm PATH] [--output-dir DIR]
+  python scripts/compare_tls_join.py [--osm PATH] [--output-dir DIR] [--work-dir DIR]
       [--trips N] [--seeds INT ...] [--max-parallel N]
 
 Builds three networks from the same OSM XML and runs the same trips on each:
@@ -9,7 +9,8 @@ Builds three networks from the same OSM XML and runs the same trips on each:
   tls_join       --tls.join: one controller per group of nearby signals
   junction_join  --tls.join --junctions.join: nearby nodes also become one junction
 Trips use only edges that lie in the largest strongly connected component of all
-three networks. Writes <output-dir>/tls_join_comparison.json.
+three networks. Writes <output-dir>/tls_join_comparison.json; the networks and run
+files go to <work-dir>, outside the counted data roots.
 
 This measures how often the MODEL deadlocks under synthetic demand. It is not
 evidence about real signal operation in Kathmandu. Each SUMO process needs about
@@ -44,7 +45,8 @@ def main(argv: list[str] | None = None) -> int:
 
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--osm", default="data/derived/valley_network/pilot.policy.osm.xml")
-    parser.add_argument("--output-dir", default="data/derived/s5_net_audit/tls_join")
+    parser.add_argument("--output-dir", default="data/derived/s5_net_audit")
+    parser.add_argument("--work-dir", default=".ktdt_cache/s5_net_audit/tls_join")
     parser.add_argument("--trips", type=int, default=1000)
     parser.add_argument("--seeds", type=int, nargs="+", default=[42, 43, 44])
     parser.add_argument("--max-parallel", type=int, default=1)
@@ -54,14 +56,14 @@ def main(argv: list[str] | None = None) -> int:
         path = Path(value)
         return path if path.is_absolute() else ROOT / path
 
-    osm, output_dir = resolve(args.osm), resolve(args.output_dir)
+    osm, output_dir, work_dir = map(resolve, (args.osm, args.output_dir, args.work_dir))
     if not osm.is_file():
         print(f"input not found: {osm}", file=sys.stderr)
         return 2
 
     nets, paths = {}, {}
     for name, extra in VARIANTS.items():
-        paths[name] = output_dir / name / "valley.net.xml"
+        paths[name] = work_dir / name / "valley.net.xml"
         run_netconvert(osm, paths[name], extra_args=extra)
         nets[name] = parse_sumo_net(paths[name])
         print(f"{name}: controllers={len(nets[name].tl_logics)} edges={len(nets[name].edges)}")
@@ -74,7 +76,7 @@ def main(argv: list[str] | None = None) -> int:
     def job(task: tuple[str, int]) -> dict:
         name, seed = task
         result = run_smoke(
-            paths[name], nets[name], output_dir / name / f"seed_{seed}",
+            paths[name], nets[name], work_dir / name / f"seed_{seed}",
             n_trips=args.trips, seed=seed, core_edges=shared,
         )
         print(f"{name} seed={seed}: {result['status']} {result.get('teleports')}", flush=True)
@@ -106,6 +108,7 @@ def main(argv: list[str] | None = None) -> int:
         "shared_passenger_edges": len(shared["passenger"]),
         "runs": runs,
     }
+    output_dir.mkdir(parents=True, exist_ok=True)
     path = output_dir / "tls_join_comparison.json"
     path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8", newline="\n")
     print(f"report: {path}")
