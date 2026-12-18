@@ -1,0 +1,104 @@
+# Paper plan (S9)
+
+Status: **planned. No draft exists and no result exists yet.** This file fixes the framing,
+outline and evidence rules now, so that the S6–S8 experiments are run to answer the paper's
+question and nothing else.
+
+## Framing
+
+The paper is a **testbed plus robustness study**, not a forecasting paper and not a claim about
+real Kathmandu traffic. `docs/PLAN.md` (S9): "Every number in it is traceable through
+`claims.csv`; every citation is verified online; the reviewer agent pass happens before
+sharing. No GNN forecasting claim on synthetic demand."
+
+**Working title (candidate):** *How Stable Are Signal-Controller Rankings Under Uncertain
+Demand? A Provenance-Tracked SUMO Testbed of the Kathmandu Valley.*
+
+**Research question.** On a reproducible, provenance-tracked network of the Kathmandu Valley,
+does the ranking of classical signal controllers (fixed-time, Webster, actuated, max-pressure)
+on an urban corridor stay the same across demand levels, demand patterns and random seeds,
+when demand is synthetic and the class mix is motorcycle-dominated?
+
+**Contributions (to be claimed only if the experiments support them):**
+
+1. An open, provenance-tracked SUMO network of the five-municipality Kathmandu Valley study
+   area, with every modelling rule (road classes, speeds, access, turn restrictions, signals)
+   documented and audited, and every file labelled observed, published, derived, simulated or
+   synthetic.
+2. A controller-ranking robustness protocol: ≥5 demand levels/patterns × ≥10 seeds, paired
+   tests with Holm correction, bootstrap confidence intervals and Kendall's τ across scenarios.
+3. Results on one corridor (`narayanhiti_north`) whose signal status is checked in the field,
+   reported as a what-if study for any junction that is not operating.
+
+## What the paper must not claim
+
+- Calibration or real-world accuracy, unless observed counts exist, and then only for the
+  counted junctions and times (see `../data_collection_protocol/`).
+- That a corridor junction is signal-controlled today without a field check.
+- Any forecasting accuracy (GNN or otherwise) on synthetic demand.
+- RL results, unless RL is enabled after the baselines and reported with the practice in
+  Agarwal et al. (2021) and Henderson et al. (2018).
+- "47 signalised intersections": the network has 47 OSM signal nodes forming 26 junction groups.
+
+## Outline
+
+1. **Introduction.** Signal control in heterogeneous, motorcycle-heavy traffic; why simulation
+   studies in data-poor cities need explicit provenance; the ranking-robustness question.
+2. **Related work.** Simulation and testbeds (SUMO, Flow, CityFlow, RESCO, LibSignal);
+   max-pressure and its variants; learning-based control and its evaluation problems; OD and
+   demand estimation; heterogeneous and lane-free traffic; evaluation statistics. Draw only on
+   `../literature_review/papers.csv` plus the local studies listed in
+   `../literature_review/excluded.md`, each re-checked at writing time.
+3. **Testbed.** Study area, data sources and licences, network build v2 and its audit, the
+   corridor and its signal evidence. Figures F1–F5 (`../figures/README.md`).
+4. **Method.** Demand design, controllers, simulation protocol, metrics, statistics
+   (`../methodology/README.md`).
+5. **Results.** Delay, throughput and queues by demand level (F8–F9); rank stability (F10);
+   paired tests (F11); seed sensitivity (F12); field plausibility check if counts exist (F13).
+6. **Discussion.** What changes rankings; what synthetic demand can and cannot tell us; what
+   field data would change.
+7. **Threats to validity.** Synthetic demand, unverified signals, OSM completeness (8.2 % of
+   ways carry lane tags), assumed class mix, SUMO's lane-based model for lane-free motorcycle
+   traffic.
+8. **Reproducibility.** Commands, versions (SUMO 1.29.0), seeds, hashes, `claims.csv`.
+
+## Target venues (to be decided after S8, on the results)
+
+Candidates, all checked against the same 2026 rank sources as the literature review
+(`../literature_review/rank_evidence.md`) before submission:
+
+- IEEE Transactions on Intelligent Transportation Systems (SJR 2025 Q1)
+- Transportation Research Part C: Emerging Technologies (SJR 2025 Q1)
+- Advanced Engineering Informatics (SJR 2025 Q1), for the testbed angle
+- A shorter version at a transport or simulation conference, if the journal scope does not fit
+
+The choice depends on what the results actually show; a negative or mixed result (rankings are
+not stable) is still publishable as a robustness finding and should be reported as such.
+
+## Evidence ledger: `claims.csv`
+
+`docs/PLAN.md` refers to `paper/claims.csv`; it lives here, at `research/paper/claims.csv`.
+Every number, comparison or qualitative claim in the draft gets one row before it is written
+into the text. The file currently has its header only.
+
+| Column | Meaning |
+|---|---|
+| `claim_id` | `C001`, `C002`, ... cited in the draft as a comment next to the sentence |
+| `claim` | the sentence or number exactly as it appears in the paper |
+| `section` | paper section number |
+| `data_label` | observed, published, derived, simulated or synthetic |
+| `script` | script and arguments that produce the value |
+| `output_file` | path of the recorded output the value is read from |
+| `output_sha256` | hash of that output file |
+| `value` | the number as recorded, before rounding |
+| `seeds` | seeds behind the value, if simulated |
+| `verified_by` | who checked the row and how (re-ran, read the file) |
+| `verified_on` | ISO date |
+
+## Writing rules
+
+- Every citation is checked online at writing time: the paper exists, the authors, year and venue
+  are right, and the cited statement is in it.
+- Numbers come from `claims.csv`, never from memory or from earlier documents.
+- Synthetic and simulated results are named as such in the abstract, results and captions.
+- Before sharing, a separate reviewer pass checks every claim against its row.
