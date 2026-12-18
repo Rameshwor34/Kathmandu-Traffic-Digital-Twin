@@ -108,6 +108,38 @@ def generate_demand(
     return trips
 
 
+def expected_movement_flow(
+    net_path: str | Path,
+    net: SumoNet,
+    gateways: Sequence[Gateway],
+    pattern: OdPattern,
+    class_weight: Mapping[str, float],
+    signals: Sequence[str],
+    output: str | Path,
+    *,
+    hours: int = 10,
+    vehicles_per_hour: float = 2000.0,
+) -> dict[str, dict[tuple[str, str], float]]:
+    """Share of all entering vehicles that make each movement at each signal.
+
+    Estimated from a separate long sample that no experiment run uses, so a
+    controller designed from it has not seen the arrivals it will be tested on.
+    Multiply by a demand level to get vehicles/hour.
+    """
+    trips = generate_demand(
+        net, gateways, OdPattern(f"design|{pattern.name}", pattern.multipliers), class_weight,
+        vehicles_per_hour=vehicles_per_hour, duration_s=hours * 3600.0, seed=0,
+    )
+    write_routes(net_path, trips, output)
+    counts: dict[str, dict[tuple[str, str], float]] = {s: {} for s in signals}
+    for _, _, edges in read_routes(output):
+        for a, b in zip(edges, edges[1:]):
+            node = net.edges[a].to_node
+            if node in counts:
+                counts[node][(a, b)] = counts[node].get((a, b), 0.0) + 1.0
+    return {s: {m: n / len(trips) for m, n in c.items()} for s, c in counts.items()}
+
+
 def write_routes(net_path: str | Path, trips: Sequence[Trip], output: str | Path) -> None:
     """Turn trips into fixed free-flow routes with duarouter."""
     home = sumo_home()
@@ -158,6 +190,7 @@ def read_routes(path: str | Path) -> list[tuple[str, float, tuple[str, ...]]]:
 __all__ = [
     "DemandGenerationError",
     "OdPattern",
+    "expected_movement_flow",
     "generate_demand",
     "od_weights",
     "read_routes",

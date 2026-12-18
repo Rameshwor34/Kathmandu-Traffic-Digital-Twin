@@ -14,6 +14,7 @@ import yaml
 from traffic_twin.experiments.controllers import CONTROLLERS
 from traffic_twin.experiments.demand import OdPattern
 from traffic_twin.experiments.runner import Timeline
+from traffic_twin.experiments.signals import SignalError, SignalTiming
 
 _NAME = re.compile(r"^[a-z0-9_]+$")
 
@@ -53,6 +54,7 @@ class ExperimentPlan:
     queue_reach_m: float
     time_to_teleport_s: float
     gateway_weight: Mapping[str, float]
+    signal_timing: SignalTiming
     runs: tuple[RunSpec, ...]
 
 
@@ -79,9 +81,12 @@ def load_plan(path: str | Path) -> ExperimentPlan:
         seeds = _unique([int(v) for v in raw["seeds"]], "seeds")
         plan_id, corridor = raw["id"], raw["corridor"]
         timeline = Timeline(**{k: int(v) for k, v in raw["timeline"].items()})
+        timing = SignalTiming(**raw["signal_timing"])
         queue_reach = float(raw["queue_reach_m"])
         teleport = float(raw["time_to_teleport_s"])
         weights = {str(k): float(v) for k, v in raw["demand"]["gateway_weight"].items()}
+    except SignalError as exc:
+        raise PlanError(f"bad signal_timing in {path}: {exc}") from exc
     except (KeyError, TypeError, AttributeError) as exc:
         raise PlanError(f"incomplete experiment config {path}: {exc!r}") from exc
     _unique([c.name for c in controllers], "controllers")
@@ -101,7 +106,7 @@ def load_plan(path: str | Path) -> ExperimentPlan:
         for c in controllers
     )
     return ExperimentPlan(
-        plan_id, corridor, timeline, queue_reach, teleport, weights, runs
+        plan_id, corridor, timeline, queue_reach, teleport, weights, timing, runs
     )
 
 
@@ -111,6 +116,7 @@ def fingerprint(plan: ExperimentPlan, run: RunSpec, *, net_sha256: str, code_sha
         "net": net_sha256,
         "code": code_sha256,
         "timeline": [plan.timeline.warmup_s, plan.timeline.measure_s, plan.timeline.drain_s],
+        "signal_timing": vars(plan.signal_timing),
         "queue_reach_m": plan.queue_reach_m,
         "time_to_teleport_s": plan.time_to_teleport_s,
         "gateway_weight": dict(plan.gateway_weight),

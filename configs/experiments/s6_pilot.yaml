@@ -21,3 +21,6 @@ seeds: [42, 43, 44]
 timeline: {warmup_s: 600, measure_s: 1800, drain_s: 1200}
 queue_reach_m: 150
 time_to_teleport_s: 300
+# Shared by every controller except the placeholder, and used to check all of them.
+# ASSUMED values; 6 s is the shortest green in netconvert's own programs.
+signal_timing: {yellow_s: 3, all_red_s: 2, min_green_s: 6, max_green_s: 60}

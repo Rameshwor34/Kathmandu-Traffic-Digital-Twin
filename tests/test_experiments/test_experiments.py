@@ -25,6 +25,7 @@ from traffic_twin.experiments.runner import (
     cohort_metrics,
     run_once,
 )
+from traffic_twin.experiments.signals import SignalTiming
 from traffic_twin.experiments.subnet import cut_subnet, find_gateways, subnet_problems
 from traffic_twin.sumo.net_audit import Edge, Junction, Lane, SumoNet, parse_sumo_net
 from traffic_twin.sumo.netconvert import find_netconvert, sumo_home
@@ -32,6 +33,7 @@ from traffic_twin.sumo.netconvert import find_netconvert, sumo_home
 REPO = Path(__file__).resolve().parents[2]
 PILOT = REPO / "configs" / "experiments" / "s6_pilot.yaml"
 WEIGHT = {"primary": 2.0}
+TIMING = SignalTiming(3, 2, 6, 60)
 
 
 def _edge(name, start, end, length=100.0):
@@ -228,12 +230,13 @@ class TestWithSumo:
                 self.steps.append(time_s)
 
         blocker = AllRed()
-        monkeypatch.setitem(CONTROLLERS, "all_red", lambda parameters: blocker)
+        monkeypatch.setitem(CONTROLLERS, "all_red", lambda parameters, context: blocker)
 
         def run(kind, name):
             metrics = run_once(
                 net_path=path, net=core, routes_path=routes, controller=make_controller(kind),
                 signals=["C2"], timeline=Timeline(60, 180, 120), seed=1, workdir=tmp_path / name,
+                timing=TIMING,
             )
             metrics.pop("wall_seconds")
             return metrics
@@ -254,5 +257,5 @@ class TestWithSumo:
             run_once(
                 net_path=path, net=core, routes_path=routes,
                 controller=make_controller("net_program"), signals=["nope"],
-                timeline=Timeline(0, 60, 0), seed=1, workdir=tmp_path / "bad",
+                timeline=Timeline(0, 60, 0), seed=1, workdir=tmp_path / "bad", timing=TIMING,
             )

@@ -33,7 +33,8 @@ if str(SRC) not in sys.path:
 COLUMNS = (
     "controller", "pattern", "level_veh_h", "seed", "cohort", "finished", "unfinished",
     "never_inserted", "mean_delay_s", "p95_delay_s", "mean_travel_time_finished_s",
-    "throughput_veh_h", "mean_queue_veh", "teleports", "collisions",
+    "throughput_veh_h", "mean_queue_veh", "load_growth", "teleports", "collisions",
+    "signal_violations", "short_all_red",
     "share_through_signals", "routes_sha256",
 )
 
@@ -61,9 +62,9 @@ def code_sha256(simulator: str) -> str:
 
 def execute(job: dict) -> dict:
     """Worker: run one job, or return its stored result when nothing changed."""
-    from traffic_twin.experiments.controllers import make_controller
+    from traffic_twin.experiments.controllers import ControllerContext, make_controller
     from traffic_twin.experiments.demand import DemandGenerationError
-    from traffic_twin.experiments.runner import ExperimentError, run_once
+    from traffic_twin.experiments.runner import ExperimentError, approach_edges, run_once
     from traffic_twin.sumo.net_audit import parse_sumo_net
 
     result_path = Path(job["workdir"]) / "metrics.json"
@@ -72,9 +73,17 @@ def execute(job: dict) -> dict:
         if stored.get("fingerprint") == job["fingerprint"]:
             return {**stored, "reused": True}
     try:
+        net = parse_sumo_net(job["net"])
+        reach = float(job["parameters"].get("reach_m", job["queue_reach_m"]))
+        context = ControllerContext(
+            timing=job["timing"],
+            programs={s: net.tl_logics[s]["phases"] for s in job["signals"]},
+            approaches=approach_edges(net, job["signals"], reach),
+            downstream=job["downstream"], expected_flow=job["expected_flow"],
+        )
         metrics = run_once(
-            net_path=job["net"], net=parse_sumo_net(job["net"]), routes_path=job["routes"],
-            controller=make_controller(job["kind"], job["parameters"]),
+            net_path=job["net"], net=net, routes_path=job["routes"], timing=job["timing"],
+            controller=make_controller(job["kind"], job["parameters"], context),
             signals=job["signals"], timeline=job["timeline"], seed=job["seed"],
             workdir=job["workdir"], queue_reach_m=job["queue_reach_m"],
             time_to_teleport_s=job["time_to_teleport_s"],
@@ -92,10 +101,15 @@ def execute(job: dict) -> dict:
 def main(argv: list[str] | None = None) -> int:
     import yaml
 
-    from traffic_twin.experiments.demand import generate_demand, read_routes, write_routes
+    from traffic_twin.experiments.demand import (
+        expected_movement_flow,
+        generate_demand,
+        read_routes,
+        write_routes,
+    )
     from traffic_twin.experiments.plan import PlanError, fingerprint, load_plan
     from traffic_twin.experiments.subnet import find_gateways
-    from traffic_twin.sumo.corridor import load_corridor
+    from traffic_twin.sumo.corridor import load_corridor, verify_corridor
     from traffic_twin.sumo.net_audit import parse_sumo_net
 
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -122,7 +136,16 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     net = parse_sumo_net(net_path)
-    signals = [j["id"] for j in load_corridor(ROOT / plan.corridor)["junctions"]]
+    corridor = load_corridor(ROOT / plan.corridor)
+    signals = [j["id"] for j in corridor["junctions"]]
+    checked = verify_corridor(net, corridor)
+    if checked["problems"]:
+        print(f"corridor rejected: {checked['problems']}", file=sys.stderr)
+        return 2
+    downstream = {
+        (link["from"], link["edges"][0]): (link["to"], link["edges"][-1])
+        for link in checked["links"]
+    }
     gateways = find_gateways(parse_sumo_net(parent_path), net, list(plan.gateway_weight))
     work, output = ROOT / ".ktdt_cache" / "experiments" / plan.id, ROOT / "data/sim_out" / plan.id
 
@@ -142,6 +165,12 @@ def main(argv: list[str] | None = None) -> int:
         demand[run.demand_id] = {
             "routes": routes, "sha256": _sha256(routes), "through": round(through / len(trips), 4),
         }
+    shares = {}
+    for pattern in {run.pattern.name: run.pattern for run in plan.runs}.values():
+        shares[pattern.name] = expected_movement_flow(
+            net_path, net, gateways, pattern, plan.gateway_weight, signals,
+            work / "design" / f"{pattern.name}.rou.xml",
+        )
     print(f"{plan.id}: {len(demand)} demand files, {len(plan.runs)} runs", flush=True)
 
     simulator = sumo_version()
@@ -153,6 +182,11 @@ def main(argv: list[str] | None = None) -> int:
             "run_id": run.run_id, "net": str(net_path), "routes": str(item["routes"]),
             "routes_sha256": item["sha256"], "kind": run.controller.kind,
             "parameters": dict(run.controller.parameters), "signals": signals,
+            "timing": plan.signal_timing, "downstream": downstream,
+            "expected_flow": {
+                s: {m: share * run.level for m, share in moves.items()}
+                for s, moves in shares[run.pattern.name].items()
+            },
             "timeline": plan.timeline, "seed": run.seed, "workdir": str(work / run.run_id),
             "queue_reach_m": plan.queue_reach_m, "time_to_teleport_s": plan.time_to_teleport_s,
             "force": args.force,
@@ -188,6 +222,7 @@ def main(argv: list[str] | None = None) -> int:
         "sumo_version": simulator,
         "harness_code_sha256": code,
         "signals": signals,
+        "signal_timing": vars(plan.signal_timing),
         "gateways": [vars(g) for g in gateways],
         "runs_planned": len(plan.runs),
         "runs_completed": len(plan.runs) - len(failed),

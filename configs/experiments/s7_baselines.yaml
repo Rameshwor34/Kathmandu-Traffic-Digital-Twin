@@ -1,0 +1,41 @@
+# Baseline controllers on the S6 corridor (S7). Three seeds check the controllers;
+# the ranking study with at least ten seeds and statistics is S8.
+id: s7_baselines
+corridor: configs/experiments/s6_corridor.yaml
+controllers:
+  - name: placeholder          # reference only, not a baseline
+    kind: net_program
+  - name: fixed_time
+    kind: fixed_time
+    parameters:
+      # 115 s and 116 s: Bajracharya and Dhungel (2023), published before 2023, not
+      # observed by this project. 90 s elsewhere: netconvert's default cycle.
+      cycle_s: {"313286659": 115, durbar_marg: 116}
+      default_cycle_s: 90
+  - name: webster
+    kind: webster
+    parameters:                # all ASSUMED
+      saturation_flow_veh_h_lane: 1800
+      permitted_factor: 0.5    # discharge of yielding turns, relative to protected
+      max_cycle_s: 150
+  - name: actuated
+    kind: actuated
+    parameters: {max_gap_s: 3.0, detector_gap_s: 2.0}   # SUMO defaults
+  - name: max_pressure
+    kind: max_pressure
+    parameters: {decision_interval_s: 5, reach_m: 150, permitted_factor: 0.5}   # ASSUMED
+demand:
+  observed: false              # all demand below is SYNTHETIC and uncalibrated
+  levels_veh_h: [1000, 1500, 2000, 2500, 3000]
+  gateway_weight: {primary: 2, secondary: 1, tertiary: 0.5}
+  patterns:
+    balanced: {}
+    north_south: {north-south: 3, south-north: 3}
+    to_centre: {north-south: 3, east-south: 3}
+seeds: [42, 43, 44]
+timeline: {warmup_s: 600, measure_s: 1800, drain_s: 1200}
+queue_reach_m: 150
+time_to_teleport_s: 300
+# Shared by every controller except the placeholder, and used to check all of them.
+# ASSUMED values; 6 s is the shortest green in netconvert's own programs.
+signal_timing: {yellow_s: 3, all_red_s: 2, min_green_s: 6, max_green_s: 60}
