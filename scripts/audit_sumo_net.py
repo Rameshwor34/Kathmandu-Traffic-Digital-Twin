@@ -2,6 +2,7 @@
 
 Usage:
   python scripts/audit_sumo_net.py [--net PATH] [--osm PATH] [--metadata PATH]
+      [--build-manifest PATH]
       [--boundary PATH] [--output-dir DIR] [--work-dir DIR]
       [--smoke-trips N ...] [--seed INT]
 
@@ -106,6 +107,10 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--net", default="data/derived/valley_sumonet/valley.net.xml")
     parser.add_argument("--osm", default="data/derived/valley_network/pilot.policy.osm.xml")
+    parser.add_argument(
+        "--build-manifest",
+        help="build_manifest.json of a net whose OSM XML was derived from the extraction",
+    )
     parser.add_argument("--metadata", default="data/derived/valley_network/metadata.json")
     parser.add_argument("--boundary", default="configs/boundaries/kathmandu_valley_5mun.geojson")
     parser.add_argument("--output-dir", default="data/derived/s5_net_audit")
@@ -124,8 +129,18 @@ def main(argv: list[str] | None = None) -> int:
             return 2
     metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
     osm_sha = _sha256(osm_path)
-    if osm_sha != metadata["provenance"]["artifacts"]["policy_osm_xml_sha256"]:
-        print(f"{osm_path} does not match the hash in {metadata_path}", file=sys.stderr)
+    extraction_sha = metadata["provenance"]["artifacts"]["policy_osm_xml_sha256"]
+    if args.build_manifest:
+        built = json.loads(_resolve(args.build_manifest).read_text(encoding="utf-8"))
+        lineage_ok = (
+            built["source_osm_xml_sha256"] == extraction_sha
+            and built["osm_v2_sha256"] == osm_sha
+            and built["net_sha256"] == _sha256(net_path)
+        )
+    else:
+        lineage_ok = osm_sha == extraction_sha
+    if not lineage_ok:
+        print(f"{osm_path} or {net_path} does not descend from {metadata_path}", file=sys.stderr)
         return 2
 
     net = parse_sumo_net(net_path)
