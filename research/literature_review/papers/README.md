@@ -20,3 +20,14 @@ Git tracks only the 8 PDFs whose licence allows redistribution (see `.gitignore`
 The other 32 stay on your machine only. Their copyright belongs to the publishers or is not stated,
 so republishing them in this public repository is not allowed. Each one is linked from `../papers.csv`
 and the main README.
+
+## Download status (2026-12-18)
+
+The first run of the script on the owner's laptop committed 4 of the 8 (kusic2023, wang2012roadusage,
+noaeen2022review, benavoli2017bayes). Links that failed were then replaced with working copies of the
+same papers: barringtonleigh2017osm (PLOS ONE's own PDF), colak2016congested (the published version on
+UC eScholarship), tsitsokas2023mppc (arXiv), wei2019presslight and chen2020mplight (the author's site,
+which moved its files). Two hosts still refuse scripted downloads, though the links are the official
+free copies: osorio2019od (MIT DSpace) and savithramma2023hetero (SciOpen, the journal's own site,
+returned a server error). For those two, open the link in a browser and save the file here under its
+id; git will then pick it up.
