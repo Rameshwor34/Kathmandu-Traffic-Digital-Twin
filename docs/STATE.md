@@ -1,6 +1,6 @@
 # STATE (update at every session end)
 
-Updated: 2026-12-18, S6
+Updated: 2026-12-18, S6 + research folder
 
 ## HEAD
 - After S6: the S6 docs commit, on top of the harness commit. Earlier:
@@ -60,6 +60,14 @@ Updated: 2026-12-18, S6
   (`a62b8ff3...`), `corridor.net.xml` (`a4cc4ee9...`) and the pilot `runs.csv` (`ff735e7b...`).
   `valley_v2.osm.xml` differs only in line endings (CRLF on Windows).
 
+- Research folder (2026-12-18, docs only, no code changed): `research/` filled
+  (`831d9a0` literature review, then methodology, data protocol + CSV templates, figures plan,
+  paper plan + empty `claims.csv`, README References; `.gitignore` now excludes `data/observed/` as PLAN intended). 40 papers, each
+  rank checked online on 2026-12-18 (20 journals SJR 2025 Q1, 20 conferences ICORE A*; evidence in
+  `research/literature_review/rank_evidence.md`). PDFs were NOT downloaded here (the sandbox proxy
+  blocks the hosts); `fetch_papers.ps1` is written but NOT VERIFIED (no PowerShell here). Only the
+  8 `commit_pdf = yes` PDFs are un-ignored in `research/literature_review/papers/.gitignore`.
+
 ## Next
 - S7: baselines (fixed-time, Webster, actuated, max-pressure) as classes in
   `traffic_twin.experiments.controllers`. First decision: common phase sets, yellow/all-red and minimum
@@ -68,7 +76,13 @@ Updated: 2026-12-18, S6
 - `run_m12_scenarios.py` and `ktdt.build_all` still point at the M11 net; switch when next touched.
 
 ## Blockers / open questions for owner
-- Push from the cloud sandbox is blocked (403); pushes go through VS Code Sync on the owner PC.
+- Push from the cloud sandbox worked on 2026-12-18 (the remote prints a "repository moved" notice
+  to the same URL).
+- GitHub reports the repo as PUBLIC, while the docs call it private. Owner to confirm. While it
+  is public, only the 8 openly licensed paper PDFs may be committed (owner chose on 2026-12-18 to
+  keep it public with 8).
+- Owner: run `research\literature_review\fetch_papers.ps1` after `git pull`, then commit the
+  licensed PDFs it downloads.
 - `src/ktdt/audit.py` and `build_all.py --target-gb` still refer to the retired 50-60 GB target;
   clean up when those tools are next touched.
 - `assets/MANIFEST.csv` `osm_nepal_pbf` has an empty `source_url`; the owner should confirm where
