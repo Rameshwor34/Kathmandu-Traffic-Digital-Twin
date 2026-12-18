@@ -79,6 +79,9 @@ Updated: 2026-12-18, S7
 - S7 also corrected lane use at Durbar Marg and Narayanhiti. The network is now `053f1dd9...`, the
   subnetwork `4a08722f...`; hashes and pilot numbers recorded under S6 are superseded.
 - S7 test evidence: Linux (py3.13): 1280 passed, 4 skipped, 2 failed (the `C:/` path tests).
+  Windows `.venv` (py3.12.10) at `3f5c2f3`: 1282 passed, 4 skipped, 0 failed. Network, subnetwork,
+  pilot, warm-up, baselines (`runs.csv` `6e57063e...`) and sensitivity (`c3aac75a...`) have the same sha256
+  on both systems.
 
 ## Next
 - S8: sweep with at least 10 seeds and statistics. First decide, with the owner, the tuning rule that all
