@@ -532,3 +532,41 @@ in the context of Kathmandu Valley"). They live in `configs/sumo/kathmandu_net.y
   Fewer in total (207 vs 69) but not for every seed, so no claim of a significant improvement. The
   remaining ones are at Koteshwor, Satdobato and New Baneshwor; none touched the S6 corridor.
 - **Still assumed:** lane counts (8.2 % tagged), all signal programs, all demand.
+
+
+## ADR 2026-12-18 (S6): experiment harness on a corridor subnetwork
+
+- **Subnetwork.** A valley run needs about 3 minutes and 2.7 GB, too much for a sweep. The corridor plus
+  about 350 m on each side is cut out of v2 (`configs/experiments/s6_subnet.yaml`): 371 junctions,
+  813 edges, only the 4 corridor signals. `scripts/build_s6_subnet.py` refuses the cut unless signal
+  programs, controlled connections, lane speeds and permissions equal the parent, and edge lengths
+  change only next to the cut. Cost: traffic cannot divert around the area.
+- **Demand (SYNTHETIC).** Poisson arrivals at the main roads crossing the boundary (12 entries, 12
+  exits). Exit choice is weighted by road class x lanes x an OD-pattern multiplier; all weights are
+  assumed. The level is the total vehicles/hour entering. Vehicle mix: the assumed M6 mix.
+- **Same traffic for every controller.** Routes are fixed free-flow shortest paths, computed once per
+  (pattern, level, seed) with duarouter. SUMO's own routing at departure uses live speeds, so it would
+  have given each controller different traffic. Cost: drivers never re-route around congestion.
+- **Timeline.** 600 s warm-up, 1,800 s measured, 1,200 s drain with demand still running.
+- **Metrics.** Delay = time loss + departure delay over vehicles SCHEDULED in the window, including
+  those still driving or never admitted (their delay is a lower bound and they are counted). Averaging
+  finished trips only would reward a controller that blocks traffic. Queue = vehicles below 0.1 m/s
+  within 150 m upstream of a signal. Also throughput, teleports and collisions in the window.
+- **Reproducibility.** A run is reused only if network, config, seed and harness code are unchanged.
+  Forcing all 45 pilot runs again gave a byte-identical `runs.csv`.
+- **Pilot** (`data/sim_out/s6_pilot/`, 3 patterns x 5 levels x 3 seeds, placeholder timings; 45 of 45
+  runs completed, no collisions). Mean delay in seconds over 3 seeds:
+
+  | Vehicles/hour | balanced | north_south | to_centre |
+  |---|---|---|---|
+  | 1,000 | 60 | 56 | 61 |
+  | 1,500 | 72 | 69 | 92 |
+  | 2,000 | 189 | 182 | 319 |
+  | 2,500 | 498 | 559 | 715 |
+  | 3,000 | 761 | 770 | 1,046 |
+
+  Throughput levels off near 2,000-2,200 vehicles/hour (1,850 for `to_centre`), so saturation begins
+  between 1,500 and 2,500. From 2,500 up, some vehicles are never admitted and teleports appear (up to
+  15 per run): controller rankings there need care. These numbers describe placeholder timings and
+  assumed demand. They are not an estimate of Kathmandu delay or capacity.
+- **For S7:** register controllers in `traffic_twin.experiments.controllers`; no runner change needed.

@@ -1,8 +1,9 @@
 # STATE (update at every session end)
 
-Updated: 2026-12-18, S5b
+Updated: 2026-12-18, S6
 
 ## HEAD
+- After S6: the S6 docs commit, on top of the harness commit. Earlier:
 - After S5b: the S5b docs commit, on top of the network v2 commits. Earlier:
 - After S5: the S5 docs commit, on top of `bf698a1` (run files), `95bdb08` (PROJ fix),
   `d176d17` (join comparison), `87292ab` (smoke), `88b6ff0` (audit).
@@ -50,11 +51,15 @@ Updated: 2026-12-18, S5b
   path tests). Windows `.venv` (py3.12.10), external basetemp, 2026-12-18, at `6e59880`:
   1235 passed, 4 skipped, 0 failed in 149 s; this also clears the S4 basetemp failure. A Windows
   rebuild of v2 is still NOT VERIFIED.
+- S6: experiment harness (DECISIONS ADR S6): corridor subnetwork, synthetic gateway demand, controller
+  interface, delay/queue/throughput metrics, resumable batch runner. Pilot: 45 of 45 runs, repeatable
+  to the byte; saturation with placeholder timings between 1,500 and 2,500 vehicles/hour.
 
 ## Next
+- S7: baselines (fixed-time, Webster, actuated, max-pressure) as classes in
+  `traffic_twin.experiments.controllers`. First decision: common phase sets, yellow/all-red and minimum
+  green for all controllers, because netconvert's placeholder phases differ in style per junction.
 - Owner, on site: `docs/corridor-field-check.md` (do the four signals run, and their timings).
-  S6 can start before this, but the paper cannot call the corridor signal-controlled without it.
-- S6: experiment harness on `narayanhiti_north` (PLAN).
 - `run_m12_scenarios.py` and `ktdt.build_all` still point at the M11 net; switch when next touched.
 
 ## Blockers / open questions for owner

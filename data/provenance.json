@@ -74,6 +74,18 @@
       "licence": "ODbL 1.0 (OpenStreetMap contributors); boundary CC BY 4.0 (Open Knowledge Nepal)",
       "command": ".venv\\Scripts\\python.exe scripts/audit_sumo_net.py --net data/derived/valley_sumonet_v2/valley_v2.net.xml --osm data/derived/valley_sumonet_v2/valley_v2.osm.xml --build-manifest data/derived/valley_sumonet_v2/build_manifest.json --output-dir data/derived/s5b_net_audit",
       "label": "derived"
+    },
+    "data/derived/s6_subnet/": {
+      "source": "corridor subnetwork cut from data/derived/valley_sumonet_v2/valley_v2.net.xml (S6)",
+      "licence": "ODbL 1.0 (OpenStreetMap contributors); boundary CC BY 4.0 (Open Knowledge Nepal)",
+      "command": ".venv\\Scripts\\python.exe scripts/build_s6_subnet.py",
+      "label": "derived"
+    },
+    "data/sim_out/s6_pilot/": {
+      "source": "SUMO 1.29.0 corridor runs on SYNTHETIC uncalibrated gateway demand with placeholder signal timings (S6 pilot), NOT observed traffic",
+      "licence": "Synthetic model outputs, project-generated",
+      "command": ".venv\\Scripts\\python.exe scripts/run_experiments.py --config configs/experiments/s6_pilot.yaml",
+      "label": "simulated"
     }
   },
   "files": {
