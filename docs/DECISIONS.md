@@ -415,3 +415,65 @@ integrity rule 4).
 - **Consequences for the paper:** the DEM is a surface model, so it cannot stand in for terrain
   under buildings; building heights are mostly estimated; neither feeds a traffic claim. These
   layers serve the visual demo and the network-context figures only.
+
+
+## ADR 2026-12-18 (S5): SUMO network audit; keep the M11 net unchanged for now
+
+- **Tools:** `traffic_twin.sumo.net_audit` (structure), `traffic_twin.sumo.net_smoke` (routable
+  synthetic trips, teleport locations), `scripts/audit_sumo_net.py`, `scripts/compare_tls_join.py`.
+  Reports: `data/derived/s5_net_audit/sumo_net_audit.json` (sha256 `2e32e3be...`) and
+  `tls_join_comparison.json` (sha256 `d56a5721...`). Run on Linux, Python 3.13, SUMO 1.29.0.
+- **Reproducible net:** netconvert 1.29.0 on Linux, from the same OSM XML, gives the Windows
+  `valley.net.xml` exactly once the header comment and line endings are ignored.
+- **A7 closed, internal elements inflate the counts:**
+
+  | | Total in net | Internal | Real | OSMnx graph | Difference |
+  |---|---|---|---|---|---|
+  | Junctions / nodes | 82,210 | 50,789 | 31,421 | 31,233 | +188 |
+  | Edges | 330,555 | 254,312 | 76,243 | 75,813 | +430 |
+
+  Quote only the "Real" column. Real lane length is 4,612.8 km against 5,399.7 km in the graph
+  because SUMO cuts lanes back at junctions; measured centre to centre the net is 5,506.8 km.
+  Both are directed lengths.
+- **Boundary:** the M11 extraction used the five-municipality union, not the province file next to
+  it: 117.947795 km2 core and 159.983111 km2 buffered, both equal to the pinned polygon. Of the
+  real junctions, 23,626 are inside the boundary, 7,199 in the 500 m ring and 596 beyond it.
+- **Connectivity (passenger cars):** 65,419 of 76,243 edges (85.8 %) admit cars. Of those, 64,976
+  (99.3 % by count, 99.0 % by length) form one strongly connected component, and 440 edges
+  (39.8 km) are cut off from it both ways. SUMO's `netcheck.py` finds the same 65,419 edges and a
+  largest weak component of 64,979. The connected shares for buses, trucks and motorcycles are
+  within 0.1 percentage point; motorcycles can use slightly more edges (66,938).
+  There are 8,063 cul-de-sac junctions, and 2 car edges with no exit.
+- **Signals:** all 47 OSM signal nodes became controllers, matched by id, all inside the boundary.
+  They are not 47 intersections: 14 have two legs or fewer, and at a 60 m radius the 47 nodes form
+  26 groups, 23 of which contain a node with three or more legs. New Baneshwor alone has five
+  separate controllers. Never report "47 signalised intersections".
+- **Model defects that matter for the paper (not fixed; each is a method decision for the owner):**
+  1. *Speeds.* Only 3.4 % of road length has an OSM `maxspeed`. The rest takes netconvert defaults:
+     trunk, primary and secondary 100 km/h, tertiary 80, residential 50. Vehicle types are capped at
+     40-50 km/h, so cars do not drive at 100, but routing and right of way still use these values.
+  2. *Service roads.* The default type map admits only pedestrians, bicycles and deliveries, which
+     closes all 9,263 service edges (518.6 km) to cars and motorcycles.
+  3. *Turn restrictions.* The policy OSM XML has no relations, so no restriction reached the net.
+  4. *Lanes.* Only 8.2 % of length has an OSM `lanes` tag.
+- **Smoke run (SYNTHETIC random OD, assumed mix):** 1,000 trips, mean 8.4 km: all entered and
+  finished, 0 collisions, 26 teleports. All 26 were within 80 m of the two signal nodes at
+  Araniko Highway near 27.675 N 85.353 E. The M12 walks (about 0.5 km) could not show this.
+- **Tested and rejected: "unjoined signals cause the teleports".** Same trips on three nets:
+
+  | Net | Controllers | Teleports, seeds 42 / 43 / 44 |
+  |---|---|---|
+  | separate (M11) | 47 | 11 / 0 / 0 |
+  | `--tls.join` | 29 | 9 / 0 / 5 |
+  | `--tls.join --junctions.join` | 26 | 59 / 0 / 7 |
+
+  Joining does not reduce teleports here, and three seeds are too few to rank the nets. The cause at
+  Araniko Highway is open. (The counts differ from 26 because this test draws trips only from edges
+  shared by all three nets.) The M11 net stays; S6 should avoid that junction or model it by hand.
+- **PROJ bug fixed:** `import sumo` sets `PROJ_LIB`/`PROJ_DATA` to SUMO's database for the whole
+  process, after which rasterio fails. `netconvert.sumo_home()` now finds the package without
+  importing it; netconvert still receives SUMO's PROJ data. This cured 14 failures in a full Linux run.
+- **Candidate corridor for S6 (owner decides; needs a field check that the signals operate):**
+  Kanti Path/Tridevi Sadak (`313286659`), Narayanhiti/Hattisar (`31151322`), Hattisar/Tin Dhara
+  (`31151047`) and Sama Marg (`296319783`). Each is a single controller with 3-4 legs on primary
+  roads, so none needs joining.

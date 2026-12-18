@@ -1,8 +1,10 @@
 # STATE (update at every session end)
 
-Updated: 2026-12-15, S4
+Updated: 2026-12-18, S5
 
 ## HEAD
+- After S5: the S5 docs commit, on top of `bf698a1` (run files), `95bdb08` (PROJ fix),
+  `d176d17` (join comparison), `87292ab` (smoke), `88b6ff0` (audit).
 - After S4: the S4 docs commit, on top of `5c0738c` (labels), `7e143cd` (NDVI bound),
   `9d1df15` (Sentinel offset), `c03ac9c` (MANIFEST rows), `dba211e`, `fb14d16`, `16d9abf`,
   `b05c011`, `9b27f08`. Earlier: `c88b569`, `00f246a` (S3); `4bc6047`, `4ae89c5` (S2);
@@ -34,12 +36,19 @@ Updated: 2026-12-15, S4
 - S4 reproducibility check NOT RUN: rebake buildings with the current code (`dba211e`, quick bbox
   reject) to `.ktdt_cache/s4_verify/buildings` and compare with `buildings.parquet` (`b05c011`,
   sha256 `64ed10c2...`). The chain is prepared in `.ktdt_cache/chain.json` (F5 in VS Code).
+- S5: SUMO network audit (DECISIONS ADR S5). 31,421 real junctions, 76,243 real edges; 99.3 % of
+  car-usable edges in one strongly connected component; 47 signal nodes are 26 groups; 1,000 of 1,000
+  synthetic trips finished with 26 teleports, all at one Araniko Highway junction. Joining signals
+  did not help, so the M11 net is unchanged.
+- S5 test evidence: full suite on Linux (Python 3.13, newer numpy/pandas/rasterio than the lock
+  file): 1214 passed, 4 skipped, 2 failed. Both failures are `C:/` path tests that also fail on
+  Linux at `49a6cb3`. The Windows `.venv` run of the S5 code is NOT VERIFIED.
 
 ## Next
-- S5: SUMO network audit (A7): junctions/edges with and without internal elements, dead ends,
-  SCCs, reachability, TLS count vs OSM `highway=traffic_signals`, short smoke run with teleports.
-  Also check which boundary the M11 network extraction used (S3 found the Bagmati-province file
-  at `data/derived/valley_network/boundary.geojson`).
+- Owner decisions before S6: (1) speed limits by road class, (2) whether cars and motorcycles may
+  use service roads, (3) restoring OSM turn restrictions, (4) the corridor (candidate in ADR S5).
+  1-3 change the net, so the net must be rebuilt and re-audited before any experiment.
+- S6: experiment harness on the chosen corridor.
 
 ## Blockers / open questions for owner
 - Push from the cloud sandbox is blocked (403); pushes go through VS Code Sync on the owner PC.

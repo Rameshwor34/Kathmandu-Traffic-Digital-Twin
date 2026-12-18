@@ -56,7 +56,19 @@
       "source": "M13R bakes (GLO-30 / Sentinel-2 / OSM, plus synthetic fallbacks) against data/derived/valley_network/boundary.geojson, which is the whole Bagmati province; SUPERSEDED by data/derived/s4_geodata",
       "licence": "ODbL 1.0 (OpenStreetMap contributors); Copernicus Sentinel data terms; Copernicus DEM GLO-30 licence",
       "command": "M13R bake_*_real.py runs (see per-folder manifests); superseded in S4"
+    },
+    "data/derived/s5_net_audit/": {
+      "source": "structural audit of data/derived/valley_sumonet/valley.net.xml plus SUMO 1.29.0 smoke results on SYNTHETIC random trips (S5)",
+      "licence": "ODbL 1.0 (OpenStreetMap contributors); boundary CC BY 4.0 (Open Knowledge Nepal)",
+      "command": ".venv\\Scripts\\python.exe scripts/audit_sumo_net.py --smoke-trips 1000",
+      "label": "derived"
     }
   },
-  "files": {}
+  "files": {
+    "data/derived/s5_net_audit/tls_join_comparison.json": {
+      "source": "SUMO 1.29.0 runs on SYNTHETIC random trips over three netconvert variants of the valley net (S5)",
+      "command": ".venv\\Scripts\\python.exe scripts/compare_tls_join.py",
+      "label": "simulated"
+    }
+  }
 }
