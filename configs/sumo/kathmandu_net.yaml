@@ -1,0 +1,50 @@
+# Modelling decisions for the Kathmandu Valley SUMO network v2 (S5b).
+# The owner delegated these choices on 2026-12-18; reasons are in
+# docs/DECISIONS.md, ADR S5b. Everything here is a modelling ASSUMPTION unless a
+# source is named. None of it is a measured speed, count or signal timing.
+
+speed:
+  # Police limit for major Kathmandu Valley roads: 50 km/h (20 km/h on the
+  # service tracks of Ring Road and Araniko Highway).
+  sources:
+    - https://english.onlinekhabar.com/50-kmph-speed-limit-kathmandu.html
+    - https://english.nepalnews.com/s/capital/speed-limit-set-to-50-km-per-hour-in-kathmandu/
+  # OSM maxspeed tags win, but a tag above the cap is lowered to it.
+  cap_kmh: 50
+  # Used where a way has no maxspeed tag. trunk/primary: police limit;
+  # service: police service-track limit; the rest: assumed for narrow streets.
+  default_kmh_by_class:
+    trunk: 50
+    trunk_link: 40
+    primary: 50
+    primary_link: 40
+    secondary: 40
+    secondary_link: 30
+    tertiary: 30
+    tertiary_link: 30
+    unclassified: 30
+    residential: 30
+    living_street: 20
+    service: 20
+    track: 20
+
+service_roads:
+  # Light vehicles only. Buses and trucks stay off service roads.
+  allow: [bicycle, delivery, emergency, moped, motorcycle, passenger, pedestrian, private, taxi]
+
+access:
+  # First tag present, in this order, decides whether general traffic may enter.
+  keys: [motorcar, motor_vehicle, vehicle, access]
+  closed_values: ["no", private, military, official, permit, service]
+
+turn_restrictions: true
+
+# Micro-junctions merged into one signalised junction. Needed only where OSM has
+# no signal node but a source documents a signal.
+signal_joins:
+  - id: durbar_marg
+    nodes: ["31019450", "6294694806", "6294694810", "6294694805", "1897352459", "1897352460", "6294694809", "6294694802"]
+    source: >-
+      Bajracharya and Dhungel (2023), 2nd International Conference on Integrated
+      Transport for Sustainable Mobility, Kathmandu: pretimed signal at
+      27.713127 N 85.317840 E

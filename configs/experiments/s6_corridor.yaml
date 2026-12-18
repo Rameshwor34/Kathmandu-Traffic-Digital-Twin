@@ -1,0 +1,39 @@
+# Corridor for the S6 controller experiments, chosen in S5b (2026-12-18) under the
+# owner's delegation. An east-west arterial along the north side of Narayanhiti.
+#
+# field_status is "unverified" until someone stands at the junction and confirms
+# that the signal runs without police override. Police reported 61 signalised
+# intersections operating valley-wide in mid-2026, but not which ones:
+# https://english.onlinekhabar.com/kathmandu-traffic-police-shift-to-technology-driven-enforcement.html
+id: narayanhiti_north
+network: data/derived/valley_sumonet_v2/valley_v2.net.xml
+junctions:            # west to east
+  - id: "313286659"
+    name: Keshar Mahal (Kanti Path / Tridevi Sadak)
+    signal_evidence: OSM highway=traffic_signals; published_study
+    published: {lon: 85.315389, lat: 27.713601, legs: 4, cycle_s: 115, phases: 5}
+    field_status: unverified
+  - id: durbar_marg
+    name: Durbar Marg
+    signal_evidence: published_study (no OSM signal node)
+    published: {lon: 85.317840, lat: 27.713127, legs: 3, cycle_s: 116, phases: 3}
+    field_status: unverified
+  - id: "31151322"
+    name: Narayanhiti Path / Hattisar Sadak
+    signal_evidence: OSM highway=traffic_signals
+    field_status: unverified
+  - id: "296319783"
+    name: Sama Marg
+    signal_evidence: OSM highway=traffic_signals
+    field_status: unverified
+published_study:
+  citation: >-
+    Bajracharya, N. and Dhungel, S. (2023). Urban Intersection Modelling for Signal
+    Coordination and Adaptive Traffic Control under Heterogeneous Traffic Condition:
+    A Case study of Keshar Mahal and Durbar Marg Intersections. 2nd International
+    Conference on Integrated Transport for Sustainable Mobility, Kathmandu.
+  url: https://soten.org.np/Uploads/Conference/6AWSEZ3TBR_Urban%20Intersection%20Modelling%20for%20Signal%20Coordination%20and%20Adaptive%20Traffic%20Control%20under%20Heterogeneous%20Traffic%20Condition.pdf
+  separation_m: 225
+  limits: >-
+    Published before 2023; the paper reports cycle lengths but neither phase splits nor
+    turning counts, so it cannot calibrate demand or replace the field survey.
