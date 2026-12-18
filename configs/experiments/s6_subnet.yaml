@@ -1,0 +1,8 @@
+# Experiment subnetwork: the S6 corridor plus about 350 m on every side.
+parent: data/derived/valley_sumonet_v2/valley_v2.net.xml
+parent_manifest: data/derived/valley_sumonet_v2/build_manifest.json
+corridor: configs/experiments/s6_corridor.yaml
+# xmin, ymin, xmax, ymax in network coordinates (metres). The southern limit keeps
+# the Tin Dhara signal (31151047) out, so the corridor's signals are the only ones.
+bounds: [6680, 13000, 8520, 13800]
+output: data/derived/s6_subnet/corridor.net.xml

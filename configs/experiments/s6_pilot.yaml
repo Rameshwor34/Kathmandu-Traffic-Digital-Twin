@@ -1,0 +1,23 @@
+# Pilot of the experiment harness (S6). It checks the machinery and locates
+# saturation. It compares no controllers: the only one is netconvert's placeholder.
+id: s6_pilot
+corridor: configs/experiments/s6_corridor.yaml
+controllers:
+  - name: placeholder
+    kind: net_program
+demand:
+  observed: false        # all demand below is SYNTHETIC and uncalibrated
+  # Total vehicles per hour entering the subnetwork. Chosen to bracket the
+  # saturation found with placeholder timings, not from any count.
+  levels_veh_h: [1000, 1500, 2000, 2500, 3000]
+  # Base weight of a gateway = weight of its road class x lanes (assumed).
+  gateway_weight: {primary: 2, secondary: 1, tertiary: 0.5}
+  # Multipliers on "<entry side>-<exit side>" pairs (assumed).
+  patterns:
+    balanced: {}
+    north_south: {north-south: 3, south-north: 3}
+    to_centre: {north-south: 3, east-south: 3}   # morning-like, toward Ratna Park
+seeds: [42, 43, 44]
+timeline: {warmup_s: 600, measure_s: 1800, drain_s: 1200}
+queue_reach_m: 150
+time_to_teleport_s: 300
