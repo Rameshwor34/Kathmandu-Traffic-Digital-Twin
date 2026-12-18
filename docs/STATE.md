@@ -49,11 +49,16 @@ Updated: 2026-12-18, S6
   network `data/derived/valley_sumonet_v2/`; S6 corridor `narayanhiti_north` with 4 signals.
 - S5b test evidence: full suite on Linux: 1233 passed, 4 skipped, 2 failed (the same two `C:/`
   path tests). Windows `.venv` (py3.12.10), external basetemp, 2026-12-18, at `6e59880`:
-  1235 passed, 4 skipped, 0 failed in 149 s; this also clears the S4 basetemp failure. A Windows
-  rebuild of v2 is still NOT VERIFIED.
+  1235 passed, 4 skipped, 0 failed in 149 s; this also clears the S4 basetemp failure. The Windows
+  rebuild of v2 was verified in S6.
 - S6: experiment harness (DECISIONS ADR S6): corridor subnetwork, synthetic gateway demand, controller
   interface, delay/queue/throughput metrics, resumable batch runner. Pilot: 45 of 45 runs, repeatable
   to the byte; saturation with placeholder timings between 1,500 and 2,500 vehicles/hour.
+- S6 test evidence: Windows `.venv` (py3.12.10), full suite at `ed048ee`: 1254 passed, 4 skipped,
+  0 failed in 142 s. Linux (py3.13): 1252 passed, 4 skipped, 2 failed (the `C:/` path tests).
+- Cross-platform check: Windows and Linux give identical sha256 for `valley_v2.net.xml`
+  (`a62b8ff3...`), `corridor.net.xml` (`a4cc4ee9...`) and the pilot `runs.csv` (`ff735e7b...`).
+  `valley_v2.osm.xml` differs only in line endings (CRLF on Windows).
 
 ## Next
 - S7: baselines (fixed-time, Webster, actuated, max-pressure) as classes in
