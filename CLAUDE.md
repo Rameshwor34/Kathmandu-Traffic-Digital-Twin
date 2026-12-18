@@ -30,6 +30,7 @@ Filling a storage budget is not a goal. Never generate or download data to fill 
 - Markers: `requires_external_data`, `requires_sumo` (they must skip cleanly when the dependency is absent).
 - Repo check: `.\scripts\check_repository.ps1`
 - Build: `.\.venv\Scripts\python.exe -m ktdt.build_all` (synthetic fallbacks only with `--allow-synthetic`).
+- Network v2: `.\.venv\Scripts\python.exe scripts\extract_turn_restrictions.py`, then `scripts\build_valley_net_v2.py` (about 1 min).
 - Net audit: `.\.venv\Scripts\python.exe scripts\audit_sumo_net.py --smoke-trips 1000` (about 4 min; SUMO needs about 2.7 GB).
 - SUMO 1.29.0 comes from the eclipse-sumo wheel in `.venv` (`find_sumo_executable()`).
 - Unity 2022.3.62f3 editor compile: `Unity.exe -batchmode -nographics -quit -projectPath unity\KTDT -logFile logs\unity_compile.log`
@@ -39,6 +40,7 @@ Filling a storage budget is not a goal. Never generate or download data to fill 
 - `src/ktdt/`: `build_all.py` (staged, cached build), `audit.py`, `sim_out_to_parquet.py`, `bake_replay.py`
 - `scripts/`: extraction, bakers (`bake_dem_real.py`, `bake_sentinel_real.py`, `bake_buildings_real.py`), `create_valley_boundary.py`, `check_repository.ps1`
 - `configs/network/network.yaml`: AOI (valley, 117.948 km2 + 500 m), CRS (EPSG:4326 to EPSG:32645), buffer
+- `configs/sumo/kathmandu_net.yaml` (speeds, access, joins) and `configs/experiments/s6_corridor.yaml`: inputs of network v2
 - `configs/boundaries/kathmandu_valley_5mun.geojson`: pinned AOI; verify with `scripts\create_valley_boundary.py --check`
 - `data/registry.yaml`, `data/MANIFEST.sha256`, `data/provenance.json`: tracked manifests. Everything else under `data/` is git-ignored.
 - `datasets/external/`: Nepal PBF (ignored). `VehiclesNepal/`: license UNREVIEWED; never publish derivatives.

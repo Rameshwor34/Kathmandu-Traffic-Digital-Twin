@@ -1,8 +1,9 @@
 # STATE (update at every session end)
 
-Updated: 2026-12-18, S5
+Updated: 2026-12-18, S5b
 
 ## HEAD
+- After S5b: the S5b docs commit, on top of the network v2 commits. Earlier:
 - After S5: the S5 docs commit, on top of `bf698a1` (run files), `95bdb08` (PROJ fix),
   `d176d17` (join comparison), `87292ab` (smoke), `88b6ff0` (audit).
 - After S4: the S4 docs commit, on top of `5c0738c` (labels), `7e143cd` (NDVI bound),
@@ -43,12 +44,16 @@ Updated: 2026-12-18, S5
 - S5 test evidence: full suite on Linux (Python 3.13, newer numpy/pandas/rasterio than the lock
   file): 1214 passed, 4 skipped, 2 failed. Both failures are `C:/` path tests that also fail on
   Linux at `49a6cb3`. The Windows `.venv` run of the S5 code is NOT VERIFIED.
+- S5b: the four open decisions were delegated by the owner and applied (DECISIONS ADR S5b). New
+  network `data/derived/valley_sumonet_v2/`; S6 corridor `narayanhiti_north` with 4 signals.
+- S5b test evidence: full suite on Linux: 1233 passed, 4 skipped, 2 failed (the same two `C:/`
+  path tests). The Windows `.venv` run and a Windows rebuild of v2 are NOT VERIFIED.
 
 ## Next
-- Owner decisions before S6: (1) speed limits by road class, (2) whether cars and motorcycles may
-  use service roads, (3) restoring OSM turn restrictions, (4) the corridor (candidate in ADR S5).
-  1-3 change the net, so the net must be rebuilt and re-audited before any experiment.
-- S6: experiment harness on the chosen corridor.
+- Owner, on site: `docs/corridor-field-check.md` (do the four signals run, and their timings).
+  S6 can start before this, but the paper cannot call the corridor signal-controlled without it.
+- S6: experiment harness on `narayanhiti_north` (PLAN).
+- `run_m12_scenarios.py` and `ktdt.build_all` still point at the M11 net; switch when next touched.
 
 ## Blockers / open questions for owner
 - Push from the cloud sandbox is blocked (403); pushes go through VS Code Sync on the owner PC.

@@ -477,3 +477,58 @@ integrity rule 4).
   Kanti Path/Tridevi Sadak (`313286659`), Narayanhiti/Hattisar (`31151322`), Hattisar/Tin Dhara
   (`31151047`) and Sama Marg (`296319783`). Each is a single controller with 3-4 legs on primary
   roads, so none needs joining.
+
+
+## ADR 2026-12-18 (S5b): Kathmandu-specific SUMO network v2 and S6 corridor
+
+The owner delegated the four decisions left open in ADR S5 ("whichever approach is most practical
+in the context of Kathmandu Valley"). They live in `configs/sumo/kathmandu_net.yaml` and
+`configs/experiments/s6_corridor.yaml`. All are modelling assumptions unless a source is named.
+
+1. **Speeds.** Police set 50 km/h on major valley roads and 20 km/h on their service tracks
+   (english.onlinekhabar.com/50-kmph-speed-limit-kathmandu.html; english.nepalnews.com). So:
+   trunk and primary 50, secondary 40, tertiary/unclassified/residential 30, living street, service
+   and track 20. The values below 50 are assumed for narrow streets. An OSM `maxspeed` still wins, but is
+   capped at 50 (47 ways were tagged 60 or 80, 43 of them on Araniko Highway). These are limits, not
+   measured speeds. `lane_policy.py` now uses the same table (trunk 60 -> 50), enforced by a test.
+2. **Service roads** open to cars, taxis and motorcycles at 20 km/h; buses and trucks stay off.
+   Opening them would have made private land a shortcut, because netconvert ignores
+   `access=private`. Ways closed to general traffic (`no`, private, military, official, permit,
+   service) are therefore closed explicitly: 238 ways, plus 5 that admit motorcycles only.
+3. **Turn restrictions** restored from the pinned PBF: 57 touch the network, 55 are usable, 2 lack a
+   member. The build fails if any banned turn is still possible. OSM certainly misses others.
+4. **Corridor** `narayanhiti_north`: Keshar Mahal, Durbar Marg, Narayanhiti Path/Hattisar, Sama Marg.
+   Reasons: one controller per junction, an arterial drivable in both directions with no other signal
+   in between, and a published study of the first two junctions (Bajracharya and Dhungel 2023, cycles
+   115 s and 116 s). Durbar Marg has no signal in OSM; it is added on that study's evidence by merging
+   its 8 micro-nodes. Positions agree with the paper within 6 m. Tin Dhara (`31151047`, the S5
+   candidate) is left out because it lies on a branch. **Whether these signals run today is NOT
+   VERIFIED**: see `docs/corridor-field-check.md`.
+
+- **Build:** `scripts/extract_turn_restrictions.py`, then `scripts/build_valley_net_v2.py`, into
+  `data/derived/valley_sumonet_v2/`. The M11 net is kept unchanged for the record; S6 uses v2.
+  The netconvert header is stripped, so equal inputs give an equal file: net sha256
+  `a62b8ff3...`. Built on Linux; a Windows rebuild is NOT VERIFIED.
+- **Audit v2 vs M11** (`data/derived/s5b_net_audit/sumo_net_audit.json`):
+
+  | | M11 | v2 |
+  |---|---|---|
+  | Real junctions / edges | 31,421 / 76,243 | 31,414 / 76,234 |
+  | Edges cars can use | 85.8 % | 96.9 % |
+  | Largest strongly connected part (cars) | 99.3 % | 99.1 % |
+  | Controllers | 47 | 48 |
+  | Equal-priority (`right_before_left`) junctions | 1,537 | 12,558 |
+
+  The last row follows from the lower speeds: SUMO treats slow, equal roads as uncontrolled
+  junctions. This is a model rule, not an observation.
+- **Same 1,000 synthetic trips on both nets** (`net_comparison.json`); all trips finished:
+
+  | Seed | Teleports M11 | Teleports v2 |
+  |---|---|---|
+  | 42 | 94 | 13 |
+  | 43 | 21 | 28 |
+  | 44 | 92 | 28 |
+
+  Fewer in total (207 vs 69) but not for every seed, so no claim of a significant improvement. The
+  remaining ones are at Koteshwor, Satdobato and New Baneshwor; none touched the S6 corridor.
+- **Still assumed:** lane counts (8.2 % tagged), all signal programs, all demand.

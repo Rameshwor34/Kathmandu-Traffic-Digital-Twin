@@ -62,12 +62,29 @@
       "licence": "ODbL 1.0 (OpenStreetMap contributors); boundary CC BY 4.0 (Open Knowledge Nepal)",
       "command": ".venv\\Scripts\\python.exe scripts/audit_sumo_net.py --smoke-trips 1000",
       "label": "derived"
+    },
+    "data/derived/valley_sumonet_v2/": {
+      "source": "M11 policy OSM XML plus turn restrictions from the pinned Nepal PBF, adjusted per configs/sumo/kathmandu_net.yaml (S5b); speeds, permissions and signal programs are modelling assumptions",
+      "licence": "ODbL 1.0 (OpenStreetMap contributors); boundary CC BY 4.0 (Open Knowledge Nepal)",
+      "command": ".venv\\Scripts\\python.exe scripts/extract_turn_restrictions.py ; .venv\\Scripts\\python.exe scripts/build_valley_net_v2.py",
+      "label": "derived"
+    },
+    "data/derived/s5b_net_audit/": {
+      "source": "structural audit of data/derived/valley_sumonet_v2/valley_v2.net.xml (S5b)",
+      "licence": "ODbL 1.0 (OpenStreetMap contributors); boundary CC BY 4.0 (Open Knowledge Nepal)",
+      "command": ".venv\\Scripts\\python.exe scripts/audit_sumo_net.py --net data/derived/valley_sumonet_v2/valley_v2.net.xml --osm data/derived/valley_sumonet_v2/valley_v2.osm.xml --build-manifest data/derived/valley_sumonet_v2/build_manifest.json --output-dir data/derived/s5b_net_audit",
+      "label": "derived"
     }
   },
   "files": {
     "data/derived/s5_net_audit/tls_join_comparison.json": {
       "source": "SUMO 1.29.0 runs on SYNTHETIC random trips over three netconvert variants of the valley net (S5)",
       "command": ".venv\\Scripts\\python.exe scripts/compare_tls_join.py",
+      "label": "simulated"
+    },
+    "data/derived/s5b_net_audit/net_comparison.json": {
+      "source": "SUMO 1.29.0 runs on SYNTHETIC random trips, M11 net vs v2 (S5b)",
+      "command": ".venv\\Scripts\\python.exe scripts/compare_nets.py --net m11=data/derived/valley_sumonet/valley.net.xml --net v2=data/derived/valley_sumonet_v2/valley_v2.net.xml",
       "label": "simulated"
     }
   }
