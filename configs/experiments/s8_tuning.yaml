@@ -1,0 +1,43 @@
+# Three candidates per family. Ties go to the first listed candidate.
+id: s8_tuning
+corridor: configs/experiments/s6_corridor.yaml
+controllers:
+  - name: fixed_reference
+    kind: fixed_time
+    parameters: {cycle_s: {"313286659": 115, durbar_marg: 116}, default_cycle_s: 90}
+  - {name: fixed_short, kind: fixed_time, parameters: {default_cycle_s: 70}}
+  - {name: fixed_medium, kind: fixed_time, parameters: {default_cycle_s: 90}}
+  # Westbound from Sama Marg, ASSUMED 10 m/s. [stage index, cumulative seconds]
+  - name: wave_70
+    kind: coordinated
+    parameters:
+      default_cycle_s: 70
+      targets: &wave {"296319783": [0, 0], "31151322": [0, 42], durbar_marg: [2, 74], "313286659": [1, 92]}
+  - {name: wave_90, kind: coordinated, parameters: {default_cycle_s: 90, targets: *wave}}
+  - {name: wave_110, kind: coordinated, parameters: {default_cycle_s: 110, targets: *wave}}
+  - name: webster_1800
+    kind: webster
+    parameters: &webster {saturation_flow_veh_h_lane: 1800, permitted_factor: 0.5, max_cycle_s: 150}
+  - {name: webster_1600, kind: webster, parameters: {<<: *webster, saturation_flow_veh_h_lane: 1600}}
+  - {name: webster_2000, kind: webster, parameters: {<<: *webster, saturation_flow_veh_h_lane: 2000}}
+  - {name: gap_3, kind: actuated, parameters: {max_gap_s: 3, detector_gap_s: 2}}
+  - {name: gap_2, kind: actuated, parameters: {max_gap_s: 2, detector_gap_s: 2}}
+  - {name: gap_4, kind: actuated, parameters: {max_gap_s: 4, detector_gap_s: 2}}
+  - name: mp_5
+    kind: max_pressure
+    parameters: &mp {decision_interval_s: 5, reach_m: 150, permitted_factor: 0.5}
+  - {name: mp_10, kind: max_pressure, parameters: {<<: *mp, decision_interval_s: 10}}
+  - {name: mp_20, kind: max_pressure, parameters: {<<: *mp, decision_interval_s: 20}}
+demand:
+  observed: false
+  levels_veh_h: [1500, 2500]
+  gateway_weight: {primary: 2, secondary: 1, tertiary: 0.5}
+  patterns:
+    balanced: {}
+    north_south: {north-south: 3, south-north: 3}
+    to_centre: {north-south: 3, east-south: 3}
+seeds: [101, 102]
+timeline: {warmup_s: 600, measure_s: 1800, drain_s: 1200}
+queue_reach_m: 150
+time_to_teleport_s: 300
+signal_timing: {yellow_s: 3, all_red_s: 2, min_green_s: 6, max_green_s: 60}
