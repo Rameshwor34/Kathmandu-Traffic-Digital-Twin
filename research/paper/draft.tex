@@ -1,0 +1,109 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=24mm,headheight=14pt]{geometry}
+\usepackage{graphicx,booktabs}
+\newcommand{\href}[2]{\leavevmode\pdfstartlink attr{/Border [0 0 0]} user{/Subtype /Link /A << /S /URI /URI (#1) >>}#2\pdfendlink}
+\pagestyle{myheadings}
+\markright{\small Kathmandu Traffic Digital Twin \hfill Research draft \quad}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\raggedbottom
+\begin{document}
+{\LARGE\bfseries Signal control under uncertain demand\\on a Kathmandu corridor\par}
+{\large How SUMO's gridlock rule affects delay and controller rankings\par}
+\medskip
+\textbf{Abstract.}
+A microscopic simulator can move a blocked vehicle past a junction after a long wait. When controllers differ in how often they trigger this rule, does the rule determine which controller appears best? We compared five signal plans across 900 runs on an OpenStreetMap-derived corridor with synthetic demand. Max-pressure produced the lowest mean delay through 2,000 vehicles per hour. At higher demand the leader varied with volume and direction. We reproduced 1,439 teleport starts and repeated all 360 high-demand runs with waiting-time teleportation disabled. The lowest-delay controller stayed the same in every high-demand condition. Yet for uncoordinated fixed time under balanced demand at 3,000 vehicles per hour, disabling the rule increased mean delay by 50.7 seconds per vehicle. The results describe a finite-horizon model with unverified signal operation and lane use. % C001 C007 C012 C016 C018 C022 C024 C032
+
+\section{Introduction}
+Signal planning in a data-sparse city involves two uncertainties. The movement mix at the next junction may be poorly measured, and a simulator may clear a blockage that would persist under a different modelling rule. Both can change a comparison of controllers. A plan that blocks traffic at the network boundary also changes which trips enter the sample if researchers count only completed journeys.
+
+We ask how the ordering of controllers changes with synthetic demand on the northern side of Narayanhiti, and how much of the high-demand ordering depends on the simulator's handling of blocked vehicles. We pair controllers on identical scheduled trips, retain delay accrued by incomplete trips and locate each measured teleport start in a replay. % C012 C013 C017 C018 C030
+
+\section{Related work}
+Bajracharya and Dhungel [1] studied coordination and adaptive control at Keshar Mahal and Durbar Marg. Their study motivates a coordinated comparison on this corridor. We extend the comparison along the corridor and vary the direction of demand. Our offsets use an assumed travel speed. % C012 C015
+
+Ault and Sharon [2] provide shared traffic scenarios for benchmarking signal control. We use the same principle of common inputs for classical controllers. Varaiya [3] models queues by turning movement. Levin, Hu and Odell [4] examine pressure control with a cyclic constraint. Our implementation can change directly to a higher-pressure stage. Its finite detection range and scheduled decisions make its performance specific to this implementation. % C031
+
+\newpage
+\section{Testbed and demand}
+We used SUMO 1.29.0 [5] with a subnetwork cut from the Kathmandu Valley road model. The conversion uses OpenStreetMap geometry, access restrictions and turn relations, with explicit changes to lane connections and signal grouping. The subnetwork preserves the parent network's controlled links at Keshar Mahal, Durbar Marg, Hattisar and Sama Marg. We treat the signals as a hypothetical operating arrangement pending field checks. Map data \copyright{} OpenStreetMap contributors, ODbL. % C012 C032 C034
+
+A Poisson process schedules arrivals at boundary gateways. Road class, lane count and directional multipliers weight feasible origin--destination pairs. Vehicles take fixed free-flow shortest paths. The assumed motorcycle share is 45\%. We compare balanced, north--south and centre-bound weights at 1,000 to 3,000 scheduled vehicles per hour in increments of 500. Each pattern and volume has twelve evaluation seeds (201--212). All controllers receive identical routes within each seed block. % C013 C014 C016
+
+\section{Methods}
+\textbf{Controllers.} We evaluated three candidates per family on the same twelve tuning cases across all patterns at 1,500 and 2,500 vehicles per hour (seeds 101 and 102). We minimized the unweighted mean of run mean delays and froze one candidate per family. Thus large delays under heavy demand can influence selection disproportionately. % C015 C016
+
+Both fixed plans use a 70-second cycle and proportional green splits. The coordinated plan offsets westbound through greens using an assumed speed of 10 m/s. Webster timing uses expected movement flows from a separate design sample and a saturation flow of 1,600 vehicles per hour per lane. Gap actuation uses a three-second gap. Max-pressure uses movements within 150 m and a 20-second decision interval. The plans share the network stages, minimum green and clearance rules. % C015 C016 C031
+
+\textbf{Outcomes.} After 600 seconds of warm-up, the cohort comprises all departures scheduled over 1,800 seconds. Demand continues for another 1,200 seconds. Delay combines departure delay and simulated time loss. We count accrued delay for vehicles still travelling and elapsed waiting time for vehicles still outside. These are lower bounds. Throughput counts exits during measurement. Queue length averages stopped approach vehicles over time. We flag growth when mean active plus pending load in the second half after warm-up exceeds 1.25 times the first half, using the recorded ratio. % C015 C016 C017
+
+\textbf{Inference.} We resample seed blocks 10,000 times for pointwise 95\% percentile intervals. Following the paired comparison rationale in [6], we use two-sided exact signed-rank tests, dropping zero differences and averaging tied ranks. Holm adjustment covers ten pairs across four outcomes within each pattern and volume. We test mean and 95th-percentile delay, throughput and queue. We compare mean-delay orders using Kendall's $\tau_b$. % C015 C033
+
+\newpage
+\section{Results}
+\textbf{Controller rankings.} Max-pressure gave the lowest mean delay in all nine conditions through 2,000 vehicles per hour. Against actuated control, all nine adjusted $p$-values fell below 0.05. At 2,500 none of these three comparisons cleared that threshold. At 3,000 actuated control had lower mean delay than max-pressure in each pattern, with adjusted $p<0.05$ only for balanced demand. Median $\tau_b$ across 105 pairs of rankings was 0.8 (range 0.2 to 1). % C001 C002 C003 C004 C006
+\begin{center}
+\includegraphics[width=\linewidth]{../figures/out/F8.pdf}
+\end{center}
+{\small\textbf{Figure 1.} Simulated mean delay on synthetic demand by directional pattern. Bands show seed uncertainty. Rings mark conditions with at least one growth flag. The vertical scale is shared.} % C027
+
+Under balanced demand at 3,000 vehicles per hour, Webster delivered 2,751 exits per hour versus 2,707 for actuation, while actuation had a shorter mean queue (91 versus 99 vehicles). Westbound coordination lowered delay relative to uncoordinated fixed time in four conditions. None of those improvements cleared the adjusted threshold. % C005 C011 C028
+
+\textbf{Teleport replay.} SUMO can move a waiting vehicle to a downstream edge or temporarily hold it outside the network [7]. We replayed all 201 runs with measured starts using warning logging. Every replay matched its original outcomes. The signal monitor recorded zero timing violations, and SUMO reported zero collision involvements during measurement. Of 1,439 starts, SUMO attributed 1,058 to a lack of downstream space, 325 to yielding and 56 to a lane without the planned connection. The two fixed plans accounted for 1,338 starts. Across all controllers, 913 occurred in the final ten minutes of measurement. % C007 C008 C018 C019 C020 C030
+
+Each wrong-lane event had an alternative connected lane on the same edge. In 30 cases the vehicle occupied lane \verb|1053862210_1|, whose only outgoing connection reverses direction, while its route continued straight. This identifies a location for a field audit. Both lane coding and difficulty changing lanes under congestion could contribute. % C021
+
+\newpage
+\textbf{High-demand sensitivity.} We repeated the 360 high-demand runs with the waiting threshold changed from 300 seconds to disabled throughout the hour. The reruns recorded zero starts during measurement. We also omitted each shared seed in turn and recomputed the rankings. % C018 C029 C030
+
+{\small\textbf{Table 1.} Mean delay in seconds per scheduled vehicle for the lowest-delay controller under synthetic demand. The final columns count first-place finishes across twelve leave-one-seed-out comparisons under each rule. % C022
+\begin{center}
+\begin{tabular}{lllr r rr}
+\toprule
+& & & \multicolumn{2}{c}{Mean delay} & \multicolumn{2}{c}{First places}\\
+Pattern & veh/h & Leader & 300 s & Off & 300 s & Off\\
+\midrule
+Balanced & 2,500 & Actuated & 72.82 & 72.82 & 12 & 12\\
+North--south & 2,500 & Actuated & 78.53 & 78.53 & 12 & 12\\
+To centre & 2,500 & Max-pressure & 92.97 & 92.80 & 12 & 12\\
+Balanced & 3,000 & Webster & 213.94 & 213.94 & 11 & 10\\
+North--south & 3,000 & Actuated & 245.85 & 244.97 & 12 & 12\\
+To centre & 3,000 & Actuated & 286.99 & 288.88 & 12 & 12\\
+\bottomrule
+\end{tabular}
+\end{center}}
+
+The same controller led each condition under both rules. The fixed plans exchanged fourth and fifth places for centre-bound demand at 2,500 vehicles per hour. For balanced demand at 3,000, disabling the rule raised uncoordinated fixed-time delay by 50.72 seconds (paired 95\% interval 15.71 to 101.78) and reduced throughput by 74.5 vehicles per hour. Across the paired runs, incomplete trips rose from 49,610 to 52,357. % C022 C023 C024 C025
+
+\section{Discussion and limitations}
+The fixed plans experienced most of the simulator interventions. This concentration helps explain why the leading controller could stay the same while delay changed appreciably for lower-ranked plans. Webster's lead at the highest balanced volume was sensitive to individual seeds. The leave-one-out counts measure that sensitivity and do not give probabilities of winning. % C020 C022 C024
+
+Load grew beyond the threshold in 341 baseline runs. At 3,000 vehicles per hour every controller and pattern triggered it on at least one seed under both rules. Incomplete journeys make the delay estimates horizon dependent. Across all baseline controller runs, 37,350 cohort trips were still travelling and 14,513 had never entered. The intervention spans warm-up and drain, so events counted in the measurement window alone cannot explain the entire paired effect. % C009 C010 C026 C029
+
+\newpage
+\section{Scope and reproducibility}
+The comparison conditions on a single corridor, fixed routes, assumed vehicle shares and lane-based motorcycle movement. Drivers cannot divert around queues. Max-pressure has access to intended turns, and Webster receives expected flows. Deployment would require evidence that local sensing can supply these inputs. Signal operation, turning counts and the lane movements identified above need observation before the model can support local timing decisions. % C012 C013 C014 C021 C031 C032
+
+The analysis uses a common set of tuning cases across families, so the intervals describe variation over evaluation seeds conditional on the selected settings. They omit uncertainty from choosing a tuning sample, changing the network or estimating real demand. The multiple-comparison adjustment applies within each condition. The follow-up sensitivity analysis is exploratory. % C015 C029 C033
+
+\textbf{Data and code.} The \href{https://github.com/Rameshwor34/Kathmandu-Traffic-Digital-Twin}{Kathmandu Traffic Digital Twin repository} contains the frozen controller configuration, provenance checks, seed-level sensitivity pairs and aggregate event tables. The S8 and S9 protocols in \texttt{research/methodology} describe the local network inputs and execution order. Reproduce the baseline at revision \texttt{008b67b} and the sensitivity analysis at \texttt{45fad15}. The accompanying \texttt{claims.csv} links statements to hashed outputs. % C018 C034
+
+\section{Conclusion}
+Under synthetic demand, the lowest-delay controller depended on both volume and direction. Switching off the gridlock timeout preserved each high-demand leader, while changes in incomplete journeys and queue discharge affected the magnitude of delay. Controller comparisons under congestion benefit from reporting the intervention rule, unfinished trips and variation across seeds alongside the ranking. % C001 C022 C024 C025
+
+\section*{References}
+\small
+[1] N. Bajracharya and S. Dhungel (2023). \href{https://www.soten.org.np/Uploads/Conference/6AWSEZ3TBR_Urban\%20Intersection\%20Modelling\%20for\%20Signal\%20Coordination\%20and\%20Adaptive\%20Traffic\%20Control\%20under\%20Heterogeneous\%20Traffic\%20Condition.pdf}{Urban intersection modelling for signal coordination and adaptive traffic control under heterogeneous traffic condition}. Second International Conference on Integrated Transport for Sustainable Mobility, Kathmandu.
+
+[2] J. Ault and G. Sharon (2021). \href{https://datasets-benchmarks-proceedings.neurips.cc/paper_files/paper/2021/hash/f0935e4cd5920aa6c7c996a5ee53a70f-Abstract-round1.html}{Reinforcement learning benchmarks for traffic signal control}. NeurIPS Datasets and Benchmarks.
+
+[3] P. Varaiya (2013). \href{https://doi.org/10.1016/j.trc.2013.08.014}{Max pressure control of a network of signalized intersections}. Transportation Research Part C, 36, 177--195.
+
+[4] M. W. Levin, J. Hu and M. Odell (2020). \href{https://doi.org/10.1016/j.trc.2020.102828}{Max-pressure signal control with cyclical phase structure}. Transportation Research Part C, 120, 102828.
+
+[5] P. Alvarez Lopez et al. (2018). \href{https://elib.dlr.de/127994/1/08569938.pdf}{Microscopic traffic simulation using SUMO}. IEEE ITSC.
+
+[6] J. Dem\v{s}ar (2006). \href{https://www.jmlr.org/papers/v7/demsar06a.html}{Statistical comparisons of classifiers over multiple data sets}. Journal of Machine Learning Research, 7, 1--30.
+
+[7] Eclipse SUMO. \href{https://sumo.dlr.de/docs/Simulation/Why_Vehicles_are_teleporting.html}{Why vehicles are teleporting}. Simulation documentation.
+\end{document}

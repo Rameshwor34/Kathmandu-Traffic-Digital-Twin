@@ -1,8 +1,16 @@
-# Paper plan (S9)
+# Signal control under uncertain demand on a Kathmandu corridor
 
-Status: **planned. The [S8 results](../results/s8/) are available. No draft exists yet.** This file fixes the framing,
-outline and evidence rules now, so that the S6–S8 experiments are run to answer the paper's
-question and nothing else.
+[Read the five-page draft](draft.pdf) · [LaTeX source](draft.tex) · [Evidence ledger](claims.csv)
+
+The draft uses [S8 controller comparisons](../results/s8/) and
+[S9 teleport replays and sensitivity estimates](../results/s9/). All demand is synthetic.
+The field survey and independent manuscript review are pending. The sections below
+preserve the original planning notes.
+
+To rebuild, generate F8 using the [S8 instructions](../methodology/s8.md) at
+`008b67b`, then return to this revision. From `research/paper` run
+`pdflatex -halt-on-error draft.tex`. The source comments identify the ledger
+rows. Numeric vectors follow CSV order, with full precision in the linked tables.
 
 ## Framing
 

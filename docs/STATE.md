@@ -1,8 +1,9 @@
 # STATE (update at every session end)
 
-Updated: 2026-12-19, S8
+Updated: 2026-12-19, S9 draft
 
 ## HEAD
+- S9 replay runner at 24c3c0e, analysis at a2675c8 and results at 45fad15.
 - S8 results at 4ca2d23, frozen evaluation at d979ceb. Earlier:
 - After S7: the S7 docs commit, on top of the lane-use and controller commits. Earlier:
 - After S6: the S6 docs commit, on top of the harness commit. Earlier:
@@ -89,9 +90,14 @@ Updated: 2026-12-19, S8
   F7–F12 rendered locally and checked, claims C001–C011. Windows full suite at 83db73c
   with plotting script present, 1298 passed, 4 skipped, 0 failed. No Linux S8 rerun.
 
+- S9: all 201 positive runs replayed, 1,439 warnings reconciled, 360 matched reruns.
+  [Results](../research/results/s9/) and [draft](../research/paper/draft.pdf).
+  Windows full suite at a2675c8 passed 1,300 with 4 skips. All 64 experiment tests passed
+  after adding the wrong-lane route checks. Draft citations checked online, ledger hashes
+  checked and Table 1 recomputed from seed pairs.
+
 ## Next
-- S9: prepare the paper from the ledger. Address teleport sensitivity and growing load
-  before interpreting any high-demand ranking. Verify citations and arrange independent review.
+- Independent manuscript review, including claims C001–C034 and field limitations.
 - Owner, on site: `docs/corridor-field-check.md`, now including which lanes turn where.
 - `run_m12_scenarios.py` and `ktdt.build_all` still point at the M11 net; switch when next touched.
 

@@ -3,6 +3,13 @@
 Corridor `narayanhiti_north` (`configs/experiments/s6_corridor.yaml`), west to east:
 Keshar Mahal, Durbar Marg, Narayanhiti Path/Hattisar Sadak, Sama Marg.
 
+S9 flagged two approaches upstream of Keshar Mahal. At the approach on
+`1053862210`, check whether lane index 1 is exclusively for U-turns and
+whether through traffic can continue to `224839048#0` from either lane.
+At `546736547`, check the lane markings for the turn into `1053862210`.
+Record any queues that prevent lane changes. SUMO numbers lanes from the
+right starting at zero. See the [simulated movements](../research/results/s9/wrong_lane.csv).
+
 Nothing here is observed yet. Police reported 61 signalised intersections operating
 valley-wide in mid-2026 without listing them, so each signal needs a visit.
 
