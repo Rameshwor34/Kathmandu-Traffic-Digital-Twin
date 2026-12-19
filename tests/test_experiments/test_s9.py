@@ -15,7 +15,7 @@ def test_step_boundary_repeat_and_end_warning(analysis):
              f"lane=':j_0_1', time={t}.00." for t in [599, 600, 1200, 2399, 2400]]
     lines.append("Warning: Vehicle 'a' ends teleporting on edge 'a', time=888.00.")
     assert list(analysis.starts("\n".join(lines), (600, 2400))) == [
-        ("wrong lane", ":j_0_1", i) for i in range(3)]
+        ("wrong lane", ":j_0_1", i, "a") for i in range(3)]
     with pytest.raises(ValueError, match="unrecognized"):
         list(analysis.starts("Teleporting vehicle 'a'; unknown", (600, 2400)))
 

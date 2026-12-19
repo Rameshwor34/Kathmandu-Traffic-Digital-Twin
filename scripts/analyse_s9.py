@@ -5,17 +5,17 @@ import math
 import re
 import xml.etree.ElementTree as ET
 from collections import Counter, defaultdict
-from pathlib import Path
 
 import numpy as np
 
 from run_experiments import COLUMNS, code_sha256, sumo_version
 from run_s9 import ROOT, WORK, cases, fingerprint, sha
+from traffic_twin.experiments.demand import read_routes
 from traffic_twin.study import SEEDS
 from traffic_twin.study_stats import estimate
 
 OUT = ROOT / "research/results/s9"
-WARNING = re.compile(r"Teleporting vehicle '[^']+'; waited too long \(([^)]+)\), "
+WARNING = re.compile(r"Teleporting vehicle '([^']+)'; waited too long \(([^)]+)\), "
                      r"lane='([^']+)', time=([\d.]+)\.")
 OUTCOMES = ("mean_delay_s", "throughput_veh_h", "mean_queue_veh", "incomplete", "load_growth")
 
@@ -27,9 +27,30 @@ def starts(log, window):
             match = WARNING.search(line)
             if not match:
                 raise ValueError(f"unrecognized warning: {line}")
-            reason, lane, time = match.groups()
+            vehicle, reason, lane, time = match.groups()
             if begin <= float(time) < end:
-                yield reason, lane, int((float(time) - begin) // 600)
+                yield reason, lane, int((float(time) - begin) // 600), vehicle
+
+
+def wrong_lane_events(run, row, events, connections):
+    wrong = [(lane, vehicle) for reason, lane, _, vehicle in events if reason == "wrong lane"]
+    if not wrong:
+        return
+    path = WORK.parent / "s8_sweep" / "demand" / run.demand_id / "routes.rou.xml"
+    if sha(path) != row["routes_sha256"]:
+        raise ValueError(f"route mismatch for {run.run_id}")
+    routes = {vehicle: edges for vehicle, _, edges in read_routes(path)}
+    for lane, vehicle in wrong:
+        edge, index = lane.rsplit("_", 1)
+        route = routes[vehicle]
+        if route.count(edge) != 1:
+            raise ValueError(f"ambiguous movement at {edge}")
+        target = route[route.index(edge) + 1]
+        allowed = connections[edge][index]
+        alternatives = sorted(i for i, ends in connections[edge].items() if target in ends)
+        if target in allowed or not alternatives:
+            raise ValueError(f"inspect movement {lane} to {target}")
+        yield lane, target, " ".join(sorted(allowed)), " ".join(alternatives)
 
 
 def verify(folder, run, row, expected, mode, timeline):
@@ -107,7 +128,12 @@ def main():
     code = code_sha256(simulator)
     net = ROOT / "data/derived/s6_subnet/corridor.net.xml"
     network = sha(net)
-    lanes = {lane.get("id"): edge.get("to", "internal") for edge in ET.parse(net).findall("edge")
+    tree = ET.parse(net)
+    connections = defaultdict(lambda: defaultdict(set))
+    for link in tree.findall("connection"):
+        connections[link.get("from")][link.get("fromLane")].add(link.get("to"))
+    wrong = Counter()
+    lanes = {lane.get("id"): edge.get("to", "internal") for edge in tree.findall("edge")
              for lane in edge.findall("lane")}
     counts, pairs, replays = Counter(), [], 0
     for mode, plan, run, row, source in cases():
@@ -117,7 +143,8 @@ def main():
         metrics, events = verify(WORK / mode / run.run_id, run, row, expected, mode, plan.timeline)
         if mode == "replay":
             replays += 1
-            for reason, lane, period in events:
+            wrong.update(wrong_lane_events(run, row, events, connections))
+            for reason, lane, period, _ in events:
                 counts[run.controller.name, run.pattern.name, run.level, reason, lane,
                        lanes[lane], plan.timeline.warmup_s + 600 * period] += 1
         else:
@@ -129,7 +156,9 @@ def main():
     if (replays, counts.total(), len(pairs)) != (201, 1439, 360):
         raise ValueError("unexpected S8 coverage")
     keys = ("controller", "pattern", "level_veh_h", "reason", "lane", "junction", "interval_start_s")
-    tables = {"events": [dict(zip(keys, k), starts=v) for k, v in sorted(counts.items())],
+    fields = ("lane", "planned_next_edge", "connected_edges", "alternative_lane_indices")
+    tables = {"wrong_lane": [dict(zip(fields, k), starts=v) for k, v in sorted(wrong.items())],
+              "events": [dict(zip(keys, k), starts=v) for k, v in sorted(counts.items())],
               "pairs": pairs, "sensitivity": summarize(pairs)}
     OUT.mkdir(parents=True, exist_ok=True)
     report = dict(label=source["label"], s8_sha256=source["runs_csv_sha256"],
