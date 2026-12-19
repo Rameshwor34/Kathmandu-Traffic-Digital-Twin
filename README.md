@@ -2,7 +2,7 @@
 
 A research-oriented, data-driven urban traffic digital twin for Kathmandu Valley, Nepal.
 
-> **Project status: M13R complete — real geodata foundation established.** The Kathmandu Valley AOI (5 municipalities, ~133.7 km², EPSG:32645) now has authoritative real-world DEM (GLO-30), Sentinel-2 L2A imagery, and OSM buildings. All 15 M13R validation tests pass; full test suite 1048 passed, 10 skipped. Build pipeline idempotent.
+> **Current study — S8.** Five signal controllers on the four-junction Narayanhiti North corridor. SUMO uses synthetic, uncalibrated demand. The five-municipality study area covers 117.948 km² in EPSG:32645. See [current state](docs/STATE.md), [study plan](docs/PLAN.md) and [S8 protocol](research/methodology/s8.md).
 
 ## Project Goals
 
@@ -10,7 +10,7 @@ A research-oriented, data-driven urban traffic digital twin for Kathmandu Valley
 - Estimate heterogeneous urban traffic demand (✅ M12: demand & simulation configs)
 - Develop computer-vision-based traffic observation (📋 M15+)
 - Benchmark spatial-temporal traffic forecasting (📋 M17+)
-- Develop and evaluate adaptive traffic signal controllers (📋 M17+)
+- Compare classical controllers on shared traffic scenarios (S7–S8)
 - Build an interactive GIS and 3D digital twin (📋 M14+)
 - Produce reproducible scientific experiments (✅ M10–M13: config, preflight, QA, storage manifest)
 
@@ -43,7 +43,7 @@ A research-oriented, data-driven urban traffic digital twin for Kathmandu Valley
 6. **Respect privacy in traffic footage** — plate/face blur required before publish
 7. **Document simulation limitations** — every report carries standing limitations section
 
-## Project Phases & Milestone Status
+## Original milestone roadmap (historical)
 
 | Phase | Milestone | Status | Description |
 |-------|-----------|--------|-------------|
@@ -70,7 +70,7 @@ python -m venv .venv
 python -m pip install -r requirements-dev.txt
 
 # Verify environment
-python -c "import osmnx, rasterio, pyosmium, geopandas; print('OK')"
+python -c "import osmnx, rasterio, osmium, geopandas; print('OK')"
 
 # Run full test suite (uses temp dir outside repo)
 $testTemp = Join-Path $env:TEMP ('kttd-pytest-' + [guid]::NewGuid().ToString())
@@ -78,10 +78,13 @@ if (Test-Path $testTemp) { throw "Refusing to reuse an existing test directory" 
 $env:PYTHONDONTWRITEBYTECODE = '1'
 .\.venv\Scripts\python.exe -m pytest -q -p no:cacheprovider --basetemp $testTemp
 
-# Build all stages up to M13 (downloads ~2 GB real data)
-$env:PROJ_DATA = ".\.venv\Lib\site-packages\rasterio\proj_data"
-.\.venv\Scripts\python -m ktdt.build_all --target-gb 56 --allow-synthetic
 ```
+
+### Reproduce the corridor study
+
+From the repository root with the v2 network and SUMO 1.29.0 available, follow the
+[S8 instructions](research/methodology/s8.md#reproduction). The original M11 and
+M13 build targets below do not produce the study network.
 
 ## Repository Layout
 
@@ -120,7 +123,9 @@ $env:PROJ_DATA = ".\.venv\Lib\site-packages\rasterio\proj_data"
 └── pytest.ini
 ```
 
-## External Datasets (tracked in manifest, not committed)
+## Historical M13 inputs and outputs (superseded by S3–S5)
+
+See [the S4 inventory and S5 network notes](docs/STATE.md) for the current dataset counts and provenance limits.
 
 | Dataset | Source | Size | Status |
 |---------|--------|------|--------|
@@ -132,7 +137,7 @@ $env:PROJ_DATA = ".\.venv\Lib\site-packages\rasterio\proj_data"
 
 All real artifacts carry SHA-256, source URL, licence, acquisition date in `data/MANIFEST.sha256` and per-stage `*_manifest.json`.
 
-## M13R: Real Geodata Foundation (COMPLETED)
+## Historical M13R geodata (superseded)
 
 ### DEM — GLO-30 Copernicus (Surface Model, EGM2008)
 - **Source**: `https://data.cosmic.esa.int/Copernicus_DSM_COG_10_N{lat}_00_E{lon}_00_DEM/...`
@@ -170,7 +175,7 @@ All real artifacts carry SHA-256, source URL, licence, acquisition date in `data
 - Unit tests use local fixtures only, no network
 - `build_all` idempotent: second run shows `[cached] terrain_imagery_buildings (M13)`
 
-## Verified Test Status
+## Historical M13R test status
 
 ```
 # M13R specific (15 tests)
@@ -187,7 +192,7 @@ Key test categories:
 - M13R geodata (DEM/Sentinel/buildings manifests, CLI help, resolution, CRS)
 - Analytics contracts (connectivity, centrality, topology, vulnerability, control)
 
-## Build Pipeline (`python -m ktdt.build_all`)
+## Legacy build pipeline (`python -m ktdt.build_all`)
 
 Stages (dependency-ordered, resumable, manifest-gated):
 
