@@ -8,7 +8,9 @@
 * ``max_pressure``: Varaiya (2013), acyclic, with perfect detection of vehicles
   and their next turn within ``reach_m`` of the signal.
 
-The last four share stages, yellow, all-red and minimum green
+* ``coordinated``: common cycle with offsets for nominated through stages.
+
+All except the placeholder share stages, yellow, all-red and minimum green
 (:mod:`traffic_twin.experiments.signals`).
 """
 
@@ -142,6 +144,40 @@ class FixedTimeController(_PlanController):
                 min_green_s=timing.min_green_s, max_cycle_s=cycle,
             )  # the ratios sum to 1, which selects exactly max_cycle_s
             self.greens[signal] = split.greens_s
+
+
+class CoordinatedController(FixedTimeController):
+    """Align each reference green to its requested time modulo a common cycle.
+
+    Extend only the initial stage during warm-up. This avoids starting midway
+    through a clearance or truncating a green at simulation time zero.
+    """
+
+    def prepare(self, conn: Any) -> None:
+        if self.parameters.get("cycle_s"):
+            raise ValueError("coordination requires one common cycle")
+        super().prepare(conn)
+        cycle = int(self.parameters["default_cycle_s"])
+        targets = self.parameters["targets"]
+        if set(targets) != set(self.drivers):
+            raise ValueError("need one coordination target per signal")
+        self.startup = {}
+        clearance = self.context.timing.clearance_s
+        for signal, greens in self.greens.items():
+            stage, offset = targets[signal]
+            if type(stage) is not int or not 0 <= stage < len(greens):
+                raise ValueError(f"invalid reference stage for {signal}")
+            if type(offset) is not int or offset < 0:
+                raise ValueError(f"invalid offset for {signal}")
+            if sum(greens) + len(greens) * clearance != cycle:
+                raise ValueError("inconsistent cycle length")
+            self.startup[signal] = (offset - sum(greens[:stage]) - stage * clearance) % cycle
+
+    def decide(self, conn: Any, driver: StageDriver) -> None:
+        duration = self.greens[driver.signal][driver.stage] + self.startup.get(driver.signal, 0)
+        if driver.green_s >= duration:
+            self.startup.pop(driver.signal, None)
+            super().decide(conn, driver)
 
 
 class WebsterController(_PlanController):
@@ -279,6 +315,7 @@ Factory = Callable[[Mapping[str, Any], "ControllerContext | None"], Controller]
 CONTROLLERS: dict[str, Factory] = {
     "net_program": lambda parameters, context: NetProgramController(),
     "fixed_time": FixedTimeController,
+    "coordinated": CoordinatedController,
     "webster": WebsterController,
     "actuated": ActuatedController,
     "max_pressure": MaxPressureController,
@@ -302,6 +339,7 @@ __all__ = [
     "CONTROLLERS",
     "Controller",
     "ControllerContext",
+    "CoordinatedController",
     "FixedTimeController",
     "MaxPressureController",
     "NetProgramController",
