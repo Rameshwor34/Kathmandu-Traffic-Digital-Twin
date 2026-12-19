@@ -184,7 +184,7 @@ def run_once(
         "--begin", "0", "--end", str(timeline.end), "--step-length", "1",
         "--seed", str(seed), "--time-to-teleport", f"{time_to_teleport_s:g}",
         "--tripinfo-output", str(tripinfo), "--tripinfo-output.write-unfinished", "true",
-        "--no-step-log", "true", "--no-warnings", "true", "--remote-port", str(port),
+        "--no-step-log", "true", "--remote-port", str(port),
     ]
     begin, end = timeline.window
     queue_sum: Counter[str] = Counter()
