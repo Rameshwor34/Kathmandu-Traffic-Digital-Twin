@@ -48,6 +48,8 @@ Status: done in S7 (2026-12-18), see ADR S7. Run `scripts/run_experiments.py --c
 
 **S8: Sweeps and figures.** First fix one tuning rule for all controllers, on seeds that are not reported (ADR S7). At least 5 demand levels/OD patterns × at least 10 seeds. 95% CIs, paired tests (Wilcoxon signed-rank on shared seeds, Holm correction) and rank-stability statistics (Kendall's τ across scenarios). RL (PPO/DQN) only after the baselines are complete. Every result gets a row in `paper/claims.csv` (claim → script → output file).
 
+S8 completed on 2026-12-19. See [protocol](../research/methodology/s8.md) and [results](../research/results/s8/).
+
 **S9: Paper draft.** Frame it as a testbed plus robustness study. Every number in it is traceable through `claims.csv`; every citation is verified online; the reviewer agent pass happens before sharing. No GNN forecasting claim on synthetic demand.
 
 **S10+: Visuals.** First a deck.gl/Three.js dashboard (dark theme, flows, signals, queues, controller A/B replay from recorded runs). Then Unity: terrain, buildings, instanced vehicles. Proposed render pipeline: URP. On an RTX 5060 8 GB / 16 GB RAM machine, URP with GPU instancing and LOD handles thousands of vehicles. HDRP adds cost the demo doesn't need. HDRP would need specific features to justify it (volumetrics, physically based sky).

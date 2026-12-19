@@ -630,3 +630,13 @@ in the context of Kathmandu Valley"). They live in `configs/sumo/kathmandu_net.y
   fix the tuning rule before running, on seeds it does not report, for every controller alike.
 - **Limits:** synthetic demand, assumed lane use and saturation flow, lane-based motorcycles, no
   coordination (offsets) in any baseline, no pedestrian phases.
+
+## S8 — Paired corridor study (2026-12-19)
+
+The owner chose equal tuning budgets, separate seeds and a coordinated fixed-time
+baseline. We chose a westbound progression at an assumed 10 m/s and one global
+setting per family. The [protocol](../research/methodology/s8.md) at bbb5c50
+precedes evaluation. Commit d979ceb freezes the selection, including the
+20 s max-pressure interval and matching 70 s fixed cycles. Retain every paired
+run, report load growth and teleports, and treat inference as conditional on
+this tuning sample and simulation horizon. See the [results](../research/results/s8/).

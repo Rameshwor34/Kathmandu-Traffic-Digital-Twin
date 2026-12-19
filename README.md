@@ -2,7 +2,7 @@
 
 A research-oriented, data-driven urban traffic digital twin for Kathmandu Valley, Nepal.
 
-> **Current study — S8.** Five signal controllers on the four-junction Narayanhiti North corridor. SUMO uses synthetic, uncalibrated demand. The five-municipality study area covers 117.948 km² in EPSG:32645. See [current state](docs/STATE.md), [study plan](docs/PLAN.md) and [S8 protocol](research/methodology/s8.md).
+> **Current study — S8.** Five signal controllers on the four-junction Narayanhiti North corridor. SUMO uses synthetic, uncalibrated demand. The five-municipality study area covers 117.948 km² in EPSG:32645. See [current state](docs/STATE.md), [study plan](docs/PLAN.md), [S8 protocol](research/methodology/s8.md) and [results](research/results/s8/).
 
 ## Project Goals
 

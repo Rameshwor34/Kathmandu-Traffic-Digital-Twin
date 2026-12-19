@@ -1,8 +1,9 @@
 # STATE (update at every session end)
 
-Updated: 2026-12-18, S7
+Updated: 2026-12-19, S8
 
 ## HEAD
+- S8 results at 4ca2d23, frozen evaluation at d979ceb. Earlier:
 - After S7: the S7 docs commit, on top of the lane-use and controller commits. Earlier:
 - After S6: the S6 docs commit, on top of the harness commit. Earlier:
 - After S5b: the S5b docs commit, on top of the network v2 commits. Earlier:
@@ -83,9 +84,14 @@ Updated: 2026-12-18, S7
   pilot, warm-up, baselines (`runs.csv` `6e57063e...`) and sensitivity (`c3aac75a...`) have the same sha256
   on both systems.
 
+- S8: equal tuning budgets and westbound coordination approved by the owner. Completed 180 tuning
+  and 900 evaluation runs on Windows, SUMO 1.29.0. [Study results](../research/results/s8/),
+  F7–F12 rendered locally and checked, claims C001–C011. Windows full suite at 83db73c
+  with plotting script present, 1298 passed, 4 skipped, 0 failed. No Linux S8 rerun.
+
 ## Next
-- S8: sweep with at least 10 seeds and statistics. First decide, with the owner, the tuning rule that all
-  controllers get, and whether to add a coordinated fixed-time plan.
+- S9: prepare the paper from the ledger. Address teleport sensitivity and growing load
+  before interpreting any high-demand ranking. Verify citations and arrange independent review.
 - Owner, on site: `docs/corridor-field-check.md`, now including which lanes turn where.
 - `run_m12_scenarios.py` and `ktdt.build_all` still point at the M11 net; switch when next touched.
 
