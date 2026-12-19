@@ -1,0 +1,23 @@
+{
+  "label": "simulated; SYNTHETIC uncalibrated demand; model behaviour only",
+  "config": {
+    "path": "configs/experiments/s8_sweep.yaml",
+    "sha256": "cecd3f72cb861ea6e8633f1a2f74916d93f8ab1d6911206d9dba8ae554cbb87d"
+  },
+  "subnet_sha256": "4a08722f950a2f71a0f6aedc3f8de4260957cc717b03e6acf0607917973176bd",
+  "sumo_version": "Eclipse SUMO sumo 1.29.0",
+  "harness_code_sha256": "ca2e34ad3d718fe289d88145a2427a284c51a7c93bc4b0c5a1e62d47ead1da78",
+  "runs_completed": 900,
+  "runs_csv_sha256": "7295803be8d3e89b16b0473213df64638077d148fb3b3a305b0ff9f0be46b73e",
+  "analysis": {
+    "analyse_s8.py": "5df347a26a986d3effff9fe220566c1525dfdf76ff07d40ff4e01b26b6f2b167",
+    "study.py": "bbe0e15ea829010b8191c51b40dc94960524ece981491d94362cc34e032d8638",
+    "study_stats.py": "9aaf8a42d7d50a0a39e29559c1f50dfcd7e20dee59a46c13e54a7934eec16352"
+  },
+  "tables": {
+    "summary.csv": "b25a174484e262b4006c4af70a31a2142f049c289493e61a098cb157dc8bef4f",
+    "comparisons.csv": "48ae6b746a78e08339ae29b1cdb4b1aa28a82217607a1f98342e03b203897029",
+    "stability.csv": "3979660f29886332a00ad629b34ea0f0dd1ff800ebb17c82d4bc564a6fd23b5e",
+    "diagnostics.csv": "b2a3e93ed094c23accc540e93a7b471899042f5a8ebcdc67d68767fec69e3f75"
+  }
+}
