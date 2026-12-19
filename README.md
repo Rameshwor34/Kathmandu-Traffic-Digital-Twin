@@ -31,7 +31,7 @@ A research-oriented, data-driven urban traffic digital twin for Kathmandu Valley
 - Stable-Baselines3, SUMO-RL, TraCI (📋 M18)
 
 ### Visualization / 3D
-- Unity 2022.3.62f3 LTS (URP), FastAPI, Deck.gl, Three.js, Plotly (📋 M14+)
+- S10 uses Three.js and Canvas. Unity project version 2022.3.62f3, render pipeline verification pending for M14.
 
 ## Research Principles (enforced in pipeline)
 
@@ -43,18 +43,25 @@ A research-oriented, data-driven urban traffic digital twin for Kathmandu Valley
 6. **Respect privacy in traffic footage** — plate/face blur required before publish
 7. **Document simulation limitations** — every report carries standing limitations section
 
-## Original milestone roadmap (historical)
+## S10 controller replay
+
+Run `python -m http.server 8766 --bind 127.0.0.1 --directory viewer` from the
+repository root and open [the dashboard](http://127.0.0.1:8766/corridor.html).
+Compare any two of five controllers on the same synthetic traffic. The
+[viewer guide](viewer/README.md) describes the two-minute recording.
+
+## Active milestone roadmap
 
 | Phase | Milestone | Status | Description |
 |-------|-----------|--------|-------------|
 | **I** | M10: Config & Preflight | ✅ Done | YAML config system, OSM preflight, road-graph QA, storage manifest |
 | | M11: Valley Network | ✅ Done | 5-municipality AOI (Kathmandu, Lalitpur, Bhaktapur, Madhyapur Thimi, Kirtipur), SUMO net, GraphML |
 | | M12: Demand & Sims | ✅ Done | OD matrices, SUMO route/simulation configs, scenario matrix |
-| | **M13: Terrain/Imagery/Buildings** | ✅ **Done (M13R)** | **Real GLO-30 DEM, Sentinel-2 L2A (4 bands), OSM buildings (22,912)** |
-| | M14: Unity World | 📋 Pending | Editor bakers, terrain/imagery/building layers, URP scene |
-| | M15: Unity Vehicle Layer | 📋 Pending | Instanced rendering, live client in editor |
-| | M16: Replay Bake | 📋 Pending | .ktdt baker per REPLAY_FORMAT.md |
-| **II** | M17: Scenario Sweeps | 📋 Pending | Controllers × demand × seeds, category D |
+| | **M13: Terrain/Imagery/Buildings** | ✅ Done, revised in S4 | GLO-30, Sentinel-2 L2A, 233,825 retained OSM buildings |
+| | M14: Unity World | Pending | Reconcile the HDRP package manifest with the URP plan, bake terrain, imagery and buildings and check alignment in Unity |
+| | M15: Unity Vehicle Layer | In progress | Protocol receiver exists. Instanced vehicle rendering and live editor verification remain |
+| | M16: Replay Bake | In progress | S10 recorded web frames. Define the binary contract, implement the .ktdt baker and verify Unity playback |
+| **II** | M17: Scenario Sweeps | In progress | S8–S9 corridor comparisons complete. Integrate the category D sweep target into the build pipeline |
 | | M18: ML Layer | 📋 Pending | GNN/RL training, categories E |
 | | M19: Cinematic Renders | 📋 Pending | 4K Recorder captures, category I |
 
