@@ -1,13 +1,12 @@
 """Resumable, idempotent, cache-keyed corpus build (directive v2 §6, M10 skeleton).
 
 Usage:
-  python -m ktdt.build_all --target-gb 56 [--force] [--allow-synthetic]
+  python -m ktdt.build_all [--only NAME] [--force] [--allow-synthetic]
 
 Stages are registered below as they land per milestone. A stage is skipped
 when its cache marker in .ktdt_cache/ matches the hash of its declared
 inputs (and --force is not given); otherwise it runs and rewrites the
-marker. Stages that are not implemented yet are reported as PENDING and
-never counted as done.
+marker. Unity and research stages are explicit --only commands in ktdt.milestones.
 
 M10 stages: storage_report, sumo_verify, protocol_goldens.
 M11 stages: valley_network (five-municipality extraction + SUMO net).
@@ -383,16 +382,6 @@ STAGES: list[tuple[str, Callable[[], None], list[Path], str]] = [
     ),
 ]
 
-PENDING_STAGES: list[tuple[str, str]] = [
-    ("unity_world (M14)", "editor bakers; needs Unity editor + licence"),
-    ("unity_vehicle_layer (M15)", "instanced rendering + live client in editor"),
-    ("replay_bake (M16)", ".ktdt baker after docs/protocol/REPLAY_FORMAT.md"),
-    ("scenario_sweeps (M17)", "controllers x demand x seeds, category D"),
-    ("ml_layer (M18)", "GNN/RL training, categories E"),
-    ("cinematic_renders (M19)", "4K Recorder captures, category I"),
-]
-
-
 def run_stage(name: str, fn: Callable[[], None], inputs: list[Path], force: bool) -> str:
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     marker = CACHE_DIR / f"{name}.json"
@@ -414,15 +403,21 @@ def run_stage(name: str, fn: Callable[[], None], inputs: list[Path], force: bool
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--target-gb", type=float, default=56.0)
+    parser.add_argument("--target-gb", type=float, help=argparse.SUPPRESS)
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--only", default=None, help="run only the named stage")
     parser.add_argument("--allow-synthetic", action="store_true", help="allow synthetic fallbacks for geodata stages")
     args = parser.parse_args(argv)
-    if not (50.0 <= args.target_gb <= 60.0):
-        print(f"WARNING: --target-gb {args.target_gb} outside the 50-60 GB band; "
-              "corpus target remains 56 GB (directive §2).")
-    
+    from ktdt.milestones import STEPS
+    if args.only in STEPS:
+        if args.only == "scenario_sweeps":
+            STEPS[args.only](force=args.force)
+        else:
+            STEPS[args.only]()
+        return 0
+    if args.only and args.only not in {s[0] for s in STAGES}:
+        parser.error(f"unknown stage: {args.only}")
+
     # Pass allow_synthetic to the terrain stage
     stage_terrain_imagery_buildings.allow_synthetic = args.allow_synthetic
     
@@ -437,9 +432,8 @@ def main(argv: list[str] | None = None) -> int:
             failures += 1
             print(f"[FAIL] {name}: {exc}")
     if not args.only:
-        for name, why in PENDING_STAGES:
-            print(f"[PENDING] {name}: {why}")
-    print(f"build_all done: {len(STAGES)} stages registered, failures={failures}, target={args.target_gb:.0f}GB")
+        print("Additional stages via --only: " + ", ".join(STEPS))
+    print(f"build_all done: failures={failures}")
     return 1 if failures else 0
 
 
