@@ -4,8 +4,21 @@
 
 The draft uses [S8 controller comparisons](../results/s8/) and
 [S9 teleport replays and sensitivity estimates](../results/s9/). All demand is synthetic.
-The field survey and independent manuscript review are pending. The sections below
+The field survey and external peer review are pending. The sections below
 preserve the original planning notes.
+
+## Numerical review
+
+After reproducing S8 and S9, run `python scripts/review_s9.py` from the repository
+root. This second implementation enumerates sign combinations for exact tests,
+recomputes bootstrap intervals and Holm adjustments, counts discordant rank
+pairs and checks the paired sensitivity estimates against cached reruns. It also
+checks source hashes and claim references. For warning and route validation
+run `python scripts/analyse_s9.py` before the review.
+
+The 2026-12-19 review reproduced the reported results. The revision adds
+the paired uncertainty for Webster versus actuation, defines the whole-edge
+queue measurement and qualifies the wrong-lane finding as a connectivity check.
 
 To rebuild, generate F8 using the [S8 instructions](../methodology/s8.md) at
 `008b67b`, then return to this revision. From `research/paper` run
