@@ -58,12 +58,16 @@ namespace TrafficTwin.Client
         private readonly Dictionary<string, Stack<GameObject>> _pool = new Dictionary<string, Stack<GameObject>>();
 
         public bool IsConnected => _client != null && _client.IsConnected;
-        public int ActiveVehicleCount => _active.Count;
+        public ValleyVehicles instances;
+        public int ActiveVehicleCount => instances ? instances.Count : _active.Count;
         public string ScenarioId { get; private set; } = "";
         public string SyntheticLabel { get; private set; } = "";
 
-        private void Start()
+        private void Start() => Connect();
+
+        public void Connect()
         {
+            if (_client != null) return;
             if (vehicleRoot == null)
             {
                 var root = new GameObject("TrafficTwinVehicles");
@@ -86,7 +90,9 @@ namespace TrafficTwin.Client
             }
         }
 
-        private void Update()
+        private void Update() => Pump();
+
+        public void Pump()
         {
             if (_client == null) return;
             string json;
@@ -172,6 +178,11 @@ namespace TrafficTwin.Client
         private void ApplyVehicles(List<VehicleState> vehicles)
         {
             if (!_hasOrigin) return; // wait for HELLO_ACK origin
+            if (instances)
+            {
+                instances.SetVehicles(vehicles);
+                return;
+            }
             var seen = new HashSet<string>();
             foreach (VehicleState v in vehicles)
             {
