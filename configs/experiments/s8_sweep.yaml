@@ -1,0 +1,96 @@
+id: s8_sweep
+corridor: configs/experiments/s6_corridor.yaml
+controllers:
+- name: fixed_time
+  kind: fixed_time
+  parameters:
+    default_cycle_s: 70
+  selected_candidate: fixed_short
+- name: coordinated
+  kind: coordinated
+  parameters:
+    default_cycle_s: 70
+    targets:
+      '296319783':
+      - 0
+      - 0
+      '31151322':
+      - 0
+      - 42
+      durbar_marg:
+      - 2
+      - 74
+      '313286659':
+      - 1
+      - 92
+  selected_candidate: wave_70
+- name: webster
+  kind: webster
+  parameters:
+    saturation_flow_veh_h_lane: 1600
+    permitted_factor: 0.5
+    max_cycle_s: 150
+  selected_candidate: webster_1600
+- name: actuated
+  kind: actuated
+  parameters:
+    max_gap_s: 3
+    detector_gap_s: 2
+  selected_candidate: gap_3
+- name: max_pressure
+  kind: max_pressure
+  parameters:
+    decision_interval_s: 20
+    reach_m: 150
+    permitted_factor: 0.5
+  selected_candidate: mp_20
+demand:
+  observed: false
+  levels_veh_h:
+  - 1000
+  - 1500
+  - 2000
+  - 2500
+  - 3000
+  gateway_weight:
+    primary: 2
+    secondary: 1
+    tertiary: 0.5
+  patterns:
+    balanced: {}
+    north_south:
+      north-south: 3
+      south-north: 3
+    to_centre:
+      north-south: 3
+      east-south: 3
+seeds:
+- 201
+- 202
+- 203
+- 204
+- 205
+- 206
+- 207
+- 208
+- 209
+- 210
+- 211
+- 212
+timeline:
+  warmup_s: 600
+  measure_s: 1800
+  drain_s: 1200
+queue_reach_m: 150
+time_to_teleport_s: 300
+signal_timing:
+  yellow_s: 3
+  all_red_s: 2
+  min_green_s: 6
+  max_green_s: 60
+tuning:
+  runs_csv_sha256: 53d644eefa8d3ec0051634e2ee149d3afb671c39705a0fe74356b7fb863bd446
+  subnet_sha256: 4a08722f950a2f71a0f6aedc3f8de4260957cc717b03e6acf0607917973176bd
+  harness_code_sha256: ca2e34ad3d718fe289d88145a2427a284c51a7c93bc4b0c5a1e62d47ead1da78
+  sumo_version: Eclipse SUMO sumo 1.29.0
+  config_sha256: cdc53456eb0d26348b38a3eb0a45c55811f7b05cd1b6f1e323de55984df13345
