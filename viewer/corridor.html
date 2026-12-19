@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Narayanhiti North · Kathmandu Traffic Twin</title>
+<link rel="stylesheet" href="corridor.css">
+</head>
+<body>
+<header>
+  <div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="#51e1c3" stroke-width="3"><path d="M2 10h10V1M20 1v9h10M30 22H20v9M12 31v-9H2"/><circle cx="16" cy="16" r="2"/></svg>Kathmandu <span>Traffic Twin</span></div>
+  <div class="tag">SUMO replay · Synthetic demand</div>
+</header>
+<main>
+<section class="title">
+ <div><h1>Narayanhiti North</h1><p>Balanced demand &nbsp; / &nbsp; 3,000 vehicles per hour &nbsp; / &nbsp; Seed 201</p></div>
+ <div class="tools"><button id="tilt" aria-pressed="false">3D view</button><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="reset">Fit corridor</button></div>
+</section>
+<div id="status" role="status">Loading recorded SUMO frames…</div>
+<div id="dashboard" hidden>
+<div class="workspace">
+ <div id="maps"></div>
+ <aside>
+  <div class="block"><h2>Controller comparison</h2>
+  <div id="metrics"></div></div>
+  <div class="block"><h2>Queued vehicles</h2>
+  <canvas id="history" width="600" height="230" aria-label="Recorded queue totals over the two-minute clip"></canvas>
+  <div class="axis"><span>30:00</span><span>31:00</span><span>32:00</span></div></div>
+  <div class="block"><h2>Signal movements</h2>
+  <select id="junction" aria-label="Signal junction"></select><div id="signals"></div>
+  <p>Each dot represents a controlled link in SUMO order. Outlines indicate yielding greens.</p></div>
+ </aside>
+</div>
+<section class="playbar">
+ <button id="play" aria-label="Play">▶</button><strong id="clock">30:00</strong>
+ <input id="seek" type="range" min="0" max="120" value="0" aria-label="Simulation time">
+ <span>32:00</span>
+ <select id="speed" aria-label="Playback speed"><option>0.5×</option><option selected>1×</option><option>2×</option><option>4×</option><option>8×</option></select>
+</section>
+<footer><div><i class="dot moving"></i>Moving <i class="dot stopped"></i>Stopped &nbsp; · &nbsp; Select a junction to inspect signals</div>
+<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors · ODbL</a></footer>
+</div>
+</main>
+<script type="module" src="corridor.mjs"></script>
+</body></html>

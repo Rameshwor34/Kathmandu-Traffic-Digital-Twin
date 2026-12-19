@@ -1,4 +1,23 @@
-# Web viewer — Kathmandu Traffic Digital Twin (M9)
+# Narayanhiti North replay (S10)
+
+Serve the checked-in comparison from the repository root.
+
+```powershell
+.\.venv\Scripts\python.exe -m http.server 8766 --directory viewer --bind 127.0.0.1
+```
+
+Open [the dashboard](http://127.0.0.1:8766/corridor.html) in a current browser.
+Choose two controllers. Drag either map to pan, use the buttons or Shift+wheel
+to zoom and toggle the oblique view to see building heights. Select a junction
+to inspect signal links. Pin numbers count queued vehicles. Both maps share
+the timeline. Click the chart to seek or use the slider and arrow keys.
+
+Three.js projects the S4 buildings and SUMO lane shapes onto a cached canvas.
+Symbols use recorded one-second positions with minimum display sizes. Vehicle
+counts include the full network even when zoomed in. Queue totals use the
+approach edges from S8. See [replay provenance and units](data/corridor.md).
+
+## Original sample (M9)
 
 A read-only 3D rendering client for the SUMO sample net. SUMO is
 authoritative; this viewer only draws roads/signals and replays recorded

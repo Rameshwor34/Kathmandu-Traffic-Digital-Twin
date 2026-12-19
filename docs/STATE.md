@@ -1,6 +1,6 @@
 # STATE (update at every session end)
 
-Updated: 2026-12-19, S9 draft
+Updated: 2026-12-19, S9 numerical review and S10 web replay
 
 ## HEAD
 - S9 replay runner at 24c3c0e, analysis at a2675c8 and results at 45fad15.
@@ -96,8 +96,17 @@ Updated: 2026-12-19, S9 draft
   after adding the wrong-lane route checks. Draft citations checked online, ledger hashes
   checked and Table 1 recomputed from seed pairs.
 
+- S9 review at addb6df checked claims C001–C035 and added paired uncertainty.
+  Run `python scripts/review_s9.py` with both study caches available.
+- S10 web comparison uses the [recorded corridor](../viewer/README.md) from
+  3c359fc. All five controller runs matched S8 metrics. Balanced 3,000 veh/h,
+  seed 201, seconds 1800–1920. Browser checks covered selection, clock, seeking,
+  shared camera, queue comparison and signal links.
+
 ## Next
-- Independent manuscript review, including claims C001–C034 and field limitations.
+- Keep M14–M19 active per the root roadmap. Check the Unity editor and HDRP/URP
+  compatibility before M14 scene baking. The M16 binary baker remains a stub.
+- External manuscript review and field validation.
 - Owner, on site: `docs/corridor-field-check.md`, now including which lanes turn where.
 - `run_m12_scenarios.py` and `ktdt.build_all` still point at the M11 net; switch when next touched.
 
