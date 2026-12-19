@@ -1,0 +1,91 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
+using Newtonsoft.Json.Linq;
+using TrafficTwin.Protocol;
+using UnityEngine;
+
+namespace TrafficTwin.Client
+{
+    public sealed class ValleyReplay : MonoBehaviour
+    {
+        public string controller = "actuated";
+        public float rate = 1;
+        public bool manual;
+        public int FrameCount => frames.Count;
+        public JObject Signals { get; private set; }
+        public int Current { get; private set; } = -1;
+        readonly List<(double time, JObject signals, List<VehicleState> vehicles)> frames = new();
+        double start;
+        ValleyVehicles layer;
+
+        static JObject ReadBlock(BinaryReader reader)
+        {
+            int size = reader.ReadInt32();
+            if (size < 0 || size > 1000000) throw new InvalidDataException("Invalid JSON length");
+            return JObject.Parse(Encoding.UTF8.GetString(reader.ReadBytes(size)));
+        }
+
+        public void Load()
+        {
+            if (!new[]{"actuated","webster","fixed_time","coordinated","max_pressure"}.Contains(controller))
+                throw new InvalidDataException("Unknown controller");
+            layer = GetComponent<ValleyVehicles>();
+            var raw = File.ReadAllBytes(Path.Combine(Application.streamingAssetsPath,controller+".ktdt"));
+            using var hash = SHA256.Create();
+            if (raw.Length < 44 || !hash.ComputeHash(raw,0,raw.Length-32).SequenceEqual(raw.Skip(raw.Length-32)))
+                throw new InvalidDataException("Replay checksum mismatch");
+            using var reader = new BinaryReader(new MemoryStream(raw,0,raw.Length-32));
+            if (new string(reader.ReadChars(4)) != "KTDT" || reader.ReadInt32()!=1)
+                throw new InvalidDataException("Invalid replay version");
+            var meta = ReadBlock(reader);
+            if ((string)meta["controller"]!=controller || (double)meta["origin"][0]!=334488.94 ||
+                (double)meta["origin"][1]!=3066643.29) throw new InvalidDataException("Wrong frame of reference");
+            frames.Clear();
+            Current = -1;
+            for(int i=0;i<(int)meta["frames"];i++)
+            {
+                double time = reader.ReadDouble();
+                int count = reader.ReadInt32();
+                var signals = ReadBlock(reader);
+                var vehicles = new List<VehicleState>();
+                for(int j=0;j<count;j++)
+                    vehicles.Add(new VehicleState {
+                        Id = reader.ReadUInt32().ToString(), TypeId = (string)meta["types"][(int)reader.ReadByte()],
+                        EastingM = 334488.94+reader.ReadSingle(), NorthingM = 3066643.29+reader.ReadSingle(),
+                        HeadingDeg = reader.ReadSingle(), SpeedMps = reader.ReadSingle()
+                    });
+                frames.Add((time, signals, vehicles));
+            }
+            if (frames.Count==0 || reader.BaseStream.Position!=reader.BaseStream.Length)
+                throw new InvalidDataException("Frame count mismatch");
+            Show(0);
+        }
+
+        public void Show(int index)
+        {
+            if (index==Current) return;
+            var frame = frames[index];
+            layer.SetVehicles(frame.vehicles);
+            Signals = frame.signals;
+            Current = index;
+        }
+
+        void Start()
+        {
+            if (GetComponent<TrafficTwinReceiver>().enabled) { enabled=false; return; }
+            Load();
+            start = Time.timeAsDouble;
+        }
+
+        void Update()
+        {
+            if (manual) return;
+            double time = frames[0].time+(Time.timeAsDouble-start)*rate;
+            while(Current+1<frames.Count && time>=frames[Current+1].time) Show(Current+1);
+        }
+    }
+}
