@@ -1,8 +1,7 @@
 # Methodology
 
-This is the research method for the KTDT paper. It describes what has been built (S1 to S7) and
-what is planned (S8 to S9), and it marks each part as **done**, **planned** or **assumed**. It adds
-no results: the statistical controller comparison (S8) has not been run yet.
+The [S8 protocol](s8.md) and [results](../results/s8/) extend the S1–S7 methods below.
+The S7 settings describe the pilot. Use the frozen S8 config for evaluation.
 
 Sources inside this repository: `docs/PLAN.md`, `docs/DECISIONS.md` (ADR S3 to S7),
 `configs/sumo/kathmandu_net.yaml`, `configs/experiments/s6_corridor.yaml`,
@@ -12,7 +11,7 @@ Sources inside this repository: `docs/PLAN.md`, `docs/DECISIONS.md` (ADR S3 to S
 ## 1. Research question and claim scope
 
 **Question.** On a reproducible, provenance-tracked SUMO model of a Kathmandu corridor, does the
-ranking of signal controllers (fixed-time, Webster, actuated, max-pressure; RL later) stay the same
+ranking of signal controllers (fixed-time, coordinated, Webster, actuated, max-pressure, RL later) stay the same
 when the demand changes?
 
 **Why this question.** Real signal timings and turning counts for Kathmandu are not public, and the
@@ -98,7 +97,7 @@ Published timings come from Bajracharya and Dhungel (2023) and are labelled `pub
 [`../data_collection_protocol/`](../data_collection_protocol/) is done. If two or more junctions are
 not operating, the study stays valid as a what-if analysis, and the paper must say so.
 
-## 6. Demand design (generator done in S6; full sweep planned, S8)
+## 6. Demand design (generator done in S6; full sweep done, S8)
 
 Demand is the controlled source of uncertainty in this study. All of it is **synthetic**.
 
@@ -111,10 +110,10 @@ Demand is the controlled source of uncertainty in this study. All of it is **syn
   pattern as well as its volume (wang2012roadusage, colak2016congested), so both are varied.
 - **Pilot values** (`configs/experiments/s6_pilot.yaml`): 1,000 to 3,000 vehicles/hour in steps of 500;
   patterns `balanced`, `north_south` and `to_centre`. They were chosen to bracket the saturation
-  found with placeholder timings, not from counts. S8 may extend them.
+  found with placeholder timings, not from counts. S8 used the same levels.
 - **Pairing:** the routes of a (pattern, level, seed) are computed once, so every controller gets
   byte-identical traffic. The cost is that drivers never re-route around congestion.
-- **Seeds:** at least 10 per condition in S8, shared across controllers. The pilot uses 3 (42, 43, 44).
+- **Seeds:** 12 per condition in S8, shared across controllers. The pilot uses 3 (42, 43, 44).
 - **Vehicle mix:** the assumed mix above, held fixed in the main sweep. Mix sensitivity is a
   candidate ablation (`experiments/ablations/`).
 - **Later, with observed counts:** replace or anchor the synthetic demand with OD estimation from
@@ -193,7 +192,7 @@ green, yellow and all-red clearance enforced; invalid actions rejected; fixed-ti
 
 Number of stops and emissions, listed in `configs/control/control.yaml`, are not measured yet.
 
-## 10. Statistics (planned, S8)
+## 10. Statistics (done, S8)
 
 Following demsar2006stats, henderson2018matters and agarwal2021precipice:
 

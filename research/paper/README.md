@@ -1,6 +1,6 @@
 # Paper plan (S9)
 
-Status: **planned. No draft exists and no result exists yet.** This file fixes the framing,
+Status: **planned. The [S8 results](../results/s8/) are available. No draft exists yet.** This file fixes the framing,
 outline and evidence rules now, so that the S6–S8 experiments are run to answer the paper's
 question and nothing else.
 
@@ -79,7 +79,7 @@ not stable) is still publishable as a robustness finding and should be reported 
 
 `docs/PLAN.md` refers to `paper/claims.csv`; it lives here, at `research/paper/claims.csv`.
 Every number, comparison or qualitative claim in the draft gets one row before it is written
-into the text. The file currently has its header only.
+into the text. The first entries cover S8.
 
 | Column | Meaning |
 |---|---|

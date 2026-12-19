@@ -1,8 +1,7 @@
 # Figures plan
 
-Status: **planned. No paper figure has been produced yet**, and no image file is tracked in the
-repository today. This file lists the figures the S9 paper is expected to need, which script
-produces (or will produce) each one, what data it uses, and the label that data carries.
+F7–F12 were generated locally using [the S8 protocol](../methodology/s8.md).
+The remaining figures are planned or depend on fieldwork.
 
 Rules for every figure (from CLAUDE.md and `docs/PLAN.md`):
 
@@ -18,8 +17,7 @@ Rules for every figure (from CLAUDE.md and `docs/PLAN.md`):
 
 ## Planned output location
 
-Rendered files go to `research/figures/out/` (to be added to `.gitignore` when the first figure
-script lands; the scripts and this index are tracked, the renders are reproducible). A figure
+Rendered files go to `research/figures/out/` (the scripts and this index are tracked, the renders are reproducible). A figure
 whose render is small and final may be committed for the paper, with its source script and
 input hash in `manifest.json` next to it.
 
@@ -33,12 +31,12 @@ input hash in `manifest.json` next to it.
 | F4 | Network version comparison: teleports per seed, M11 vs v2, identical synthetic trips (seeds 42/43/44) | simulated, synthetic demand | `scripts/compare_nets.py` → `net_comparison.json`; new plotting step | data exists; plot planned |
 | F5 | Corridor map: `narayanhiti_north`, four junctions, signal evidence per junction (OSM tag, published study, field status) | derived + published | new `scripts/plot_corridor.py` reading `configs/experiments/s6_corridor.yaml` | planned |
 | F6 | Signal timing: observed vs published cycle and green splits per corridor junction | observed + published | new loader for `data/observed/` (see `../data_collection_protocol/`) | blocked on field data |
-| F7 | Demand design: the ≥5 demand levels/patterns used in the sweep, vehicles per hour and class mix | synthetic (+ observed pattern if collected) | S8 sweep config; new plotting step | planned |
-| F8 | Main result: mean delay per vehicle vs demand level, one line per controller, 95 % bootstrap CI over ≥10 seeds | simulated, synthetic demand | S8 sweep runner (not written yet) | planned |
-| F9 | Throughput and queue length vs demand level, same layout as F8 | simulated, synthetic demand | S8 sweep runner | planned |
-| F10 | Rank stability: controller rank per scenario, with Kendall's τ between scenario rankings | simulated, synthetic demand | S8 analysis script | planned |
-| F11 | Paired comparisons: Holm-adjusted Wilcoxon p-values for each controller pair, per demand level | simulated, synthetic demand | S8 analysis script | planned |
-| F12 | Seed sensitivity: distribution of delay across seeds for each controller at one demand level (shows why ≥10 seeds) | simulated, synthetic demand | S8 analysis script | planned |
+| F7 | Demand design: the ≥5 demand levels/patterns used in the sweep, vehicles per hour and class mix | synthetic | `scripts/plot_s8.py` | rendered |
+| F8 | Main result: mean delay per vehicle vs demand level, one line per controller, 95 % bootstrap CI over 12 seeds | simulated, synthetic demand | `scripts/plot_s8.py` | rendered |
+| F9 | Throughput and queue length vs demand level, same layout as F8 | simulated, synthetic demand | `scripts/plot_s8.py` | rendered |
+| F10 | Rank stability: controller rank per scenario, with Kendall's τ between scenario rankings | simulated, synthetic demand | `scripts/plot_s8.py` | rendered |
+| F11 | Paired comparisons: Holm-adjusted Wilcoxon p-values for each controller pair, per demand level | simulated, synthetic demand | `scripts/plot_s8.py` | rendered |
+| F12 | Seed sensitivity: distribution of delay across seeds for each controller at one demand level (shows why 12 seeds) | simulated, synthetic demand | `scripts/plot_s8.py` | rendered |
 | F13 | Plausibility check: simulated vs observed turning volumes at counted junctions, GEH per movement | observed + simulated | S6 calibration check (not written yet) | blocked on field data |
 
 Figures that might be added later, only if the corresponding work is done:
