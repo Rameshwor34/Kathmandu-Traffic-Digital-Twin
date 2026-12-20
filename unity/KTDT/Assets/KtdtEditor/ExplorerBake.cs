@@ -15,9 +15,11 @@ namespace Ktdt.Editor
         [MenuItem("KTDT/Create regional explorer")]
         public static void Regional()
         {
-            foreach (var file in new[]{"surface.bin","streets.bin","satellite.jpg"})
+            foreach (var file in new[]{"surface.bin","streets.bin","satellite.jpg","buildings.bin","heads.json"})
                 if (!File.Exists(Path.Combine(Application.streamingAssetsPath,"Valley",file)))
                     throw new FileNotFoundException("Run scripts/bake_explorer.py first",file);
+            if (!File.Exists(Path.Combine(Application.streamingAssetsPath,"regional.ktdt")))
+                throw new FileNotFoundException("Run scripts/bake_regional_traffic.py first");
             Create(true);
         }
 
@@ -47,6 +49,26 @@ namespace Ktdt.Editor
                 world.terrainSource = ground.GetComponentInChildren<Renderer>().sharedMaterial;
                 world.roadSource = explorer.roads.GetComponentInChildren<Renderer>().sharedMaterial;
                 world.explorer = explorer;
+                // This is the derived explorer scene only. Avoid bundling two building inventories.
+                UnityEngine.Object.DestroyImmediate(explorer.roofs);
+                UnityEngine.Object.DestroyImmediate(explorer.facades);
+                explorer.roofs = new GameObject("Regional buildings");
+                explorer.facades = null;
+                var buildings = explorer.roofs.AddComponent<ValleyBuildings>();
+                buildings.explorer = explorer;
+                buildings.source = world.roadSource;
+                var vehicles = explorer.replay.GetComponent<ValleyVehicles>();
+                var street = vehicles.gameObject.AddComponent<StreetTraffic>();
+                street.world = world;
+                street.replay = explorer.replay;
+                street.cube = vehicles.cube;
+                street.cylinder = Resources.GetBuiltinResource<Mesh>("Cylinder.fbx");
+                street.sphere = Resources.GetBuiltinResource<Mesh>("Sphere.fbx");
+                street.paint = vehicles.moving;
+                if (!street.sphere || !street.cylinder) throw new InvalidDataException("Missing vehicle primitives");
+                vehicles.street = street;
+                explorer.regional = true;
+                explorer.replay.controller = "regional";
                 ground.SetActive(false);
                 explorer.roads.SetActive(false);
                 explorer.roads = new GameObject("Regional streets");

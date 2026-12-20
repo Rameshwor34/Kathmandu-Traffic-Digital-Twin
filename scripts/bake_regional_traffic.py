@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import random
 import sys
+import struct
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -27,7 +28,8 @@ def allowed(lane):
 
 
 def network():
-    lengths, lanes, positions = {}, set(), {}
+    lengths, lanes, positions = {}, {}, {}
+    approaches = {}
     before, after, turns = defaultdict(list), defaultdict(list), defaultdict(list)
     events = ET.iterparse(NET, events=("start", "end"))
     root = next(events)[1]
@@ -40,7 +42,7 @@ def network():
             for lane in e.findall("lane"):
                 if allowed(lane):
                     lengths[e.get("id")] = float(lane.get("length"))
-                    lanes.add(lane.get("id"))
+                    lanes[lane.get("id")] = lane.get("shape")
         elif e.tag == "junction" and not e.get("id").startswith(":"):
             positions[e.get("id")] = [float(e.get("x")), float(e.get("y"))]
         elif e.tag == "connection" and e.get("dir") not in ("t", "T"):
@@ -50,9 +52,28 @@ def network():
                 after[a].append(b)
                 if e.get("tl"):
                     turns[e.get("tl")].append((a, b))
+                    # One illustrative head per incoming edge. Prefer a straight movement.
+                    key = (e.get("tl"), a)
+                    candidate = (e.get("dir") != "s", int(e.get("linkIndex")))
+                    if key not in approaches or candidate < approaches[key]:
+                        approaches[key] = candidate
         e.clear()
         root.clear()
-    return lengths, before, after, turns, positions, offset
+    heads = []
+    for (signal, edge), (_, link) in sorted(approaches.items()):
+        if edge+"_0" not in lanes:
+            continue
+        a,b = [list(map(float, p.split(",")[:2])) for p in lanes[edge+"_0"].split()[-2:]]
+        dx, dz = b[0]-a[0], b[1]-a[1]
+        length = (dx*dx+dz*dz)**.5
+        if length < .01:
+            continue
+        # Left-hand traffic. Lane 0 is at the left edge of the carriageway.
+        heads.append(dict(signal=signal, link=link,
+                          x=b[0]-offset[0]-334488.94-2*dz/length,
+                          z=b[1]-offset[1]-3066643.29+2*dx/length,
+                          dx=dx/length, dz=dz/length))
+    return lengths, before, after, turns, positions, offset, heads
 
 
 def extend(start, graph, lengths, seen, rng):
@@ -69,6 +90,46 @@ def extend(start, graph, lengths, seen, rng):
     return path
 
 
+def place_heads(heads):
+    """Keep illustrative signal poles off the visible asphalt around each stop line."""
+    import numpy as np
+    import shapely as shp
+    from bake_explorer import X0, Z0
+
+    centres = np.array([[h["x"], h["z"]] for h in heads])
+    nearby = shp.STRtree(shp.points(centres))
+    pieces = []
+    with (OUT.parent/"Valley"/"streets.bin").open("rb") as f:
+        magic, batches = struct.unpack("<4si", f.read(8))
+        if magic != b"KTR1":
+            raise ValueError("missing regional streets")
+        for _ in range(batches):
+            code, kind, n = struct.unpack("<3i", f.read(12))
+            tile = shp.box(X0+(code%42)*960-60, Z0-(code//42+1)*960-60,
+                           X0+(code%42+1)*960+60, Z0-(code//42)*960+60)
+            if kind or not len(nearby.query(tile)):
+                f.seek(n*32, 1)
+                continue
+            quads = np.fromfile(f, dtype="<f4", count=8*n).reshape(-1, 4, 2)
+            ids = nearby.query(shp.points(quads[:,0]), predicate="dwithin", distance=45)[0]
+            pieces.append(quads[np.unique(ids)])
+    triangles = np.concatenate(pieces)[:,[0,1,2,2,1,3]].reshape(-1,3,2)
+    asphalt = shp.STRtree(shp.polygons(triangles))
+    shifts = sorted((side+back, side, back) for side in np.arange(0,8,.25) for back in range(9))
+    result = []
+    for h, p in zip(heads, centres):
+        left = np.array([-h["dz"],h["dx"]])
+        forward = np.array([h["dx"],h["dz"]])
+        candidates = np.array([p+left*side-forward*back for _,side,back in shifts])
+        occupied = asphalt.query(shp.points(candidates), predicate="dwithin", distance=.23)[0]
+        free = np.setdiff1d(np.arange(len(candidates)),occupied)
+        if not len(free):
+            continue
+        h["x"], h["z"] = candidates[free[0]]
+        result.append(h)
+    return result
+
+
 def main():
     import libsumo as sim
     CACHE.mkdir(parents=True, exist_ok=True)
@@ -76,7 +137,7 @@ def main():
         network_hash = hashlib.file_digest(f, "sha256").hexdigest()
     if network_hash != json.loads(NET.with_name("build_manifest.json").read_text())["net_sha256"]:
         raise ValueError("network hash mismatch")
-    lengths, before, after, turns, positions, offset = network()
+    lengths, before, after, turns, positions, offset, heads = network()
     rng = random.Random(SEED)
     routes = CACHE/"regional.rou.xml"
     demand = ET.Element("routes")
@@ -136,7 +197,13 @@ def main():
     if len(set(touched)-CORRIDOR) < 2 or not all(f["vehicles"] for f in frames):
         raise ValueError("insufficient regional coverage")
     bake(source, None, OUT, controller="regional")
-    stats = dict(network_sha256=network_hash, seed=SEED, scheduled=count, frame_count=len(frames),
+    heads = place_heads(heads)
+    for head in heads:
+        head["signal"] = signals.index(head["signal"])
+        if any(head["link"] >= len(f["states"][head["signal"]]) for f in frames):
+            raise ValueError("missing signal movement")
+    (OUT.parent/"Valley"/"heads.json").write_text(json.dumps(dict(heads=heads), indent=2))
+    stats = dict(signal_heads=len(heads), network_sha256=network_hash, seed=SEED, scheduled=count, frame_count=len(frames),
                  distinct_vehicles=len(seen_ids), samples=sum(len(f["vehicles"]) for f in frames),
                  signal_count=len(signals), signals_with_internal_lane_samples=len(touched),
                  beyond_corridor=len(set(touched)-CORRIDOR), teleports=teleports,

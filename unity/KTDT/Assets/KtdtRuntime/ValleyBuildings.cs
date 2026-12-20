@@ -1,0 +1,181 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace TrafficTwin.Client
+{
+    // Full regional inventory, streamed in 480 m cells. UVs repeat once per storey.
+    public sealed class ValleyBuildings : MonoBehaviour
+    {
+        public Material source;
+        public ValleyExplorer explorer;
+        public int ActiveTiles => loaded.Count;
+        readonly Dictionary<int, (long offset, int walls, int roofs)> index = new();
+        readonly Dictionary<int, MeshFilter> loaded = new();
+        readonly List<(float distance, int cell)> queue = new();
+        readonly List<int> evict = new();
+        Material finish;
+        Texture2D atlas;
+        BinaryReader reader;
+        const int Columns=84, Rows=76, Size=480;
+
+        void Awake()
+        {
+            reader = new BinaryReader(File.OpenRead(Path.Combine(Application.streamingAssetsPath,"Valley","buildings.bin")));
+            if (new string(reader.ReadChars(4))!="KTB1") throw new InvalidDataException("Building format");
+            int tiles=reader.ReadInt32();
+            if (tiles<1 || tiles>Columns*Rows) throw new InvalidDataException("Building tile count");
+            for (int i=0;i<tiles;i++)
+            {
+                int key=reader.ReadInt32(), walls=reader.ReadInt32(), roofs=reader.ReadInt32();
+                if (key<0 || key>=Columns*Rows || walls<1 || roofs<1 || walls>200000 || roofs>200000)
+                    throw new InvalidDataException("Building tile header");
+                index.Add(key,(reader.BaseStream.Position,walls,roofs));
+                reader.BaseStream.Seek(32L*(walls+roofs),SeekOrigin.Current);
+            }
+            if (reader.BaseStream.Position!=reader.BaseStream.Length)
+                throw new InvalidDataException("Building file length");
+            atlas=MakeAtlas();
+            finish=new Material(source) { color=Color.white, mainTexture=atlas };
+            finish.SetFloat("_Smoothness",.06f);
+        }
+
+        // Eight illustrative finishes. Last column holds flat roof samples.
+        static Texture2D MakeAtlas()
+        {
+            Color32[] palette={
+                new(180,104,78,255),new(213,184,147,255),new(173,183,170,255),new(202,148,106,255),
+                new(194,179,163,255),new(151,89,67,255),new(224,209,175,255),new(188,151,133,255)
+            };
+            const int width=4096, height=64;
+            var tex=new Texture2D(width,height,TextureFormat.RGB24,true) { wrapMode=TextureWrapMode.Repeat, anisoLevel=4 };
+            var pixels=new Color32[width*height];
+            for (int y=0;y<height;y++)
+                for(int x=0;x<width;x++)
+                {
+                    int style=x/512, u=x%64;
+                    Color c=palette[style];
+                    if (x%512>=448)
+                    {
+                        c=Color.Lerp(c,new Color(.43f,.43f,.42f),.58f);
+                        if (style==2) c=new Color(.35f,.48f,.54f);
+                    }
+                    else
+                    {
+                        if ((style==0 || style==5) && (y%5==0 || (x+(y/5%2)*6)%12==0)) c*=.83f;
+                        if (y<4 || y>60) c*=.71f;
+                        if (u>=13 && u<51 && y>14 && y<52)
+                        {
+                            c=new Color(.19f,.16f,.15f);
+                            if (u>15 && u<48 && y>17 && y<49 && u!=31 && u!=32 && y!=39)
+                                c=Color.Lerp(new Color(.12f,.19f,.22f),new Color(.34f,.45f,.50f),y/64f);
+                        }
+                        if (u>=10 && u<54 && (y==14 || y==52 || y==53)) c=new Color(.83f,.79f,.69f);
+                    }
+                    pixels[x+y*width]=c;
+                }
+            tex.SetPixels32(pixels);
+            tex.Apply(true,true);
+            return tex;
+        }
+
+        MeshFilter Load(int cell)
+        {
+            var entry=index[cell];
+            reader.BaseStream.Position=entry.offset;
+            var vertices=new Vector3[entry.walls*4+entry.roofs*3];
+            var uv=new Vector2[vertices.Length];
+            var triangles=new int[entry.walls*6+entry.roofs*3];
+            int v=0,t=0;
+            for(int j=0;j<entry.walls;j++)
+            {
+                float x=reader.ReadSingle(),z=reader.ReadSingle(),x2=reader.ReadSingle(),z2=reader.ReadSingle();
+                float a=reader.ReadSingle(),b=reader.ReadSingle(),top=reader.ReadSingle(),style=reader.ReadSingle();
+                vertices[v]=new Vector3(x,a,z);
+                vertices[v+1]=new Vector3(x,top,z);
+                vertices[v+2]=new Vector3(x2,b,z2);
+                vertices[v+3]=new Vector3(x2,top,z2);
+                float length=Vector3.Distance(vertices[v+1],vertices[v+3]);
+                float left=style/8f, right=left+Mathf.Clamp(Mathf.Round(length/3),1,7)/64;
+                float storeys=Mathf.Max(1,Mathf.Round((top-Mathf.Max(a,b)-.45f)/3));
+                float floorHeight=(top-Mathf.Max(a,b)-.45f)/storeys;
+                floorHeight=Mathf.Max(1,floorHeight);
+                uv[v]=new Vector2(left,(a-top)/floorHeight);
+                uv[v+1]=new Vector2(left,0);
+                uv[v+2]=new Vector2(right,(b-top)/floorHeight);
+                uv[v+3]=new Vector2(right,0);
+                triangles[t++]=v; triangles[t++]=v+1; triangles[t++]=v+2;
+                triangles[t++]=v+2; triangles[t++]=v+1; triangles[t++]=v+3;
+                v+=4;
+            }
+            for(int j=0;j<entry.roofs;j++)
+            {
+                for(int k=0;k<3;k++) vertices[v+k]=new Vector3(reader.ReadSingle(),0,reader.ReadSingle());
+                float y=reader.ReadSingle(), style=reader.ReadSingle();
+                for(int k=0;k<3;k++)
+                {
+                    vertices[v].y=y;
+                    uv[v]=new Vector2((style+.9375f)/8,.5f);
+                    triangles[t++]=v++;
+                }
+            }
+            var mesh=new Mesh { name=$"Buildings {cell}", indexFormat=IndexFormat.UInt32,
+                                vertices=vertices, uv=uv, triangles=triangles };
+            mesh.RecalculateNormals();
+            mesh.UploadMeshData(true);
+            var obj=new GameObject(mesh.name);
+            obj.transform.SetParent(transform,false);
+            var filter=obj.AddComponent<MeshFilter>();
+            filter.sharedMesh=mesh;
+            obj.AddComponent<MeshRenderer>().sharedMaterial=finish;
+            return filter;
+        }
+
+        void LateUpdate()
+        {
+            Rect bounds=explorer.bounds;
+            var p=explorer.transform.position;
+            var here=new Vector2((p.x-bounds.xMin)/Size,(bounds.yMax-p.z)/Size);
+            var focus=here;
+            var f=explorer.transform.forward;
+            if (f.y<-.05f)
+                focus+=new Vector2(f.x,-f.z)*Mathf.Clamp((p.y-40)/-f.y,0,4000)/Size;
+            queue.Clear();
+            evict.Clear();
+            foreach(var pair in loaded)
+            {
+                var centre=new Vector2(pair.Key%Columns+.5f,pair.Key/Columns+.5f);
+                if (p.y>7000 || Vector2.Distance(centre,focus)>7.5f) evict.Add(pair.Key);
+            }
+            foreach(int key in evict)
+            {
+                Destroy(loaded[key].sharedMesh);
+                Destroy(loaded[key].gameObject);
+                loaded.Remove(key);
+            }
+            if (p.y>6500) return;
+            int col=Mathf.FloorToInt(focus.x), row=Mathf.FloorToInt(focus.y);
+            for(int j=Mathf.Max(0,row-7);j<=Mathf.Min(Rows-1,row+7);j++)
+                for(int i=Mathf.Max(0,col-7);i<=Mathf.Min(Columns-1,col+7);i++)
+                {
+                    int cell=j*Columns+i;
+                    if (!index.ContainsKey(cell) || loaded.ContainsKey(cell)) continue;
+                    float d=Vector2.Distance(focus,new Vector2(i+.5f,j+.5f));
+                    if (d<6.5f) queue.Add((d,cell));
+                }
+            queue.Sort();
+            for(int i=0;i<Math.Min(4,queue.Count);i++)
+                loaded.Add(queue[i].cell,Load(queue[i].cell));
+        }
+
+        void OnDestroy()
+        {
+            reader?.Dispose();
+            foreach(var item in loaded.Values) if(item) Destroy(item.sharedMesh);
+            Destroy(finish);
+            Destroy(atlas);
+        }
+    }
+}

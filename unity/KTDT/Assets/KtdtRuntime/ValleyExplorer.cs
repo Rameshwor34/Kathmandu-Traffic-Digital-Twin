@@ -8,12 +8,13 @@ namespace TrafficTwin.Client
         public ValleyReplay replay;
         public GameObject roads, roofs, facades;
         public Rect bounds;
+        public bool regional;
         public float overviewHeight = 15500;
-        public static readonly string[] Places = { "Overview", "Narayanhiti", "Patan", "Kirtipur", "Thimi", "Bhaktapur", "Valley flight" };
+        public static readonly string[] Places = { "Overview", "Narayanhiti", "Patan", "Kirtipur", "Thimi", "Bhaktapur", "Valley flight", "Street", "West" };
         // Local metres east and north in EPSG:32645, relative to the M14 origin.
         static readonly Vector2[] Targets = {
             Vector2.zero, new(-400,-50), new(450,-4800), new(-4313,-5071),
-            new(6193,-3259), new(10558,-4182), new(700,-1300)
+            new(6193,-3259), new(10558,-4182), new(700,-1300), new(50.35f,-6193.62f), new(-9904,-2188)
         };
         Camera view;
         float pitch, yaw, clock, clearance;
@@ -34,8 +35,8 @@ namespace TrafficTwin.Client
         public void Visit(int index)
         {
             var target = index == 0 ? bounds.center : Targets[index];
-            float height = index == 0 ? overviewHeight : index == 1 ? 180 : index == 6 ? 2600 : 1050;
-            pitch = index == 0 ? 89 : index == 6 ? 27 : 44;
+            float height = index == 0 ? overviewHeight : index == 1 ? 180 : index == 6 ? 2600 : index == 7 ? 18 : index == 8 ? 180 : 1050;
+            pitch = index == 0 ? 89 : index == 6 ? 27 : index == 7 ? 24 : 44;
             yaw = index == 6 ? 32 : 0;
             transform.rotation = Quaternion.Euler(pitch, yaw, 0);
             var point = new Vector3(target.x, 0, target.y);
@@ -61,10 +62,19 @@ namespace TrafficTwin.Client
             view.nearClipPlane = Mathf.Clamp(clearance * .002f, .15f, 20);
         }
 
+        public void ToggleTraffic()
+        {
+            if (!regional || !replay || !replay.enabled) return;
+            replay.controller = replay.controller=="regional" ? "actuated" : "regional";
+            replay.Load();
+            clock=0;
+        }
+
         void Update()
         {
+            if (Input.GetKeyDown(KeyCode.T)) ToggleTraffic();
             if (Input.GetKeyDown(KeyCode.H)) hud = !hud;
-            for (int i=0; i<Places.Length; i++)
+            for (int i=0; i<(regional ? Places.Length : 7); i++)
                 if (Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1+i))) Visit(i);
             if (Input.GetMouseButton(1))
             {
@@ -91,7 +101,7 @@ namespace TrafficTwin.Client
             if (Input.GetKeyDown(KeyCode.Space)) paused = !paused;
             if (Input.GetKeyDown(KeyCode.R)) clock = 0;
             if (!paused) clock = Mathf.Repeat(clock + Time.deltaTime * replay.rate, replay.FrameCount);
-            replay.Show((int)clock);
+            replay.Sample(clock);
         }
 
         void OnGUI()
@@ -117,19 +127,21 @@ namespace TrafficTwin.Client
             var p = transform.position;
             GUI.Label(new Rect(338,10,800,24),
                 $"UTM 45N     {334488.94+p.x:F0} E     {3066643.29+p.z:F0} N      •      {clearance:F0} m above surface      •      Heading {Mathf.Repeat(yaw,360):000}°", caption);
-            for (int i=0;i<Places.Length;i++)
-                if (GUI.Button(new Rect(16+99*i,37,95,27), $"{i+1}   {Places[i]}", button)) Visit(i);
-            if (roads && GUI.Button(new Rect(717,37,103,27), roads.activeSelf ? "Hide roads" : "Show roads", button))
+            for (int i=0;i<(regional ? Places.Length : 7);i++)
+                if (GUI.Button(new Rect(16+96*i,37,93,27), $"{i+1}   {Places[i]}", button)) Visit(i);
+            if (roads && GUI.Button(new Rect(887,37,103,27), roads.activeSelf ? "Hide roads" : "Show roads", button))
                 roads.SetActive(!roads.activeSelf);
-            if (roofs && GUI.Button(new Rect(827,37,119,27), roofs.activeSelf ? "Hide buildings" : "Show buildings", button))
+            if (roofs && GUI.Button(new Rect(995,37,119,27), roofs.activeSelf ? "Hide buildings" : "Show buildings", button))
             {
                 roofs.SetActive(!roofs.activeSelf);
-                facades.SetActive(roofs.activeSelf);
+                if (facades) facades.SetActive(roofs.activeSelf);
             }
             if (replay && replay.enabled)
             {
-                if (GUI.Button(new Rect(953,37,77,27), paused ? "Play" : "Pause", button)) paused = !paused;
-                GUI.Label(new Rect(1043,40,380,25), $"Corridor replay   /   {replay.controller}   {replay.Current+1}/{replay.FrameCount}", caption);
+                if (GUI.Button(new Rect(1119,37,77,27), paused ? "Play" : "Pause", button)) paused = !paused;
+                GUI.Label(new Rect(1000,10,355,25), $"Replay   /   {replay.controller}     {replay.Current+1}/{replay.FrameCount}", caption);
+                if (regional && GUI.Button(new Rect(1201,37,149,27),
+                    replay.controller=="regional" ? "T   Use corridor" : "T   Use regional", button)) ToggleTraffic();
             }
             GUI.Label(new Rect(16,h-28,w-24,25),
                 "WASD  Pan      Q/E  Height      Shift  Fast      Right drag  Look      Wheel  Zoom      Click  Approach      Space  Pause      R  Restart      H  Hide UI      |      Synthetic traffic", caption);

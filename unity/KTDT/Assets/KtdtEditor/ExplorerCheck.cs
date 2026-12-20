@@ -37,17 +37,26 @@ namespace Ktdt.Editor
                 var world=UnityEngine.Object.FindObjectOfType<RegionalWorld>();
                 var explorer=cam.GetComponent<ValleyExplorer>();
                 if (frames++==0) explorer.Visit(place);
-                if (frames<23) return;
+                if (frames<38) return;
                 var p=cam.transform.position;
                 if (!Physics.Raycast(new Vector3(p.x,5000,p.z), Vector3.down, out var ground,6500) ||
                     Mathf.Abs(ground.point.y-world.Height(p.x,p.z))>.1f)
                     throw new InvalidOperationException("Terrain mismatch at "+p);
+                var buildings=explorer.roofs.GetComponent<ValleyBuildings>();
+                if (place>0 && buildings.ActiveTiles==0) throw new InvalidOperationException("Missing buildings");
+                if (place==1)
+                {
+                    explorer.ToggleTraffic();
+                    if (explorer.replay.controller!="actuated") throw new InvalidOperationException("Corridor switch");
+                    explorer.ToggleTraffic();
+                    if (explorer.replay.controller!="regional") throw new InvalidOperationException("Regional switch");
+                }
                 int vehicles=explorer.replay.GetComponent<ValleyVehicles>().Count;
                 if (vehicles==0 || explorer.replay.FrameCount!=121 || world.TotalBatches==0 ||
                     (place>0 && world.ActiveBatches==0))
                     throw new InvalidOperationException($"Missing layers {vehicles} {world.ActiveBatches}");
-                Debug.Log($"KTDT view {ValleyExplorer.Places[place]} at {p} with {vehicles} vehicles and {world.ActiveBatches}/{world.TotalBatches} road batches");
-                if (place==0 || place==1 || place==5 || place==6) Capture(cam,ValleyExplorer.Places[place]);
+                Debug.Log($"KTDT view {ValleyExplorer.Places[place]} at {p} with {vehicles} vehicles and {world.ActiveBatches}/{world.TotalBatches} road batches and {buildings.ActiveTiles} building tiles");
+                if (place==0 || place==1 || place==5 || place>=6) Capture(cam,ValleyExplorer.Places[place]);
                 frames=0;
                 if (++place==ValleyExplorer.Places.Length)
                 {

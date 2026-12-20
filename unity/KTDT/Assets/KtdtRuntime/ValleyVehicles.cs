@@ -6,6 +6,7 @@ namespace TrafficTwin.Client
 {
     public sealed class ValleyVehicles : MonoBehaviour
     {
+        public StreetTraffic street;
         public Mesh cube;
         public Material moving, halted, glass;
         public int Count { get; private set; }
@@ -16,6 +17,13 @@ namespace TrafficTwin.Client
 
         public void SetVehicles(List<VehicleState> vehicles)
         {
+            if (street && street.replay.enabled && street.replay.controller=="regional")
+            {
+                street.SetVehicles(vehicles);
+                Count=vehicles.Count;
+                return;
+            }
+            if (street) street.Clear();
             rolling.Clear();
             stopped.Clear();
             windows.Clear();
@@ -56,6 +64,7 @@ namespace TrafficTwin.Client
 
         public void Render()
         {
+            if (street && street.replay.enabled && street.replay.controller=="regional") return;
             Draw(rolling,moving);
             Draw(stopped,halted);
             Draw(windows,glass);

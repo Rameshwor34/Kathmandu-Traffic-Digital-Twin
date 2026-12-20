@@ -122,6 +122,11 @@ def test_regional_replay():
     assert meta["controller"] == "regional" and meta["frames"] == 121
     assert len(meta["signals"]) == stats["signal_count"] == 48
     assert meta["origin"] == [334488.94, 3066643.29]
+    heads = json.loads((DATA/"heads.json").read_text())["heads"]
+    assert len(heads) == stats["signal_heads"] > 0
+    for h in heads:
+        assert 0 <= h["signal"] < len(meta["signals"])
+        assert h["dx"]**2 + h["dz"]**2 == pytest.approx(1)
     ids = set()
     samples = moving_south = 0
     for t in range(181, 302):
@@ -129,6 +134,7 @@ def test_regional_replay():
         assert now == t and n > 0
         signals = block()
         assert len(signals["states"]) == len(signals["queues"]) == 48
+        assert all(0 <= h["link"] < len(signals["states"][h["signal"]]) for h in heads)
         frame = set()
         for _ in range(n):
             vehicle, kind, x, z, angle, speed = struct.unpack("<IBffff", stream.read(21))

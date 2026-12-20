@@ -1,4 +1,5 @@
 {
+  "signal_heads": 124,
   "network_sha256": "053f1dd9a41e7e39dcc6026274ef0f31956e4e26d79e54c445522764215fa914",
   "seed": 221,
   "scheduled": 1200,

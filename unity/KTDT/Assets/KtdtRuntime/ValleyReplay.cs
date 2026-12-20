@@ -21,6 +21,9 @@ namespace TrafficTwin.Client
         readonly List<(double time, JObject signals, List<VehicleState> vehicles)> frames = new();
         double start;
         ValleyVehicles layer;
+        readonly List<VehicleState> blended = new();
+        readonly Dictionary<string,VehicleState> following = new();
+        int prepared = -1;
 
         static JObject ReadBlock(BinaryReader reader)
         {
@@ -31,7 +34,7 @@ namespace TrafficTwin.Client
 
         public void Load()
         {
-            if (!new[]{"actuated","webster","fixed_time","coordinated","max_pressure"}.Contains(controller))
+            if (!new[]{"actuated","webster","fixed_time","coordinated","max_pressure","regional"}.Contains(controller))
                 throw new InvalidDataException("Unknown controller");
             layer = GetComponent<ValleyVehicles>();
             var raw = File.ReadAllBytes(Path.Combine(Application.streamingAssetsPath,controller+".ktdt"));
@@ -44,6 +47,7 @@ namespace TrafficTwin.Client
             var meta = ReadBlock(reader);
             if ((string)meta["controller"]!=controller || (double)meta["origin"][0]!=334488.94 ||
                 (double)meta["origin"][1]!=3066643.29) throw new InvalidDataException("Wrong frame of reference");
+            prepared = -1;
             frames.Clear();
             Current = -1;
             for(int i=0;i<(int)meta["frames"];i++)
@@ -69,9 +73,41 @@ namespace TrafficTwin.Client
         {
             if (index==Current) return;
             var frame = frames[index];
-            layer.SetVehicles(frame.vehicles);
             Signals = frame.signals;
+            layer.SetVehicles(frame.vehicles);
             Current = index;
+        }
+
+        // Display only. Do not interpolate IDs across departures, removals or loop boundaries.
+        public void Sample(float clock)
+        {
+            int index = (int)clock;
+            if (index+1 >= frames.Count) { Show(index); return; }
+            var current = frames[index];
+            if (prepared != index)
+            {
+                following.Clear();
+                foreach (var v in frames[index+1].vehicles) following.Add(v.Id,v);
+                while (blended.Count < current.vehicles.Count) blended.Add(new VehicleState());
+                if (blended.Count > current.vehicles.Count)
+                    blended.RemoveRange(current.vehicles.Count,blended.Count-current.vehicles.Count);
+                prepared=index;
+            }
+            float t=clock-index;
+            for (int i=0;i<blended.Count;i++)
+            {
+                var a=current.vehicles[i];
+                if (!following.TryGetValue(a.Id,out var b)) b=a;
+                var v=blended[i];
+                v.Id=a.Id; v.TypeId=a.TypeId;
+                v.EastingM=a.EastingM+(b.EastingM-a.EastingM)*t;
+                v.NorthingM=a.NorthingM+(b.NorthingM-a.NorthingM)*t;
+                v.SpeedMps=a.SpeedMps+(b.SpeedMps-a.SpeedMps)*t;
+                v.HeadingDeg=Mathf.LerpAngle((float)a.HeadingDeg,(float)b.HeadingDeg,t);
+            }
+            Signals=current.signals;
+            Current=index;
+            layer.SetVehicles(blended);
         }
 
         void Start()

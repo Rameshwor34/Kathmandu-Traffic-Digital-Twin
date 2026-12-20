@@ -20,7 +20,7 @@ namespace TrafficTwin.Client
         float west, north;
         float[] heights;
         Material surface;
-        Texture2D satellite;
+        Texture2D satellite, asphalt, paving;
         readonly Material[] roadMaterials = new Material[3];
         BinaryReader reader;
         readonly List<(Vector2 centre, int kind, int count, long offset)> entries = new();
@@ -53,8 +53,10 @@ namespace TrafficTwin.Client
                 for (int i=0; i<nx; i+=64) TerrainPatch(i,j);
             Physics.SyncTransforms();
 
-            roadMaterials[0] = roadSource;
-            roadMaterials[1] = new Material(roadSource) { color = new Color(.64f,.61f,.56f) };
+            asphalt = Paving(false);
+            paving = Paving(true);
+            roadMaterials[0] = new Material(roadSource) { mainTexture=asphalt };
+            roadMaterials[1] = new Material(roadSource) { color = new Color(.64f,.61f,.56f), mainTexture=paving };
             roadMaterials[2] = new Material(roadSource) { color = new Color(.95f,.91f,.77f) };
             reader = new BinaryReader(File.OpenRead(Data("streets.bin")));
             if (new string(reader.ReadChars(4)) != "KTR1") throw new InvalidDataException("Road version");
@@ -71,6 +73,23 @@ namespace TrafficTwin.Client
             }
             if (reader.BaseStream.Position != reader.BaseStream.Length)
                 throw new InvalidDataException("Road length mismatch");
+        }
+
+        static Texture2D Paving(bool sidewalk)
+        {
+            var tex=new Texture2D(256,256,TextureFormat.RGB24,true) { anisoLevel=8 };
+            var pixels=new Color32[256*256];
+            var rng=new System.Random(721);
+            for (int i=0;i<pixels.Length;i++)
+            {
+                int x=i%256, y=i/256;
+                bool seam=sidewalk && (y%32==0 || (x+y/32%2*32)%64==0);
+                byte v=(byte)(seam ? 125 : rng.Next(sidewalk ? 206 : 175,256));
+                pixels[i]=new Color32(v,v,v,255);
+            }
+            tex.SetPixels32(pixels);
+            tex.Apply(true,true);
+            return tex;
         }
 
         static MeshFilter Spawn(Transform parent, Mesh mesh, Material material)
@@ -123,11 +142,13 @@ namespace TrafficTwin.Client
             reader.BaseStream.Position=entry.offset;
             var points=new Vector3[4*entry.count];
             var triangles=new int[6*entry.count];
+            var uv=new Vector2[points.Length];
             float lift=entry.kind==0 ? .21f : entry.kind==1 ? .34f : .25f;
             for (int i=0;i<points.Length;i++)
             {
                 float x=reader.ReadSingle(), z=reader.ReadSingle();
                 points[i]=new Vector3(x,Height(x,z)+lift,z);
+                uv[i]=new Vector2(x,z)*.25f;
             }
             for (int n=0;n<entry.count;n++)
             {
@@ -136,7 +157,7 @@ namespace TrafficTwin.Client
                 triangles[t+3]=i+2; triangles[t+4]=i+1; triangles[t+5]=i+3;
             }
             var mesh=new Mesh { name=$"Streets {id}", indexFormat=IndexFormat.UInt32,
-                                vertices=points, triangles=triangles };
+                                vertices=points, uv=uv, triangles=triangles };
             // Aprons and opposite sidewalks can have opposite winding.
             var normals=new Vector3[points.Length];
             Array.Fill(normals,Vector3.up);
@@ -180,8 +201,10 @@ namespace TrafficTwin.Client
                 explorer.Visit(i);
                 for (int frame=0; frame<24; frame++) yield return null;
                 int vehicles=explorer.replay.GetComponent<ValleyVehicles>().Count;
-                Debug.Log($"KTDT player {ValleyExplorer.Places[i]}: {vehicles} vehicles, {ActiveBatches} road batches");
-                if (vehicles==0 || (i>0 && ActiveBatches==0))
+                int blocks=explorer.roofs.GetComponent<ValleyBuildings>().ActiveTiles;
+                int signals=explorer.replay.GetComponent<StreetTraffic>().HeadCount;
+                Debug.Log($"KTDT player {ValleyExplorer.Places[i]}: {vehicles} vehicles, {ActiveBatches} road batches, {blocks} building tiles, {signals} heads");
+                if (vehicles==0 || signals==0 || (i>0 && (ActiveBatches==0 || blocks==0)))
                 {
                     Application.Quit(1);
                     yield break;
@@ -198,6 +221,9 @@ namespace TrafficTwin.Client
             foreach (var filter in GetComponentsInChildren<MeshFilter>()) Destroy(filter.sharedMesh);
             Destroy(satellite);
             Destroy(surface);
+            Destroy(asphalt);
+            Destroy(paving);
+            Destroy(roadMaterials[0]);
             Destroy(roadMaterials[1]);
             Destroy(roadMaterials[2]);
         }
