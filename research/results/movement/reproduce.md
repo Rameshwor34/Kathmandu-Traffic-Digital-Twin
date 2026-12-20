@@ -1,0 +1,90 @@
+# Movement controller reproduction
+
+Use the S6 subnet, S8 route cache, Python environment and SUMO 1.29.0
+described in [the S8 methods](../../methodology/s8.md). Install the matching
+in-process SUMO bindings into the ignored cache. The experiment ran on
+Windows with Python 3.12. The bindings printed a PyArrow version warning.
+These scripts use XML and CSV for simulation I/O. We checked the new runner
+against archived TraCI data before using the results.
+
+```powershell
+$env:OPENBLAS_NUM_THREADS = "1"
+python -m pip install --no-deps --target .ktdt_cache/simlib libsumo==1.29.0 traci==1.29.0 sumolib==1.29.0
+python scripts/movement_runs.py
+python scripts/check_movement.py
+python scripts/movement_dqn.py train
+python scripts/movement_dqn.py prior
+python scripts/movement_dqn.py unguarded
+python scripts/movement_dqn.py learned
+python scripts/movement_dqn.py test
+python scripts/movement_dqn.py stress
+python scripts/movement_dqn.py ablate
+python scripts/movement_merge.py
+python scripts/compare_movement.py
+python scripts/movement_dqn.py bounded
+python scripts/movement_dqn.py deadline
+python scripts/movement_stress.py
+python scripts/movement_stress.py --evaluate
+python scripts/movement_stress.py --ablate
+python scripts/movement_holdout.py
+python scripts/report_movement.py
+python scripts/movement_fallback.py
+```
+
+The train step saves a candidate under `.ktdt_cache/movement/weights.json`.
+Evaluation reads the frozen [weights](weights.json) from this directory.
+The runner checks the original route hashes and monitors displayed signals.
+It reconciles full and measured teleport counts with SUMO warnings. Nine
+actuated and nine fixed-time seed-201 reruns matched every common archived
+metric for the same routes. A further check of three seed-201 high-load
+max-pressure runs also matched.
+
+## Controller and tuning
+
+A shared Double DQN scores holding the current green or requesting the
+highest-scoring competing stage. Every three seconds after minimum green,
+vehicles within 150 m are grouped by the next signal and turn. A turn
+receives full weight for protected service or when no protection exists.
+Yielding service receives 5% weight when protection is available. Closer
+and longer-waiting vehicles contribute more. The observation includes
+scores, nearby traffic, wait ages, total demand score, green age and
+junction identity. This assumes perfect turn detection and a known
+scenario demand level. A field implementation would need estimates.
+
+At 2,500 and 3,000 vehicles/h, Keshar Mahal and Durbar Marg use detector
+control with stage-specific duration bounds. Durbar Marg's last protected
+turn gets a 14-second minimum at 3,000. Below 2,500, all four intersections
+use movement decisions. Existing yellow, all-red, minimum green and
+movement compatibility rules remain active.
+
+The training data comprise 31,221 transitions on 18 runs using seeds
+103 and 104, three patterns and volumes of 1,500, 2,500 and 3,000.
+The behaviour policy mixes a pressure rule with 25% random exploration at
+unforced decisions. Reward penalizes cumulative local stopped queues
+between decisions, with a per-second discount of 0.975. The shared network
+has 32 hidden ReLU units. Training used 12,000 batches of 128 and refreshed
+the target every 400 updates. Seed 105 informed development. The initial
+hybrid's high-load guard and western timing were revised together, so
+their individual effects cannot be identified from those validation runs.
+
+In the bounded version a hold vote sets the pressure margin to 12 and a
+switch vote sets it to 8, compared with 10 for the rule. The margin scales
+with immediate traffic on the current movement. An overdue competing stage
+can take precedence at 60 s. The earliest version lacked this priority.
+The separate arterial experiment tried actuation on three junctions and
+selected a 22 s turn minimum from 6, 14 and 22 on development seeds.
+[Its results](arterial.csv) remain separate from the main comparison.
+
+## Interpretation
+
+Delay includes departure delay and time loss for the cohort scheduled in
+[600, 2400). Queues and throughput use the S8 definitions. Incomplete trips
+sum unfinished and never-inserted vehicles. Delay is a lower bound for these
+trips. Full-run teleport starts include warm-up and drain through 3,600 s.
+All headline comparisons retain SUMO's 300 s waiting-time rule.
+
+The paired bootstrap uses 10,000 resamples of whole seeds, keeping patterns
+and volumes together. Negative differences favour the hybrid. Intervals
+describe seed variation only. The design evolved after inspecting S8, so
+these comparisons are exploratory. No interval is reported for the four
+new seeds. Their results describe synthetic demand only.

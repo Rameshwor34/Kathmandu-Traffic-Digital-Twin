@@ -52,10 +52,48 @@ class Movement(_StageController):
         super().start(conn, signals)
 
     def prepare(self, conn):
-        pass
+        self.served_phase = None
+        if self.mode == "reserve":
+            self.previous = {}
+            self.counts["extensions"] = 0
+        if self.mode == "relief":
+            self.counts["extensions"] = 0
 
     def step(self, conn, time_s):
         self.now = time_s
+        if self.mode == "reserve":
+            for signal, target, lanes, duration in (
+                ("durbar_marg", 3, ("169442477_2",), 10),
+                ("313286659", 0, ("171215516#0_1", "171215516#1_1", "172138201#0_1"), 30),
+            ):
+                phase = conn.trafficlight.getPhase(signal)
+                if phase == target and self.previous.get(signal) != phase:
+                    if any(conn.vehicle.getWaitingTime(v) >= 90 for lane in lanes
+                           for v in conn.lane.getLastStepVehicleIDs(lane)):
+                        conn.trafficlight.setPhaseDuration(signal, duration - 1)
+                        self.counts["extensions"] += 1
+                self.previous[signal] = phase
+        if self.mode == "relief":
+            s = "durbar_marg"
+            phase = conn.trafficlight.getPhase(s)
+            if phase != self.served_phase:
+                self.served_phase = phase
+                self.since = time_s
+                # Recheck at entry to either short protected-turn phase.
+                if phase in (3, 9):
+                    state = conn.trafficlight.getRedYellowGreenState(s)
+                    blocked = (v for e in self.context.approaches[s]
+                               for v in conn.edge.getLastStepVehicleIDs(e)
+                               if conn.vehicle.getWaitingTime(v) >= 150)
+                    for v in blocked:
+                        tls = conn.vehicle.getNextTLS(v)
+                        if (tls and tls[0][0] == s and 0 <= tls[0][2] <= 30
+                                and tls[0][1] >= 0 and state[tls[0][1]] == "G"):
+                            conn.trafficlight.setPhaseDuration(s, 19)
+                            self.counts["extensions"] += 1
+                            break
+            if time_s-self.since >= 60:
+                raise ValueError("maximum green exceeded")
         if self.mode == "train":
             for s, (start, _, _) in self.last.items():
                 queue = sum(conn.edge.getLastStepHaltingNumber(e) for e in self.context.approaches[s])
@@ -96,10 +134,11 @@ class Movement(_StageController):
                       *np.eye(4)[self.ids.index(s)]])
         fixed = action_mask(x)
         prior = int(score[other] > score[current] + 10*min(1, near[current]) + .1)
-        if self.mode in ("bounded", "deadline"):
+        if self.mode in ("bounded", "deadline", "fallback", "relief", "reserve"):
             # A busy through stage must not repeatedly outrank an old protected turn.
             urgent = max(range(len(stages)), key=oldest.__getitem__)
-            if oldest[urgent] >= 60 and urgent != current and oldest[urgent] > oldest[current]:
+            limit = 150 if self.mode in ("fallback", "relief", "reserve") else 60
+            if oldest[urgent] >= limit and urgent != current and oldest[urgent] > oldest[current]:
                 other, fixed = urgent, 1
                 self.counts["priority"] += 1
         if fixed >= 0:
@@ -144,7 +183,7 @@ def episode(demand, mode, bias):
         seed = int(demand[-4:])*100 + demands(int(demand[-4:])).index(demand)
     policy = Movement(inputs(SWEEP)[-1], bias, mode, seed, level)
     row = run(demand, mode+str(bias), policy)
-    if mode in ("bounded", "deadline"):
+    if mode in ("bounded", "deadline", "fallback", "relief", "reserve"):
         row["priority"] = policy.counts["priority"]
     row.update(policy.counts)
     return (row, policy.memory)
