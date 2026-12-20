@@ -1,0 +1,19 @@
+{
+  "candidates": 686964,
+  "repaired": 0,
+  "features": 556638,
+  "polygon_parts": 556687,
+  "height_clamped": 31,
+  "walls": 2530377,
+  "roof_triangles": 1417399,
+  "height_sources": {
+    "class_default": 535429,
+    "osm_height": 298,
+    "levels_x3": 18764,
+    "global_default": 2147
+  },
+  "tiles": 5258,
+  "tile_size_m": 480,
+  "sha256": "600d8993c7483752f1b12e002dcf60d24cdfdb5ea434e29c6f08931d12786d89",
+  "terrain_sha256": "146424ad8a0b49422935b1f38028cccb83fdc6f4de6d3741a6fbe28c60ee7890"
+}

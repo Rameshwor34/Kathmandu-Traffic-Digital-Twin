@@ -113,6 +113,7 @@ def roads():
     counts = Counter()
     length = 0.
     junctions = {}
+    degree = Counter()
     span = shp.box(X0+20, Z0-NZ*30+20, X0+NX*30-20, Z0-20)
 
     def emit(kind, quads):
@@ -137,12 +138,18 @@ def roads():
                 counts[kind] += 1
                 length += part.length
                 half = width(tags)*.5
-                for x, z in part.coords:
+                for index, (x, z) in enumerate(part.coords):
                     key = (round(x, 2), round(z, 2))
+                    degree[key] += 1 if index in (0, len(part.coords)-1) else 2
                     old = junctions.get(key)
                     junctions[key] = (1, half) if old is None else (old[0]+1, max(old[1], half))
                 pts = np.asarray(shp.segmentize(part, 4).coords)
                 emit(0, ribbon(pts, -half, half))
+                # Narrow edge lines for mapped arterial classes. Clip at intersecting roads below.
+                if kind in ("trunk", "primary", "secondary") and half >= 3:
+                    for side in (-1, 1):
+                        edge = side*(half-.26)
+                        emit(2, ribbon(pts, edge-.075, edge+.075))
                 sidewalk = tags.get("sidewalk")
                 for name, sign in (("left", -1), ("right", 1)):
                     if sidewalk in (name, "both"):
@@ -163,17 +170,30 @@ def roads():
         centre = np.tile([x, z], (6, 1))
         emit(0, np.stack([centre, ring[0:-1:2], ring[2::2], ring[1::2]], axis=1))
         counts["shared_nodes"] += 1
+    # Keep sidewalks and paint out of the junction opening, including T junctions
+    # where one road continues through the shared node.
+    nodes = [p for p, n in degree.items() if n >= 3]
+    openings = shp.STRtree(shp.buffer(shp.points(nodes), [junctions[p][1]+1.0 for p in nodes]))
     totals = Counter()
     with (OUT/"streets.bin").open("wb") as f:
-        f.write(struct.pack("<4si", b"KTR1", len(tiles)))
+        f.write(struct.pack("<4si", b"KTR1", 0))
+        batches = 0
         for (code, kind), chunks in sorted(tiles.items()):
             quads = np.concatenate(chunks)
             if not np.isfinite(quads).all():
                 raise ValueError("nonfinite coordinates")
+            if kind:
+                occupied = openings.query(shp.points(quads.mean(axis=1)), predicate="intersects")[0]
+                quads = np.delete(quads, np.unique(occupied), axis=0)
+                if not len(quads):
+                    continue
+            batches += 1
             f.write(struct.pack("<3i", code, kind, len(quads)))
             f.write(quads.tobytes())
             totals[("asphalt", "sidewalk", "marking")[kind]] += len(quads)
-    return dict(parts=counts, kilometres=round(length/1000, 2), quads=totals, batches=len(tiles))
+        f.seek(4)
+        f.write(struct.pack("<i", batches))
+    return dict(parts=counts, kilometres=round(length/1000, 2), quads=totals, batches=batches)
 
 
 if __name__ == "__main__":

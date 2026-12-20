@@ -1,0 +1,115 @@
+"""Triangulate the regional OSM inventory in bounded batches for streaming in Unity."""
+from collections import Counter, defaultdict
+from itertools import islice
+import json
+import struct
+
+from bake_buildings_real import _parse_height, _parse_levels, _estimate_height
+from bake_explorer import CACHE, OUT, WEST, NORTH, NX, NZ, ORIGIN, PROJ, X0, Z0, np, shp, digest
+
+
+def elevation(xy, dem):
+    u, v = (xy[:, 0]-X0)/30, (Z0-xy[:, 1])/30
+    i = np.clip(np.floor(u).astype(int), 0, NX-1)
+    j = np.clip(np.floor(v).astype(int), 0, NZ-1)
+    a, b = u-i, v-j
+    return np.where(a+b <= 1, dem[j,i]*(1-a-b)+dem[j,i+1]*a+dem[j+1,i]*b,
+                    dem[j+1,i+1]*(a+b-1)+dem[j+1,i]*(1-a)+dem[j,i+1]*(1-b))
+
+
+def height(row):
+    value = _parse_height(row[2])
+    if value is not None:
+        return value, "osm_height"
+    return _estimate_height(row[1], _parse_levels(row[3]))
+
+
+def main():
+    dem = np.fromfile(OUT/"surface.bin", dtype="<f4", offset=20).reshape(NZ+1,NX+1)
+    bounds = shp.box(WEST+1, NORTH-NZ*30+1, WEST+NX*30-1, NORTH-1)
+    tiles = defaultdict(list)
+    sources = Counter()
+    stats = Counter()
+    with (CACHE/"areas.jsonl").open(encoding="utf8") as f:
+        while rows := list(map(json.loads, islice(f, 8000))):
+            stats["candidates"] += len(rows)
+            geo = shp.transform(shp.from_wkb([r[4] for r in rows]), PROJ.transform, interleaved=False)
+            bad = ~shp.is_valid(geo)
+            stats["repaired"] += int(bad.sum())
+            geo[bad] = shp.make_valid(geo[bad])
+            ids = np.flatnonzero(shp.intersects(geo, bounds))
+            if not len(ids):
+                continue
+            shapes = geo[ids]
+            clip = ~shp.contains(bounds, shapes)
+            shapes[clip] = shp.intersection(shapes[clip], bounds)
+            poly, owner = shp.get_parts(shapes, return_index=True)
+            # Repairs can produce a geometry collection containing multipolygons.
+            poly, nested = shp.get_parts(poly, return_index=True)
+            valid = (shp.get_type_id(poly)==3) & (shp.area(poly) >= 1)
+            poly = shp.orient_polygons(poly[valid])
+            if not len(poly):
+                continue
+            orig = ids[owner[nested[valid]]]
+            unique, inv = np.unique(orig, return_inverse=True)
+            stats["features"] += len(unique)
+            stats["polygon_parts"] += len(poly)
+            h, source = zip(*(height(rows[i]) for i in unique))
+            sources.update(source)
+            stats["height_clamped"] += int(((np.array(h)<1) | (np.array(h)>120)).sum())
+            heights = np.clip(h, 1, 120)[inv]
+            style = np.array([(rows[i][0]*2654435761 >> 15) % 8 for i in unique])[inv]
+            centres = shp.get_coordinates(shp.point_on_surface(poly))-ORIGIN
+            cells = np.floor((centres-[X0,Z0])/[480,-480]).astype(int)
+            codes = cells[:,0]+84*cells[:,1]
+            base = elevation(centres, dem)
+            rings, parent = shp.get_rings(poly, return_index=True)
+            xy, ring = shp.get_coordinates(rings, return_index=True)
+            xy -= ORIGIN
+            building = parent[ring]
+            ground = elevation(xy,dem)
+            high = base.copy()
+            np.maximum.at(high,building,ground)
+            top = high+heights
+            bottom = np.minimum(ground,base[building])-.45
+            k = np.flatnonzero(ring[:-1]==ring[1:])
+            walls = np.column_stack((xy[k], xy[k+1], bottom[k], bottom[k+1],
+                                     top[building[k]], style[building[k]])).astype("<f4")
+            triangles, roof = shp.get_parts(shp.constrained_delaunay_triangles(poly), return_index=True)
+            corners = shp.get_coordinates(triangles).reshape(-1,4,2)[:,:3]-ORIGIN
+            reverse = shp.is_ccw(shp.get_exterior_ring(triangles))
+            corners[reverse] = corners[reverse,::-1]
+            roofs = np.column_stack((corners.reshape(-1,6),top[roof],style[roof])).astype("<f4")
+            if not np.isfinite(walls).all() or not np.isfinite(roofs).all():
+                raise ValueError("nonfinite building")
+            for values, keys, kind in ((walls,codes[building[k]],0), (roofs,codes[roof],1)):
+                order = np.argsort(keys,kind="stable")
+                keys = keys[order]
+                values = values[order]
+                starts = np.r_[0,np.flatnonzero(np.diff(keys))+1,len(keys)]
+                for a,b in zip(starts,starts[1:]):
+                    tiles[int(keys[a]),kind].append(values[a:b].tobytes())
+            stats["walls"] += len(walls)
+            stats["roof_triangles"] += len(roofs)
+            if stats["candidates"] % 80000 == 0:
+                print(stats)
+    codes = sorted(set(code for code,_ in tiles))
+    tmp = CACHE/"buildings.tmp"
+    with tmp.open("wb") as output:
+        output.write(struct.pack("<4si", b"KTB1", len(codes)))
+        for code in codes:
+            walls, roofs = (b"".join(tiles[code,i]) for i in (0,1))
+            if not (0 <= code < 84*76 and walls and roofs):
+                raise ValueError(code)
+            output.write(struct.pack("<3i", code, len(walls)//32, len(roofs)//32))
+            output.write(walls)
+            output.write(roofs)
+    tmp.replace(OUT/"buildings.bin")
+    report = dict(stats, height_sources=sources, tiles=len(codes), tile_size_m=480,
+                  sha256=digest(OUT/"buildings.bin"), terrain_sha256=digest(OUT/"surface.bin"))
+    (CACHE/"buildings.json").write_text(json.dumps(report, indent=2)+"\n")
+    print(report)
+
+
+if __name__ == "__main__":
+    main()

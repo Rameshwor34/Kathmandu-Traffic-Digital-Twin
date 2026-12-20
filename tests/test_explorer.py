@@ -58,3 +58,86 @@ def test_all_batches_inside_surface(baker):
             np.testing.assert_array_equal(np.floor((z-pts[:, 0, 1])/960), code // 42)
         assert not f.read(1)
     assert {kind for _, kind in seen} == {0, 1, 2}
+
+
+def test_height_sources_and_route_constraints(monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT/"scripts"))
+    from bake_regional_buildings import height
+    from bake_regional_traffic import allowed, extend
+    import random
+    assert height([1, "house", "8 m", "4"]) == (8, "osm_height")
+    assert height([2, "house", None, "4"]) == (12, "levels_x3")
+    assert height([3, "unknown", None, None]) == (3, "global_default")
+    assert allowed({"allow": "motorcycle passenger"})
+    assert not allowed({"disallow": "passenger"})
+    assert not allowed({"allow": "pedestrian"})
+    assert extend("a", {"a": ["b"], "b": ["a"]}, {"a": 15, "b": 15},
+                  {"a"}, random.Random(1)) == ["b"]
+
+
+@pytest.mark.skipif(not (DATA/"buildings.bin").exists(), reason="regional buildings absent")
+def test_all_regional_buildings():
+    import hashlib
+    import json
+    stats = json.loads((ROOT/"research/results/explorer/buildings.json").read_text())
+    seen = set()
+    walls = roofs = 0
+    with (DATA/"buildings.bin").open("rb") as f:
+        assert hashlib.file_digest(f, "sha256").hexdigest() == stats["sha256"]
+        f.seek(0)
+        magic, tiles = struct.unpack("<4si", f.read(8))
+        assert magic == b"KTB1" and tiles == stats["tiles"]
+        for _ in range(tiles):
+            key, a, b = struct.unpack("<3i", f.read(12))
+            assert 0 <= key < 84*76 and key not in seen
+            assert 0 < a <= 200000 and 0 < b <= 200000
+            seen.add(key)
+            data = np.frombuffer(f.read((a+b)*32), dtype="<f4").reshape(a+b, 8)
+            assert np.isfinite(data).all()
+            assert (data[:a, 6] > np.maximum(data[:a, 4], data[:a, 5])).all()
+            assert data[:, 7].min() >= 0 and data[:, 7].max() <= 7
+            walls += a
+            roofs += b
+        assert not f.read(1)
+    assert walls == stats["walls"] and roofs == stats["roof_triangles"]
+    assert sum(stats["height_sources"].values()) == stats["features"]
+
+
+@pytest.mark.skipif(not (DATA.parent/"regional.ktdt").exists(), reason="regional replay absent")
+def test_regional_replay():
+    import hashlib
+    import io
+    import json
+    stats = json.loads((ROOT/"research/results/explorer/regional.json").read_text())
+    data = (DATA.parent/"regional.ktdt").read_bytes()
+    assert hashlib.sha256(data).hexdigest() == stats["replay_sha256"]
+    assert hashlib.sha256(data[:-32]).digest() == data[-32:]
+    stream = io.BytesIO(data[:-32])
+
+    def block():
+        return json.loads(stream.read(struct.unpack("<I", stream.read(4))[0]))
+
+    assert stream.read(8) == b"KTDT\x01\x00\x00\x00"
+    meta = block()
+    assert meta["controller"] == "regional" and meta["frames"] == 121
+    assert len(meta["signals"]) == stats["signal_count"] == 48
+    assert meta["origin"] == [334488.94, 3066643.29]
+    ids = set()
+    samples = moving_south = 0
+    for t in range(181, 302):
+        now, n = struct.unpack("<dI", stream.read(12))
+        assert now == t and n > 0
+        signals = block()
+        assert len(signals["states"]) == len(signals["queues"]) == 48
+        frame = set()
+        for _ in range(n):
+            vehicle, kind, x, z, angle, speed = struct.unpack("<IBffff", stream.read(21))
+            assert vehicle not in frame and kind < len(meta["types"])
+            assert -14464 < x < 25857 and -21629 < z < 14852 and speed >= 0
+            frame.add(vehicle)
+            moving_south += int(z < -5000 and speed > 1)
+        ids.update(frame)
+        samples += n
+    assert moving_south > 0
+    assert not stream.read()
+    assert len(ids) == stats["distinct_vehicles"] and samples == stats["samples"]
