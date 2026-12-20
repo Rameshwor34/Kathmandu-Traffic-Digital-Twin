@@ -1,9 +1,9 @@
 # Data inventory (counted roots)
 
-- Generated: 2026-12-18 by `python scripts/storage_report.py`
-- **Counted: 784400774 B (0.784 GB)** in 305 unique files (0 duplicate files excluded)
-- Provenance coverage: 100.0% (305/305 rows with source+licence)
-- Gross bytes under counted roots (before dedupe): 784400774 B
+- Generated: 2026-12-20 by `python scripts/storage_report.py`
+- **Counted: 1416437083 B (1.416 GB)** in 2611 unique files (0 duplicate files excluded)
+- Provenance coverage: 100.0% (2611/2611 rows with source+licence)
+- Gross bytes under counted roots (before dedupe): 1416437083 B
 - The 50-60 GB storage target is retired (DECISIONS ADR S2); size is not a goal.
 
 ## Data labels
@@ -14,11 +14,11 @@ are model outputs on synthetic demand, and `synthetic`/`superseded` files suppor
 | Label | Bytes | GB | Files | Meaning |
 |---|---|---|---|---|
 | observed | 0 | 0.000 | 0 | raw observed data (OSM extracts, satellite/DEM downloads) as acquired |
-| derived | 602921770 | 0.603 | 27 | products computed from observed sources (may embed model assumptions; see source) |
-| simulated | 45952961 | 0.046 | 88 | model outputs (SUMO runs, scenario packs, replays); NOT observed traffic |
+| derived | 1195240767 | 1.195 | 2290 | products computed from observed sources (may embed model assumptions; see source) |
+| simulated | 85637574 | 0.086 | 107 | model outputs (SUMO runs, scenario packs, replays); NOT observed traffic |
 | synthetic | 0 | 0.000 | 0 | placeholders or fallbacks; never observed, never valid for results |
 | superseded | 135474270 | 0.135 | 157 | kept for the record but invalid for any result (reason in SUPERSEDED_PREFIXES) |
-| project | 51773 | 0.000 | 33 | repo-authored files (code, configuration, Unity assets) |
+| project | 84472 | 0.000 | 57 | repo-authored files (code, configuration, Unity assets) |
 | cache | 0 | 0.000 | 0 | rebuildable cache |
 
 Superseded prefixes:
@@ -32,13 +32,13 @@ Superseded prefixes:
 | A open geospatial raw | 0 | 0.000 | 0 |
 | B derived terrain/imagery/meshes | 738432615 | 0.738 | 186 |
 | C SUMO scenario packs | 0 | 0.000 | 0 |
-| D SUMO simulation outputs | 45916386 | 0.046 | 86 |
+| D SUMO simulation outputs | 46103949 | 0.046 | 90 |
 | E ML datasets | 0 | 0.000 | 0 |
-| E ML models/logs | 0 | 0.000 | 0 |
-| F Unity Assets | 33771 | 0.000 | 31 |
-| F Unity Assets (Packages) | 18002 | 0.000 | 2 |
+| E ML models/logs | 316549 | 0.000 | 4 |
+| F Unity Assets | 594363650 | 0.594 | 2327 |
+| F Unity Assets (Packages) | 17491 | 0.000 | 2 |
 | G baked replay StreamingAssets | 0 | 0.000 | 0 |
 | H Windows player builds | 0 | 0.000 | 0 |
-| I rendered video/frames | 0 | 0.000 | 0 |
+| I rendered video/frames | 37202829 | 0.037 | 2 |
 
 Manifest: `data/MANIFEST.sha256` (path, SHA-256, bytes, category, label, source, licence, producing command). Legacy `data/generated/` (M0–M9 outputs) is outside the counted roots and not counted here.

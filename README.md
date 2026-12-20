@@ -8,10 +8,10 @@ A research-oriented, data-driven urban traffic digital twin for Kathmandu Valley
 
 - Build a geospatially grounded Kathmandu Valley road network (✅ M11: 5-municipality valley network extracted)
 - Estimate heterogeneous urban traffic demand (✅ M12: demand & simulation configs)
-- Develop computer-vision-based traffic observation (📋 M15+)
-- Benchmark spatial-temporal traffic forecasting (📋 M17+)
+- Develop computer-vision-based traffic observation (planned)
+- Benchmark traffic forecasting (M18 queue prediction pilot)
 - Compare classical controllers on shared traffic scenarios (S7–S8)
-- Build an interactive GIS and 3D digital twin (📋 M14+)
+- Build an interactive GIS and 3D digital twin (M14–M16)
 - Produce reproducible scientific experiments (✅ M10–M13: config, preflight, QA, storage manifest)
 
 ## Technology Stack (verified in `.venv`)
@@ -25,13 +25,13 @@ A research-oriented, data-driven urban traffic digital twin for Kathmandu Valley
 - YOLO, ByteTrack, OpenCV (📋 pending integration)
 
 ### Forecasting / ML
-- PyTorch, PyTorch Geometric, ARIMA, LSTM, DCRNN (📋 M18)
+- NumPy graph convolution for 30-second queue forecasts (M18)
 
 ### Reinforcement Learning
-- Stable-Baselines3, SUMO-RL, TraCI (📋 M18)
+- Shared DQN trained in SUMO via TraCI (M18)
 
 ### Visualization / 3D
-- S10 uses Three.js and Canvas. Unity project version 2022.3.62f3, render pipeline verification pending for M14.
+- S10 uses Three.js and Canvas. Unity 2022.3.62f3 uses URP 14.0.12 and Recorder 4.0.3.
 
 ## Research Principles (enforced in pipeline)
 
@@ -58,12 +58,14 @@ Compare any two of five controllers on the same synthetic traffic. The
 | | M11: Valley Network | ✅ Done | 5-municipality AOI (Kathmandu, Lalitpur, Bhaktapur, Madhyapur Thimi, Kirtipur), SUMO net, GraphML |
 | | M12: Demand & Sims | ✅ Done | OD matrices, SUMO route/simulation configs, scenario matrix |
 | | **M13: Terrain/Imagery/Buildings** | ✅ Done, revised in S4 | GLO-30, Sentinel-2 L2A, 233,825 retained OSM buildings |
-| | M14: Unity World | Pending | Reconcile the HDRP package manifest with the URP plan, bake terrain, imagery and buildings and check alignment in Unity |
-| | M15: Unity Vehicle Layer | In progress | Protocol receiver exists. Instanced vehicle rendering and live editor verification remain |
-| | M16: Replay Bake | In progress | S10 recorded web frames. Define the binary contract, implement the .ktdt baker and verify Unity playback |
-| **II** | M17: Scenario Sweeps | In progress | S8–S9 corridor comparisons complete. Integrate the category D sweep target into the build pipeline |
-| | M18: ML Layer | 📋 Pending | GNN/RL training, categories E |
-| | M19: Cinematic Renders | 📋 Pending | 4K Recorder captures, category I |
+| | M14: Unity World | Verified | Real S4 elevation, Sentinel imagery and 233,825 OSM buildings in URP |
+| | M15: Unity Vehicle Layer | Verified | Instanced traffic and loopback SUMO client |
+| | M16: Replay Bake | Verified | Five checksummed KTDT clips tested in Unity |
+| **II** | M17: Scenario Sweeps | Verified | 900 S8 runs and four analysis tables checked |
+| | M18: ML Layer | Pilot complete | [Graph forecasting and DQN results](research/results/m18/). Actuated beat DQN in all 12 test pairs |
+| | M19: Cinematic Renders | Verified | 10-second Unity Recorder flight at 3840 × 2160, 24 fps |
+
+See the [Unity and experiments guide](docs/M14-M19.md) for setup, controls, credits and limitations. Traffic covers four junctions with synthetic demand. Generated scenes, models and movies stay local.
 
 ## Quick Start (Windows PowerShell)
 
@@ -199,9 +201,9 @@ Key test categories:
 - M13R geodata (DEM/Sentinel/buildings manifests, CLI help, resolution, CRS)
 - Analytics contracts (connectivity, centrality, topology, vulnerability, control)
 
-## Legacy build pipeline (`python -m ktdt.build_all`)
+## Build pipeline (`python -m ktdt.build_all`)
 
-Stages (dependency-ordered, resumable, manifest-gated):
+M10–M13 are legacy build stages. Run M14–M19 explicitly with `--only`.
 
 | Stage | Target | Key Outputs |
 |-------|--------|-------------|
@@ -209,19 +211,14 @@ Stages (dependency-ordered, resumable, manifest-gated):
 | M11 | valley_network | `data/derived/valley_network/` (boundary, GraphML, SUMO net) |
 | M12 | demand_and_sims | `data/derived/demand_and_sims/` (OD, routes, scenarios) |
 | **M13** | **terrain_imagery_buildings** | **dem_utm.tif, sentinel_utm.tif, buildings.parquet** |
-| M14 | unity_world | 📋 Unity editor bakers (terrain, imagery, buildings) |
-| M15 | unity_vehicle_layer | 📋 Instanced rendering + live client |
-| M16 | replay_bake | 📋 .ktdt baker (per REPLAY_FORMAT.md) |
-| M17 | scenario_sweeps | 📋 Controllers × demand × seeds |
-| M18 | ml_layer | 📋 GNN/RL training |
-| M19 | cinematic_renders | 📋 4K Recorder captures |
+| M14 | unity_world | GeneratedWorld/Kathmandu.unity and renders/world.png |
+| M15 | unity_vehicle_layer | Instanced rendering and live client |
+| M16 | replay_bake | StreamingAssets/*.ktdt |
+| M17 | scenario_sweeps | Matched S8 result verification |
+| M18 | ml_layer | data/models/m18/ |
+| M19 | cinematic_renders | renders/corridor.mp4 |
 
-Run:
-```powershell
-$env:PROJ_DATA = ".\.venv\Lib\site-packages\rasterio\proj_data"
-.\.venv\Scripts\python -m ktdt.build_all --target-gb 56 --allow-synthetic
-# Second run → [cached] terrain_imagery_buildings (M13)
-```
+Follow the [stage instructions](docs/M14-M19.md) for the required inputs and command order.
 
 ## Documentation Index
 

@@ -2,14 +2,14 @@
   "comment": "Provenance defaults for counted corpus (directive v2 §5). Per-file rows override defaults. Roots without defaults fail provenance coverage until a fetcher/baker registers rows here — intentional. defaults_by_prefix (S4): matching path prefixes override the root default key by key, longest last; an optional 'label' sets the data label (see scripts/storage_report.py).",
   "defaults_by_root": {
     "unity/KTDT/Assets": {
-      "source": "repo-authored (M10 skeleton; third-party assets must be registered per-file when added)",
-      "licence": "Project source, private repo (no third-party assets yet)",
-      "command": "hand-authored in repo; see docs/CHECKPOINT.md M10"
+      "source": "KTDT Unity client code, editor settings and Unity asset metadata",
+      "licence": "Project source and configuration, Unity terms apply to Unity components",
+      "command": "Open unity/KTDT with Unity 2022.3.62f3, see docs/M14-M19.md"
     },
     "unity/KTDT/Packages": {
-      "source": "repo-authored Unity Package Manager manifest (M10 skeleton)",
-      "licence": "Project configuration, private repo (packages resolved by Unity at install time)",
-      "command": "hand-authored unity/KTDT/Packages/manifest.json; see unity/README / docs/ENVIRONMENT.md"
+      "source": "KTDT Unity Package Manager manifest and dependency resolution",
+      "licence": "Project configuration, individual Unity package licences apply",
+      "command": "Open unity/KTDT with Unity 2022.3.62f3, see docs/M14-M19.md"
     },
     "data/derived": {
       "source": "M11 valley extraction from pinned Nepal PBF (Geofabrik) clipped to Bagmati five-municipality union; SUMO net via netconvert --proj.utm --lefthand (eclipse-sumo 1.29.0)",
@@ -28,6 +28,36 @@
     }
   },
   "defaults_by_prefix": {
+    "unity/KTDT/Assets/GeneratedWorld/": {
+      "source": "S4 GLO-30 surface, Sentinel-2 RGB, OSM buildings and corridor geometry baked in Unity URP",
+      "licence": "Copernicus DEM and Sentinel notices in docs/M14-M19.md, OSM contributors ODbL 1.0, boundary CC BY 4.0 Open Knowledge Nepal",
+      "command": "python -m ktdt.build_all --only unity_world",
+      "label": "derived"
+    },
+    "unity/KTDT/Assets/StreamingAssets/": {
+      "source": "S10 synthetic SUMO controller clips with synchronized signals",
+      "licence": "Project-generated simulation outputs on OSM network (ODbL 1.0)",
+      "command": "python -m ktdt.build_all --only replay_bake",
+      "label": "simulated"
+    },
+    "data/models/m18/": {
+      "source": "M18 graph and DQN training on simulated S8 corridor demand",
+      "licence": "Project-generated models and simulation outputs",
+      "command": "python -m ktdt.build_all --only ml_layer",
+      "label": "simulated"
+    },
+    "renders/world.png": {
+      "source": "Unity URP view of the S4 surface, imagery and building meshes",
+      "licence": "Copernicus notices in docs/M14-M19.md, OSM contributors ODbL 1.0, boundary CC BY 4.0 Open Knowledge Nepal",
+      "command": "python -m ktdt.build_all --only unity_world",
+      "label": "derived"
+    },
+    "renders/corridor.mp4": {
+      "source": "Unity Recorder camera flight over S4 geodata with S10 synthetic SUMO traffic",
+      "licence": "Copernicus notices in docs/M14-M19.md, OSM contributors ODbL 1.0, boundary CC BY 4.0 Open Knowledge Nepal",
+      "command": "python -m ktdt.build_all --only cinematic_renders",
+      "label": "simulated"
+    },
     "data/derived/s4_geodata/dem/": {
       "source": "Copernicus DEM GLO-30 DSM tile N27 E085 (AWS copernicus-dem-30m COG, EGM2008 heights), bilinear to EPSG:32645 30 m, clipped to the pinned valley boundary (S4)",
       "licence": "Copernicus DEM GLO-30 licence https://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Data/DEM/resources/license/License-COPDEM-30.pdf; notice: produced using Copernicus WorldDEM-30 (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved",

@@ -1,8 +1,9 @@
 # STATE (update at every session end)
 
-Updated: 2026-12-19, S9 numerical review and S10 web replay
+Updated 2026-12-20 after the M14–M19 Unity and simulation work
 
 ## HEAD
+- M14–M19 through e37aa0d. See the [build and validation guide](M14-M19.md).
 - S9 replay runner at 24c3c0e, analysis at a2675c8 and results at 45fad15.
 - S8 results at 4ca2d23, frozen evaluation at d979ceb. Earlier:
 - After S7: the S7 docs commit, on top of the lane-use and controller commits. Earlier:
@@ -104,8 +105,7 @@ Updated: 2026-12-19, S9 numerical review and S10 web replay
   shared camera, queue comparison and signal links.
 
 ## Next
-- Keep M14–M19 active per the root roadmap. Check the Unity editor and HDRP/URP
-  compatibility before M14 scene baking. The M16 binary baker remains a stub.
+- Investigate the DQN delay and teleports before further training. Keep actuated as the demo default.
 - External manuscript review and field validation.
 - Owner, on site: `docs/corridor-field-check.md`, now including which lanes turn where.
 - `run_m12_scenarios.py` and `ktdt.build_all` still point at the M11 net; switch when next touched.
