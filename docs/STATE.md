@@ -1,8 +1,11 @@
 # STATE (update at every session end)
 
-Updated 2026-12-20 after the M14–M19 Unity and simulation work
+Updated 2026-12-20 after the M18 controller follow-up
 
 ## HEAD
+- [DQN audit and comparison](../research/results/dqn/) after f3e1a2e and 35cc75c.
+  The hybrid cleared all 12 original cases without teleportation. The 180-case
+  comparison favours actuated. Stress cases still show queue spillback.
 - M14–M19 through e37aa0d. See the [build and validation guide](M14-M19.md).
 - S9 replay runner at 24c3c0e, analysis at a2675c8 and results at 45fad15.
 - S8 results at 4ca2d23, frozen evaluation at d979ceb. Earlier:
@@ -105,7 +108,8 @@ Updated 2026-12-20 after the M14–M19 Unity and simulation work
   shared camera, queue comparison and signal links.
 
 ## Next
-- Investigate the DQN delay and teleports before further training. Keep actuated as the demo default.
+- Keep actuated as the demo default. Check downstream lane storage and turning
+  behaviour against field measurements before interpreting the 3,000 veh/h stress cases.
 - External manuscript review and field validation.
 - Owner, on site: `docs/corridor-field-check.md`, now including which lanes turn where.
 - `run_m12_scenarios.py` and `ktdt.build_all` still point at the M11 net; switch when next touched.

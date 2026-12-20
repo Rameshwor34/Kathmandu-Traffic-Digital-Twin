@@ -1,5 +1,39 @@
 # M18 follow-up on synthetic SUMO demand
 
+**Keep S8 actuated as the default.** The guarded hybrid fixed the pilot's
+severe delays and teleports on its 12 test cases. It still had higher
+average delay than actuated and max-pressure over the full S8 matrix.
+
+## Comparison with all five S8 controllers
+
+Each policy has 180 runs covering five volumes (1,000 to 3,000 vehicles/h
+in 500-vehicle increments), three patterns and seeds 201–212. The analysis
+joins on pattern, volume and seed and verifies the exact route digest
+against the 900 archived S8 runs. These are simulations with uncalibrated
+demand. Seeds 201–202 were already examined in M18.
+
+| Controller | Mean delay (s) | Mean queue (vehicles) | Measured teleports | Incomplete trips |
+|---|---:|---:|---:|---:|
+| Actuated | 95.44 | 29.71 | 9 | 729 |
+| Max-pressure | 106.06 | 30.38 | 66 | 2,035 |
+| Guarded Double DQN | 110.23 | 32.82 | 13 | 1,284 |
+| Webster | 128.19 | 41.24 | 26 | 1,816 |
+| Fixed-time | 387.34 | 84.73 | 560 | 22,733 |
+| Coordinated fixed-time | 398.36 | 88.25 | 778 | 24,550 |
+
+Delay and queue are equally weighted run means. Counts are totals.
+Incomplete trips include both vehicles still driving and vehicles never
+inserted from the measured cohort. No measured collisions or monitored
+signal violations occurred in the hybrid evaluation. All 144 measurement
+windows below 3,000 had zero teleport starts.
+
+The [paired comparison](comparison.csv) reports hybrid minus comparator
+delay. The hybrid averaged 14.79 s more than actuated (95% bootstrap
+interval 11.22 to 18.19) and 4.17 s more than max-pressure (0.30 to 8.07).
+Intervals resample whole seed groups 10,000 times, retaining the paired
+patterns and demand levels. They describe simulation variability only.
+The two-seed pilot has no interval. The original S9 manuscript is unchanged.
+
 ## Frozen pilot audit
 
 Run `python scripts/dqn_study.py` with the local S8 cache and M18 weights
@@ -87,4 +121,45 @@ python scripts/dqn_green.py validate
 python scripts/dqn_green.py test
 python scripts/dqn_green.py stress
 python scripts/dqn_green.py ablate
+python scripts/dqn_green.py additional
+python scripts/dqn_sensitivity.py
+python scripts/compare_dqn.py
 ```
+
+## What changed in the original 12 episodes
+
+Mean delay fell from 665.98 to 74.56 s (88.8%). The hybrid improved all
+12 pairs. Every measured trip finished and no teleport occurred anywhere
+in the simulation, including warm-up and drain. The share of completed
+Durbar Marg greens lasting six seconds fell from 98.2% to 17.4%
+(437/2,508). The hybrid chose 12 or 18 seconds on 1,383 of 7,463 major
+greens. The original policy and hybrid count durations at stage change
+requests and observed changes, respectively.
+
+With the learned choices removed, the same 42 s gap controller averaged
+70.29 s and also eliminated teleports. The hybrid beat it in only two
+of 12 pairs. This reverses the validation ranking. Detector control and
+the change in action design explain much of the improvement over the
+pilot. There is no demonstrated advantage from adding the neural policy.
+
+## Teleport sensitivity
+
+At 1,500 and 2,500 vehicles/h the 72 measurement windows had zero starts.
+Four jam starts occurred after second 3,500 in two centre-bound runs at
+2,500 (seeds 205 and 211). Across 72 runs six measured trips remained
+unfinished. The original 12 runs are a subset of these 72.
+
+At 3,000 vehicles/h, seven of 36 runs had 13 measured starts (10 jam,
+3 yield). Across all 3,600 seconds there were 102 starts (78 jam,
+22 yield, 2 wrong lane). Four consecutive lane-1 segments on edges
+`171215516#0`, `171215516#1`, `172138201#0` and `172138201#1`
+accounted for 39. The [warnings](events.csv) identify where vehicles
+blocked, which can be upstream of the actual bottleneck.
+
+The [sensitivity runs](runs.csv) repeat all 36 stress cases and the
+two affected lower-volume cases with waiting-time teleportation disabled.
+At 3,000, mean delay increased from 295.88 to 297.82 s and incomplete
+trips increased from 1,278 to 1,328. In both settings 34 of 36 runs had
+load growth above 1.25. Delay for unfinished or uninserted vehicles is a
+lower bound. Removing the timer hides symptoms of congestion. The
+head-to-head comparison keeps the 300-second rule for every controller.

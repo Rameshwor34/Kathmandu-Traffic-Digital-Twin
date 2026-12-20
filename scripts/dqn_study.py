@@ -49,7 +49,7 @@ def cases(config, seeds, levels):
             ("actuated" if config == SWEEP else "gap_3") and r.seed in seeds and r.level in levels]
 
 
-def simulate(config, demand, name, factory):
+def simulate(config, demand, name, factory, *, teleport_s=300):
     plan, rows, net, ids, ctx = inputs(config)
     run = next(r for r in plan.runs if r.demand_id == demand)
     routes = ROOT / ".ktdt_cache/experiments" / plan.id / "demand" / demand / "routes.rou.xml"
@@ -62,7 +62,7 @@ def simulate(config, demand, name, factory):
     policy = factory(ctx)
     m = run_once(net_path=NET, net=net, routes_path=routes, controller=policy,
                  signals=ids, timeline=plan.timeline, seed=run.seed, timing=plan.signal_timing,
-                 workdir=folder, queue_reach_m=plan.queue_reach_m, time_to_teleport_s=300)
+                 workdir=folder, queue_reach_m=plan.queue_reach_m, time_to_teleport_s=teleport_s)
     if m["signal_violations"] or m["short_all_red"]:
         raise ValueError("signal monitor failed")
     reasons, lanes = Counter(), Counter()

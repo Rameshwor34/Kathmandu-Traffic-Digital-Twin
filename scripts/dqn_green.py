@@ -157,7 +157,7 @@ def train():
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("stage", choices=["train", "validate", "test", "stress", "ablate"])
+    parser.add_argument("stage", choices=["train", "validate", "test", "stress", "ablate", "additional"])
     stage = parser.parse_args().stage
     if stage == "train":
         train()
@@ -169,6 +169,6 @@ if __name__ == "__main__":
         batch(partial(episode, config=SWEEP, mode="6"),
               cases(SWEEP, [201, 202], [1500, 2500]), stage)
     else:
-        levels = [1500, 2500] if stage == "test" else [3000]
+        levels = {"test": [1500, 2500], "additional": [1000, 2000], "stress": [3000]}[stage]
         batch(partial(episode, config=SWEEP, mode="learned"),
               cases(SWEEP, range(201, 213), levels), stage)
