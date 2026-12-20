@@ -129,6 +129,7 @@ def test_regional_replay():
         assert h["dx"]**2 + h["dz"]**2 == pytest.approx(1)
     ids = set()
     samples = moving_south = 0
+    moving_cells = set()
     for t in range(181, 302):
         now, n = struct.unpack("<dI", stream.read(12))
         assert now == t and n > 0
@@ -142,8 +143,12 @@ def test_regional_replay():
             assert -14464 < x < 25857 and -21629 < z < 14852 and speed >= 0
             frame.add(vehicle)
             moving_south += int(z < -5000 and speed > 1)
+            if speed > 1:
+                moving_cells.add((int((x+7600)//1000), int((z+13370)//1000)))
         ids.update(frame)
         samples += n
     assert moving_south > 0
+    assert len(moving_cells) == stats["moving_km_cells"] > 37
+    assert stats["scheduled"] == stats["signal_trips"] + stats["distributed_trips"]
     assert not stream.read()
     assert len(ids) == stats["distinct_vehicles"] and samples == stats["samples"]

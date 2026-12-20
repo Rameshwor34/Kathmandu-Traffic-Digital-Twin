@@ -30,6 +30,7 @@ def allowed(lane):
 def network():
     lengths, lanes, positions = {}, {}, {}
     approaches = {}
+    corridors = defaultdict(list)
     before, after, turns = defaultdict(list), defaultdict(list), defaultdict(list)
     events = ET.iterparse(NET, events=("start", "end"))
     root = next(events)[1]
@@ -43,6 +44,11 @@ def network():
                 if allowed(lane):
                     lengths[e.get("id")] = float(lane.get("length"))
                     lanes[lane.get("id")] = lane.get("shape")
+                    if lane.get("index") == "0" and float(lane.get("length")) >= 45 and e.get("type") in (
+                            "highway.primary", "highway.secondary", "highway.tertiary", "highway.trunk",
+                            "highway.unclassified", "highway.residential"):
+                        x, y = map(float, lane.get("shape").split()[0].split(",")[:2])
+                        corridors[int(x//1000),int(y//1000)].append(e.get("id"))
         elif e.tag == "junction" and not e.get("id").startswith(":"):
             positions[e.get("id")] = [float(e.get("x")), float(e.get("y"))]
         elif e.tag == "connection" and e.get("dir") not in ("t", "T"):
@@ -73,7 +79,7 @@ def network():
                           x=b[0]-offset[0]-334488.94-2*dz/length,
                           z=b[1]-offset[1]-3066643.29+2*dx/length,
                           dx=dx/length, dz=dz/length))
-    return lengths, before, after, turns, positions, offset, heads
+    return lengths, before, after, turns, positions, offset, heads, corridors
 
 
 def extend(start, graph, lengths, seen, rng):
@@ -130,6 +136,21 @@ def place_heads(heads):
     return result
 
 
+def spread_routes(corridors, before, after, lengths):
+    """Distribute additional local trips independently of the signal demand seed."""
+    rng = random.Random(SEED+1)
+    for cell in sorted(corridors):
+        edges = [a for a in corridors[cell] if before[a] and after[a]]
+        if not edges:
+            continue
+        for start in range(0, 300, 30):
+            a = rng.choice(edges)
+            seen = {a}
+            path = extend(a, before, lengths, seen, rng)[::-1]+[a]+extend(a, after, lengths, seen, rng)
+            if len(path) >= 3 and sum(lengths[e] for e in path) >= 300:
+                yield start+rng.randrange(30), path, rng.choice(["car", "motorcycle"])
+
+
 def main():
     import libsumo as sim
     CACHE.mkdir(parents=True, exist_ok=True)
@@ -137,7 +158,7 @@ def main():
         network_hash = hashlib.file_digest(f, "sha256").hexdigest()
     if network_hash != json.loads(NET.with_name("build_manifest.json").read_text())["net_sha256"]:
         raise ValueError("network hash mismatch")
-    lengths, before, after, turns, positions, offset, heads = network()
+    lengths, before, after, turns, positions, offset, heads, corridors = network()
     rng = random.Random(SEED)
     routes = CACHE/"regional.rou.xml"
     demand = ET.Element("routes")
@@ -155,12 +176,20 @@ def main():
                                 type=rng.choice(["car", "motorcycle"]), departLane="best")
         ET.SubElement(vehicle, "route", edges=" ".join(path))
         count += 1
+    signal_trips = count
+    for depart, path, kind in spread_routes(corridors, before, after, lengths):
+        vehicle = ET.SubElement(demand, "vehicle", id=str(count), depart=str(depart),
+                                type=kind, departLane="best")
+        ET.SubElement(vehicle, "route", edges=" ".join(path))
+        count += 1
+    demand[2:] = sorted(demand[2:], key=lambda v: int(v.get("depart")))
     ET.ElementTree(demand).write(routes, encoding="utf-8")
     print("Trips", count, "signal targets", len(turns))
     sim.start(["sumo", "-n", str(NET), "-r", str(routes), "--seed", str(SEED),
                "--no-step-log", "--error-log", str(CACHE/"regional-sumo.log")])
     frames, touched, seen_ids = [], Counter(), set()
     moving = Counter()
+    coverage = set()
     teleports = collisions = 0
     try:
         signals = sorted(sim.trafficlight.getIDList())
@@ -178,6 +207,8 @@ def main():
                 x, y = sim.vehicle.getPosition(v)
                 vehicles.append([int(v), x, y, sim.vehicle.getAngle(v), sim.vehicle.getSpeed(v),
                                  sim.vehicle.getTypeID(v)])
+                if vehicles[-1][4] > 1:
+                    coverage.add((int(x//1000), int(y//1000)))
                 lane = sim.vehicle.getLaneID(v)
                 if lane in inside:
                     touched[inside[lane]] += 1
@@ -191,7 +222,7 @@ def main():
     finally:
         sim.close()
     source = CACHE/"regional.json.gz"
-    data = dict(version=1, signals=signals, offset=offset, demand="Synthetic approach trips, seed 221",
+    data = dict(version=1, signals=signals, offset=offset, demand="Synthetic approaches and distributed trips, seeds 221/222",
                 runs={"regional": dict(frames=frames)})
     source.write_bytes(gzip.compress(json.dumps(data).encode(), mtime=0))
     if len(set(touched)-CORRIDOR) < 2 or not all(f["vehicles"] for f in frames):
@@ -204,6 +235,7 @@ def main():
             raise ValueError("missing signal movement")
     (OUT.parent/"Valley"/"heads.json").write_text(json.dumps(dict(heads=heads), indent=2))
     stats = dict(signal_heads=len(heads), network_sha256=network_hash, seed=SEED, scheduled=count, frame_count=len(frames),
+                 signal_trips=signal_trips, distributed_trips=count-signal_trips, moving_km_cells=len(coverage),
                  distinct_vehicles=len(seen_ids), samples=sum(len(f["vehicles"]) for f in frames),
                  signal_count=len(signals), signals_with_internal_lane_samples=len(touched),
                  beyond_corridor=len(set(touched)-CORRIDOR), teleports=teleports,
