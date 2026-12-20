@@ -185,3 +185,27 @@ def test_detail_tiles_and_inputs():
     assert (fronts<0).any() and (fronts>0).any()
     assert np.abs(fronts).max() <= 6
     assert np.all(a[a[:,0]==5,5] >= 3)
+
+
+def test_river_widths(baker):
+    from bake_nature import width
+    assert width("Bagmati River", "21 m") == 21
+    assert width("Bagmati", "") == 32
+    assert width("Hanumante", "unknown") == 18
+    assert width("", "-1") == 9
+
+
+@pytest.mark.skipif(not (DATA/"channels.bin").exists(), reason="M23 bake absent")
+def test_nature_layers():
+    import json
+    stats = json.loads((ROOT/"research/results/explorer/nature.json").read_text())
+    water = np.fromfile(DATA/"channels.bin", dtype="u1").reshape(7296,8064)
+    woods = np.fromfile(DATA/"woods.bin", dtype="u1").reshape(1824,2016)
+    ridge = np.fromfile(DATA/"ridges.bin", dtype="<f4").reshape(320,320)
+    assert np.isfinite(ridge).all()
+    assert round(float(ridge.max()+1300)) == stats["highest_sample_m"] > 7000
+    assert woods.max() == 1 and int(woods.sum()) == stats["woodland_cells"] > 0
+    assert np.array_equal(np.unique(water), [0,95,255])
+    # F3 Bagmati, in bottom-up texture coordinates.
+    assert water[round((3066643.29-3001-3045015)/5),round((334488.94-5-320025)/5)] == 255
+    assert not (water[::-1].reshape(1824,4,2016,4).max(axis=(1,3))*woods).any()
