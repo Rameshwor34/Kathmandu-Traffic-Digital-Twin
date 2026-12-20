@@ -185,3 +185,6 @@ unity/KTDT/Assets/**
 !unity/KTDT/Assets/**/*.asmdef
 unity/KTDT/Packages/packages-lock.json
 !unity/KTDT/Packages/manifest.json
+unity/KTDT/KtdtEditor.csproj
+unity/KTDT/ProjectSettings/SceneTemplateSettings.json
+unity/KTDT/ProjectSettings/Packages/com.unity.services.core/Settings.json

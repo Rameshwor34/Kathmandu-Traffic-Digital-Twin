@@ -73,5 +73,27 @@ def ml_layer():
     script("train_m18.py")
 
 
+def verify_capture(path):
+    probe = subprocess.check_output([
+        "ffprobe", "-v", "error", "-select_streams", "v:0", "-count_frames",
+        "-show_entries", "stream=width,height,r_frame_rate,nb_read_frames",
+        "-of", "json", path,
+    ])
+    streams = json.loads(probe)["streams"]
+    if streams != [dict(width=3840, height=2160, r_frame_rate="24/1", nb_read_frames="240")]:
+        raise ValueError(f"Incomplete 4K recording: {streams}")
+    print(path, streams[0], hashlib.sha256(path.read_bytes()).hexdigest())
+
+
+def cinematic_renders():
+    path = ROOT / "renders/corridor.mp4"
+    previous = path.stat().st_mtime_ns if path.exists() else None
+    unity("Cinematic.Capture", quit_editor=False)
+    if path.stat().st_mtime_ns == previous:
+        raise ValueError("Unity did not refresh the capture")
+    verify_capture(path)
+
+
 STEPS = {"unity_world": world, "unity_vehicle_layer": vehicles, "replay_bake": replay,
-         "scenario_sweeps": sweeps, "ml_layer": ml_layer}
+         "scenario_sweeps": sweeps, "ml_layer": ml_layer,
+         "cinematic_renders": cinematic_renders}

@@ -1,6 +1,6 @@
 {
   "rootNamespace": "Ktdt.Editor",
-  "references": ["KtdtRuntime", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"],
+  "references": ["KtdtRuntime", "Unity.Recorder.Editor", "Unity.Recorder", "Unity.Recorder.Base", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"],
   "allowUnsafeCode": false,
   "overrideReferences": false,
   "precompiledReferences": [],
