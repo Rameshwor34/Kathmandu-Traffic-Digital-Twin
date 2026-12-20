@@ -1,0 +1,126 @@
+using UnityEngine;
+
+namespace TrafficTwin.Client
+{
+    [RequireComponent(typeof(Camera))]
+    public sealed class ValleyExplorer : MonoBehaviour
+    {
+        public ValleyReplay replay;
+        public GameObject roads, roofs, facades;
+        public Rect bounds;
+        public float overviewHeight = 15500;
+        public static readonly string[] Places = { "Overview", "Narayanhiti", "Patan", "Kirtipur", "Thimi", "Bhaktapur" };
+        // Local metres east and north in EPSG:32645, relative to the M14 origin.
+        static readonly Vector2[] Targets = {
+            Vector2.zero, new(-400,-50), new(450,-4800), new(-4313,-5071),
+            new(6193,-3259), new(10558,-4182)
+        };
+        Camera view;
+        float pitch, yaw, clock, clearance;
+        bool hud = true, paused;
+        GUIStyle title, caption, button;
+
+        void Awake()
+        {
+            view = GetComponent<Camera>();
+            if (replay) replay.manual = true;
+            Visit(0);
+        }
+
+        public void Visit(int index)
+        {
+            var target = index == 0 ? bounds.center : Targets[index];
+            float height = index == 0 ? overviewHeight : index == 1 ? 180 : 1050;
+            pitch = index == 0 ? 89 : 44;
+            yaw = 0;
+            transform.rotation = Quaternion.Euler(pitch, yaw, 0);
+            var point = new Vector3(target.x, 0, target.y);
+            if (Physics.Raycast(point + Vector3.up * 5000, Vector3.down, out var hit, 6500))
+                point.y = hit.point.y;
+            MoveTo(point - transform.forward * (height / Mathf.Sin(pitch * Mathf.Deg2Rad)));
+        }
+
+        public void MoveTo(Vector3 p)
+        {
+            p.x = Mathf.Clamp(p.x, bounds.xMin, bounds.xMax);
+            p.z = Mathf.Clamp(p.z, bounds.yMin, bounds.yMax);
+            float floor = 0;
+            if (Physics.Raycast(new Vector3(p.x,5000,p.z), Vector3.down, out var hit, 6500))
+                floor = hit.point.y;
+            p.y = Mathf.Clamp(p.y, floor + 4, overviewHeight * 1.4f);
+            clearance = p.y - floor;
+            transform.position = p;
+            view.nearClipPlane = Mathf.Clamp(clearance * .002f, .15f, 20);
+        }
+
+        void Update()
+        {
+            if (Input.GetKeyDown(KeyCode.H)) hud = !hud;
+            for (int i=0; i<Places.Length; i++)
+                if (Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1+i))) Visit(i);
+            if (Input.GetMouseButton(1))
+            {
+                yaw += Input.GetAxisRaw("Mouse X") * 2;
+                pitch = Mathf.Clamp(pitch - Input.GetAxisRaw("Mouse Y") * 2, -75, 89);
+                transform.rotation = Quaternion.Euler(pitch, yaw, 0);
+            }
+            var p = transform.position;
+            float speed = Mathf.Clamp(clearance * .7f, 12, 4500);
+            float dt = Mathf.Min(Time.unscaledDeltaTime, .1f);
+            var direction = new Vector3(Input.GetAxisRaw("Horizontal"),
+                (Input.GetKey(KeyCode.E) ? 1 : 0) - (Input.GetKey(KeyCode.Q) ? 1 : 0),
+                Input.GetAxisRaw("Vertical"));
+            p += Quaternion.Euler(0, yaw, 0) * Vector3.ClampMagnitude(direction, 1) *
+                 (dt * speed * (Input.GetKey(KeyCode.LeftShift) ? 3 : 1));
+            p += transform.forward * (Input.mouseScrollDelta.y * speed * .23f);
+            if (Input.GetMouseButtonDown(0) && (!hud || Input.mousePosition.y < Screen.height - 112)
+                && Physics.Raycast(view.ScreenPointToRay(Input.mousePosition), out var hit, view.farClipPlane))
+                p = Vector3.Lerp(p, hit.point, .65f);
+            MoveTo(p);
+            if (!replay || !replay.enabled || replay.FrameCount < 1) return;
+            if (Input.GetKeyDown(KeyCode.Space)) paused = !paused;
+            if (Input.GetKeyDown(KeyCode.R)) clock = 0;
+            if (!paused) clock = Mathf.Repeat(clock + Time.deltaTime * replay.rate, replay.FrameCount);
+            replay.Show((int)clock);
+        }
+
+        void OnGUI()
+        {
+            if (!hud) return;
+            if (title == null)
+            {
+                title = new GUIStyle(GUI.skin.label) { fontSize=18, fontStyle=FontStyle.Bold };
+                caption = new GUIStyle(GUI.skin.label) { fontSize=13 };
+                button = new GUIStyle(GUI.skin.button) { fontSize=13 };
+            }
+            float scale = Mathf.Clamp(Screen.width / 1366f, .5f, 1.5f);
+            GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1));
+            float w = Screen.width / scale, h = Screen.height / scale;
+            GUI.color = new Color(.035f,.09f,.13f,.93f);
+            GUI.DrawTexture(new Rect(0,0,w,73), Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(0,h-32,w,32), Texture2D.whiteTexture);
+            GUI.color = new Color(.42f,.94f,.83f);
+            GUI.Label(new Rect(18,7,320,27), "KATHMANDU   /   Valley explorer", title);
+            GUI.color = Color.white;
+            var p = transform.position;
+            GUI.Label(new Rect(338,10,800,24),
+                $"UTM 45N     {334488.94+p.x:F0} E     {3066643.29+p.z:F0} N      •      {clearance:F0} m above surface      •      Heading {Mathf.Repeat(yaw,360):000}°", caption);
+            for (int i=0;i<Places.Length;i++)
+                if (GUI.Button(new Rect(16+111*i,37,106,27), $"{i+1}   {Places[i]}", button)) Visit(i);
+            if (roads && GUI.Button(new Rect(692,37,110,27), roads.activeSelf ? "Hide roads" : "Show roads", button))
+                roads.SetActive(!roads.activeSelf);
+            if (roofs && GUI.Button(new Rect(809,37,130,27), roofs.activeSelf ? "Hide buildings" : "Show buildings", button))
+            {
+                roofs.SetActive(!roofs.activeSelf);
+                facades.SetActive(roofs.activeSelf);
+            }
+            if (replay && replay.enabled)
+            {
+                if (GUI.Button(new Rect(947,37,85,27), paused ? "Play" : "Pause", button)) paused = !paused;
+                GUI.Label(new Rect(1043,40,380,25), $"Corridor replay   /   {replay.controller}   {replay.Current+1}/{replay.FrameCount}", caption);
+            }
+            GUI.Label(new Rect(16,h-28,w-24,25),
+                "WASD  Pan      Q/E  Height      Shift  Fast      Right drag  Look      Wheel  Zoom      Click  Approach      Space  Pause      R  Restart      H  Hide UI      |      Synthetic traffic", caption);
+        }
+    }
+}
