@@ -971,3 +971,31 @@ Plan written before coding (directive §12):
   6. Commit per unit (DEM, imagery, buildings, tests, docs), push, verify
      `HEAD == origin/main`.
 - Next milestone: M13R completion (real data downloads + alignment + docs).
+
+## M14 through M19 - Windows verification, 2026-12-20
+
+Work started at 799116f. All milestones and the [reproduction guide](M14-M19.md)
+were pushed to origin/main through 0ed615d. The guide records paths, controls,
+measurements, source credits and limitations. Earlier M13 fallback notes are
+historical. This build uses the real S4 inputs.
+
+| Milestone | Commit | Validation |
+| --- | --- | --- |
+| M14 | 46d3f50 | Unity 2022.3.62f3 URP reopened the world with 1,122 meshes |
+| M15 | b09d09d | Received five terrain-aligned live instances from SUMO |
+| M16 | 18716cf | Replayed 192,509 samples across all five controller files |
+| M17 | 84b7bf1 | Matched the 900 S8 runs and four table checksums |
+| M18 | 4852321 | Trained on 12 episodes, tested on 12 and independently reproduced forecast errors from saved weights |
+| M19 | e37aa0d | Decoded 240 frames at 3840 x 2160 and inspected the start, midpoint and end |
+
+The full Windows suite passed 1,302 tests with four skips and 32 warnings
+in 221 seconds. Use a short temporary path outside the checkout, for example
+`python -m pytest -q -p no:cacheprovider --basetemp "$env:TEMP/k$(Get-Random)"`
+in PowerShell. Long paths caused SUMO fixture setup errors in the first run.
+An in-repository temporary directory failed the external-path preflight test.
+The inventory check covered 1,416,437,083 bytes in 2,611 files with full
+provenance and zero duplicates.
+
+Next research steps include field validation and investigation of DQN phase
+usage and teleports. Keep the synthetic four-junction pilot separate from
+the S9 manuscript and retain actuated control as the default replay.
