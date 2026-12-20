@@ -1,0 +1,251 @@
+{
+  "label": "Synthetic SUMO learning experiment",
+  "seed": 1801,
+  "network": "4a08722f950a2f71a0f6aedc3f8de4260957cc717b03e6acf0607917973176bd",
+  "episodes": [
+    {
+      "split": "train",
+      "demand": "balanced_01500/seed_0101",
+      "route_sha256": "c5b3eae6b169d13c700b3345465cc5282ec277300ab110afcd9c4da9b0de72fb",
+      "delay": 412.193,
+      "actuated_delay": 46.253,
+      "teleports": 1,
+      "collisions": 0,
+      "queue": 76.117
+    },
+    {
+      "split": "train",
+      "demand": "balanced_01500/seed_0102",
+      "route_sha256": "a05226c89338778dd5be6d03bcf9672b2731cec23a7695075a345666fbfc6ea8",
+      "delay": 472.89,
+      "actuated_delay": 46.214,
+      "teleports": 5,
+      "collisions": 0,
+      "queue": 83.166
+    },
+    {
+      "split": "train",
+      "demand": "balanced_02500/seed_0101",
+      "route_sha256": "9bf4f2b564042ebb499c73819f1a8c498f0d7efd950034506473f4b709319f53",
+      "delay": 746.903,
+      "actuated_delay": 99.542,
+      "teleports": 32,
+      "collisions": 0,
+      "queue": 164.694
+    },
+    {
+      "split": "train",
+      "demand": "balanced_02500/seed_0102",
+      "route_sha256": "dd81a946bf0e887916c2781421587d53f8aa31751ba9e1b4a76700e1074e0fea",
+      "delay": 648.964,
+      "actuated_delay": 61.24,
+      "teleports": 13,
+      "collisions": 0,
+      "queue": 138.081
+    },
+    {
+      "split": "train",
+      "demand": "north_south_01500/seed_0101",
+      "route_sha256": "00f2b412cf1422d4a2ee22c4936f62a69dea0c2010aef9cc9c7ac31f08778a3f",
+      "delay": 321.969,
+      "actuated_delay": 44.867,
+      "teleports": 0,
+      "collisions": 0,
+      "queue": 77.943
+    },
+    {
+      "split": "train",
+      "demand": "north_south_01500/seed_0102",
+      "route_sha256": "7607847b01bf92b6354f83524a7446fff5eb92f75745f2e720ff912a7aa07812",
+      "delay": 364.416,
+      "actuated_delay": 48.655,
+      "teleports": 0,
+      "collisions": 0,
+      "queue": 83.326
+    },
+    {
+      "split": "train",
+      "demand": "north_south_02500/seed_0101",
+      "route_sha256": "03e20a690b33d263c023b06478ad319082db502feb3186c89164bd89112a5e2a",
+      "delay": 821.638,
+      "actuated_delay": 88.302,
+      "teleports": 9,
+      "collisions": 0,
+      "queue": 146.98
+    },
+    {
+      "split": "train",
+      "demand": "north_south_02500/seed_0102",
+      "route_sha256": "9c42aa2ba653a362ae513ce8de629241afcd7f964eea95808881bba684130507",
+      "delay": 955.1,
+      "actuated_delay": 89.306,
+      "teleports": 30,
+      "collisions": 0,
+      "queue": 166.876
+    },
+    {
+      "split": "train",
+      "demand": "to_centre_01500/seed_0101",
+      "route_sha256": "6f34d132e48b02a12ffd637ef0a825a53dbca85545fb0f1b03bb94e4c9369203",
+      "delay": 437.415,
+      "actuated_delay": 45.3,
+      "teleports": 3,
+      "collisions": 0,
+      "queue": 72.386
+    },
+    {
+      "split": "train",
+      "demand": "to_centre_01500/seed_0102",
+      "route_sha256": "888f17c0f0aec9be76b99d87dc70e264aa8bc2c66c3cb3aacb3787ddd1a4c0c6",
+      "delay": 445.334,
+      "actuated_delay": 47.13,
+      "teleports": 3,
+      "collisions": 0,
+      "queue": 66.209
+    },
+    {
+      "split": "train",
+      "demand": "to_centre_02500/seed_0101",
+      "route_sha256": "a3230af37de7019e98de706d7bdc9e9c87005b628a96c7bb5d27b0f863764aa3",
+      "delay": 1109.505,
+      "actuated_delay": 137.759,
+      "teleports": 32,
+      "collisions": 0,
+      "queue": 171.693
+    },
+    {
+      "split": "train",
+      "demand": "to_centre_02500/seed_0102",
+      "route_sha256": "65fa6f2146e75171b2e9c89408a3276e805c51811f18d7e4ba6d72f01b86ae9a",
+      "delay": 1138.417,
+      "actuated_delay": 92.785,
+      "teleports": 31,
+      "collisions": 0,
+      "queue": 166.974
+    },
+    {
+      "split": "test",
+      "demand": "balanced_01500/seed_0201",
+      "route_sha256": "9afe836cd7e341e87cae6591e25f06199a0fecf1b09fb4337c8d5c71d702d63a",
+      "delay": 403.442,
+      "actuated_delay": 44.074,
+      "teleports": 6,
+      "collisions": 0,
+      "queue": 77.902
+    },
+    {
+      "split": "test",
+      "demand": "balanced_01500/seed_0202",
+      "route_sha256": "7a1acf1d43ae6599e057dc6adee070d3c2f42ba01b4f32326cd6711547d0623d",
+      "delay": 340.202,
+      "actuated_delay": 43.57,
+      "teleports": 2,
+      "collisions": 0,
+      "queue": 64.078
+    },
+    {
+      "split": "test",
+      "demand": "balanced_02500/seed_0201",
+      "route_sha256": "2c51f7c2cb322ba1cecf8d43c3de16a43e637f13d7abba910461d1f13b796d64",
+      "delay": 816.952,
+      "actuated_delay": 62.282,
+      "teleports": 18,
+      "collisions": 0,
+      "queue": 153.366
+    },
+    {
+      "split": "test",
+      "demand": "balanced_02500/seed_0202",
+      "route_sha256": "eb9271b1cf8a8c3252677edd488e9c80833dc1949ba0c70bc05c9822d13528b3",
+      "delay": 815.875,
+      "actuated_delay": 65.703,
+      "teleports": 24,
+      "collisions": 0,
+      "queue": 161.256
+    },
+    {
+      "split": "test",
+      "demand": "north_south_01500/seed_0201",
+      "route_sha256": "6eb953c8f40a7f0ac9d97f4ca4e6810b2ed532237379039fa4b1dccc1f49b8a0",
+      "delay": 349.704,
+      "actuated_delay": 46.958,
+      "teleports": 2,
+      "collisions": 0,
+      "queue": 70.634
+    },
+    {
+      "split": "test",
+      "demand": "north_south_01500/seed_0202",
+      "route_sha256": "c3513dd18f84e0453cbb78e8b2a66c628b1d921cd259000884d0e20cd1dadd6e",
+      "delay": 348.456,
+      "actuated_delay": 45.684,
+      "teleports": 1,
+      "collisions": 0,
+      "queue": 72.072
+    },
+    {
+      "split": "test",
+      "demand": "north_south_02500/seed_0201",
+      "route_sha256": "159803794a24ca329eef7bdbcfb92a8d72480a90acdb838b2132c9e6347d03b1",
+      "delay": 912.829,
+      "actuated_delay": 77.46,
+      "teleports": 20,
+      "collisions": 0,
+      "queue": 155.269
+    },
+    {
+      "split": "test",
+      "demand": "north_south_02500/seed_0202",
+      "route_sha256": "c719cd9e581569e4642327f2b1504c37accf953412bc2d7f40ed5cdf4cc4d769",
+      "delay": 791.765,
+      "actuated_delay": 77.161,
+      "teleports": 10,
+      "collisions": 0,
+      "queue": 141.609
+    },
+    {
+      "split": "test",
+      "demand": "to_centre_01500/seed_0201",
+      "route_sha256": "c6c11a00d7b6df34bd932cbdee45b6cb5ad83ca67630055d8b64656585d45935",
+      "delay": 572.4,
+      "actuated_delay": 50.061,
+      "teleports": 5,
+      "collisions": 0,
+      "queue": 80.17
+    },
+    {
+      "split": "test",
+      "demand": "to_centre_01500/seed_0202",
+      "route_sha256": "7dc68ff13851b5d7709c0126a5b517781454386419e7a4f17e08d630eb6a2146",
+      "delay": 529.377,
+      "actuated_delay": 49.099,
+      "teleports": 10,
+      "collisions": 0,
+      "queue": 72.547
+    },
+    {
+      "split": "test",
+      "demand": "to_centre_02500/seed_0201",
+      "route_sha256": "33e3c5f07f513d8cb8031f90f70f416a5b435def3ba4aadd760d84ce7a10089e",
+      "delay": 1128.439,
+      "actuated_delay": 111.169,
+      "teleports": 30,
+      "collisions": 0,
+      "queue": 169.974
+    },
+    {
+      "split": "test",
+      "demand": "to_centre_02500/seed_0202",
+      "route_sha256": "57cc784c7f97480c7e9016721cc3809ace5c3a4980c0a2ed57297a580b95ff1e",
+      "delay": 982.377,
+      "actuated_delay": 80.642,
+      "teleports": 33,
+      "collisions": 0,
+      "queue": 162.504
+    }
+  ],
+  "updates": 20768,
+  "horizon_s": 30,
+  "graph_mae": 4.744463936973085,
+  "persistence_mae": 5.81235380116959
+}

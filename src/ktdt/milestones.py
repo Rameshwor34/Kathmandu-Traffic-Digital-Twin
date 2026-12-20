@@ -69,5 +69,9 @@ def sweeps(force=False):
     print(f"Verified {len(rows)} matched runs and all S8 analysis tables")
 
 
+def ml_layer():
+    script("train_m18.py")
+
+
 STEPS = {"unity_world": world, "unity_vehicle_layer": vehicles, "replay_bake": replay,
-         "scenario_sweeps": sweeps}
+         "scenario_sweeps": sweeps, "ml_layer": ml_layer}
