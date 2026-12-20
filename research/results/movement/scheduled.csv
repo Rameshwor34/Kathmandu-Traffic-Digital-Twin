@@ -1,0 +1,5 @@
+group,policy,n,mean_delay_s,p95_delay_s,mean_queue_veh,throughput_veh_h,teleports,collisions,unfinished,never_inserted,hybrid_minus_policy_s,low,high,hybrid_wins
+all,hybrid,180,73.737,215.194,21.976,1945.044,1,0,644,67,0.0,0.0,0.0,0
+all,bounded,180,76.094,227.317,22.274,1940.233,10,0,814,150,-2.358,-5.058,0.177,23
+all,actuated,180,95.439,262.761,29.711,1927.611,9,0,662,67,-21.702,-25.171,-18.437,173
+all,max_pressure,180,106.06,318.529,30.377,1903.478,66,0,1886,149,-32.323,-35.96,-28.605,177

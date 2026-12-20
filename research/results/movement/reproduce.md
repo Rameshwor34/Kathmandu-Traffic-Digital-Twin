@@ -29,6 +29,13 @@ python scripts/movement_stress.py --ablate
 python scripts/movement_holdout.py
 python scripts/report_movement.py
 python scripts/movement_fallback.py
+python scripts/movement_fallback.py relief
+python scripts/movement_fallback.py longer
+python scripts/movement_feeder.py
+python scripts/movement_fallback.py reserve
+python scripts/movement_fallback.py late
+python scripts/movement_fallback.py split
+python scripts/report_overload.py
 ```
 
 The train step saves a candidate under `.ktdt_cache/movement/weights.json`.
@@ -88,3 +95,23 @@ and volumes together. Negative differences favour the hybrid. Intervals
 describe seed variation only. The design evolved after inspecting S8, so
 these comparisons are exploratory. No interval is reported for the four
 new seeds. Their results describe synthetic demand only.
+
+## Overload variants
+
+The scheduled controller is available from the make_controller function
+in scripts/movement_fallback.py. It accepts a controller context and one of
+the five S8 volumes. Each episode starts with fresh controller state.
+The report checks paired route hashes and reconciles the warning logs.
+
+The longer variant keeps bounded DQN and raises the last Durbar Marg
+minimum to 18 s. The feeder variant uses a 12 s first green at Keshar
+Mahal and a 10–20 s first protected turn at Durbar Marg. Other variants
+use the deterministic fallback. Relief requests a 20 s protected phase
+when a vehicle within 30 m has waited at least 150 s for protected service.
+Reserve and late check the Durbar Marg right-turn lane and three upstream
+feeder lanes at phase entry. They request 10 s for the turn or 30 s for
+the feeder after 90 or 180 s of waiting respectively. Extension counts
+record requests. Split changes the two Durbar Marg protected minima from
+6 and 14 s to 8 and 12 s. A separate three-case diagnostic with a 45 s
+feeder request still produced three measured starts and was dropped
+before the full comparison.

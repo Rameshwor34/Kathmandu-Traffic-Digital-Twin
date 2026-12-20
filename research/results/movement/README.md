@@ -41,3 +41,48 @@ controller and `deadline` for the fixed-margin version. See the
 [arterial variant](arterial.csv) and [reproduction steps](reproduce.md).
 These are synthetic simulations. Delays for unfinished trips are lower
 bounds, and the controller assumes known demand and turn information.
+
+## Overload fallback
+
+The [scheduled policy](scheduled.csv) uses the bounded hybrid through
+2,500 vehicles/h and a deterministic rule at 3,000. The rule uses a fixed
+pressure margin of 10 and gives an overdue competing stage priority at
+150 s. The two western intersections retain detector control at high load.
+The policy chooses by scheduled volume before each simulation. The
+comparison reuses the corresponding 144 bounded and 36 fallback runs.
+In this table only, the scheduled policy is labelled `hybrid`.
+
+Mean delay was 73.74 s across the original 180 cases, with 711 incomplete
+trips and one measured teleport. It beat actuated in 173 paired cases and
+max-pressure in 177. The estimated 2.36 s improvement over bounded DQN has
+a paired 95% interval from −0.18 to 5.06 s. The fallback was selected after
+reviewing these cases, so these estimates require independent replication.
+
+The [overload comparisons](overload.csv) keep the original 36 cases and
+additional 12 separate. The following totals cover all 48 at 3,000 vehicles/h.
+The 300-second SUMO waiting threshold, routes and network were unchanged.
+
+| Policy | Measured starts | Full-run starts | Incomplete trips |
+|---|---:|---:|---:|
+| Bounded DQN | 16 | 81 | 1,240 |
+| Deterministic fallback | 2 | 37 | 977 |
+| Protected-turn extension | 2 | 40 | 967 |
+| Longer final turn | 21 | 96 | 1,268 |
+| Longer feeder and right turn | 37 | 238 | 2,183 |
+| Lane waits of 90 s | 3 | 78 | 1,096 |
+| Lane waits of 180 s | 2 | 50 | 1,056 |
+| Redistributed turn minimums | 9 | 101 | 1,368 |
+
+The fallback averaged 203.08 s on the original high-demand cases and
+206.42 s on the additional cases. In the latter group it cost 2.94 s
+relative to bounded DQN. Two measured events remain, both centre-bound.
+
+* Seed 201 at 2,057 s involved a yielding right turn from Durbar Marg
+  lane `169442477_2` towards `165226102#1`.
+* Seed 304 at 1,913 s involved a jam on `171215516#0_1` upstream of the
+  short receiving lane. The route traverses that lane-change corridor.
+  The warning alone cannot identify the cause of the queue.
+
+The other 35 fallback starts occurred outside the measurement window.
+The [run data](overload_runs.csv) and [event records](overload_events.csv)
+include those starts. None of these interventions eliminated spillback.

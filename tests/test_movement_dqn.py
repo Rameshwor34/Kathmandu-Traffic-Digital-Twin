@@ -55,3 +55,54 @@ def test_final_experiment_integrity():
             assert float(result["mean_delay_s"]) == pytest.approx(
                 sum(float(r["mean_delay_s"]) for r in sample)/len(sample), abs=.00051)
             assert int(result["teleports"]) == sum(int(r["teleports"]) for r in sample)
+
+
+def test_overload_variants_are_paired_and_reconciled():
+    runs = table("overload_runs.csv")
+    events = table("overload_events.csv")
+    totals = Counter((e["policy"], e["demand"]) for e in events)
+    measured = Counter((e["policy"], e["demand"]) for e in events if int(e["measured"]))
+    baseline = {r["demand"]: r["routes_sha256"]
+                for r in table("final_runs.csv") + table("fresh.csv")
+                if r["policy"] == "bounded" and "_03000/" in r["demand"]}
+    assert len(baseline) == 48
+    expected = {(p, d) for p in ("fallback", "relief", "longer", "feeder", "reserve", "late", "split")
+                for d in baseline}
+    assert len(runs) == len(expected)
+    assert set(totals) <= expected
+    for row in runs:
+        key = row["policy"], row["demand"]
+        expected.remove(key)
+        assert row["routes_sha256"] == baseline[row["demand"]]
+        assert int(row["full_teleports"]) == totals[key]
+        assert int(row["teleports"]) == measured[key]
+        assert int(row["collisions"]) == 0
+    for summary in table("overload.csv"):
+        if summary["policy"] == "hybrid":
+            continue
+        subset = [r for r in runs if r["policy"] == summary["policy"]
+                  and (int(r["demand"][-4:]) < 300) == (summary["group"] == "original")]
+        assert len(subset) == int(summary["n"])
+        for metric in ("teleports", "full_teleports", "unfinished", "never_inserted"):
+            assert sum(int(r[metric]) for r in subset) == int(summary[metric])
+
+
+def test_scheduled_comparison(monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT / "scripts"))
+    from movement_fallback import make_controller
+    from unittest.mock import sentinel
+    for level in (1000, 1500, 2000, 2500, 3000):
+        policy = make_controller(sentinel.context, level)
+        assert policy.mode == ("fallback" if level == 3000 else "bounded")
+        assert hasattr(policy, "net") == (level < 3000)
+    with pytest.raises(ValueError):
+        make_controller(sentinel.context, 3500)
+    rows = [r for r in table("final_runs.csv")
+            if r["policy"] == "bounded" and "_03000/" not in r["demand"]]
+    rows += [r for r in table("overload_runs.csv")
+             if r["policy"] == "fallback" and int(r["demand"][-4:]) < 300]
+    summary = next(r for r in table("scheduled.csv") if r["policy"] == "hybrid")
+    assert len(rows) == len({r["demand"] for r in rows}) == int(summary["n"]) == 180
+    assert sum(int(r["teleports"]) for r in rows) == int(summary["teleports"])
+    assert sum(float(r["mean_delay_s"]) for r in rows) / 180 == pytest.approx(
+        float(summary["mean_delay_s"]), abs=.00051)

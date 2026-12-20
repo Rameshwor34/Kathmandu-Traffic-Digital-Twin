@@ -14,6 +14,10 @@ from train_m18 import Network, _StageController
 
 REPORT = ROOT / "research/results/movement"
 GAMMA = .975
+PRIORITY_LIMITS = {
+    "bounded": 60, "deadline": 60,
+    "fallback": 150, "relief": 150, "reserve": 150, "late": 150, "split": 150,
+}
 
 
 def action_mask(state):
@@ -46,14 +50,15 @@ class Movement(_StageController):
         if self.level >= 2500:
             # Use gap detectors at the two closely spaced western intersections.
             lower = self.bias if self.level == 3000 else 6
+            first_turn = 8 if self.mode == "split" else 6
             actuate(conn, signals[:2], self.context, profile=iter([
-                [(6, 60)]*3, [(6, 20), (6, 10), (6, 60), (lower, 35)]]))
+                [(6, 60)]*3, [(6, 20), (first_turn, 10), (6, 60), (lower, 35)]]))
             signals = signals[2:]
         super().start(conn, signals)
 
     def prepare(self, conn):
         self.served_phase = None
-        if self.mode == "reserve":
+        if self.mode in ("reserve", "late"):
             self.previous = {}
             self.counts["extensions"] = 0
         if self.mode == "relief":
@@ -61,14 +66,15 @@ class Movement(_StageController):
 
     def step(self, conn, time_s):
         self.now = time_s
-        if self.mode == "reserve":
+        if self.mode in ("reserve", "late"):
+            threshold = 180 if self.mode == "late" else 90
             for signal, target, lanes, duration in (
                 ("durbar_marg", 3, ("169442477_2",), 10),
                 ("313286659", 0, ("171215516#0_1", "171215516#1_1", "172138201#0_1"), 30),
             ):
                 phase = conn.trafficlight.getPhase(signal)
                 if phase == target and self.previous.get(signal) != phase:
-                    if any(conn.vehicle.getWaitingTime(v) >= 90 for lane in lanes
+                    if any(conn.vehicle.getWaitingTime(v) >= threshold for lane in lanes
                            for v in conn.lane.getLastStepVehicleIDs(lane)):
                         conn.trafficlight.setPhaseDuration(signal, duration - 1)
                         self.counts["extensions"] += 1
@@ -134,10 +140,10 @@ class Movement(_StageController):
                       *np.eye(4)[self.ids.index(s)]])
         fixed = action_mask(x)
         prior = int(score[other] > score[current] + 10*min(1, near[current]) + .1)
-        if self.mode in ("bounded", "deadline", "fallback", "relief", "reserve"):
+        if self.mode in PRIORITY_LIMITS:
             # A busy through stage must not repeatedly outrank an old protected turn.
             urgent = max(range(len(stages)), key=oldest.__getitem__)
-            limit = 150 if self.mode in ("fallback", "relief", "reserve") else 60
+            limit = PRIORITY_LIMITS[self.mode]
             if oldest[urgent] >= limit and urgent != current and oldest[urgent] > oldest[current]:
                 other, fixed = urgent, 1
                 self.counts["priority"] += 1
@@ -183,7 +189,7 @@ def episode(demand, mode, bias):
         seed = int(demand[-4:])*100 + demands(int(demand[-4:])).index(demand)
     policy = Movement(inputs(SWEEP)[-1], bias, mode, seed, level)
     row = run(demand, mode+str(bias), policy)
-    if mode in ("bounded", "deadline", "fallback", "relief", "reserve"):
+    if mode in PRIORITY_LIMITS:
         row["priority"] = policy.counts["priority"]
     row.update(policy.counts)
     return (row, policy.memory)
