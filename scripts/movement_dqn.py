@@ -36,7 +36,7 @@ class Movement(_StageController):
         self.last = {}
         self.loss = Counter()
         self.counts = Counter()
-        if mode in ("learned", "unguarded"):
+        if mode in ("learned", "unguarded", "bounded"):
             self.net = Network(12, 2, self.rng)
             for k, v in json.loads((REPORT / "weights.json").read_text()).items():
                 setattr(self.net, k, np.array(v))
@@ -96,10 +96,21 @@ class Movement(_StageController):
                       *np.eye(4)[self.ids.index(s)]])
         fixed = action_mask(x)
         prior = int(score[other] > score[current] + 10*min(1, near[current]) + .1)
+        if self.mode in ("bounded", "deadline"):
+            # A busy through stage must not repeatedly outrank an old protected turn.
+            urgent = max(range(len(stages)), key=oldest.__getitem__)
+            if oldest[urgent] >= 60 and urgent != current and oldest[urgent] > oldest[current]:
+                other, fixed = urgent, 1
+                self.counts["priority"] += 1
         if fixed >= 0:
             action = fixed
         elif self.mode == "train":
             action = int(self.rng.integers(2)) if self.rng.random() < .25 else prior
+        elif self.mode == "bounded":
+            # A Q vote can move the switching margin by two vehicle equivalents.
+            vote = int(self.net.predict(x).argmax())
+            margin = 8 if vote else 12
+            action = int(score[other] > score[current] + margin*min(1, near[current]) + .1)
         elif self.mode in ("learned", "unguarded"):
             action = int(self.net.predict(x).argmax())
             if (self.mode == "learned" and self.level >= 2500 and near[current]
@@ -133,6 +144,8 @@ def episode(demand, mode, bias):
         seed = int(demand[-4:])*100 + demands(int(demand[-4:])).index(demand)
     policy = Movement(inputs(SWEEP)[-1], bias, mode, seed, level)
     row = run(demand, mode+str(bias), policy)
+    if mode in ("bounded", "deadline"):
+        row["priority"] = policy.counts["priority"]
     row.update(policy.counts)
     return (row, policy.memory)
 
@@ -167,9 +180,13 @@ def evaluate(jobs, mode, bias, name):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=["train", "prior", "learned", "unguarded", "stress", "test", "ablate"])
+    parser.add_argument("mode", choices=["train", "prior", "learned", "unguarded", "stress", "test", "ablate",
+                                         "bounded", "deadline"])
     args = parser.parse_args()
-    if args.mode == "stress":
+    if args.mode in ("bounded", "deadline"):
+        evaluate(cases(SWEEP, range(201, 213), [3000, 2500, 2000, 1500, 1000]),
+                 args.mode, 14, args.mode)
+    elif args.mode == "stress":
         evaluate(cases(SWEEP, range(201, 213), [3000]), "learned", 14, "stress")
     elif args.mode == "test":
         evaluate(cases(SWEEP, range(201, 213), [1000, 1500, 2000, 2500]), "learned", 14, "test")

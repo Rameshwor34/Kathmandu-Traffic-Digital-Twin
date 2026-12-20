@@ -33,7 +33,7 @@ def actuate(conn, signals, ctx, gap=3, profile=None):
         SimpleNamespace(trafficlight=Light), signals)
 
 
-def prepare():
+def prepare(seeds=(103, 104, 105), levels=(1500, 2500, 3000)):
     from traffic_twin.experiments.demand import generate_demand, write_routes
     from traffic_twin.experiments.subnet import find_gateways
     from train_m18 import parse_sumo_net
@@ -41,9 +41,9 @@ def prepare():
     parent = parse_sumo_net(ROOT / "data/derived/valley_sumonet_v2/valley_v2.net.xml")
     gates = find_gateways(parent, net, list(plan.gateway_weight))
     patterns = {r.pattern.name: r.pattern for r in plan.runs}
-    for seed in (103, 104, 105):
+    for seed in seeds:
         for pattern in patterns.values():
-            for level in (1500, 2500, 3000):
+            for level in levels:
                 demand = f"{pattern.name}_{level:05}/seed_{seed:04}"
                 path = WORK / "demand" / demand / "routes.rou.xml"
                 path.parent.mkdir(parents=True, exist_ok=True)
@@ -55,7 +55,7 @@ def prepare():
 
 def route(demand):
     seed = int(demand[-4:])
-    if seed in (103, 104, 105):
+    if seed in (103, 104, 105, 301, 302, 303, 304):
         return WORK / "demand" / demand / "routes.rou.xml"
     plan, rows, *_ = inputs(SWEEP)
     path = ROOT / ".ktdt_cache/experiments" / plan.id / "demand" / demand / "routes.rou.xml"
@@ -67,7 +67,7 @@ def route(demand):
     return path
 
 
-def run(demand, label, policy):
+def run(demand, label, policy, network=NET):
     import libsumo as sim
     plan, _, _, signals, ctx = inputs(SWEEP)
     if sim.getVersion()[1] != "SUMO 1.29.0":
@@ -81,7 +81,7 @@ def run(demand, label, policy):
     begin, end = plan.timeline.window
     arrivals = events = collisions = queues = full = 0
     loads = []
-    sim.start(["sumo", "-n", str(NET), "-r", str(path), "--seed", str(int(demand[-4:])),
+    sim.start(["sumo", "-n", str(network), "-r", str(path), "--seed", str(int(demand[-4:])),
                "--end", str(plan.timeline.end), "--time-to-teleport", "300",
                "--tripinfo-output", str(trip), "--tripinfo-output.write-unfinished",
                "--no-step-log", "--error-log", str(log)])
