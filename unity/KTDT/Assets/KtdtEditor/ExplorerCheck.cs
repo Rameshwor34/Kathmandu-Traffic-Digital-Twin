@@ -51,11 +51,14 @@ namespace Ktdt.Editor
                     explorer.ToggleTraffic();
                     if (explorer.replay.controller!="regional") throw new InvalidOperationException("Regional switch");
                 }
+                var details=world.GetComponent<StreetDetails>();
+                if (place>=7 && (details.VisibleProps==0 || details.ShopCount==0))
+                    throw new InvalidOperationException("Missing neighborhood details");
                 int vehicles=explorer.replay.GetComponent<ValleyVehicles>().Count;
                 if (vehicles==0 || explorer.replay.FrameCount!=121 || world.TotalBatches==0 ||
                     (place>0 && world.ActiveBatches==0))
                     throw new InvalidOperationException($"Missing layers {vehicles} {world.ActiveBatches}");
-                Debug.Log($"KTDT view {ValleyExplorer.Places[place]} at {p} with {vehicles} vehicles and {world.ActiveBatches}/{world.TotalBatches} road batches and {buildings.ActiveTiles} building tiles");
+                Debug.Log($"KTDT view {ValleyExplorer.Places[place]} at {p} with {vehicles} vehicles and {world.ActiveBatches}/{world.TotalBatches} road batches and {buildings.ActiveTiles} building tiles, {details.VisibleProps} details, {details.ShopCount} shops");
                 if (place==0 || place==1 || place==5 || place>=6) Capture(cam,ValleyExplorer.Places[place]);
                 frames=0;
                 if (++place==ValleyExplorer.Places.Length)

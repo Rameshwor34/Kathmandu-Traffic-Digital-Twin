@@ -202,9 +202,10 @@ namespace TrafficTwin.Client
                 for (int frame=0; frame<24; frame++) yield return null;
                 int vehicles=explorer.replay.GetComponent<ValleyVehicles>().Count;
                 int blocks=explorer.roofs.GetComponent<ValleyBuildings>().ActiveTiles;
+                var details=GetComponent<StreetDetails>();
                 int signals=explorer.replay.GetComponent<StreetTraffic>().HeadCount;
-                Debug.Log($"KTDT player {ValleyExplorer.Places[i]}: {vehicles} vehicles, {ActiveBatches} road batches, {blocks} building tiles, {signals} heads");
-                if (vehicles==0 || signals==0 || (i>0 && (ActiveBatches==0 || blocks==0)))
+                Debug.Log($"KTDT player {ValleyExplorer.Places[i]}: {vehicles} vehicles, {ActiveBatches} road batches, {blocks} building tiles, {signals} heads, {details.VisibleProps} details, {details.ShopCount} shops");
+                if (vehicles==0 || signals==0 || (i>=7 && details.ShopCount==0) || (i>0 && (ActiveBatches==0 || blocks==0)))
                 {
                     Application.Quit(1);
                     yield break;

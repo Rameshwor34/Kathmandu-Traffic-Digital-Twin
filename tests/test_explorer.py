@@ -152,3 +152,36 @@ def test_regional_replay():
     assert stats["scheduled"] == stats["signal_trips"] + stats["distributed_trips"]
     assert not stream.read()
     assert len(ids) == stats["distinct_vehicles"] and samples == stats["samples"]
+
+
+@pytest.mark.skipif(not (DATA/"details.bin").exists(), reason="street details absent")
+def test_detail_tiles_and_inputs():
+    import hashlib
+    import json
+    stats = json.loads((ROOT/"research/results/explorer/details.json").read_text())
+    for name, digest in stats["sha256"].items():
+        with (DATA/name).open("rb") as f:
+            assert hashlib.file_digest(f, "sha256").hexdigest() == digest
+    records = []
+    with (DATA/"details.bin").open("rb") as f:
+        magic, n = struct.unpack("<4si", f.read(8))
+        assert magic == b"KTD1" and n == stats["cells"]
+        last = -1
+        for _ in range(n):
+            key, count = struct.unpack("<2i", f.read(8))
+            assert last < key < 168*152 and 0 < count <= 10000
+            last = key
+            records.append(np.frombuffer(f.read(count*32), dtype="<f4").reshape(count, 8))
+        assert not f.read(1)
+    a = np.concatenate(records)
+    assert np.isfinite(a).all()
+    assert np.all((0 <= a[:,7]) & (a[:,7] < 8))
+    labels = ["tree", "lamp", "bench", "frontage", "tank", "crossing"]
+    counts = np.bincount(a[:,0].astype(int))
+    assert dict(zip(labels, counts, strict=True)) == stats["counts"]
+    norm = np.linalg.norm(a[:,3:5], axis=1)
+    assert np.all(np.isclose(norm,1) | ((a[:,0]==3) & np.isclose(norm,2)))
+    fronts = a[a[:,0]==3,5]
+    assert (fronts<0).any() and (fronts>0).any()
+    assert np.abs(fronts).max() <= 6
+    assert np.all(a[a[:,0]==5,5] >= 3)
