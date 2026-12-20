@@ -12,8 +12,19 @@ namespace Ktdt.Editor
     {
         public const string PathName = WorldBake.Folder + "/Explorer.unity";
 
+        [MenuItem("KTDT/Create regional explorer")]
+        public static void Regional()
+        {
+            foreach (var file in new[]{"surface.bin","streets.bin","satellite.jpg"})
+                if (!File.Exists(Path.Combine(Application.streamingAssetsPath,"Valley",file)))
+                    throw new FileNotFoundException("Run scripts/bake_explorer.py first",file);
+            Create(true);
+        }
+
         [MenuItem("KTDT/Create explorer from corridor")]
-        public static void Build()
+        public static void Build() => Create(false);
+
+        static void Create(bool regional)
         {
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             var scene = EditorSceneManager.OpenScene(WorldBake.ScenePath);
@@ -29,6 +40,17 @@ namespace Ktdt.Editor
             explorer.bounds = new Rect(area.min.x,area.min.z,area.size.x,area.size.z);
             explorer.overviewHeight = area.size.z;
             camera.farClipPlane = 65000;
+            if (regional)
+            {
+                var ground = GameObject.Find("Elevation");
+                var world = new GameObject("Kathmandu region").AddComponent<RegionalWorld>();
+                world.terrainSource = ground.GetComponentInChildren<Renderer>().sharedMaterial;
+                world.roadSource = explorer.roads.GetComponentInChildren<Renderer>().sharedMaterial;
+                world.explorer = explorer;
+                ground.SetActive(false);
+                explorer.roads.SetActive(false);
+                explorer.roads = new GameObject("Regional streets");
+            }
             Save(scene);
         }
 
@@ -39,6 +61,7 @@ namespace Ktdt.Editor
             var explorer = Camera.main.GetComponent<ValleyExplorer>();
             if (!explorer || !explorer.replay || !explorer.roads) throw new InvalidDataException("Missing explorer");
             Physics.SyncTransforms();
+            if (UnityEngine.Object.FindObjectOfType<RegionalWorld>()) return;
             explorer.replay.Load();
             Debug.Log($"KTDT explorer verified {explorer.bounds} with {explorer.replay.FrameCount} replay frames");
         }

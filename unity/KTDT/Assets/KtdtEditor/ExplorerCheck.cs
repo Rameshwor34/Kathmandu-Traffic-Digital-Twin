@@ -1,0 +1,103 @@
+using System;
+using System.IO;
+using TrafficTwin.Client;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+namespace Ktdt.Editor
+{
+    [InitializeOnLoad]
+    public static class ExplorerCheck
+    {
+        const string Key = "KTDT.CheckExplorer";
+        static int place, frames;
+        static ExplorerCheck()
+        {
+            EditorApplication.playModeStateChanged += state => {
+                if (state!=PlayModeStateChange.EnteredPlayMode || !SessionState.GetBool(Key,false)) return;
+                SessionState.EraseBool(Key);
+                EditorApplication.update += Tick;
+            };
+        }
+
+        public static void Run()
+        {
+            ExplorerBake.Regional();
+            ShaderUtil.allowAsyncCompilation = false;
+            SessionState.SetBool(Key,true);
+            EditorApplication.EnterPlaymode();
+        }
+
+        static void Tick()
+        {
+            try
+            {
+                var cam=Camera.main;
+                var world=UnityEngine.Object.FindObjectOfType<RegionalWorld>();
+                var explorer=cam.GetComponent<ValleyExplorer>();
+                if (frames++==0) explorer.Visit(place);
+                if (frames<23) return;
+                var p=cam.transform.position;
+                if (!Physics.Raycast(new Vector3(p.x,5000,p.z), Vector3.down, out var ground,6500) ||
+                    Mathf.Abs(ground.point.y-world.Height(p.x,p.z))>.1f)
+                    throw new InvalidOperationException("Terrain mismatch at "+p);
+                int vehicles=explorer.replay.GetComponent<ValleyVehicles>().Count;
+                if (vehicles==0 || explorer.replay.FrameCount!=121 || world.TotalBatches==0 ||
+                    (place>0 && world.ActiveBatches==0))
+                    throw new InvalidOperationException($"Missing layers {vehicles} {world.ActiveBatches}");
+                Debug.Log($"KTDT view {ValleyExplorer.Places[place]} at {p} with {vehicles} vehicles and {world.ActiveBatches}/{world.TotalBatches} road batches");
+                if (place==0 || place==1 || place==5 || place==6) Capture(cam,ValleyExplorer.Places[place]);
+                frames=0;
+                if (++place==ValleyExplorer.Places.Length)
+                {
+                    EditorApplication.update -= Tick;
+                    EditorApplication.Exit(0);
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.LogException(ex);
+                EditorApplication.Exit(1);
+            }
+        }
+
+        static void Capture(Camera cam, string label)
+        {
+            var rt=RenderTexture.GetTemporary(1600,900,24);
+            var previous=RenderTexture.active;
+            var image=new Texture2D(1600,900,TextureFormat.RGB24,false);
+            try
+            {
+                cam.targetTexture=rt;
+                cam.Render();
+                RenderTexture.active=rt;
+                image.ReadPixels(new Rect(0,0,1600,900),0,0);
+                image.Apply();
+                var folder=Path.Combine(WorldBake.Root,"renders");
+                Directory.CreateDirectory(folder);
+                File.WriteAllBytes(Path.Combine(folder,"Valley-"+label+".jpg"),image.EncodeToJPG(94));
+            }
+            finally
+            {
+                cam.targetTexture=null;
+                RenderTexture.active=previous;
+                RenderTexture.ReleaseTemporary(rt);
+                UnityEngine.Object.Destroy(image);
+            }
+        }
+
+        [MenuItem("KTDT/Build Windows explorer")]
+        public static void Windows()
+        {
+            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            EditorSceneManager.OpenScene(ExplorerBake.PathName);
+            if (!UnityEngine.Object.FindObjectOfType<RegionalWorld>()) throw new InvalidOperationException("Create regional explorer first");
+            var result=BuildPipeline.BuildPlayer(new[]{ExplorerBake.PathName},
+                Path.Combine(WorldBake.Root,"builds/Valley/Kathmandu.exe"),
+                BuildTarget.StandaloneWindows64,BuildOptions.None);
+            if (result.summary.result!=UnityEditor.Build.Reporting.BuildResult.Succeeded)
+                throw new InvalidOperationException(result.summary.result.ToString());
+        }
+    }
+}

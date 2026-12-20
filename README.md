@@ -64,6 +64,8 @@ Compare any two of five controllers on the same synthetic traffic. The
 | **II** | M17: Scenario Sweeps | Verified | 900 S8 runs and four analysis tables checked |
 | | M18: ML Layer | Pilot and follow-up complete | [Original pilot](research/results/m18/) and [guarded Double DQN comparison](research/results/dqn/). The [turn-aware follow-up](research/results/movement/) lowered mean delay to 76.09 s across 180 matched simulations. The deterministic rule averaged 74.14 s |
 | | M19: Cinematic Renders | Verified | 10-second Unity Recorder flight at 3840 × 2160, 24 fps |
+| **III** | M20 Valley explorer | Windows build verified | [Free flight, seven viewpoints, layer toggles and replay controls](docs/M20-M21.md) |
+| | M21 Regional roads | First pass verified | 40.32 × 36.48 km terrain, combined Sentinel imagery and 7,582 km of streamed OSM roads. [Bake and player checks](research/results/explorer/manifest.json) |
 
 See the [Unity and experiments guide](docs/M14-M19.md) for setup, controls, credits and limitations. Traffic covers four junctions with synthetic demand. Generated scenes, models and movies stay local.
 

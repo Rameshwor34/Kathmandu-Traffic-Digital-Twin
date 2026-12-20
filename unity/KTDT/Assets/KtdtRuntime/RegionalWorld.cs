@@ -1,0 +1,205 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace TrafficTwin.Client
+{
+    // Terrain must be ready for the camera and the first replay raycasts.
+    [DefaultExecutionOrder(-200)]
+    public sealed class RegionalWorld : MonoBehaviour
+    {
+        public Material terrainSource, roadSource;
+        public ValleyExplorer explorer;
+        public int ActiveBatches => active.Count;
+        public int TotalBatches => entries.Count;
+        const int Tile = 960;
+        const int Step = 30;
+        int nx, nz;
+        float west, north;
+        float[] heights;
+        Material surface;
+        Texture2D satellite;
+        readonly Material[] roadMaterials = new Material[3];
+        BinaryReader reader;
+        readonly List<(Vector2 centre, int kind, int count, long offset)> entries = new();
+        readonly Dictionary<int, MeshFilter> active = new();
+        readonly List<(float distance, int index)> queue = new();
+        static string Data(string name) => Path.Combine(Application.streamingAssetsPath, "Valley", name);
+
+        void Awake()
+        {
+            using (var input = new BinaryReader(File.OpenRead(Data("surface.bin"))))
+            {
+                if (new string(input.ReadChars(4)) != "KTV1") throw new InvalidDataException("Terrain version");
+                nx = input.ReadInt32();
+                nz = input.ReadInt32();
+                west = input.ReadSingle();
+                north = input.ReadSingle();
+                if (nx != 1344 || nz != 1216) throw new InvalidDataException("Unexpected terrain size");
+                heights = new float[(nx+1)*(nz+1)];
+                for (int i=0; i<heights.Length; i++) heights[i] = input.ReadSingle();
+            }
+            explorer.bounds = new Rect(west, north-nz*Step, nx*Step, nz*Step);
+            explorer.overviewHeight = 34000;
+            satellite = new Texture2D(2,2,TextureFormat.RGB24,true);
+            if (!satellite.LoadImage(File.ReadAllBytes(Data("satellite.jpg")), true))
+                throw new InvalidDataException("Sentinel RGB");
+            satellite.wrapMode = TextureWrapMode.Clamp;
+            satellite.anisoLevel = 8;
+            surface = new Material(terrainSource) { mainTexture = satellite };
+            for (int j=0; j<nz; j+=64)
+                for (int i=0; i<nx; i+=64) TerrainPatch(i,j);
+            Physics.SyncTransforms();
+
+            roadMaterials[0] = roadSource;
+            roadMaterials[1] = new Material(roadSource) { color = new Color(.64f,.61f,.56f) };
+            roadMaterials[2] = new Material(roadSource) { color = new Color(.95f,.91f,.77f) };
+            reader = new BinaryReader(File.OpenRead(Data("streets.bin")));
+            if (new string(reader.ReadChars(4)) != "KTR1") throw new InvalidDataException("Road version");
+            int batches = reader.ReadInt32();
+            if (batches < 1 || batches > nx*nz/1024*3) throw new InvalidDataException("Road count");
+            for (int i=0; i<batches; i++)
+            {
+                int cell = reader.ReadInt32(), kind = reader.ReadInt32(), n = reader.ReadInt32();
+                if (cell<0 || cell>=42*38 || kind<0 || kind>2 || n<1 || n>500000)
+                    throw new InvalidDataException("Invalid road batch");
+                var centre = new Vector2(west+(cell%42+.5f)*Tile,north-(cell/42+.5f)*Tile);
+                entries.Add((centre, kind, n, reader.BaseStream.Position));
+                reader.BaseStream.Seek(n*32L, SeekOrigin.Current);
+            }
+            if (reader.BaseStream.Position != reader.BaseStream.Length)
+                throw new InvalidDataException("Road length mismatch");
+        }
+
+        static MeshFilter Spawn(Transform parent, Mesh mesh, Material material)
+        {
+            var obj = new GameObject(mesh.name);
+            obj.transform.SetParent(parent, false);
+            var filter = obj.AddComponent<MeshFilter>();
+            filter.sharedMesh = mesh;
+            var renderer = obj.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            return filter;
+        }
+
+        void TerrainPatch(int x, int z)
+        {
+            var points = new Vector3[65*65];
+            var uv = new Vector2[points.Length];
+            var triangles = new int[64*64*6];
+            int t = 0;
+            for (int row=0; row<=64; row++)
+                for (int col=0; col<=64; col++)
+                {
+                    int i=x+col, j=z+row, k=row*65+col;
+                    points[k]=new Vector3(west+i*Step, heights[j*(nx+1)+i], north-j*Step);
+                    uv[k]=new Vector2((float)i/nx,1-(float)j/nz);
+                    if (row==64 || col==64) continue;
+                    triangles[t++]=k; triangles[t++]=k+1; triangles[t++]=k+65;
+                    triangles[t++]=k+65; triangles[t++]=k+1; triangles[t++]=k+66;
+                }
+            var mesh = new Mesh { name=$"Terrain {x} {z}", vertices=points, uv=uv, triangles=triangles };
+            mesh.RecalculateNormals();
+            Spawn(transform, mesh, surface).gameObject.AddComponent<MeshCollider>().sharedMesh=mesh;
+            mesh.UploadMeshData(true);
+        }
+
+        public float Height(float x, float z)
+        {
+            float u=(x-west)/Step, v=(north-z)/Step;
+            int i=Mathf.Clamp(Mathf.FloorToInt(u),0,nx-1), j=Mathf.Clamp(Mathf.FloorToInt(v),0,nz-1);
+            int k=j*(nx+1)+i;
+            float a=u-i, b=v-j;
+            return a+b<=1 ? heights[k]*(1-a-b)+heights[k+1]*a+heights[k+nx+1]*b
+                : heights[k+nx+2]*(a+b-1)+heights[k+nx+1]*(1-a)+heights[k+1]*(1-b);
+        }
+
+        MeshFilter LoadBatch(int id)
+        {
+            var entry=entries[id];
+            reader.BaseStream.Position=entry.offset;
+            var points=new Vector3[4*entry.count];
+            var triangles=new int[6*entry.count];
+            float lift=entry.kind==0 ? .21f : entry.kind==1 ? .34f : .25f;
+            for (int i=0;i<points.Length;i++)
+            {
+                float x=reader.ReadSingle(), z=reader.ReadSingle();
+                points[i]=new Vector3(x,Height(x,z)+lift,z);
+            }
+            for (int n=0;n<entry.count;n++)
+            {
+                int i=n*4, t=n*6;
+                triangles[t]=i; triangles[t+1]=i+1; triangles[t+2]=i+2;
+                triangles[t+3]=i+2; triangles[t+4]=i+1; triangles[t+5]=i+3;
+            }
+            var mesh=new Mesh { name=$"Streets {id}", indexFormat=IndexFormat.UInt32,
+                                vertices=points, triangles=triangles };
+            // Aprons and opposite sidewalks can have opposite winding.
+            var normals=new Vector3[points.Length];
+            Array.Fill(normals,Vector3.up);
+            mesh.normals=normals;
+            mesh.UploadMeshData(true);
+            return Spawn(explorer.roads.transform,mesh,roadMaterials[entry.kind]);
+        }
+
+        void LateUpdate()
+        {
+            var p=explorer.transform.position;
+            var here=new Vector2(p.x,p.z);
+            float altitude=p.y-Height(p.x,p.z);
+            queue.Clear();
+            for (int i=0;i<entries.Count;i++)
+            {
+                float distance=Vector2.Distance(here,entries[i].centre);
+                float limit=entries[i].kind==0 ? 3400 : 1800;
+                if (active.TryGetValue(i,out var filter))
+                {
+                    if (distance<limit+500 && altitude<5500) continue;
+                    Destroy(filter.sharedMesh);
+                    Destroy(filter.gameObject);
+                    active.Remove(i);
+                }
+                else if (distance<limit && altitude<5000 && explorer.roads.activeSelf)
+                    queue.Add((distance,i));
+            }
+            queue.Sort();
+            for (int i=0;i<Math.Min(queue.Count,4);i++)
+                active.Add(queue[i].index, LoadBatch(queue[i].index));
+        }
+
+        // Exercise the packaged player without opening an interactive window in CI.
+        System.Collections.IEnumerator Start()
+        {
+            if (Application.isEditor || !Application.isBatchMode ||
+                !Array.Exists(Environment.GetCommandLineArgs(), a => a == "-ktdt-check")) yield break;
+            for (int i=0; i<ValleyExplorer.Places.Length; i++)
+            {
+                explorer.Visit(i);
+                for (int frame=0; frame<24; frame++) yield return null;
+                int vehicles=explorer.replay.GetComponent<ValleyVehicles>().Count;
+                Debug.Log($"KTDT player {ValleyExplorer.Places[i]}: {vehicles} vehicles, {ActiveBatches} road batches");
+                if (vehicles==0 || (i>0 && ActiveBatches==0))
+                {
+                    Application.Quit(1);
+                    yield break;
+                }
+            }
+            Debug.Log("KTDT packaged explorer verified");
+            Application.Quit(0);
+        }
+
+        void OnDestroy()
+        {
+            reader?.Dispose();
+            foreach (var filter in active.Values) if (filter) Destroy(filter.sharedMesh);
+            foreach (var filter in GetComponentsInChildren<MeshFilter>()) Destroy(filter.sharedMesh);
+            Destroy(satellite);
+            Destroy(surface);
+            Destroy(roadMaterials[1]);
+            Destroy(roadMaterials[2]);
+        }
+    }
+}

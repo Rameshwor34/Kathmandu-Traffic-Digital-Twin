@@ -9,11 +9,11 @@ namespace TrafficTwin.Client
         public GameObject roads, roofs, facades;
         public Rect bounds;
         public float overviewHeight = 15500;
-        public static readonly string[] Places = { "Overview", "Narayanhiti", "Patan", "Kirtipur", "Thimi", "Bhaktapur" };
+        public static readonly string[] Places = { "Overview", "Narayanhiti", "Patan", "Kirtipur", "Thimi", "Bhaktapur", "Valley flight" };
         // Local metres east and north in EPSG:32645, relative to the M14 origin.
         static readonly Vector2[] Targets = {
             Vector2.zero, new(-400,-50), new(450,-4800), new(-4313,-5071),
-            new(6193,-3259), new(10558,-4182)
+            new(6193,-3259), new(10558,-4182), new(700,-1300)
         };
         Camera view;
         float pitch, yaw, clock, clearance;
@@ -24,15 +24,19 @@ namespace TrafficTwin.Client
         {
             view = GetComponent<Camera>();
             if (replay) replay.manual = true;
-            Visit(0);
+            Visit(6);
+            if (RenderSettings.sun) RenderSettings.sun.intensity = .86f;
+            RenderSettings.ambientLight = new Color(.44f,.49f,.58f);
+            RenderSettings.fogMode = FogMode.Linear;
+            RenderSettings.fogColor = new Color(.68f,.78f,.85f);
         }
 
         public void Visit(int index)
         {
             var target = index == 0 ? bounds.center : Targets[index];
-            float height = index == 0 ? overviewHeight : index == 1 ? 180 : 1050;
-            pitch = index == 0 ? 89 : 44;
-            yaw = 0;
+            float height = index == 0 ? overviewHeight : index == 1 ? 180 : index == 6 ? 2600 : 1050;
+            pitch = index == 0 ? 89 : index == 6 ? 27 : 44;
+            yaw = index == 6 ? 32 : 0;
             transform.rotation = Quaternion.Euler(pitch, yaw, 0);
             var point = new Vector3(target.x, 0, target.y);
             if (Physics.Raycast(point + Vector3.up * 5000, Vector3.down, out var hit, 6500))
@@ -50,6 +54,10 @@ namespace TrafficTwin.Client
             p.y = Mathf.Clamp(p.y, floor + 4, overviewHeight * 1.4f);
             clearance = p.y - floor;
             transform.position = p;
+            RenderSettings.fog = clearance < 12500;
+            RenderSettings.fogStartDistance = Mathf.Max(800,clearance*1.7f);
+            RenderSettings.fogEndDistance = Mathf.Max(11500,clearance*4.8f);
+            view.backgroundColor = RenderSettings.fog ? RenderSettings.fogColor : new Color(.046f,.097f,.13f);
             view.nearClipPlane = Mathf.Clamp(clearance * .002f, .15f, 20);
         }
 
@@ -65,7 +73,7 @@ namespace TrafficTwin.Client
                 transform.rotation = Quaternion.Euler(pitch, yaw, 0);
             }
             var p = transform.position;
-            float speed = Mathf.Clamp(clearance * .7f, 12, 4500);
+            float speed = Mathf.Clamp(clearance * .7f, 12, 12000);
             float dt = Mathf.Min(Time.unscaledDeltaTime, .1f);
             var direction = new Vector3(Input.GetAxisRaw("Horizontal"),
                 (Input.GetKey(KeyCode.E) ? 1 : 0) - (Input.GetKey(KeyCode.Q) ? 1 : 0),
@@ -73,7 +81,9 @@ namespace TrafficTwin.Client
             p += Quaternion.Euler(0, yaw, 0) * Vector3.ClampMagnitude(direction, 1) *
                  (dt * speed * (Input.GetKey(KeyCode.LeftShift) ? 3 : 1));
             p += transform.forward * (Input.mouseScrollDelta.y * speed * .23f);
-            if (Input.GetMouseButtonDown(0) && (!hud || Input.mousePosition.y < Screen.height - 112)
+            float uiScale = Mathf.Clamp(Screen.width / 1366f, .5f, 1.5f);
+            bool overUI = hud && (Input.mousePosition.y >= Screen.height - 73*uiScale || Input.mousePosition.y < 32*uiScale);
+            if (Input.GetMouseButtonDown(0) && !overUI
                 && Physics.Raycast(view.ScreenPointToRay(Input.mousePosition), out var hit, view.farClipPlane))
                 p = Vector3.Lerp(p, hit.point, .65f);
             MoveTo(p);
@@ -94,6 +104,8 @@ namespace TrafficTwin.Client
                 button = new GUIStyle(GUI.skin.button) { fontSize=13 };
             }
             float scale = Mathf.Clamp(Screen.width / 1366f, .5f, 1.5f);
+            var previousMatrix = GUI.matrix;
+            var previousColor = GUI.color;
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1));
             float w = Screen.width / scale, h = Screen.height / scale;
             GUI.color = new Color(.035f,.09f,.13f,.93f);
@@ -106,21 +118,23 @@ namespace TrafficTwin.Client
             GUI.Label(new Rect(338,10,800,24),
                 $"UTM 45N     {334488.94+p.x:F0} E     {3066643.29+p.z:F0} N      •      {clearance:F0} m above surface      •      Heading {Mathf.Repeat(yaw,360):000}°", caption);
             for (int i=0;i<Places.Length;i++)
-                if (GUI.Button(new Rect(16+111*i,37,106,27), $"{i+1}   {Places[i]}", button)) Visit(i);
-            if (roads && GUI.Button(new Rect(692,37,110,27), roads.activeSelf ? "Hide roads" : "Show roads", button))
+                if (GUI.Button(new Rect(16+99*i,37,95,27), $"{i+1}   {Places[i]}", button)) Visit(i);
+            if (roads && GUI.Button(new Rect(717,37,103,27), roads.activeSelf ? "Hide roads" : "Show roads", button))
                 roads.SetActive(!roads.activeSelf);
-            if (roofs && GUI.Button(new Rect(809,37,130,27), roofs.activeSelf ? "Hide buildings" : "Show buildings", button))
+            if (roofs && GUI.Button(new Rect(827,37,119,27), roofs.activeSelf ? "Hide buildings" : "Show buildings", button))
             {
                 roofs.SetActive(!roofs.activeSelf);
                 facades.SetActive(roofs.activeSelf);
             }
             if (replay && replay.enabled)
             {
-                if (GUI.Button(new Rect(947,37,85,27), paused ? "Play" : "Pause", button)) paused = !paused;
+                if (GUI.Button(new Rect(953,37,77,27), paused ? "Play" : "Pause", button)) paused = !paused;
                 GUI.Label(new Rect(1043,40,380,25), $"Corridor replay   /   {replay.controller}   {replay.Current+1}/{replay.FrameCount}", caption);
             }
             GUI.Label(new Rect(16,h-28,w-24,25),
                 "WASD  Pan      Q/E  Height      Shift  Fast      Right drag  Look      Wheel  Zoom      Click  Approach      Space  Pause      R  Restart      H  Hide UI      |      Synthetic traffic", caption);
+            GUI.matrix = previousMatrix;
+            GUI.color = previousColor;
         }
     }
 }
