@@ -10,7 +10,7 @@ namespace TrafficTwin.Client
         readonly HashSet<Vector2> pitchedCentres=new();
         readonly Dictionary<int,(Vector3[] points,Vector2[] uv)> pitchedTiles=new();
         public int ActiveGableFaces {get;private set;}
-        public bool Pitched(Vector2 centre) => pitchedCentres.Contains(centre);
+        public bool Pitched(Vector2 centre) => pitchedCentres.Contains(centre) || greenhouseCentres.Contains(centre);
 
         static Vector2 RoofSample(int code)
         {

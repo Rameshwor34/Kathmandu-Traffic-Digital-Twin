@@ -44,7 +44,8 @@
     "ridges.bin": "c83f05e136453413ad58ac870b58f520d42f7dcf93f5e1eedfd346c24a733d6b",
     "walks.bin": "0b1c9d25d82c90c32270e122011656dec3da329a6af8472bfd561eee5aeac3da",
     "stops.json": "1caf1a3799f374a2c708f376ded1391af1b1e93324be7c4e2a537990e7050d8d",
-    "gables.bin": "53e5367aa3ec1ee2d00692ed02128e866afeca6eaf8931ab98328529f9ee8f41"
+    "gables.bin": "53e5367aa3ec1ee2d00692ed02128e866afeca6eaf8931ab98328529f9ee8f41",
+    "greenhouses.bin": "98dca6f209dc5249558393dce27ff47ce974d23e1a604718e86fbb1cb7809577"
   },
   "western_pixels": 2502410,
   "crs": "EPSG:32645",
@@ -83,7 +84,8 @@
     "Patan lane at (318.57, 18.89, -4591.14) with 1348 vehicles and 64/2042 road batches and 152 building tiles, 890 details, 7 shops",
     "Terraces at (42.77, 45.25, -6269.85) with 1348 vehicles and 60/2042 road batches and 149 building tiles, 909 details, 20 shops",
     "Mapped roofs at (19675.85, 234.14, -9398.62) with 1351 vehicles and 51/2042 road batches and 125 building tiles, 1144 details, 24 shops",
-    "Gables at (18285.71, 186.52, -9500.48) with 1351 vehicles and 56/2042 road batches and 142 building tiles, 267 details, 0 shops"
+    "Gables at (18285.71, 186.52, -9500.48) with 1351 vehicles and 56/2042 road batches and 142 building tiles, 266 details, 0 shops",
+    "Greenhouses at (18472.88, 191.73, -7786.62) with 1351 vehicles and 56/2042 road batches and 144 building tiles, 227 details, 3 shops"
   ],
   "standalone": [
     "Overview: 1337 vehicles, 0 road batches, 0 building tiles, 124 heads, 0 details, 0 shops",
@@ -105,8 +107,9 @@
     "Sidewalk: 1345 vehicles, 63 road batches, 143 building tiles, 124 heads, 878 details, 16 shops",
     "Patan lane: 1345 vehicles, 64 road batches, 152 building tiles, 124 heads, 890 details, 7 shops",
     "Terraces: 1345 vehicles, 60 road batches, 149 building tiles, 124 heads, 909 details, 20 shops",
-    "Mapped roofs: 1345 vehicles, 51 road batches, 96 building tiles, 124 heads, 1144 details, 24 shops",
-    "Gables: 1346 vehicles, 56 road batches, 137 building tiles, 124 heads, 267 details, 0 shops"
+    "Mapped roofs: 1346 vehicles, 51 road batches, 96 building tiles, 124 heads, 1144 details, 24 shops",
+    "Gables: 1346 vehicles, 56 road batches, 137 building tiles, 124 heads, 266 details, 0 shops",
+    "Greenhouses: 1346 vehicles, 56 road batches, 144 building tiles, 124 heads, 227 details, 3 shops"
   ],
   "building_features": 556638,
   "signal_heads": 124,
@@ -133,7 +136,7 @@
   "bus_tracking": "14:00   Clear",
   "bus_stop": "14:00   Clear",
   "road_audit": [
-    "14440240 triangles, 7789 originally buried, max error 0.00295 m"
+    "14502055 triangles, 8326 originally buried, max error 0.00295 m"
   ],
   "queue_inspector": "14:00   Clear",
   "queue_map_verified": true,
@@ -152,5 +155,8 @@
   ],
   "sheet_roofs": [
     "1414 roofs, 5356 active faces"
+  ],
+  "greenhouses": [
+    "35639 active faces"
   ]
 }

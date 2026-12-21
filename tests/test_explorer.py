@@ -83,6 +83,60 @@ def test_mapped_finishes(baker):
     assert finishes({"roof:material": "mixed", "building:structure": "brick"}, 2) == (2, 0, False, False)
 
 
+def test_greenhouse_preserves_footprint_and_height(baker):
+    from greenhouses import envelope
+    corners = np.array([[0., 0.], [24., 0.], [24., 12.], [0., 12.]])
+    walls = np.column_stack((corners, np.roll(corners, -1, axis=0), np.zeros((4, 2))))
+    roof = np.column_stack((corners[[[0, 2, 1], [0, 3, 2]]].reshape(2, 6), [3., 3.]))
+    faces = envelope(roof, walls)[:, :, :3]
+    normals = np.cross(faces[:, 1] - faces[:, 0], faces[:, 2] - faces[:, 0])
+    assert normals[:, 1].sum() / 2 == pytest.approx(288)
+    assert faces[:, :, 1].min() == 0 and faces[:, :, 1].max() == 3
+    assert set(faces[:, :, 2][faces[:, :, 1] == 3]) == {3., 9.}
+
+
+@pytest.mark.skipif(not (DATA/"greenhouses.bin").exists(), reason="greenhouses absent")
+def test_greenhouse_replacements():
+    import hashlib
+    import json
+    stats = json.loads((ROOT/"research/results/explorer/buildings.json").read_text())
+    houses = triangles = 0
+    keys = {}
+    with (DATA/"greenhouses.bin").open("rb") as f:
+        assert hashlib.file_digest(f, "sha256").hexdigest() == stats["greenhouses_sha256"]
+        f.seek(0)
+        magic, tiles = struct.unpack("<4si", f.read(8))
+        assert magic == b"KTH1" and 0 < tiles <= stats["tiles"]
+        for _ in range(tiles):
+            key, count = struct.unpack("<2i", f.read(8))
+            edges, centres = set(), set()
+            for _ in range(count):
+                a, b, n = struct.unpack("<3i", f.read(12))
+                assert a >= 3 and b > 0 and n > 0
+                edges.update(row.tobytes() for row in np.fromfile(f, "<f4", a*4).reshape(-1, 4))
+                centres.update(row.tobytes() for row in np.fromfile(f, "<f4", b*2).reshape(-1, 2))
+                faces = np.fromfile(f, "<f4", n*15).reshape(-1, 3, 5)
+                assert np.isfinite(faces).all()
+                triangles += n
+            keys[key] = edges, centres
+            houses += count
+        assert not f.read(1)
+    assert houses == stats["greenhouses"] and triangles == stats["greenhouse_faces"]
+    with (DATA/"buildings.bin").open("rb") as f:
+        for _ in range(struct.unpack("<4si", f.read(8))[1]):
+            cell, a, b = struct.unpack("<3i", f.read(12))
+            if cell not in keys:
+                f.seek(32*(a+b), 1)
+                continue
+            edges, centres = keys.pop(cell)
+            walls = np.fromfile(f, "<f4", a*8).reshape(-1, 8)
+            roofs = np.fromfile(f, "<f4", b*8).reshape(-1, 8)
+            edges.difference_update(row[:4].tobytes() for row in walls)
+            centres.difference_update(row.tobytes() for row in roofs[:, :6].reshape(-1, 3, 2).mean(1))
+            assert not edges and not centres
+    assert not keys
+
+
 def test_gable_ridge_and_footprint(baker):
     from gabled_roofs import fold
     corners = np.array([[0., 0.], [10., 0.], [10., 6.], [0., 6.]])

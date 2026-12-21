@@ -44,6 +44,7 @@ namespace TrafficTwin.Client
             if (reader.BaseStream.Position!=reader.BaseStream.Length)
                 throw new InvalidDataException("Building file length");
             ReadGables();
+            ReadGreenhouses();
             MakeSheets();
             atlas=MakeAtlas();
             finish=new Material(source) { color=Color.white, mainTexture=atlas };
@@ -133,14 +134,17 @@ namespace TrafficTwin.Client
             reader.BaseStream.Position=entry.offset;
             pitchedTiles.TryGetValue(cell,out var gables);
             int extra=gables.points?.Length ?? 0;
-            var vertices=new Vector3[entry.walls*4+entry.roofs*3+extra];
+            bool farms=greenhouseTiles.TryGetValue(cell,out var tunnels);
+            int frames=tunnels.points?.Length ?? 0;
+            var vertices=new Vector3[entry.walls*4+entry.roofs*3+extra+frames];
             var uv=new Vector2[vertices.Length];
-            var triangles=new int[entry.walls*6+entry.roofs*3+extra];
+            var triangles=new int[entry.walls*6+entry.roofs*3+extra+frames];
             int v=0,t=0,mapped=0;
             for(int j=0;j<entry.walls;j++)
             {
                 float x=reader.ReadSingle(),z=reader.ReadSingle(),x2=reader.ReadSingle(),z2=reader.ReadSingle();
                 float a=reader.ReadSingle(),b=reader.ReadSingle(),top=reader.ReadSingle(),style=reader.ReadSingle();
+                if(farms && greenhouseEdges.Contains(new Vector4(x,z,x2,z2))) continue;
                 if (ValleyLandmarks.Replaced(x,z) && ValleyLandmarks.Replaced(x2,z2)) continue;
                 vertices[v]=new Vector3(x,a,z);
                 vertices[v+1]=new Vector3(x,top,z);
@@ -164,6 +168,11 @@ namespace TrafficTwin.Client
                 for(int k=0;k<3;k++) vertices[v+k]=new Vector3(reader.ReadSingle(),0,reader.ReadSingle());
                 float y=reader.ReadSingle();
                 int code=(int)reader.ReadSingle();
+                if(farms)
+                {
+                    var centre=(vertices[v]+vertices[v+1]+vertices[v+2])/3;
+                    if(greenhouseCentres.Contains(new Vector2(centre.x,centre.z))) continue;
+                }
                 if (ValleyLandmarks.Replaced(vertices[v].x,vertices[v].z) &&
                     ValleyLandmarks.Replaced(vertices[v+1].x,vertices[v+1].z) &&
                     ValleyLandmarks.Replaced(vertices[v+2].x,vertices[v+2].z)) continue;
@@ -183,14 +192,23 @@ namespace TrafficTwin.Client
                 triangles[t++]=v++;
             }
             ActiveGableFaces+=extra/3;
+            for(int j=0;j<frames;j++)
+            {
+                vertices[v]=tunnels.points[j];
+                uv[v]=tunnels.uv[j];
+                triangles[t++]=v++;
+            }
+            ActiveGreenhouseFaces+=frames/3;
             Array.Resize(ref vertices,v);
             Array.Resize(ref uv,v);
             sheetVertices.TryGetValue(cell,out int sheets);
             ActiveSheetFaces+=sheets/3;
+            int main=t-sheets-frames;
             var mesh=new Mesh { name=$"Buildings {cell}", indexFormat=IndexFormat.UInt32,
-                                vertices=vertices, uv=uv, subMeshCount=sheets>0 ? 2 : 1 };
-            mesh.SetTriangles(triangles,0,t-sheets,0);
-            if(sheets>0) mesh.SetTriangles(triangles,t-sheets,sheets,1);
+                                vertices=vertices, uv=uv, subMeshCount=1+(sheets>0 ? 1 : 0)+(farms ? 1 : 0) };
+            mesh.SetTriangles(triangles,0,main,0);
+            if(sheets>0) mesh.SetTriangles(triangles,main,sheets,1);
+            if(farms) mesh.SetTriangles(triangles,main+sheets,frames,mesh.subMeshCount-1);
             mesh.RecalculateNormals();
             mesh.UploadMeshData(true);
             var obj=new GameObject(mesh.name);
@@ -198,7 +216,8 @@ namespace TrafficTwin.Client
             var filter=obj.AddComponent<MeshFilter>();
             filter.sharedMesh=mesh;
             var renderer=obj.AddComponent<MeshRenderer>();
-            if(sheets>0) renderer.sharedMaterials=new[]{finish,sheetMaterial};
+            if(farms) renderer.sharedMaterials=sheets>0 ? new[]{finish,sheetMaterial,film} : new[]{finish,film};
+            else if(sheets>0) renderer.sharedMaterials=new[]{finish,sheetMaterial};
             else renderer.sharedMaterial=finish;
             mappedCounts[cell]=mapped;
             MappedTriangles+=mapped;
@@ -228,6 +247,7 @@ namespace TrafficTwin.Client
                 loaded.Remove(key);
                 if(pitchedTiles.TryGetValue(key,out var slopes)) ActiveGableFaces-=slopes.points.Length/3;
                 if(sheetVertices.TryGetValue(key,out int sheets)) ActiveSheetFaces-=sheets/3;
+                if(greenhouseTiles.TryGetValue(key,out var tunnels)) ActiveGreenhouseFaces-=tunnels.points.Length/3;
                 MappedTriangles-=mappedCounts[key];
                 mappedCounts.Remove(key);
             }
@@ -253,6 +273,8 @@ namespace TrafficTwin.Client
             Destroy(finish);
             Destroy(sheetMaterial);
             Destroy(sheetTexture);
+            Destroy(film);
+            Destroy(filmTexture);
             Destroy(atlas);
             Destroy(lights);
         }

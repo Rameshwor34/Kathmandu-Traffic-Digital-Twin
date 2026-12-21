@@ -24,6 +24,7 @@ namespace TrafficTwin.Client
                         float a=reader.ReadSingle(),b=reader.ReadSingle();
                         float top=reader.ReadSingle();
                         int style=(int)reader.ReadSingle();
+                        if(greenhouseEdges.Contains(new Vector4(x,z,u,v))) continue;
                         var mid=new Vector3((x+u)*.5f,top,(z+v)*.5f);
                         float d=(camera-mid).sqrMagnitude;
                         if((camera.x-mid.x)*(camera.x-mid.x)+(camera.z-mid.z)*(camera.z-mid.z)>175*175 ||

@@ -122,6 +122,11 @@ namespace Ktdt.Editor
                     if (explorer.replay.controller!="regional") throw new InvalidOperationException("Regional switch");
                 }
                 var details=world.GetComponent<StreetDetails>();
+                if(place==21)
+                {
+                    if(buildings.ActiveGreenhouseFaces<500) throw new InvalidOperationException("Missing greenhouses");
+                    Debug.Log($"KTDT greenhouses {buildings.ActiveGreenhouseFaces} active faces");
+                }
                 if(place==20)
                 {
                     if(buildings.ActiveGableFaces<100) throw new InvalidOperationException("Missing gables");
