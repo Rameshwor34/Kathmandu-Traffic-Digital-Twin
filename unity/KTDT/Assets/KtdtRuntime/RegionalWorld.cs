@@ -246,6 +246,17 @@ namespace TrafficTwin.Client
             {
                 explorer.Visit(i);
                 for (int frame=0; frame<24; frame++) yield return null;
+                if(i==27)
+                {
+                    string name=explorer.CurrentRoad();
+                    if(name!="Kanti Path")
+                    {
+                        Debug.LogError("Street caption mismatch: "+name);
+                        Application.Quit(1);
+                        yield break;
+                    }
+                    Debug.Log("KTDT road name "+name);
+                }
                 int vehicles=explorer.replay.GetComponent<ValleyVehicles>().Count;
                 int blocks=explorer.roofs.GetComponent<ValleyBuildings>().ActiveTiles;
                 var details=GetComponent<StreetDetails>();

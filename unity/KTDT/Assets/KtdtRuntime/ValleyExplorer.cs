@@ -93,6 +93,7 @@ namespace TrafficTwin.Client
         void Awake()
         {
             view = GetComponent<Camera>();
+            if(regional) ReadNames();
             if (replay) replay.manual = true;
             Visit(6);
             if (RenderSettings.sun) RenderSettings.sun.intensity = .86f;
@@ -327,6 +328,7 @@ namespace TrafficTwin.Client
             else GUI.Label(new Rect(16,h-28,w-24,25),
                 "WASD  Pan      Q/E  Height      Shift  Fast      Right drag  Look      Wheel  Zoom      Click  Approach      Space  Pause      R  Restart      H  Hide UI      |      Synthetic traffic", caption);
             QueuePanel(w);
+            RoadCaption(h);
             if(MapOpen) Map(w,h);
             GUI.matrix = previousMatrix;
             GUI.color = previousColor;

@@ -53,6 +53,24 @@ def test_mapped_crossing_only_replaces_same_approach(baker):
     assert not mapped_nearby(np.array([1, 20]), [0, 1], locations)
 
 
+@pytest.mark.skipif(not (DATA/"street-names.bin").exists(), reason="local street names absent")
+def test_street_name_inventory(baker):
+    from bake_street_names import label
+    assert label({"name": "कान्ति पथ", "name:en": "Kanti Path"}) == "Kanti Path"
+    assert label({"name": "  Hakha   Marg "}) == "Hakha Marg"
+    assert label({"name": "कान्ति पथ"}) is None
+    with (DATA/"street-names.bin").open("rb") as stream:
+        magic, count, segments = struct.unpack("<4sii", stream.read(12))
+        assert magic == b"KTN1" and 0 < count <= segments
+        names = [stream.read(stream.read(1)[0]).decode("ascii") for _ in range(count)]
+        assert len(set(names)) == count and "Kanti Path" in names
+        assert all(1 < len(n) <= 60 for n in names)
+        data = np.frombuffer(stream.read(), dtype=[("id", "<i4"), ("a", "<f4", 2), ("b", "<f4", 2)])
+    assert len(data) == segments and set(data["id"]) == set(range(count))
+    lengths = np.linalg.norm(data["a"]-data["b"], axis=1)
+    assert np.all((lengths > .04) & (lengths < 1000))
+
+
 def test_satellite_composite(baker):
     import json
     image = ROOT/"assets/imagery/kathmandu-2026.jpg"

@@ -383,12 +383,13 @@ namespace TrafficTwin.Client
             int sample=RouteOpen && hover<0 ? RouteSample(mouse,region.width*9/width) : -1;
             if(cycle) e.Use();
             string prefix=hitCount>1 ? $"Tab {choice+1}/{hitCount}    " : "";
-            float span=Mathf.Min(width,hitCount>1 ? 325 : 230);
+            string nearby=zoom>=3 && hover<0 && sample<0 ? NearbyRoad(mouse) : null;
+            float span=Mathf.Min(width,nearby!=null ? 380 : hitCount>1 ? 325 : 230);
             var label=new Rect(Mathf.Min(rect.xMax-span,e.mousePosition.x+14),
                                Mathf.Min(rect.yMax-26,e.mousePosition.y+12),span,26);
             Block(label,Ink);
             label.x+=6;
-            GUI.Label(label,sample>=0 ? $"Pause at {sample} s" : hover<0 ? $"{334488.94+mouse.x:F0} E   {3066643.29+mouse.y:F0} N" :
+            GUI.Label(label,sample>=0 ? $"Pause at {sample} s" : nearby!=null ? $"Near {nearby}" : hover<0 ? $"{334488.94+mouse.x:F0} E   {3066643.29+mouse.y:F0} N" :
                 prefix+(queues ? $"{replay.SignalName(hover)}   •   {replay.Halted(replay.Current,hover)} halted" : Places[Pins[hover]]),caption);
             if(e.type==EventType.MouseDown && e.button==0)
             {

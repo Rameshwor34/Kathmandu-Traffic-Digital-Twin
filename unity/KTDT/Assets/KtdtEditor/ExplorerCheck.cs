@@ -107,6 +107,10 @@ namespace Ktdt.Editor
                 }
                 if (frames<38) return;
                 var p=cam.transform.position;
+                if(place==27 && (explorer.NearbyRoad(new Vector2(p.x,p.z))!="Kanti Path" ||
+                    explorer.NearbyRoad(new Vector2(-1359.84f,-4375.9f))!="Bakhundol" ||
+                    explorer.NearbyRoad(Vector2.zero)!=null))
+                    throw new InvalidOperationException("Named road proximity mismatch");
                 if (!Physics.Raycast(new Vector3(p.x,5000,p.z), Vector3.down, out var ground,6500) ||
                     Mathf.Abs(ground.point.y-world.Height(p.x,p.z))>.1f)
                     throw new InvalidOperationException("Terrain mismatch at "+p);

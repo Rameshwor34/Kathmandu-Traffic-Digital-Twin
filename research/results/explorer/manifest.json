@@ -50,7 +50,8 @@
     "landcover.bin": "f0bb4b29dde267dd5e77cfe8545251f27d076035329849dd52fbc0a1a077470f",
     "surfaces.bin": "848b84436ecbef445736a88120201fb0909643ef508c60da5e4123bfab170fb3",
     "education.bin": "899c1c9f84d59af86ee2b222bab9678acac497900745cf9fd6dda9c71b05e787",
-    "bus-panels.png": "1b39cdbb564aad88af91a6c2d0061fd66bda6e79b2ea99a1df5a0cb4e2edf4fd"
+    "bus-panels.png": "1b39cdbb564aad88af91a6c2d0061fd66bda6e79b2ea99a1df5a0cb4e2edf4fd",
+    "street-names.bin": "d4ab43d20cff76be710d0696e5d354b8050f05f546b4fa96df3c7acb34f1bd9b"
   },
   "crs": "EPSG:32645",
   "origin_utm": [
@@ -110,22 +111,22 @@
     "Shops: 1348 vehicles, 51 road batches, 96 building tiles, 124 heads, 925 details, 18 shops",
     "Boudhanath: 1344 vehicles, 54 road batches, 96 building tiles, 124 heads, 868 details, 15 shops",
     "Dharahara: 1344 vehicles, 58 road batches, 103 building tiles, 124 heads, 797 details, 10 shops",
-    "Bagmati: 1344 vehicles, 66 road batches, 151 building tiles, 124 heads, 844 details, 21 shops",
+    "Bagmati: 1345 vehicles, 66 road batches, 151 building tiles, 124 heads, 844 details, 21 shops",
     "Ridges: 1345 vehicles, 65 road batches, 144 building tiles, 124 heads, 0 details, 0 shops",
     "Forest: 1345 vehicles, 36 road batches, 78 building tiles, 124 heads, 68 details, 0 shops",
-    "Balconies: 1345 vehicles, 50 road batches, 96 building tiles, 124 heads, 843 details, 18 shops",
+    "Balconies: 1346 vehicles, 50 road batches, 96 building tiles, 124 heads, 843 details, 18 shops",
     "Sidewalk: 1346 vehicles, 61 road batches, 143 building tiles, 124 heads, 878 details, 16 shops",
     "Patan lane: 1346 vehicles, 64 road batches, 152 building tiles, 124 heads, 890 details, 6 shops",
     "Terraces: 1346 vehicles, 60 road batches, 149 building tiles, 124 heads, 909 details, 17 shops",
-    "Mapped roofs: 1346 vehicles, 51 road batches, 96 building tiles, 124 heads, 1144 details, 24 shops",
-    "Gables: 1346 vehicles, 56 road batches, 137 building tiles, 124 heads, 266 details, 0 shops",
-    "Greenhouses: 1346 vehicles, 56 road batches, 144 building tiles, 124 heads, 227 details, 3 shops",
-    "Fields: 1346 vehicles, 40 road batches, 96 building tiles, 124 heads, 200 details, 0 shops",
+    "Mapped roofs: 1348 vehicles, 51 road batches, 96 building tiles, 124 heads, 1144 details, 24 shops",
+    "Gables: 1348 vehicles, 56 road batches, 137 building tiles, 124 heads, 266 details, 0 shops",
+    "Greenhouses: 1348 vehicles, 56 road batches, 144 building tiles, 124 heads, 227 details, 3 shops",
+    "Fields: 1348 vehicles, 40 road batches, 96 building tiles, 124 heads, 200 details, 0 shops",
     "Earth roads: 1348 vehicles, 39 road batches, 96 building tiles, 124 heads, 277 details, 0 shops",
     "Stone lanes: 1348 vehicles, 43 road batches, 96 building tiles, 124 heads, 765 details, 14 shops",
-    "Campus: 1348 vehicles, 56 road batches, 116 building tiles, 124 heads, 826 details, 14 shops",
-    "Street trees: 1348 vehicles, 59 road batches, 139 building tiles, 124 heads, 920 details, 17 shops",
-    "Crossing: 1351 vehicles, 55 road batches, 100 building tiles, 124 heads, 715 details, 10 shops"
+    "Campus: 1351 vehicles, 56 road batches, 116 building tiles, 124 heads, 826 details, 14 shops",
+    "Street trees: 1351 vehicles, 59 road batches, 139 building tiles, 124 heads, 920 details, 17 shops",
+    "Crossing: 1352 vehicles, 55 road batches, 100 building tiles, 124 heads, 715 details, 10 shops"
   ],
   "building_features": 556638,
   "signal_heads": 124,
@@ -194,5 +195,8 @@
   "shop_hours": [
     "18 closed",
     "18 reopened"
+  ],
+  "nearby_road": [
+    "Kanti Path"
   ]
 }
