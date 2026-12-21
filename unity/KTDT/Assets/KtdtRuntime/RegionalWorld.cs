@@ -237,6 +237,7 @@ namespace TrafficTwin.Client
                     var folder=Path.GetFullPath(Path.Combine(Application.dataPath,"../../../renders"));
                     explorer.CaptureMap(Path.Combine(folder,"Valley-Map.png"));
                     explorer.ToggleQueues();
+                    explorer.CheckMapSelection();
                     explorer.CaptureMap(Path.Combine(folder,"Valley-QueueMap.png"));
                     Debug.Log("KTDT queue map rendered");
                 }

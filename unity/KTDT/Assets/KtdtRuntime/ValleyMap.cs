@@ -14,10 +14,88 @@ namespace TrafficTwin.Client
         Vector2 placeFocus;
         Rect paintedRegion;
         int paintedFrame=-1;
+        readonly int[] hits=new int[64];
+        readonly float[] distances=new float[64];
+        int hitCount,choice;
+        bool panning;
+        Vector2 anchor,panStart;
+
+        void ResetPointer()
+        {
+            hitCount=choice=0;
+            panning=false;
+        }
+
+        static Vector2 Project(Rect region,Rect panel,Vector2 pos)
+        {
+            var uv=Rect.PointToNormalized(region,pos);
+            return Rect.NormalizedToPoint(panel,new Vector2(uv.x,1-uv.y));
+        }
+
+        int Pick(Rect region,Rect panel,Vector2 pointer,bool cycle)
+        {
+            int previous=hitCount>0 ? hits[choice] : -1;
+            hitCount=0;
+            for(int id=0;id<PointCount;id++)
+            {
+                if(!Point(id,out var pos) || !region.Contains(pos)) continue;
+                float d=(Project(region,panel,pos)-pointer).sqrMagnitude;
+                if(d>=121) continue;
+                int k=hitCount++;
+                while(k>0 && distances[k-1]>d)
+                {
+                    hits[k]=hits[k-1];
+                    distances[k]=distances[k-1];
+                    k--;
+                }
+                hits[k]=id;
+                distances[k]=d;
+            }
+            choice=0;
+            if(hitCount==0) return -1;
+            if((pointer-anchor).sqrMagnitude<=9)
+            {
+                for(int i=0;i<hitCount;i++) if(hits[i]==previous) choice=i;
+            }
+            else anchor=pointer;
+            if(cycle) { choice=(choice+1)%hitCount; anchor=pointer; }
+            return hits[choice];
+        }
+
+        static Vector2 Pan(Vector2 start,Vector2 delta,Vector2 size) =>
+            start+new Vector2(-delta.x,delta.y)*size;
+
+        internal void CheckMapSelection()
+        {
+            var region=MapRegion(zoom,mapFocus);
+            var panel=new Rect(100,109,560,507);
+            int grouped=0;
+            for(int id=0;id<PointCount;id++)
+            {
+                if(!Point(id,out var pos) || !region.Contains(pos))
+                    throw new System.IO.InvalidDataException("Signal outside fitted map");
+                var pointer=Project(region,panel,pos);
+                ResetPointer();
+                int first=Pick(region,panel,pointer,false);
+                if(hitCount>1) grouped++;
+                ulong seen=0;
+                for(int i=0;i<hitCount;i++) seen|=1UL<<Pick(region,panel,pointer,true);
+                if((seen & (1UL<<id))==0 || Pick(region,panel,pointer,false)!=first)
+                    throw new System.IO.InvalidDataException("Cannot cycle map selection");
+            }
+            ResetPointer();
+            var delta=new Vector2(.1f,-.15f);
+            var before=MapRegion(3,bounds.center);
+            var after=MapRegion(3,Pan(before.center,delta,before.size));
+            if(grouped==0 || Vector2.Distance(before.center,Locate(after,Vector2.one*.5f+delta))>.02f)
+                throw new System.IO.InvalidDataException("Map interaction check failed");
+            Debug.Log($"KTDT map selection verified {PointCount} signals, {grouped} with neighbours");
+        }
         public void ToggleQueues()
         {
             if(!MapOpen || replay.controller!="regional") return;
             queues=!queues;
+            ResetPointer();
             paintedFrame=-1;
             if(!queues)
             {
@@ -129,6 +207,7 @@ namespace TrafficTwin.Client
         public void ToggleMap()
         {
             MapOpen=!MapOpen;
+            ResetPointer();
             queues=false;
             paintedFrame=-1;
             zoom=0;
@@ -174,45 +253,57 @@ namespace TrafficTwin.Client
             Block(new Rect(0,73,w,h-105),new Color(.01f,.03f,.05f,.68f));
             Block(new Rect(rect.x-4,rect.y-34,width+8,height+38),Ink);
             GUI.Label(new Rect(rect.x+7,rect.y-30,width-12,25),queues ?
-                $"SUMO {replay.Timestamp:F0} s   •   Halted    Blue 0    Yellow 1–5    Red 6+    |    ← → Step   K Places" :
-                $"N ↑   {(1<<zoom)}×     Wheel to zoom    •    Click to fly    •    M to close"+(replay.controller=="regional" ? "    •    K Queues" : ""),caption);
+                $"SUMO {replay.Timestamp:F0} s    Blue 0   Yellow 1–5   Red 6+    Right drag to pan   K Places" :
+                $"N ↑   {(1<<zoom)}×    Wheel zoom    Right drag to pan    Click to fly    M Close"+(replay.controller=="regional" ? "    K Queues" : ""),caption);
             Rect region=MapRegion(zoom,mapFocus);
             if(Event.current.type==EventType.Repaint)
                 GUI.DrawTexture(rect,Paint(region,Mathf.RoundToInt(width),Mathf.RoundToInt(height)));
             var e=Event.current;
             bool inside=rect.Contains(e.mousePosition);
             var mouse=Locate(region,Rect.PointToNormalized(rect,e.mousePosition));
-            if(inside && e.type==EventType.ScrollWheel)
+            if(inside && e.type==EventType.MouseDown && e.button==1)
+            {
+                ResetPointer();
+                panning=true;
+                panStart=e.mousePosition;
+                mapFocus=region.center;
+                e.Use();
+            }
+            if(panning && e.type==EventType.MouseDrag && e.button==1)
+            {
+                mapFocus=Pan(mapFocus,(e.mousePosition-panStart)/rect.size,region.size);
+                mapFocus=MapRegion(zoom,mapFocus).center;
+                panStart=e.mousePosition;
+                e.Use();
+            }
+            if(panning && e.type==EventType.MouseUp && e.button==1)
+            {
+                panning=false;
+                e.Use();
+            }
+            if(panning || !inside) return;
+            if(e.type==EventType.ScrollWheel)
             {
                 int next=Mathf.Clamp(zoom+(e.delta.y<0 ? 1 : -1),0,4);
                 if(next!=zoom)
                 {
                     mapFocus=mouse+(region.center-mouse)*Mathf.Pow(2,zoom-next);
                     zoom=next;
+                    ResetPointer();
                 }
                 e.Use();
             }
-            Vector2 Pixel(Vector2 pos)
-            {
-                var uv=Rect.PointToNormalized(region,pos);
-                return Rect.NormalizedToPoint(rect,new Vector2(uv.x,1-uv.y));
-            }
-            int hover=-1;
-            float nearest=11*11;
-            for(int id=0;id<PointCount;id++)
-            {
-                if(!Point(id,out var pos) || !region.Contains(pos)) continue;
-                var p=Pixel(pos);
-                float d=(p-e.mousePosition).sqrMagnitude;
-                if(d<nearest) { hover=id; nearest=d; }
-            }
-            if(!inside) return;
-            var label=new Rect(Mathf.Min(rect.xMax-190,e.mousePosition.x+14),
-                               Mathf.Min(rect.yMax-26,e.mousePosition.y+12),190,26);
+            bool cycle=e.type==EventType.KeyDown && e.keyCode==KeyCode.Tab;
+            int hover=Pick(region,rect,e.mousePosition,cycle);
+            if(cycle) e.Use();
+            string prefix=hitCount>1 ? $"Tab {choice+1}/{hitCount}    " : "";
+            float span=Mathf.Min(width,hitCount>1 ? 325 : 230);
+            var label=new Rect(Mathf.Min(rect.xMax-span,e.mousePosition.x+14),
+                               Mathf.Min(rect.yMax-26,e.mousePosition.y+12),span,26);
             Block(label,Ink);
             label.x+=6;
             GUI.Label(label,hover<0 ? $"{334488.94+mouse.x:F0} E   {3066643.29+mouse.y:F0} N" :
-                queues ? $"{replay.SignalName(hover)}   •   {replay.Halted(replay.Current,hover)} halted" : Places[Pins[hover]],caption);
+                prefix+(queues ? $"{replay.SignalName(hover)}   •   {replay.Halted(replay.Current,hover)} halted" : Places[Pins[hover]]),caption);
             if(e.type==EventType.MouseDown && e.button==0)
             {
                 if(hover<0) FlyToMap(mouse);
