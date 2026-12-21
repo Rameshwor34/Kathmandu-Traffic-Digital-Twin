@@ -11,12 +11,13 @@ namespace TrafficTwin.Client
         public Rect bounds;
         public bool regional;
         public float overviewHeight = 15500;
-        public static readonly string[] Places = { "Overview", "Narayanhiti", "Patan", "Kirtipur", "Thimi", "Bhaktapur", "Valley flight", "Street", "West", "Shops", "Boudhanath", "Dharahara", "Bagmati", "Ridges", "Forest" };
+        public static readonly string[] Places = { "Overview", "Narayanhiti", "Patan", "Kirtipur", "Thimi", "Bhaktapur", "Valley flight", "Street", "West", "Shops", "Boudhanath", "Dharahara", "Bagmati", "Ridges", "Forest", "Balconies" };
         // Local metres east and north in EPSG:32645, relative to the M14 origin.
         static readonly Vector2[] Targets = {
             Vector2.zero, new(-400,-50), new(450,-4800), new(-4313,-5071),
             new(6193,-3259), new(10558,-4182), new(700,-1300), new(50.35f,-6193.62f), new(-9904,-2188), new(52,-6241.92f),
-            ValleyLandmarks.Stupa, ValleyLandmarks.Tower, new(-5,-3001), new(0,4300), new(1800,11300)
+            ValleyLandmarks.Stupa, ValleyLandmarks.Tower, new(-5,-3001), new(0,4300), new(1800,11300),
+            new(-2.33f,-6365.7f)
         };
         Camera view;
         float pitch, yaw, clock, clearance;
@@ -42,6 +43,7 @@ namespace TrafficTwin.Client
             };
             pitch = index==13 ? 7 : index==10 ? 18 : index==11 ? 21 : index == 0 ? 89 : index == 6 ? 27 : index == 7 ? 24 : index == 9 ? 18 : 44;
             yaw = index==10 ? 22 : index==11 ? -26 : index == 6 ? 32 : index == 9 ? 186 : 0;
+            if (index==15) { pitch=6; yaw=68; height=1.35f; }
             transform.rotation = Quaternion.Euler(pitch, yaw, 0);
             var point = new Vector3(target.x, 0, target.y);
             if (Physics.Raycast(point + Vector3.up * 5000, Vector3.down, out var hit, 6500))
@@ -49,6 +51,7 @@ namespace TrafficTwin.Client
             if (index==9) point.y+=1.1f;
             if (index==10) point.y+=16;
             if (index==11) point.y+=36;
+            if (index==15) point.y+=3;
             if (index==13) { MoveTo(new Vector3(0,2900,-3600)); return; }
             MoveTo(point - transform.forward * (height / Mathf.Sin(pitch * Mathf.Deg2Rad)));
         }

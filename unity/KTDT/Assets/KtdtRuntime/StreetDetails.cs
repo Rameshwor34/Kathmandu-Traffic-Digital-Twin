@@ -6,7 +6,7 @@ using UnityEngine;
 namespace TrafficTwin.Client
 {
     // Small props are grouped by mesh/material and rebuilt only when the camera moves.
-    public sealed class StreetDetails : MonoBehaviour
+    public sealed partial class StreetDetails : MonoBehaviour
     {
         public RegionalWorld world;
         public StreetTraffic models;
@@ -164,6 +164,11 @@ namespace TrafficTwin.Client
                 Part(pose,Iron,new(0,.08f,.43f),new(1.82f,.18f,.86f));
             }
             if (!upper) return;
+            if (style%3!=1)
+            {
+                Balcony(pose,Mathf.Abs(width),style,close);
+                return;
+            }
             // Projecting timber bay with a gridded screen and a shallow roof.
             Part(pose,Wood,new(0,4.36f,.32f),new(3.2f,2.1f,.68f));
             Part(pose,Dark,new(0,4.4f,.69f),new(3,1.68f,.07f));
@@ -202,7 +207,7 @@ namespace TrafficTwin.Client
                         }
                         break;
                     case 1:
-                        Part(pose,Iron,new(0,3.1f,0),new(.12f,6.5f,.12f));
+                        Pole(pose,new(x,y,z),new(dx,0,dz));
                         Part(pose,Iron,new(0,6.21f,.75f),new(.11f,.11f,1.6f),0,-10);
                         Part(pose,23,new(0,6.29f,1.55f),new(.42f,.16f,.88f));
                         break;
@@ -215,6 +220,9 @@ namespace TrafficTwin.Client
                     case 4:
                         Part(pose,Dark,new(0,.67f,0),new(1.28f,.67f,1.28f),1);
                         Part(pose,Iron,new(0,1.4f,0),new(.7f,.07f,.7f),1);
+                        for(int j=0;j<4;j++) Part(pose,Dark,new(0,.22f+.29f*j,0),new(1.34f,.036f,1.34f),1);
+                        Part(pose,Iron,new(.68f,.67f,0),new(.054f,1.48f,.054f));
+                        Part(pose,Iron,new(.51f,1.39f,0),new(.38f,.054f,.054f));
                         break;
                     case 5:
                         for(float a=-w*.5f+.36f;a<w*.5f-.18f;a+=.83f)
@@ -238,6 +246,8 @@ namespace TrafficTwin.Client
             {
                 anchor=p; roads=view.roads.activeSelf; buildings=view.roofs.activeSelf;
                 VisibleProps=ShopCount=0;
+                Balconies=Spans=0;
+                poles.Clear();
                 foreach(var list in groups.Values) list.Clear();
                 if (p.y-world.Height(p.x,p.z)<720)
                 {
@@ -245,6 +255,7 @@ namespace TrafficTwin.Client
                     int z=Mathf.FloorToInt((view.bounds.yMax-p.z)/240);
                     for(int j=Math.Max(0,z-3);j<=Math.Min(151,z+3);j++)
                         for(int i=Math.Max(0,x-3);i<=Math.Min(167,x+3);i++) Cell(j*168+i,p);
+                    Lines();
                 }
             }
             foreach(var pair in groups)

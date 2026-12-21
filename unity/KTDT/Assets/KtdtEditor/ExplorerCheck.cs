@@ -73,6 +73,9 @@ namespace Ktdt.Editor
                     if (explorer.replay.controller!="regional") throw new InvalidOperationException("Regional switch");
                 }
                 var details=world.GetComponent<StreetDetails>();
+                if (place==15 && (details.Balconies==0 || details.Spans==0))
+                    throw new InvalidOperationException("Missing balconies or overhead lines");
+                if (place==15) Debug.Log($"KTDT architecture {details.Balconies} balconies, {details.Spans} spans");
                 if (place>=7 && place<=9 && (details.VisibleProps==0 || details.ShopCount==0))
                     throw new InvalidOperationException("Missing neighborhood details");
                 int vehicles=explorer.replay.GetComponent<ValleyVehicles>().Count;
