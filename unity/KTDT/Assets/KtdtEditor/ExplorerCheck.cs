@@ -48,6 +48,24 @@ namespace Ktdt.Editor
                         explorer.nature.hour=mode==0 ? 18 : mode==1 ? 22 : 14;
                     }
                 }
+                if(place==0 && frames==12)
+                {
+                    explorer.ToggleMap();
+                    var bounds=explorer.bounds;
+                    var tile=explorer.MapRegion(4,bounds.max);
+                    var corner=ValleyExplorer.Locate(tile,new Vector2(1,0));
+                    if(Vector2.Distance(corner,bounds.max)>.01f || Mathf.Abs(tile.width*16-bounds.width)>.01f)
+                        throw new InvalidOperationException("Map projection mismatch");
+                }
+                if(place==0 && frames==24)
+                {
+                    explorer.FlyToMap(explorer.bounds.center);
+                    var destination=cam.transform.position;
+                    if(explorer.MapOpen || Vector2.Distance(new Vector2(destination.x,destination.z),explorer.bounds.center)>.01f)
+                        throw new InvalidOperationException("Map destination mismatch");
+                    Debug.Log("KTDT map projection and navigation verified");
+                    explorer.Visit(0);
+                }
                 if (frames<38) return;
                 var p=cam.transform.position;
                 if (!Physics.Raycast(new Vector3(p.x,5000,p.z), Vector3.down, out var ground,6500) ||

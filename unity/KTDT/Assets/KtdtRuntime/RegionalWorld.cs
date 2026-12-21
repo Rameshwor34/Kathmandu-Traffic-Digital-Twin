@@ -21,6 +21,7 @@ namespace TrafficTwin.Client
         float[] heights;
         Material surface;
         Texture2D satellite, asphalt, paving;
+        public Texture2D Imagery => satellite;
         readonly Material[] roadMaterials = new Material[3];
         Material[] sidewalkMaterials;
         Color dry;
@@ -220,8 +221,10 @@ namespace TrafficTwin.Client
         // Exercise the packaged player without opening an interactive window in CI.
         System.Collections.IEnumerator Start()
         {
-            if (Application.isEditor || !Application.isBatchMode ||
-                !Array.Exists(Environment.GetCommandLineArgs(), a => a == "-ktdt-check")) yield break;
+            if (Application.isEditor) yield break;
+            var args=Environment.GetCommandLineArgs();
+            bool capture=Array.Exists(args,a=>a=="-ktdt-map-check");
+            if (!capture && (!Application.isBatchMode || !Array.Exists(args,a=>a=="-ktdt-check"))) yield break;
             for (int i=0; i<ValleyExplorer.Places.Length; i++)
             {
                 explorer.Visit(i);
@@ -240,6 +243,15 @@ namespace TrafficTwin.Client
                     yield break;
                 }
             }
+            explorer.ToggleMap();
+            for(int frame=0;frame<5;frame++) yield return null;
+            if(capture)
+            {
+                try { explorer.CaptureMap(Path.GetFullPath(Path.Combine(Application.dataPath,"../../../renders/Valley-Map.png"))); }
+                catch(Exception ex) { Debug.LogException(ex); Application.Quit(1); yield break; }
+            }
+            explorer.FlyToMap(explorer.bounds.center);
+            if(explorer.MapOpen || !Imagery) { Application.Quit(1); yield break; }
             explorer.Visit(7);
             explorer.Follow();
             for(int frame=0;frame<12;frame++) yield return null;

@@ -94,6 +94,8 @@ namespace Ktdt.Editor
                 nature.lighting = lighting;
                 nature.world = world;
                 nature.skyShader = Shader.Find("KTDT/ValleySky");
+                explorer.mapShader = Shader.Find("KTDT/ValleyMap");
+                if(!explorer.mapShader) throw new InvalidDataException("Missing map shader");
                 nature.landShader = Shader.Find("KTDT/ValleyLand");
                 if (!nature.landShader || !nature.skyShader) throw new InvalidDataException("Missing environment shaders");
                 explorer.nature = nature;

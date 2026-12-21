@@ -99,7 +99,7 @@ namespace TrafficTwin.Client
         {
             Visible=0;
             var explorer=world.explorer;
-            if(!explorer.Paused) TimeOnFoot+=Time.deltaTime;
+            if(!explorer.Paused && !explorer.MapOpen) TimeOnFoot+=Time.deltaTime;
             if(!explorer.roads.activeSelf) return;
             var cam=explorer.transform.position;
             foreach(var group in bodies) group.Clear();

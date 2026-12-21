@@ -3,7 +3,7 @@ using UnityEngine;
 namespace TrafficTwin.Client
 {
     [RequireComponent(typeof(Camera))]
-    public sealed class ValleyExplorer : MonoBehaviour
+    public sealed partial class ValleyExplorer : MonoBehaviour
     {
         public ValleyReplay replay;
         public ValleyNature nature;
@@ -47,6 +47,7 @@ namespace TrafficTwin.Client
 
         public void Visit(int index)
         {
+            MapOpen=false;
             walking=index==16;
             if(Traffic) Traffic.Release();
             var target = index == 0 ? bounds.center : Targets[index];
@@ -100,6 +101,10 @@ namespace TrafficTwin.Client
 
         void Update()
         {
+            if (regional && Input.GetKeyDown(KeyCode.M)) { hud=true; ToggleMap(); }
+            if (Input.GetKeyDown(KeyCode.H)) { MapOpen=false; hud=!hud; }
+            if (MapOpen && Input.GetKeyDown(KeyCode.Escape)) MapOpen=false;
+            if (MapOpen) return;
             if (regional && Input.GetKeyDown(KeyCode.G)) { Traffic.Release(); walking=!walking; }
             if (regional && Input.GetKeyDown(KeyCode.F))
             {
@@ -107,7 +112,6 @@ namespace TrafficTwin.Client
             }
             if (Input.GetKey(KeyCode.E)) walking=false;
             if (Input.GetKeyDown(KeyCode.T)) ToggleTraffic();
-            if (Input.GetKeyDown(KeyCode.H)) hud = !hud;
             for (int i=0; i<(regional ? 10 : 7); i++)
                 if (Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha0+(i+1)%10))) Visit(i);
             if (nature)
@@ -197,9 +201,10 @@ namespace TrafficTwin.Client
             }
             if (nature)
                 GUI.Label(new Rect(16,h-28,w-24,25),
-                    $"{nature.Status}   L +3h  C Cycle  V Weather   |   F1 Boudhanath  F2 Dharahara  F3 Bagmati  F4 Ridges  F5 Forest  F6 Balconies  F7 Sidewalk  F8 Patan lane   |   G {(walking ? "Fly" : "Walk")}  F Follow  H HUD");
+                    $"{nature.Status}   L +3h  C Cycle  V Weather   |   F1 Boudhanath  F2 Dharahara  F3 Bagmati  F4 Ridges  F5 Forest  F6 Balconies  F7 Sidewalk  F8 Patan lane   |   M Map  G {(walking ? "Fly" : "Walk")}  F Follow  H HUD");
             else GUI.Label(new Rect(16,h-28,w-24,25),
                 "WASD  Pan      Q/E  Height      Shift  Fast      Right drag  Look      Wheel  Zoom      Click  Approach      Space  Pause      R  Restart      H  Hide UI      |      Synthetic traffic", caption);
+            if(MapOpen) Map(w,h);
             GUI.matrix = previousMatrix;
             GUI.color = previousColor;
         }
