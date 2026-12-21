@@ -26,11 +26,11 @@ namespace TrafficTwin.Client
         bool walking;
         StreetTraffic Traffic => nature ? nature.models : null;
         public bool Following => Traffic && Traffic.Tracking!=null;
-        public void Follow()
+        public void Follow(bool bus=false)
         {
             if(!Traffic || replay.controller!="regional") return;
             walking=false;
-            Traffic.Follow();
+            Traffic.Follow(bus);
         }
         GUIStyle title, caption, button;
 
@@ -108,6 +108,7 @@ namespace TrafficTwin.Client
             if (MapOpen && Input.GetKeyDown(KeyCode.Escape)) MapOpen=false;
             if (MapOpen) return;
             if (regional && Input.GetKeyDown(KeyCode.G)) { Traffic.Release(); walking=!walking; }
+            if (regional && Input.GetKeyDown(KeyCode.B)) Follow(true);
             if (regional && Input.GetKeyDown(KeyCode.F))
             {
                 if (Following) Traffic.Release(); else Follow();
@@ -153,10 +154,10 @@ namespace TrafficTwin.Client
             replay.Sample(clock);
             if (Following)
             {
-                yaw=Traffic.TrackedHeading;
+                yaw=Traffic.TrackedHeading+(Traffic.TrackingBus ? 31 : 0);
                 pitch=18;
                 transform.rotation=Quaternion.Euler(pitch,yaw,0);
-                MoveTo(Traffic.TrackedPosition+Vector3.up*1.2f-transform.forward*10);
+                MoveTo(Traffic.TrackedPosition+Vector3.up*1.2f-transform.forward*(Traffic.TrackingBus ? 14 : 10));
             }
         }
 
@@ -181,7 +182,7 @@ namespace TrafficTwin.Client
             GUI.Label(new Rect(18,7,320,27), "KATHMANDU   /   Valley explorer", title);
             GUI.color = Color.white;
             if (Following) GUI.Label(new Rect(18,86,430,28),
-                $"Vehicle {Traffic.Tracking}    {Traffic.Speed:F0} km/h    F  Release",title);
+                $"{(Traffic.TrackingBus ? "Bus" : "Vehicle")} {Traffic.Tracking}    {Traffic.Speed:F0} km/h    F  Release",title);
             var p = transform.position;
             GUI.Label(new Rect(338,10,800,24),
                 $"UTM 45N     {334488.94+p.x:F0} E     {3066643.29+p.z:F0} N      •      {clearance:F0} m above surface      •      Heading {Mathf.Repeat(yaw,360):000}°", caption);
@@ -203,7 +204,7 @@ namespace TrafficTwin.Client
             }
             if (nature)
                 GUI.Label(new Rect(16,h-28,w-24,25),
-                    $"{nature.Status}   L +3h  C Cycle  V Weather   |   F1 Boudhanath  F2 Dharahara  F3 Bagmati  F4 Ridges  F5 Forest  F6 Balconies  F7 Sidewalk  F8 Patan lane  F9 Terraces   |   M Map  G {(walking ? "Fly" : "Walk")}  F Follow  H HUD");
+                    $"{nature.Status}   L +3h  C Cycle  V Weather   |   F1 Boudhanath  F2 Dharahara  F3 Bagmati  F4 Ridges  F5 Forest  F6 Balconies  F7 Sidewalk  F8 Patan lane  F9 Terraces   |   M Map  G {(walking ? "Fly" : "Walk")}  F Follow  B Bus  H HUD");
             else GUI.Label(new Rect(16,h-28,w-24,25),
                 "WASD  Pan      Q/E  Height      Shift  Fast      Right drag  Look      Wheel  Zoom      Click  Approach      Space  Pause      R  Restart      H  Hide UI      |      Synthetic traffic", caption);
             if(MapOpen) Map(w,h);

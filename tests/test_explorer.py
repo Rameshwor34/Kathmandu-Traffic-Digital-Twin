@@ -103,6 +103,21 @@ def test_all_regional_buildings():
     assert sum(stats["height_sources"].values()) == stats["features"]
 
 
+def test_bus_routes_and_permissions(baker):
+    from bake_regional_traffic import allowed, bus_routes
+    assert not allowed({"disallow":"bus truck"}, ("bus",))
+    assert not allowed({"allow":"passenger motorcycle"}, ("bus",))
+    assert allowed({"allow":"bus passenger"}, ("bus",))
+    graph = {"start":[(False,"turn"),(True,"straight")],
+             "straight":[(True,"start"),(True,"end")]}
+    lengths = {"start":600,"turn":200,"straight":500,"end":500}
+    trips = list(bus_routes(graph,lengths))
+    assert trips == list(bus_routes(graph,lengths))
+    assert (0, ["start","straight","end"]) in trips
+    assert all(len(path)==len(set(path)) and sum(lengths[e] for e in path)>=1500
+               for _,path in trips)
+
+
 @pytest.mark.skipif(not (DATA.parent/"regional.ktdt").exists(), reason="regional replay absent")
 def test_regional_replay():
     import hashlib
@@ -128,6 +143,7 @@ def test_regional_replay():
         assert 0 <= h["signal"] < len(meta["signals"])
         assert h["dx"]**2 + h["dz"]**2 == pytest.approx(1)
     ids = set()
+    buses, moving_buses = set(), set()
     samples = moving_south = 0
     moving_cells = set()
     for t in range(181, 302):
@@ -142,6 +158,10 @@ def test_regional_replay():
             assert vehicle not in frame and kind < len(meta["types"])
             assert -14464 < x < 25857 and -21629 < z < 14852 and speed >= 0
             frame.add(vehicle)
+            if meta["types"][kind]=="bus":
+                buses.add(vehicle)
+                if speed>1:
+                    moving_buses.add(vehicle)
             moving_south += int(z < -5000 and speed > 1)
             if speed > 1:
                 moving_cells.add((int((x+7600)//1000), int((z+13370)//1000)))
@@ -149,7 +169,9 @@ def test_regional_replay():
         samples += n
     assert moving_south > 0
     assert len(moving_cells) == stats["moving_km_cells"] > 37
-    assert stats["scheduled"] == stats["signal_trips"] + stats["distributed_trips"]
+    assert stats["scheduled"] == stats["signal_trips"] + stats["distributed_trips"] + stats["bus_trips"]
+    assert 0 < len(moving_buses) == stats["moving_buses"] <= len(buses) == stats["buses"] <= stats["bus_trips"]
+    assert stats["colliding_vehicle_samples"] == stats["teleports"] == 0
     assert not stream.read()
     assert len(ids) == stats["distinct_vehicles"] and samples == stats["samples"]
 

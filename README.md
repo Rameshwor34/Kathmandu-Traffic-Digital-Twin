@@ -72,6 +72,7 @@ Compare any two of five controllers on the same synthetic traffic. The
 | | M26–M28 Street exploration | First pass | [Vehicle tracking, lighting, drainage and walking collision](docs/M20-M21.md#m26-through-m28) |
 | | M29–M30 Architecture and navigation | First pass | [Patan lane, façade details and interactive satellite map](docs/M20-M21.md#m29-and-m30-architecture-and-navigation) |
 | | M31 Rooftop terraces | First pass | [Solar heaters, stairwells and drying lines](docs/M20-M21.md#m31-rooftop-terraces) |
+| | M32 Regional buses | First pass | [100 synthetic SUMO bus trips and a bus-follow camera](docs/M20-M21.md#traffic-beyond-narayanhiti) |
 
 See the [Unity and experiments guide](docs/M14-M19.md) for setup, controls, credits and limitations. The explorer includes a separate synthetic [regional replay](docs/M20-M21.md#traffic-beyond-narayanhiti). The controller experiments still cover four junctions. Generated scenes, models and movies stay local.
 

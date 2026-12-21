@@ -21,8 +21,9 @@ namespace TrafficTwin.Client
         public float Speed {get;private set;}
         public Vector3 TrackedPosition {get;private set;}
         public float TrackedHeading {get;private set;}
-        bool acquire;
-        public void Follow() { Tracking=null; acquire=true; }
+        bool acquire,busOnly;
+        public bool TrackingBus {get;private set;}
+        public void Follow(bool bus=false) { Tracking=null; acquire=true; busOnly=bus; }
         public void Release() { Tracking=null; acquire=false; }
         Head[] heads;
         readonly List<Material> materials = new();
@@ -30,9 +31,14 @@ namespace TrafficTwin.Client
         readonly Matrix4x4[] batch = new Matrix4x4[1023];
         const int Glass=6, Rubber=7, Lamp=8, Tail=9, Pole=10, Go=11, Amber=12;
         Mesh[] shells;
+        Vector3 cylinderScale,sphereScale;
 
         void Awake()
         {
+            var wheel=cylinder.bounds.size;
+            var round=sphere.bounds.size;
+            cylinderScale=new Vector3(1/wheel.x,2/wheel.y,1/wheel.z);
+            sphereScale=new Vector3(1/round.x,1/round.y,1/round.z);
             heads = JsonUtility.FromJson<Inventory>(File.ReadAllText(Path.Combine(
                 Application.streamingAssetsPath,"Valley","heads.json"))).heads;
             foreach (string hex in new[]{"E9E5DB","477D8A","A94433","426095","A7AFB2","C59145",
@@ -60,6 +66,8 @@ namespace TrafficTwin.Client
 
         void Part(Matrix4x4 basis, int finish, Vector3 location, Vector3 size, int shape=0, float roll=0)
         {
+            if(shape==1) size=Vector3.Scale(size,cylinderScale);
+            if(shape==2) size=Vector3.Scale(size,sphereScale);
             groups[shape*materials.Count+finish].instances.Add(basis*Matrix4x4.TRS(
                 location,Quaternion.Euler(0,0,roll),size));
         }
@@ -122,6 +130,49 @@ namespace TrafficTwin.Client
             }
         }
 
+        void Bus(Matrix4x4 pose,int id,bool stopped)
+        {
+            int stripe=id%3==0 ? 2 : id%3==1 ? 1 : 3;
+            Part(pose,0,new(0,1.59f,0),new(2.30f,2.32f,8.52f));
+            Part(pose,stripe,new(0,.68f,0),new(2.35f,.51f,8.60f));
+            Part(pose,stripe,new(0,1.34f,0),new(2.34f,.15f,8.57f));
+            Part(pose,0,new(0,2.81f,0),new(2.34f,.16f,8.54f));
+            Part(pose,4,new(0,2.98f,-.5f),new(1.52f,.18f,2.72f));
+            for(int i=-3;i<=3;i++) Part(pose,Pole,new(0,3.08f,i*.27f-.5f),new(1.26f,.026f,.10f));
+            for(int s=-1;s<=1;s+=2)
+            {
+                Part(pose,Glass,new(0,2.02f,s*4.27f),new(2.12f,1.09f,.044f));
+                Part(pose,Rubber,new(0,.47f,s*4.31f),new(2.31f,.15f,.065f));
+                Part(pose,2,new(0,.74f,s*4.318f),new(.48f,.16f,.04f));
+                Part(pose,Lamp,new(s*.86f,.87f,4.305f),new(.42f,.21f,.06f));
+                Part(pose,stopped || world.explorer.nature.Darkness>.5f ? Tail : 2,
+                    new(s*.99f,.96f,-4.306f),new(.19f,.61f,.065f));
+                Part(pose,Rubber,new(s*1.26f,2.2f,4.03f),new(.21f,.43f,.13f));
+                for(int i=0;i<8;i++)
+                {
+                    float z=i-3.5f;
+                    if(s<0 && i==7)
+                    {
+                        Part(pose,Rubber,new(-1.18f,1.54f,z),new(.05f,2.21f,.96f));
+                        for(int j=-1;j<=1;j+=2)
+                            Part(pose,Glass,new(-1.215f,1.59f,z+j*.23f),new(.03f,1.92f,.38f));
+                        continue;
+                    }
+                    Part(pose,Glass,new(s*1.16f,2,z),new(.045f,1.06f,.92f));
+                    Part(pose,Pole,new(s*1.19f,2.27f,z),new(.026f,.044f,.92f));
+                }
+                for(int axle=-1;axle<=1;axle+=2)
+                {
+                    float z=axle*2.56f-.14f;
+                    Part(pose,Rubber,new(s*1.06f,.50f,z),new(1,.16f,1),1,90);
+                    Part(pose,4,new(s*1.23f,.50f,z),new(.60f,.018f,.60f),1,90);
+                    Part(pose,Pole,new(s*1.25f,.50f,z),new(.27f,.025f,.27f),1,90);
+                }
+            }
+            Part(pose,Rubber,new(0,2.64f,4.28f),new(1.7f,.22f,.05f));
+            Part(pose,Pole,new(0,2.02f,4.31f),new(.054f,1.09f,.04f));
+        }
+
         public void Clear() { foreach(var g in groups) g.instances.Clear(); }
 
         public void SetVehicles(List<VehicleState> vehicles)
@@ -133,19 +184,21 @@ namespace TrafficTwin.Client
             foreach(var v in vehicles)
             {
                 bool bike=v.TypeId=="motorcycle";
+                bool bus=v.TypeId=="bus";
                 var yaw=Quaternion.Euler(0,(float)v.HeadingDeg,0);
                 var f=yaw*Vector3.forward;
                 var p=new Vector3((float)(v.EastingM-334488.94),0,(float)(v.NorthingM-3066643.29))
-                      -f*(bike ? 1.05f : 2.2f);
+                      -f*(bike ? 1.05f : bus ? 4.3f : 2.2f);
                 p.y=world.Height(p.x,p.z)+.23f;
                 float distance=(camera-p).sqrMagnitude;
-                if (acquire || Tracking==v.Id)
+                if ((acquire && (!busOnly || bus)) || Tracking==v.Id)
                 {
                     float score=distance+(v.SpeedMps<1 ? 40000 : 0);
                     if(score<best)
                     {
                         best=score;
                         Tracking=v.Id;
+                        TrackingBus=bus;
                         TrackedPosition=p;
                         TrackedHeading=(float)v.HeadingDeg;
                         Speed=(float)v.SpeedMps*3.6f;
@@ -156,13 +209,14 @@ namespace TrafficTwin.Client
                 int color=int.TryParse(v.Id,out int id) ? id%6 : 0;
                 if ((camera-p).sqrMagnitude>600*600)
                 {
-                    Part(Matrix4x4.TRS(p,yaw,Vector3.one),color,new(0,.64f,0),
-                         bike ? new Vector3(.65f,1.25f,2.1f) : new Vector3(1.8f,1.4f,4.4f));
+                    Part(Matrix4x4.TRS(p,yaw,Vector3.one),color,new(0,bus ? 1.5f : .64f,0),
+                         bike ? new Vector3(.65f,1.25f,2.1f) : bus ? new Vector3(2.35f,3,8.6f) : new Vector3(1.8f,1.4f,4.4f));
                     continue;
                 }
                 f.y=(world.Height(p.x+f.x,p.z+f.z)-world.Height(p.x-f.x,p.z-f.z))*.5f;
                 var pose=Matrix4x4.TRS(p,Quaternion.LookRotation(f),Vector3.one);
-                if (bike) Bike(pose,color);
+                if (bus) Bus(pose,id,v.SpeedMps<.1);
+                else if (bike) Bike(pose,color);
                 else Car(pose,color,v.SpeedMps<.1);
             }
             acquire=false;

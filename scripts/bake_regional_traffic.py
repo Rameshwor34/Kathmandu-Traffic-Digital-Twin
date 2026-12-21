@@ -20,15 +20,16 @@ SEED = 221
 CORRIDOR = {"313286659", "durbar_marg", "31151322", "296319783"}
 
 
-def allowed(lane):
+def allowed(lane, classes=("passenger", "motorcycle")):
     allow = lane.get("allow", "all").split()
     denied = lane.get("disallow", "").split()
     return all(("all" in allow or k in allow) and k not in denied and "all" not in denied
-               for k in ("passenger", "motorcycle"))
+               for k in classes)
 
 
 def network():
     lengths, lanes, positions = {}, {}, {}
+    bus_lanes, bus_edges = set(), defaultdict(list)
     approaches = {}
     corridors = defaultdict(list)
     before, after, turns = defaultdict(list), defaultdict(list), defaultdict(list)
@@ -41,6 +42,9 @@ def network():
             offset = list(map(float, e.get("netOffset").split(",")))
         elif e.tag == "edge" and not e.get("function"):
             for lane in e.findall("lane"):
+                if (e.get("type") in ("highway.primary", "highway.secondary", "highway.trunk", "highway.tertiary")
+                        and allowed(lane, ("bus",)) and allowed(lane)):
+                    bus_lanes.add(lane.get("id"))
                 if allowed(lane):
                     lengths[e.get("id")] = float(lane.get("length"))
                     lanes[lane.get("id")] = lane.get("shape")
@@ -53,6 +57,8 @@ def network():
             positions[e.get("id")] = [float(e.get("x")), float(e.get("y"))]
         elif e.tag == "connection" and e.get("dir") not in ("t", "T"):
             a, b = e.get("from"), e.get("to")
+            if a+"_"+e.get("fromLane") in bus_lanes and b+"_"+e.get("toLane") in bus_lanes:
+                bus_edges[a].append((e.get("dir") == "s", b))
             if a+"_"+e.get("fromLane") in lanes and b+"_"+e.get("toLane") in lanes:
                 before[b].append(a)
                 after[a].append(b)
@@ -79,7 +85,30 @@ def network():
                           x=b[0]-offset[0]-334488.94-2*dz/length,
                           z=b[1]-offset[1]-3066643.29+2*dx/length,
                           dx=dx/length, dz=dz/length))
-    return lengths, before, after, turns, positions, offset, heads, corridors
+    return lengths, before, after, turns, positions, offset, heads, corridors, bus_edges
+
+
+def bus_routes(graph, lengths):
+    """Seed longer, predominantly straight runs on the arterial bus-permitted graph."""
+    rng = random.Random(SEED+2)
+    starts = sorted(edge for edge in graph if lengths[edge] >= 60)
+    rng.shuffle(starts)
+    count = 0
+    for edge in starts:
+        route = [edge]
+        distance = lengths[edge]
+        while distance < 2400:
+            choices = [(straight,b) for straight,b in graph.get(route[-1],()) if b not in route]
+            if not choices:
+                break
+            edge = rng.choice([b for straight,b in choices if straight] or [b for _,b in choices])
+            route.append(edge)
+            distance += lengths[edge]
+        if distance >= 1500:
+            yield count*3, route
+            count += 1
+            if count == 100:
+                break
 
 
 def extend(start, graph, lengths, seen, rng):
@@ -158,12 +187,14 @@ def main():
         network_hash = hashlib.file_digest(f, "sha256").hexdigest()
     if network_hash != json.loads(NET.with_name("build_manifest.json").read_text())["net_sha256"]:
         raise ValueError("network hash mismatch")
-    lengths, before, after, turns, positions, offset, heads, corridors = network()
+    lengths, before, after, turns, positions, offset, heads, corridors, bus_edges = network()
     rng = random.Random(SEED)
     routes = CACHE/"regional.rou.xml"
     demand = ET.Element("routes")
     ET.SubElement(demand, "vType", id="car", vClass="passenger")
     ET.SubElement(demand, "vType", id="motorcycle", vClass="motorcycle", length="2.1", width=".8")
+    ET.SubElement(demand, "vType", id="bus", vClass="bus", length="8.6", width="2.35",
+                  accel="1.3", decel="4", maxSpeed="14")
     count = 0
     timetable = sorted((start+rng.randrange(12), signal) for start in range(0, 300, 12)
                        for signal in sorted(turns))
@@ -182,7 +213,13 @@ def main():
                                 type=kind, departLane="best")
         ET.SubElement(vehicle, "route", edges=" ".join(path))
         count += 1
-    demand[2:] = sorted(demand[2:], key=lambda v: int(v.get("depart")))
+    distributed = count-signal_trips
+    for depart, path in bus_routes(bus_edges,lengths):
+        vehicle = ET.SubElement(demand, "vehicle", id=str(count), depart=str(depart),
+                                type="bus", departLane="best")
+        ET.SubElement(vehicle, "route", edges=" ".join(path))
+        count += 1
+    demand[3:] = sorted(demand[3:], key=lambda v: int(v.get("depart")))
     ET.ElementTree(demand).write(routes, encoding="utf-8")
     print("Trips", count, "signal targets", len(turns))
     sim.start(["sumo", "-n", str(NET), "-r", str(routes), "--seed", str(SEED),
@@ -222,7 +259,11 @@ def main():
     finally:
         sim.close()
     source = CACHE/"regional.json.gz"
-    data = dict(version=1, signals=signals, offset=offset, demand="Synthetic approaches and distributed trips, seeds 221/222",
+    buses = {v[0] for f in frames for v in f["vehicles"] if v[5]=="bus"}
+    moving_buses = {v[0] for f in frames for v in f["vehicles"] if v[5]=="bus" and v[4]>1}
+    if not moving_buses or collisions or teleports:
+        raise ValueError(f"Moving buses {len(moving_buses)}, collisions {collisions}, teleports {teleports}")
+    data = dict(version=1, signals=signals, offset=offset, demand="Synthetic approaches, local trips and buses, seeds 221/222/223",
                 runs={"regional": dict(frames=frames)})
     source.write_bytes(gzip.compress(json.dumps(data).encode(), mtime=0))
     if len(set(touched)-CORRIDOR) < 2 or not all(f["vehicles"] for f in frames):
@@ -235,7 +276,8 @@ def main():
             raise ValueError("missing signal movement")
     (OUT.parent/"Valley"/"heads.json").write_text(json.dumps(dict(heads=heads), indent=2))
     stats = dict(signal_heads=len(heads), network_sha256=network_hash, seed=SEED, scheduled=count, frame_count=len(frames),
-                 signal_trips=signal_trips, distributed_trips=count-signal_trips, moving_km_cells=len(coverage),
+                 signal_trips=signal_trips, distributed_trips=distributed, moving_km_cells=len(coverage),
+                 bus_trips=count-signal_trips-distributed, buses=len(buses), moving_buses=len(moving_buses),
                  distinct_vehicles=len(seen_ids), samples=sum(len(f["vehicles"]) for f in frames),
                  signal_count=len(signals), signals_with_internal_lane_samples=len(touched),
                  beyond_corridor=len(set(touched)-CORRIDOR), teleports=teleports,
