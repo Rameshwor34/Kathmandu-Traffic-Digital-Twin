@@ -62,7 +62,7 @@ namespace TrafficTwin.Client
             asphalt = Paving(false);
             paving = Paving(true);
             roadMaterials[0] = new Material(roadSource) { mainTexture=asphalt };
-            roadMaterials[1] = new Material(roadSource) { color = new Color(.64f,.61f,.56f), mainTexture=paving };
+            roadMaterials[1] = new Material(roadSource) { color = new Color(.75f,.72f,.67f), mainTexture=paving };
             roadMaterials[2] = new Material(roadSource) { color = new Color(.83f,.80f,.69f), mainTexture=asphalt };
             dry=roadMaterials[0].color;
             PrepareSurfaces();
@@ -97,15 +97,28 @@ namespace TrafficTwin.Client
             for (int i=0;i<pixels.Length;i++)
             {
                 int x=i%256, y=i/256;
-                int bond=x+y/16%2*16;
                 float speck=rng.Next(0,64)/255f;
                 if(sidewalk)
                 {
-                    float slab=Mathf.PerlinNoise(bond/32*1.3f,y/16*2.7f);
-                    float value=.58f+.31f*slab+speck*.6f;
-                    if(y%16==0 || bond%32==0) value*=.57f;
-                    if(y%16==1 || bond%32==1) value*=1.09f;
-                    pixels[i]=new Color(value,value*(.91f+.08f*slab),value*.86f);
+                    // 1.232 m across the clear paving. Keep the guide course beyond the grates.
+                    bool guide=x>=96 && x<160;
+                    int course=guide ? 32 : 16;
+                    int joint=guide ? x-96 : x%32;
+                    int row=y/course;
+                    float slab=Mathf.PerlinNoise((guide ? 3 : x/32)*1.3f,row*2.7f);
+                    float value=.64f+.28f*slab+speck*.52f;
+                    if(y%course==0 || joint<2) value*=.54f;
+                    else if(y%course==1 || joint<4) value*=1.11f;
+                    if(guide)
+                    {
+                        int ridge=(joint+8)%16;
+                        if(y%32>3 && y%32<30)
+                            value*=ridge<3 ? .69f : ridge<6 ? 1.13f : 1;
+                    }
+                    bool brick=x<32 || x>=224 || (x/32+row)%4==0;
+                    Color tint=guide ? new Color(1.27f,.98f,.36f) :
+                        brick ? new Color(.95f,.58f,.45f) : new Color(.88f,.87f,.84f);
+                    pixels[i]=tint*value;
                 }
                 else
                 {

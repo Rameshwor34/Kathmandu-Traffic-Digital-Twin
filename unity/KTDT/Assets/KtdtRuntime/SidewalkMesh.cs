@@ -13,12 +13,23 @@ namespace TrafficTwin.Client
             var normals=new List<Vector3>();
             var uv=new List<Vector2>();
             var faces=new[]{new List<int>(),new List<int>(),new List<int>()};
+            float phase=0;
             void Panel(int material,Vector3 a,Vector3 b,Vector3 c,Vector3 d,Vector3 normal)
             {
                 int k=v.Count;
                 v.Add(a); v.Add(b); v.Add(c); v.Add(d);
                 for(int i=0;i<4;i++) normals.Add(normal);
-                foreach(var p in new[]{a,b,c,d}) uv.Add(new Vector2(p.x,p.z)*.25f);
+                if(material==0)
+                {
+                    // Keep paving courses perpendicular to the path, even around bends.
+                    float length=((b-a).magnitude+(d-c).magnitude)*.5f;
+                    float end=phase+length/2.56f;
+                    uv.Add(new Vector2(0,phase)); uv.Add(new Vector2(0,end));
+                    uv.Add(new Vector2(1,phase)); uv.Add(new Vector2(1,end));
+                    phase=Mathf.Repeat(end,1);
+                }
+                else
+                    foreach(var p in new[]{a,b,c,d}) uv.Add(new Vector2(p.x,p.z)*.25f);
                 var f=faces[material];
                 f.Add(k); f.Add(k+1); f.Add(k+2);
                 f.Add(k+2); f.Add(k+1); f.Add(k+3);
@@ -28,6 +39,8 @@ namespace TrafficTwin.Client
             {
                 var a=ribbon[i]; var b=ribbon[i+1];
                 var c=ribbon[i+2]; var d=ribbon[i+3];
+                if(i==0 || (a-ribbon[i-3]).sqrMagnitude>.001f || (c-ribbon[i-1]).sqrMagnitude>.001f)
+                    phase=0;
                 var outward=Vector3.ProjectOnPlane(c-a,up).normalized;
                 var left=Vector3.Lerp(a,c,.12f);
                 var right=Vector3.Lerp(b,d,.12f);

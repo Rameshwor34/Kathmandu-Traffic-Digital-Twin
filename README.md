@@ -93,6 +93,7 @@ Compare any two of five controllers on the same synthetic traffic. The
 | | M50 Tour map | First pass | [Explore recorded paths and jump to a point in the replay](docs/M20-M21.md#m50-tour-map) |
 | | M51 Local bus details | First pass | [View Nepali bus signs and exterior details](docs/M20-M21.md#m51-local-bus-details) |
 | | M52 Pedestrian crossings | First pass | [Inspect 90 mapped crossing locations](docs/M20-M21.md#m52-mapped-pedestrian-crossings) |
+| | M53 Sidewalk paving | First pass | [Walk along the new paving in Unity](docs/M20-M21.md#m53-sidewalk-paving) |
 
 See the [Unity and experiments guide](docs/M14-M19.md) for setup, controls, credits and limitations. The explorer includes a separate synthetic [regional replay](docs/M20-M21.md#traffic-beyond-narayanhiti). The controller experiments still cover four junctions. Generated scenes, models and movies stay local.
 
