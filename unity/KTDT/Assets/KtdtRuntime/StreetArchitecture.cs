@@ -8,6 +8,40 @@ namespace TrafficTwin.Client
         readonly List<(Vector3 point,Vector3 normal)> poles=new();
         public int Spans {get;private set;}
         public int Balconies {get;private set;}
+        readonly Light[] lamps=new Light[8];
+        public int Lit {get;private set;}
+
+        void Illuminate(Vector3 camera,float darkness)
+        {
+            Lit=0;
+            if(darkness>.02f && roads && poles.Count>0)
+            {
+                for(int i=0;i<lamps.Length && i<poles.Count;i++)
+                {
+                    var pole=poles[i];
+                    if((pole.point-camera).sqrMagnitude>160*160) break;
+                    if(!lamps[i])
+                    {
+                        var obj=new GameObject("Warm street light");
+                        obj.transform.SetParent(transform,false);
+                        var light=obj.AddComponent<Light>();
+                        light.type=LightType.Spot;
+                        light.range=21;
+                        light.spotAngle=119;
+                        light.innerSpotAngle=67;
+                        light.shadows=LightShadows.None;
+                        light.color=new Color(1,.73f,.43f);
+                        lamps[i]=light;
+                    }
+                    lamps[i].transform.SetPositionAndRotation(pole.point+pole.normal*1.55f+Vector3.up*6.17f,
+                        Quaternion.LookRotation(Vector3.down+pole.normal*.35f,pole.normal));
+                    lamps[i].intensity=64*darkness;
+                    lamps[i].enabled=true;
+                    Lit++;
+                }
+            }
+            for(int i=Lit;i<lamps.Length;i++) if(lamps[i]) lamps[i].enabled=false;
+        }
 
         void Balcony(Matrix4x4 pose,float width,int style,bool close)
         {

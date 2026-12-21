@@ -256,8 +256,10 @@ namespace TrafficTwin.Client
                     for(int j=Math.Max(0,z-3);j<=Math.Min(151,z+3);j++)
                         for(int i=Math.Max(0,x-3);i<=Math.Min(167,x+3);i++) Cell(j*168+i,p);
                     Lines();
+                    poles.Sort((a,b)=>(a.point-p).sqrMagnitude.CompareTo((b.point-p).sqrMagnitude));
                 }
             }
+            Illuminate(p,view.nature.Darkness);
             foreach(var pair in groups)
                 for(int i=0;i<pair.Value.Count;i+=batch.Length)
                 {

@@ -57,6 +57,8 @@ namespace Ktdt.Editor
                 {
                     int mode=place-ValleyExplorer.Places.Length;
                     if(mode==4 && !explorer.Following) throw new InvalidOperationException("Failed vehicle tracking");
+                    if(mode==1 && world.GetComponent<StreetDetails>().Lit<1)
+                        throw new InvalidOperationException("No active night lights");
                     Capture(cam,new[]{"Sunset","Night","Rain","Fog","Chase"}[mode]);
                     Debug.Log("KTDT environment "+explorer.nature.Status);
                     frames=0;

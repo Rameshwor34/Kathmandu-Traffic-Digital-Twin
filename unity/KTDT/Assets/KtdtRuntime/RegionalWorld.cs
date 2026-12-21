@@ -22,6 +22,9 @@ namespace TrafficTwin.Client
         Material surface;
         Texture2D satellite, asphalt, paving;
         readonly Material[] roadMaterials = new Material[3];
+        Material[] sidewalkMaterials;
+        Color dry;
+        float wetness;
         BinaryReader reader;
         readonly List<(Vector2 centre, int kind, int count, long offset)> entries = new();
         readonly Dictionary<int, MeshFilter> active = new();
@@ -60,6 +63,10 @@ namespace TrafficTwin.Client
             roadMaterials[0] = new Material(roadSource) { mainTexture=asphalt };
             roadMaterials[1] = new Material(roadSource) { color = new Color(.64f,.61f,.56f), mainTexture=paving };
             roadMaterials[2] = new Material(roadSource) { color = new Color(.95f,.91f,.77f) };
+            dry=roadMaterials[0].color;
+            sidewalkMaterials=new[]{roadMaterials[1],
+                new Material(roadSource){color=new Color(.71f,.69f,.63f),mainTexture=asphalt},
+                new Material(roadSource){color=new Color(.105f,.125f,.145f)}};
             reader = new BinaryReader(File.OpenRead(Data("streets.bin")));
             if (new string(reader.ReadChars(4)) != "KTR1") throw new InvalidDataException("Road version");
             int batches = reader.ReadInt32();
@@ -146,7 +153,6 @@ namespace TrafficTwin.Client
             var entry=entries[id];
             reader.BaseStream.Position=entry.offset;
             var points=new Vector3[4*entry.count];
-            var triangles=new int[6*entry.count];
             var uv=new Vector2[points.Length];
             float lift=entry.kind==0 ? .21f : entry.kind==1 ? .34f : .25f;
             for (int i=0;i<points.Length;i++)
@@ -155,6 +161,13 @@ namespace TrafficTwin.Client
                 points[i]=new Vector3(x,Height(x,z)+lift,z);
                 uv[i]=new Vector2(x,z)*.25f;
             }
+            if(entry.kind==1)
+            {
+                var filter=Spawn(explorer.roads.transform,SidewalkMesh.Build(points),roadMaterials[1]);
+                filter.GetComponent<MeshRenderer>().sharedMaterials=sidewalkMaterials;
+                return filter;
+            }
+            var triangles=new int[6*entry.count];
             for (int n=0;n<entry.count;n++)
             {
                 int i=n*4, t=n*6;
@@ -173,6 +186,14 @@ namespace TrafficTwin.Client
 
         void LateUpdate()
         {
+            float next=Mathf.MoveTowards(wetness,explorer.nature.weather==2 ? 1 : 0,Time.deltaTime*.65f);
+            if(next!=wetness)
+            {
+                wetness=next;
+                roadMaterials[0].color=Color.Lerp(dry,new Color(dry.r*.46f,dry.g*.54f,dry.b*.68f),wetness);
+                roadMaterials[0].SetFloat("_Smoothness",Mathf.Lerp(.12f,.82f,wetness));
+                roadMaterials[1].SetFloat("_Smoothness",Mathf.Lerp(.12f,.57f,wetness));
+            }
             var p=explorer.transform.position;
             var here=new Vector2(p.x,p.z);
             float altitude=p.y-Height(p.x,p.z);
@@ -238,6 +259,7 @@ namespace TrafficTwin.Client
             Destroy(roadMaterials[0]);
             Destroy(roadMaterials[1]);
             Destroy(roadMaterials[2]);
+            if(sidewalkMaterials!=null) { Destroy(sidewalkMaterials[1]); Destroy(sidewalkMaterials[2]); }
         }
     }
 }
