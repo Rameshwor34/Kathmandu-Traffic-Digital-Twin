@@ -23,8 +23,11 @@ namespace TrafficTwin.Client
         public float TrackedHeading {get;private set;}
         bool acquire,busOnly;
         public bool TrackingBus {get;private set;}
-        public void Follow(bool bus=false) { Tracking=null; acquire=true; busOnly=bus; }
-        public void Release() { Tracking=null; acquire=false; }
+        public bool TrackingBike {get;private set;}
+        public bool OnBoard {get;private set;}
+        public void ToggleSeat() { if(Tracking!=null) OnBoard=!OnBoard; }
+        public void Follow(bool bus=false) { Release(); acquire=true; busOnly=bus; }
+        public void Release() { Tracking=null; acquire=false; OnBoard=false; }
         Head[] heads;
         public bool SignalLocation(int id,out Vector3 p)
         {
@@ -218,12 +221,14 @@ namespace TrafficTwin.Client
                         best=score;
                         Tracking=v.Id;
                         TrackingBus=bus;
+                        TrackingBike=bike;
                         TrackedPosition=p;
                         TrackedHeading=(float)v.HeadingDeg;
                         Speed=(float)v.SpeedMps*3.6f;
                         found=true;
                     }
                 }
+                if(OnBoard && Tracking==v.Id) continue;
                 if ((camera-p).sqrMagnitude>6000*6000) continue;
                 int color=int.TryParse(v.Id,out int id) ? id%6 : 0;
                 if ((camera-p).sqrMagnitude>600*600)
@@ -239,7 +244,7 @@ namespace TrafficTwin.Client
                 else Car(pose,color,v.SpeedMps<.1);
             }
             acquire=false;
-            if(!found) Tracking=null;
+            if(!found) Release();
             CurrentStop=Tracking!=null && dwell.TryGetValue((replay.Current,Tracking),out var node) ? node : null;
             if (replay.controller!="regional" || replay.Signals==null) return;
             StopSigns(camera);

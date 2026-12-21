@@ -61,6 +61,7 @@ namespace Ktdt.Editor
                                 throw new InvalidOperationException("Queue map selection mismatch");
                             Debug.Log("KTDT queue inspector verified");
                         }
+                        else if(mode==8) { explorer.VisitCall(); explorer.ToggleSeat(); }
                         else if(mode==6) explorer.VisitCall();
                         else if(mode>=4) explorer.Follow(mode==5);
                         explorer.nature.hour=mode==0 ? 18 : mode==1 ? 22 : 14;
@@ -97,11 +98,18 @@ namespace Ktdt.Editor
                     if(mode==1 && world.GetComponent<StreetDetails>().Lit<1)
                         throw new InvalidOperationException("No active night lights");
                     if(mode==6 && explorer.nature.models.CurrentStop==null) throw new InvalidOperationException("No bus dwell");
-                    Capture(cam,new[]{"Sunset","Night","Rain","Fog","Chase","Bus","Stop","Queue"}[mode]);
+                    if(mode==8)
+                    {
+                        if(!explorer.Riding || !explorer.nature.models.TrackingBus ||
+                           Mathf.Abs(p.y-ground.point.y-2.26f)>.08f)
+                            throw new InvalidOperationException("Bus eye height mismatch");
+                        Debug.Log("KTDT ride verified");
+                    }
+                    Capture(cam,new[]{"Sunset","Night","Rain","Fog","Chase","Bus","Stop","Queue","Ride"}[mode]);
                     Debug.Log("KTDT environment "+explorer.nature.Status);
                     frames=0;
                     place++;
-                    if (mode==7)
+                    if (mode==8)
                     {
                         Debug.Log($"KTDT road audit {world.RoadSamples} triangles, {world.BuriedBefore} originally buried, max error {world.MaxRoadError:F5} m");
                         if(world.RoadSamples==0 || world.BuriedBefore==0 || world.MaxRoadError>.02f)

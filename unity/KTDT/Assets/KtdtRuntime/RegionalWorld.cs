@@ -282,6 +282,16 @@ namespace TrafficTwin.Client
             for(int frame=0;frame<12;frame++) yield return null;
             if(!explorer.Following || explorer.nature.models.CurrentStop==null) { Application.Quit(1); yield break; }
             Debug.Log("KTDT scheduled stop verified");
+            string passenger=explorer.nature.models.Tracking;
+            explorer.ToggleSeat();
+            for(int frame=0;frame<3;frame++) yield return null;
+            var seat=explorer.transform.position;
+            if(!explorer.Riding || explorer.nature.models.Tracking!=passenger ||
+               Mathf.Abs(seat.y-Height(seat.x,seat.z)-2.26f)>.01f) { Application.Quit(1); yield break; }
+            explorer.ToggleSeat();
+            yield return null;
+            if(explorer.Riding || explorer.nature.models.Tracking!=passenger) { Application.Quit(1); yield break; }
+            Debug.Log("KTDT ride verified");
             explorer.StepFrame(-999);
             explorer.InspectQueue();
             for(int frame=0;frame<12;frame++) yield return null;

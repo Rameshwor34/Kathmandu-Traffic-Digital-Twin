@@ -28,6 +28,30 @@ namespace TrafficTwin.Client
         bool walking;
         StreetTraffic Traffic => nature ? nature.models : null;
         public bool Following => Traffic && Traffic.Tracking!=null;
+        public bool Riding => Following && Traffic.OnBoard;
+        float look;
+        public void ToggleSeat()
+        {
+            if(!Following) return;
+            Traffic.ToggleSeat();
+            look=0;
+        }
+
+        void Ride()
+        {
+            var heading=Quaternion.Euler(0,Traffic.TrackedHeading,0);
+            var front=heading*Vector3.forward;
+            var p=Traffic.TrackedPosition+front*(Traffic.TrackingBus ? 3.34f : .18f);
+            if(!Traffic.TrackingBike) p+=heading*Vector3.right*(Traffic.TrackingBus ? .57f : .35f);
+            float Floor(Vector3 at) => nature.world.Height(at.x,at.z);
+            float grade=(Floor(p+front*3)-Floor(p-front*3))/6;
+            yaw=Traffic.TrackedHeading+look;
+            pitch=3-Mathf.Clamp(Mathf.Atan(grade)*Mathf.Rad2Deg,-9,9)*Mathf.Cos(look*Mathf.Deg2Rad);
+            clearance=.23f+(Traffic.TrackingBus ? 2.03f : Traffic.TrackingBike ? 1.56f : 1.21f);
+            p.y=Floor(p)+clearance;
+            transform.SetPositionAndRotation(p,Quaternion.Euler(pitch,yaw,0));
+            view.nearClipPlane=.09f;
+        }
         public void VisitCall()
         {
             if(!Traffic || replay.controller!="regional") return;
@@ -166,7 +190,13 @@ namespace TrafficTwin.Client
             if (nature)
                 for (int i=10;i<22;i++)
                     if (Input.GetKeyDown((KeyCode)((int)KeyCode.F1+i-10))) Visit(i);
-            if (Input.GetMouseButton(1))
+            if(Input.GetKeyDown(KeyCode.P)) ToggleSeat();
+            if(Riding)
+            {
+                look=Input.GetMouseButton(1) ? Mathf.Clamp(look+Input.GetAxisRaw("Mouse X")*2,-100,100)
+                    : Mathf.MoveTowards(look,0,Time.unscaledDeltaTime*155);
+            }
+            else if (Input.GetMouseButton(1))
             {
                 yaw += Input.GetAxisRaw("Mouse X") * 2;
                 pitch = Mathf.Clamp(pitch - Input.GetAxisRaw("Mouse Y") * 2, -75, 89);
@@ -183,7 +213,7 @@ namespace TrafficTwin.Client
             p += Quaternion.Euler(0, yaw, 0) * Vector3.ClampMagnitude(direction, 1) *
                  (dt * speed * (Input.GetKey(KeyCode.LeftShift) ? 3 : 1));
             if(!walking) p += transform.forward * (Input.mouseScrollDelta.y * speed * .23f);
-            if (Following && (direction.sqrMagnitude>.001f || Input.GetMouseButton(1) ||
+            if (Following && (direction.sqrMagnitude>.001f || (!Riding && Input.GetMouseButton(1)) ||
                 Input.GetMouseButtonDown(0) || Input.mouseScrollDelta.y!=0)) Traffic.Release();
             float uiScale = Mathf.Clamp(Screen.width / 1366f, .5f, 1.5f);
             bool overUI = hud && (Input.mousePosition.y >= Screen.height - 73*uiScale || Input.mousePosition.y < 32*uiScale);
@@ -202,7 +232,8 @@ namespace TrafficTwin.Client
             if (!paused) clock = Mathf.Repeat(clock + Time.deltaTime * replay.rate, replay.FrameCount);
             if (clock<previous && Traffic) Traffic.Release();
             replay.Sample(clock);
-            if (Following)
+            if (Riding) Ride();
+            else if (Following)
             {
                 yaw=Traffic.TrackedHeading+(Traffic.TrackingBus ? 43 : 0);
                 pitch=18;
@@ -231,8 +262,8 @@ namespace TrafficTwin.Client
             GUI.color = new Color(.42f,.94f,.83f);
             GUI.Label(new Rect(18,7,320,27), "KATHMANDU   /   Valley explorer", title);
             GUI.color = Color.white;
-            if (Following) GUI.Label(new Rect(18,86,430,28),
-                $"{(Traffic.TrackingBus ? "Bus" : "Vehicle")} {Traffic.Tracking}    {Traffic.Speed:F0} km/h    F  Release",title);
+            if (Following) GUI.Label(new Rect(18,86,650,28),
+                $"{(Traffic.TrackingBus ? "Bus" : Traffic.TrackingBike ? "Motorcycle" : "Car")} {Traffic.Tracking}    {Traffic.Speed:F0} km/h    P  {(Riding ? "Chase" : "Ride")}    F  Release",title);
             if (Following && Traffic.CurrentStop!=null)
                 GUI.Label(new Rect(18,116,490,26),$"Scheduled stop   /   OSM {Traffic.CurrentStop}     J  Next call",title);
             var p = transform.position;
