@@ -126,6 +126,10 @@ namespace Ktdt.Editor
                 {
                     if(buildings.ActiveGableFaces<100) throw new InvalidOperationException("Missing gables");
                     Debug.Log($"KTDT gables {buildings.ActiveGableFaces} active faces");
+                    if(buildings.SheetRoofs<1 || buildings.ActiveSheetFaces<100 ||
+                       buildings.ActiveSheetFaces>buildings.ActiveGableFaces)
+                        throw new InvalidOperationException("Missing sheet roof geometry");
+                    Debug.Log($"KTDT sheets {buildings.SheetRoofs} roofs, {buildings.ActiveSheetFaces} active faces");
                 }
                 if(place==19)
                 {

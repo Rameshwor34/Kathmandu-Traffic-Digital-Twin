@@ -44,6 +44,7 @@ namespace TrafficTwin.Client
             if (reader.BaseStream.Position!=reader.BaseStream.Length)
                 throw new InvalidDataException("Building file length");
             ReadGables();
+            MakeSheets();
             atlas=MakeAtlas();
             finish=new Material(source) { color=Color.white, mainTexture=atlas };
             finish.SetFloat("_Smoothness",.06f);
@@ -184,16 +185,21 @@ namespace TrafficTwin.Client
             ActiveGableFaces+=extra/3;
             Array.Resize(ref vertices,v);
             Array.Resize(ref uv,v);
-            Array.Resize(ref triangles,t);
+            sheetVertices.TryGetValue(cell,out int sheets);
+            ActiveSheetFaces+=sheets/3;
             var mesh=new Mesh { name=$"Buildings {cell}", indexFormat=IndexFormat.UInt32,
-                                vertices=vertices, uv=uv, triangles=triangles };
+                                vertices=vertices, uv=uv, subMeshCount=sheets>0 ? 2 : 1 };
+            mesh.SetTriangles(triangles,0,t-sheets,0);
+            if(sheets>0) mesh.SetTriangles(triangles,t-sheets,sheets,1);
             mesh.RecalculateNormals();
             mesh.UploadMeshData(true);
             var obj=new GameObject(mesh.name);
             obj.transform.SetParent(transform,false);
             var filter=obj.AddComponent<MeshFilter>();
             filter.sharedMesh=mesh;
-            obj.AddComponent<MeshRenderer>().sharedMaterial=finish;
+            var renderer=obj.AddComponent<MeshRenderer>();
+            if(sheets>0) renderer.sharedMaterials=new[]{finish,sheetMaterial};
+            else renderer.sharedMaterial=finish;
             mappedCounts[cell]=mapped;
             MappedTriangles+=mapped;
             return filter;
@@ -221,6 +227,7 @@ namespace TrafficTwin.Client
                 Destroy(loaded[key].gameObject);
                 loaded.Remove(key);
                 if(pitchedTiles.TryGetValue(key,out var slopes)) ActiveGableFaces-=slopes.points.Length/3;
+                if(sheetVertices.TryGetValue(key,out int sheets)) ActiveSheetFaces-=sheets/3;
                 MappedTriangles-=mappedCounts[key];
                 mappedCounts.Remove(key);
             }
@@ -244,6 +251,8 @@ namespace TrafficTwin.Client
             reader?.Dispose();
             foreach(var item in loaded.Values) if(item) Destroy(item.sharedMesh);
             Destroy(finish);
+            Destroy(sheetMaterial);
+            Destroy(sheetTexture);
             Destroy(atlas);
             Destroy(lights);
         }

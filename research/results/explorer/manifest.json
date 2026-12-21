@@ -105,7 +105,7 @@
     "Sidewalk: 1345 vehicles, 63 road batches, 143 building tiles, 124 heads, 878 details, 16 shops",
     "Patan lane: 1345 vehicles, 64 road batches, 152 building tiles, 124 heads, 890 details, 7 shops",
     "Terraces: 1345 vehicles, 60 road batches, 149 building tiles, 124 heads, 909 details, 20 shops",
-    "Mapped roofs: 1346 vehicles, 51 road batches, 96 building tiles, 124 heads, 1144 details, 24 shops",
+    "Mapped roofs: 1345 vehicles, 51 road batches, 96 building tiles, 124 heads, 1144 details, 24 shops",
     "Gables: 1346 vehicles, 56 road batches, 137 building tiles, 124 heads, 267 details, 0 shops"
   ],
   "building_features": 556638,
@@ -148,6 +148,9 @@
     "30126 loaded triangles"
   ],
   "gables": [
-    "3651 active faces"
+    "5699 active faces"
+  ],
+  "sheet_roofs": [
+    "1414 roofs, 5356 active faces"
   ]
 }

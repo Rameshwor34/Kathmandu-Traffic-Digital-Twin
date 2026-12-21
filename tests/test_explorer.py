@@ -104,7 +104,7 @@ def test_all_gable_meshes():
     import hashlib
     import json
     stats = json.loads((ROOT/"research/results/explorer/buildings.json").read_text())
-    buildings = triangles = 0
+    buildings = triangles = sheets = 0
     with (DATA/"gables.bin").open("rb") as f:
         assert hashlib.file_digest(f, "sha256").hexdigest() == stats["gables_sha256"]
         f.seek(0)
@@ -124,9 +124,15 @@ def test_all_gable_meshes():
                 normals = np.cross(faces[:, 1] - faces[:, 0], faces[:, 2] - faces[:, 0])
                 assert (np.linalg.norm(normals, axis=1) > 0).all()
                 assert normals[:, 1].sum() > 0
+                if code >> 3 == 2:
+                    sheets += 1
+                    slope = normals[normals[:, 1].argmax()]
+                    assert np.linalg.norm(slope[[0, 2]]) > 1e-5
+                    assert np.isfinite(np.linalg.norm(slope) / slope[1])
                 triangles += n
         assert not f.read(1)
     assert buildings == stats["gables"] and triangles == stats["gable_faces"]
+    assert 0 < sheets <= buildings
 
 
 @pytest.mark.skipif(not (DATA/"buildings.bin").exists(), reason="regional buildings absent")

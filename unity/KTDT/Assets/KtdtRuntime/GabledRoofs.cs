@@ -33,20 +33,31 @@ namespace TrafficTwin.Client
                     throw new InvalidDataException("Gable index");
                 var points=new List<Vector3>();
                 var samples=new List<Vector2>();
+                var metal=new List<Vector3>();
+                var panelUV=new List<Vector2>();
                 for(int j=0;j<roofs;j++)
                 {
                     int edges=file.ReadInt32(), bases=file.ReadInt32(), faces=file.ReadInt32();
-                    var uv=RoofSample(file.ReadInt32());
+                    int code=file.ReadInt32();
+                    var uv=RoofSample(code);
                     if(edges<3 || edges>tile.walls || bases<1 || bases>tile.roofs || faces<1 || faces>100000)
                         throw new InvalidDataException("Gable size");
                     for(int k=0;k<edges;k++) pitchedEdges.Add(new(file.ReadSingle(),file.ReadSingle()));
                     for(int k=0;k<bases;k++) pitchedCentres.Add(new(file.ReadSingle(),file.ReadSingle()));
-                    for(int k=0;k<faces*3;k++)
+                    var roof=new Vector3[faces*3];
+                    for(int k=0;k<roof.Length;k++)
+                        roof[k]=new(file.ReadSingle(),file.ReadSingle(),file.ReadSingle());
+                    if((code>>3)==2 && SheetSurface(roof,metal,panelUV))
                     {
-                        points.Add(new(file.ReadSingle(),file.ReadSingle(),file.ReadSingle()));
-                        samples.Add(uv);
+                        SheetRoofs++;
+                        continue;
                     }
+                    points.AddRange(roof);
+                    for(int k=0;k<roof.Length;k++) samples.Add(uv);
                 }
+                sheetVertices.Add(cell,metal.Count);
+                points.AddRange(metal);
+                samples.AddRange(panelUV);
                 pitchedTiles.Add(cell,(points.ToArray(),samples.ToArray()));
             }
             if(file.BaseStream.Position!=file.BaseStream.Length) throw new InvalidDataException("Gable file length");

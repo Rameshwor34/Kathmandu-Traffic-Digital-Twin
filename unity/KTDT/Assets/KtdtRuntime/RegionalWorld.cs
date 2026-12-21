@@ -219,7 +219,7 @@ namespace TrafficTwin.Client
                 int signals=explorer.replay.GetComponent<StreetTraffic>().HeadCount;
                 Debug.Log($"KTDT player {ValleyExplorer.Places[i]}: {vehicles} vehicles, {ActiveBatches} road batches, {blocks} building tiles, {signals} heads, {details.VisibleProps} details, {details.ShopCount} shops");
                 if (vehicles==0 || signals==0 || (i>=7 && i<=9 && details.ShopCount==0) ||
-                    (i==20 && explorer.roofs.GetComponent<ValleyBuildings>().ActiveGableFaces<100) ||
+                    (i==20 && explorer.roofs.GetComponent<ValleyBuildings>().ActiveSheetFaces<100) ||
                     (i==15 && (details.Balconies==0 || details.Spans==0)) ||
                     (i==17 && (details.TrimmedWalls==0 || details.WindowCount==0)) ||
                     (i==18 && (details.Collectors==0 || details.Stairwells==0 || details.DryingLines==0)) ||
