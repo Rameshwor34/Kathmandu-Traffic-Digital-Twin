@@ -15,7 +15,7 @@ namespace Ktdt.Editor
         [MenuItem("KTDT/Create regional explorer")]
         public static void Regional()
         {
-            foreach (var file in new[]{"surface.bin","streets.bin","satellite.jpg","buildings.bin","heads.json","details.bin","signs.png"})
+            foreach (var file in new[]{"surface.bin","streets.bin","satellite.jpg","buildings.bin","heads.json","details.bin","signs.png","channels.bin","woods.bin","ridges.bin"})
                 if (!File.Exists(Path.Combine(Application.streamingAssetsPath,"Valley",file)))
                     throw new FileNotFoundException("Run scripts/bake_explorer.py first",file);
             if (!File.Exists(Path.Combine(Application.streamingAssetsPath,"regional.ktdt")))
@@ -44,6 +44,8 @@ namespace Ktdt.Editor
             camera.farClipPlane = 65000;
             if (regional)
             {
+                RenderSettings.fog = true;
+                RenderSettings.fogMode = FogMode.Linear;
                 var ground = GameObject.Find("Elevation");
                 var world = new GameObject("Kathmandu region").AddComponent<RegionalWorld>();
                 world.terrainSource = ground.GetComponentInChildren<Renderer>().sharedMaterial;
@@ -70,6 +72,13 @@ namespace Ktdt.Editor
                 var details = world.gameObject.AddComponent<StreetDetails>();
                 details.world = world;
                 details.models = street;
+                var nature = world.gameObject.AddComponent<ValleyNature>();
+                nature.models = street;
+                nature.world = world;
+                nature.skyShader = Shader.Find("KTDT/ValleySky");
+                nature.landShader = Shader.Find("KTDT/ValleyLand");
+                if (!nature.landShader || !nature.skyShader) throw new InvalidDataException("Missing environment shaders");
+                explorer.nature = nature;
                 explorer.regional = true;
                 explorer.replay.controller = "regional";
                 ground.SetActive(false);

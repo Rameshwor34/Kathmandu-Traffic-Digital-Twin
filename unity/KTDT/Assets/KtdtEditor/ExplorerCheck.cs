@@ -36,12 +36,33 @@ namespace Ktdt.Editor
                 var cam=Camera.main;
                 var world=UnityEngine.Object.FindObjectOfType<RegionalWorld>();
                 var explorer=cam.GetComponent<ValleyExplorer>();
-                if (frames++==0) explorer.Visit(place);
+                if (frames++==0)
+                {
+                    if(place<ValleyExplorer.Places.Length) explorer.Visit(place);
+                    else
+                    {
+                        int mode=place-ValleyExplorer.Places.Length;
+                        explorer.Visit(mode==0 ? 10 : 7);
+                        explorer.nature.weather=mode;
+                        explorer.nature.hour=mode==0 ? 18 : mode==1 ? 22 : 14;
+                    }
+                }
                 if (frames<38) return;
                 var p=cam.transform.position;
                 if (!Physics.Raycast(new Vector3(p.x,5000,p.z), Vector3.down, out var ground,6500) ||
                     Mathf.Abs(ground.point.y-world.Height(p.x,p.z))>.1f)
                     throw new InvalidOperationException("Terrain mismatch at "+p);
+                if (place>=ValleyExplorer.Places.Length)
+                {
+                    int mode=place-ValleyExplorer.Places.Length;
+                    Capture(cam,new[]{"Sunset","Night","Rain","Fog"}[mode]);
+                    Debug.Log("KTDT environment "+explorer.nature.Status);
+                    frames=0;
+                    place++;
+                    if (mode==3) { EditorApplication.update -= Tick; EditorApplication.Exit(0); }
+                    return;
+                }
+                if (place==14 && explorer.nature.Trees==0) throw new InvalidOperationException("Forest missing");
                 var buildings=explorer.roofs.GetComponent<ValleyBuildings>();
                 if (place>0 && buildings.ActiveTiles==0) throw new InvalidOperationException("Missing buildings");
                 if (place==1)
@@ -52,7 +73,7 @@ namespace Ktdt.Editor
                     if (explorer.replay.controller!="regional") throw new InvalidOperationException("Regional switch");
                 }
                 var details=world.GetComponent<StreetDetails>();
-                if (place>=7 && (details.VisibleProps==0 || details.ShopCount==0))
+                if (place>=7 && place<=9 && (details.VisibleProps==0 || details.ShopCount==0))
                     throw new InvalidOperationException("Missing neighborhood details");
                 int vehicles=explorer.replay.GetComponent<ValleyVehicles>().Count;
                 if (vehicles==0 || explorer.replay.FrameCount!=121 || world.TotalBatches==0 ||
@@ -61,11 +82,7 @@ namespace Ktdt.Editor
                 Debug.Log($"KTDT view {ValleyExplorer.Places[place]} at {p} with {vehicles} vehicles and {world.ActiveBatches}/{world.TotalBatches} road batches and {buildings.ActiveTiles} building tiles, {details.VisibleProps} details, {details.ShopCount} shops");
                 if (place==0 || place==1 || place==5 || place>=6) Capture(cam,ValleyExplorer.Places[place]);
                 frames=0;
-                if (++place==ValleyExplorer.Places.Length)
-                {
-                    EditorApplication.update -= Tick;
-                    EditorApplication.Exit(0);
-                }
+                place++;
             }
             catch (Exception ex)
             {

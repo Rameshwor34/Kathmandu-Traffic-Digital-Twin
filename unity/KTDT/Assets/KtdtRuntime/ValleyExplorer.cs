@@ -6,15 +6,17 @@ namespace TrafficTwin.Client
     public sealed class ValleyExplorer : MonoBehaviour
     {
         public ValleyReplay replay;
+        public ValleyNature nature;
         public GameObject roads, roofs, facades;
         public Rect bounds;
         public bool regional;
         public float overviewHeight = 15500;
-        public static readonly string[] Places = { "Overview", "Narayanhiti", "Patan", "Kirtipur", "Thimi", "Bhaktapur", "Valley flight", "Street", "West", "Shops" };
+        public static readonly string[] Places = { "Overview", "Narayanhiti", "Patan", "Kirtipur", "Thimi", "Bhaktapur", "Valley flight", "Street", "West", "Shops", "Boudhanath", "Dharahara", "Bagmati", "Ridges", "Forest" };
         // Local metres east and north in EPSG:32645, relative to the M14 origin.
         static readonly Vector2[] Targets = {
             Vector2.zero, new(-400,-50), new(450,-4800), new(-4313,-5071),
-            new(6193,-3259), new(10558,-4182), new(700,-1300), new(50.35f,-6193.62f), new(-9904,-2188), new(52,-6241.92f)
+            new(6193,-3259), new(10558,-4182), new(700,-1300), new(50.35f,-6193.62f), new(-9904,-2188), new(52,-6241.92f),
+            ValleyLandmarks.Stupa, ValleyLandmarks.Tower, new(-5,-3001), new(0,4300), new(1800,11300)
         };
         Camera view;
         float pitch, yaw, clock, clearance;
@@ -36,15 +38,18 @@ namespace TrafficTwin.Client
         {
             var target = index == 0 ? bounds.center : Targets[index];
             float height = index switch {
-                0 => overviewHeight, 1 or 8 => 180, 6 => 2600, 7 => 18, 9 => 3.1f, _ => 1050
+                0 => overviewHeight, 1 or 8 => 180, 6 => 2600, 7 => 18, 10 => 30, 11 => 53, 12 => 110, 13 => 2900, 14 => 180, 9 => 3.1f, _ => 1050
             };
-            pitch = index == 0 ? 89 : index == 6 ? 27 : index == 7 ? 24 : index == 9 ? 18 : 44;
-            yaw = index == 6 ? 32 : index == 9 ? 186 : 0;
+            pitch = index==13 ? 7 : index==10 ? 18 : index==11 ? 21 : index == 0 ? 89 : index == 6 ? 27 : index == 7 ? 24 : index == 9 ? 18 : 44;
+            yaw = index==10 ? 22 : index==11 ? -26 : index == 6 ? 32 : index == 9 ? 186 : 0;
             transform.rotation = Quaternion.Euler(pitch, yaw, 0);
             var point = new Vector3(target.x, 0, target.y);
             if (Physics.Raycast(point + Vector3.up * 5000, Vector3.down, out var hit, 6500))
                 point.y = hit.point.y;
             if (index==9) point.y+=1.1f;
+            if (index==10) point.y+=16;
+            if (index==11) point.y+=36;
+            if (index==13) { MoveTo(new Vector3(0,2900,-3600)); return; }
             MoveTo(point - transform.forward * (height / Mathf.Sin(pitch * Mathf.Deg2Rad)));
         }
 
@@ -77,8 +82,11 @@ namespace TrafficTwin.Client
         {
             if (Input.GetKeyDown(KeyCode.T)) ToggleTraffic();
             if (Input.GetKeyDown(KeyCode.H)) hud = !hud;
-            for (int i=0; i<(regional ? Places.Length : 7); i++)
+            for (int i=0; i<(regional ? 10 : 7); i++)
                 if (Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha0+(i+1)%10))) Visit(i);
+            if (nature)
+                for (int i=10;i<Places.Length;i++)
+                    if (Input.GetKeyDown((KeyCode)((int)KeyCode.F1+i-10))) Visit(i);
             if (Input.GetMouseButton(1))
             {
                 yaw += Input.GetAxisRaw("Mouse X") * 2;
@@ -130,7 +138,7 @@ namespace TrafficTwin.Client
             var p = transform.position;
             GUI.Label(new Rect(338,10,800,24),
                 $"UTM 45N     {334488.94+p.x:F0} E     {3066643.29+p.z:F0} N      •      {clearance:F0} m above surface      •      Heading {Mathf.Repeat(yaw,360):000}°", caption);
-            for (int i=0;i<(regional ? Places.Length : 7);i++)
+            for (int i=0;i<(regional ? 10 : 7);i++)
                 if (GUI.Button(new Rect(14+87*i,37,84,27), $"{(i+1)%10}  {Places[i]}", button)) Visit(i);
             if (roads && GUI.Button(new Rect(887,37,103,27), roads.activeSelf ? "Hide roads" : "Show roads", button))
                 roads.SetActive(!roads.activeSelf);
@@ -146,7 +154,10 @@ namespace TrafficTwin.Client
                 if (regional && GUI.Button(new Rect(1201,37,149,27),
                     replay.controller=="regional" ? "T   Use corridor" : "T   Use regional", button)) ToggleTraffic();
             }
-            GUI.Label(new Rect(16,h-28,w-24,25),
+            if (nature)
+                GUI.Label(new Rect(16,h-28,w-24,25),
+                    $"{nature.Status}    L +3h   C Cycle   V Weather    |    F1 Boudhanath   F2 Dharahara   F3 Bagmati   F4 Ridges   F5 Forest    |    WASD Move   Q/E Height   Right drag Look   H HUD");
+            else GUI.Label(new Rect(16,h-28,w-24,25),
                 "WASD  Pan      Q/E  Height      Shift  Fast      Right drag  Look      Wheel  Zoom      Click  Approach      Space  Pause      R  Restart      H  Hide UI      |      Synthetic traffic", caption);
             GUI.matrix = previousMatrix;
             GUI.color = previousColor;

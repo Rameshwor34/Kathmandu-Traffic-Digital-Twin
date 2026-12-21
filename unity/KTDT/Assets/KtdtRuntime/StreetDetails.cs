@@ -48,6 +48,8 @@ namespace TrafficTwin.Client
                 mat.SetFloat("_Smoothness",.05f);
                 finishes.Add(mat);
             }
+            finishes.Add(new Material(finishes[Cream]));
+            finishes[23].EnableKeyword("_EMISSION");
             signs=new Texture2D(2,2,TextureFormat.RGB24,true);
             if (!signs.LoadImage(File.ReadAllBytes(Data("signs.png")),true)) throw new InvalidDataException("Shop signs");
             signs.wrapMode=TextureWrapMode.Clamp;
@@ -71,7 +73,7 @@ namespace TrafficTwin.Client
         }
 
         // Irregular rings give each rotated tree a different silhouette.
-        static Mesh Crown()
+        internal static Mesh Crown()
         {
             var vertices=new List<Vector3>();
             var indices=new List<int>();
@@ -182,6 +184,7 @@ namespace TrafficTwin.Client
                 int style=(int)reader.ReadSingle();
                 float d=(x-camera.x)*(x-camera.x)+(z-camera.z)*(z-camera.z);
                 float limit=kind switch {0=>630,1=>340,2=>165,3=>175,4=>420,_=>450};
+                if (ValleyLandmarks.Replaced(x,z)) continue;
                 if (d>limit*limit || ((kind==3 || kind==4) ? !buildings : !roads)) continue;
                 if (kind!=3 && kind!=4) y=world.Height(x,z);
                 var pose=Matrix4x4.TRS(new Vector3(x,y,z),Quaternion.LookRotation(new Vector3(dx,0,dz)),Vector3.one);
@@ -201,7 +204,7 @@ namespace TrafficTwin.Client
                     case 1:
                         Part(pose,Iron,new(0,3.1f,0),new(.12f,6.5f,.12f));
                         Part(pose,Iron,new(0,6.21f,.75f),new(.11f,.11f,1.6f),0,-10);
-                        Part(pose,Cream,new(0,6.29f,1.55f),new(.42f,.16f,.88f));
+                        Part(pose,23,new(0,6.29f,1.55f),new(.42f,.16f,.88f));
                         break;
                     case 2:
                         Part(pose,Wood,new(0,.56f,0),new(1.72f,.12f,.52f));
@@ -228,6 +231,7 @@ namespace TrafficTwin.Client
 
         void LateUpdate()
         {
+            finishes[23].SetColor("_EmissionColor",new Color(1,.78f,.41f)*world.explorer.nature.Darkness);
             var view=world.explorer;
             var p=view.transform.position;
             if ((anchor-p).sqrMagnitude>24*24 || roads!=view.roads.activeSelf || buildings!=view.roofs.activeSelf)

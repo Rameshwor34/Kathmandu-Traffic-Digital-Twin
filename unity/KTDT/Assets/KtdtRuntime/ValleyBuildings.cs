@@ -17,7 +17,11 @@ namespace TrafficTwin.Client
         readonly List<(float distance, int cell)> queue = new();
         readonly List<int> evict = new();
         Material finish;
-        Texture2D atlas;
+        Texture2D atlas, lights;
+        public void Night(float darkness)
+        {
+            if (finish) finish.SetColor("_EmissionColor",new Color(1,.74f,.42f)*darkness);
+        }
         BinaryReader reader;
         const int Columns=84, Rows=76, Size=480;
 
@@ -40,10 +44,12 @@ namespace TrafficTwin.Client
             atlas=MakeAtlas();
             finish=new Material(source) { color=Color.white, mainTexture=atlas };
             finish.SetFloat("_Smoothness",.06f);
+            finish.SetTexture("_EmissionMap",lights);
+            finish.EnableKeyword("_EMISSION");
         }
 
         // Eight illustrative finishes. Last column holds flat roof samples.
-        static Texture2D MakeAtlas()
+        Texture2D MakeAtlas()
         {
             Color32[] palette={
                 new(180,104,78,255),new(213,184,147,255),new(173,183,170,255),new(202,148,106,255),
@@ -78,6 +84,15 @@ namespace TrafficTwin.Client
                 }
             tex.SetPixels32(pixels);
             tex.Apply(true,true);
+            lights=new Texture2D(width,height,TextureFormat.RGB24,true);
+            for(int i=0;i<pixels.Length;i++)
+            {
+                int x=i%width, y=i/width, u=x%64;
+                bool lit=x%512<448 && (x/64*7%13)<5 && u>15 && u<48 && y>17 && y<49 && u!=31 && u!=32 && y!=39;
+                pixels[i]=lit ? Color.white : Color.black;
+            }
+            lights.SetPixels32(pixels);
+            lights.Apply(true,true);
             return tex;
         }
 
@@ -93,6 +108,7 @@ namespace TrafficTwin.Client
             {
                 float x=reader.ReadSingle(),z=reader.ReadSingle(),x2=reader.ReadSingle(),z2=reader.ReadSingle();
                 float a=reader.ReadSingle(),b=reader.ReadSingle(),top=reader.ReadSingle(),style=reader.ReadSingle();
+                if (ValleyLandmarks.Replaced(x,z) && ValleyLandmarks.Replaced(x2,z2)) continue;
                 vertices[v]=new Vector3(x,a,z);
                 vertices[v+1]=new Vector3(x,top,z);
                 vertices[v+2]=new Vector3(x2,b,z2);
@@ -114,6 +130,9 @@ namespace TrafficTwin.Client
             {
                 for(int k=0;k<3;k++) vertices[v+k]=new Vector3(reader.ReadSingle(),0,reader.ReadSingle());
                 float y=reader.ReadSingle(), style=reader.ReadSingle();
+                if (ValleyLandmarks.Replaced(vertices[v].x,vertices[v].z) &&
+                    ValleyLandmarks.Replaced(vertices[v+1].x,vertices[v+1].z) &&
+                    ValleyLandmarks.Replaced(vertices[v+2].x,vertices[v+2].z)) continue;
                 for(int k=0;k<3;k++)
                 {
                     vertices[v].y=y;
@@ -121,6 +140,9 @@ namespace TrafficTwin.Client
                     triangles[t++]=v++;
                 }
             }
+            Array.Resize(ref vertices,v);
+            Array.Resize(ref uv,v);
+            Array.Resize(ref triangles,t);
             var mesh=new Mesh { name=$"Buildings {cell}", indexFormat=IndexFormat.UInt32,
                                 vertices=vertices, uv=uv, triangles=triangles };
             mesh.RecalculateNormals();
@@ -176,6 +198,7 @@ namespace TrafficTwin.Client
             foreach(var item in loaded.Values) if(item) Destroy(item.sharedMesh);
             Destroy(finish);
             Destroy(atlas);
+            Destroy(lights);
         }
     }
 }

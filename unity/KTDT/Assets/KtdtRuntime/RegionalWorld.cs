@@ -48,7 +48,9 @@ namespace TrafficTwin.Client
                 throw new InvalidDataException("Sentinel RGB");
             satellite.wrapMode = TextureWrapMode.Clamp;
             satellite.anisoLevel = 8;
-            surface = new Material(terrainSource) { mainTexture = satellite };
+            var nature=GetComponent<ValleyNature>();
+            surface = new Material(nature.landShader) { mainTexture = satellite };
+            nature.Prepare(surface);
             for (int j=0; j<nz; j+=64)
                 for (int i=0; i<nx; i+=64) TerrainPatch(i,j);
             Physics.SyncTransforms();
@@ -205,7 +207,7 @@ namespace TrafficTwin.Client
                 var details=GetComponent<StreetDetails>();
                 int signals=explorer.replay.GetComponent<StreetTraffic>().HeadCount;
                 Debug.Log($"KTDT player {ValleyExplorer.Places[i]}: {vehicles} vehicles, {ActiveBatches} road batches, {blocks} building tiles, {signals} heads, {details.VisibleProps} details, {details.ShopCount} shops");
-                if (vehicles==0 || signals==0 || (i>=7 && details.ShopCount==0) || (i>0 && (ActiveBatches==0 || blocks==0)))
+                if (vehicles==0 || signals==0 || (i>=7 && i<=9 && details.ShopCount==0) || (i>0 && (ActiveBatches==0 || blocks==0)))
                 {
                     Application.Quit(1);
                     yield break;
