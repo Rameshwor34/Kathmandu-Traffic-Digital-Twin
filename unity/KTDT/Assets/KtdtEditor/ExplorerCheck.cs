@@ -77,6 +77,11 @@ namespace Ktdt.Editor
                     if (explorer.replay.controller!="regional") throw new InvalidOperationException("Regional switch");
                 }
                 var details=world.GetComponent<StreetDetails>();
+                if (place==17 || place==15 || place==9)
+                {
+                    if(details.TrimmedWalls<1 || details.WindowCount<1) throw new InvalidOperationException("Missing facade geometry");
+                    Debug.Log($"KTDT facade {ValleyExplorer.Places[place]} {details.TrimmedWalls} walls, {details.WindowCount} windows");
+                }
                 if (place==16)
                 {
                     var a=new Vector2(0,-2);

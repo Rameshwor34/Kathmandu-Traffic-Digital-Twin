@@ -1,0 +1,100 @@
+using UnityEngine;
+using System.Collections.Generic;
+
+namespace TrafficTwin.Client
+{
+    public sealed partial class ValleyBuildings
+    {
+        // Reuse the existing footprint index. Only inspect tiles touching the local detail radius.
+        public void Facades(Vector3 camera,StreetDetails details)
+        {
+            var bounds=explorer.bounds;
+            int x0=Mathf.FloorToInt(camera.x-bounds.xMin);
+            int z0=Mathf.FloorToInt(bounds.yMax-camera.z);
+            const int margin=240;
+            for(int j=Mathf.Max(0,(z0-margin)/Size);j<=Mathf.Min(Rows-1,(z0+margin)/Size);j++)
+                for(int i=Mathf.Max(0,(x0-margin)/Size);i<=Mathf.Min(Columns-1,(x0+margin)/Size);i++)
+                {
+                    if(!index.TryGetValue(j*Columns+i,out var tile)) continue;
+                    reader.BaseStream.Position=tile.offset;
+                    for(int k=0;k<tile.walls;k++)
+                    {
+                        float x=reader.ReadSingle(),z=reader.ReadSingle();
+                        float u=reader.ReadSingle(),v=reader.ReadSingle();
+                        float a=reader.ReadSingle(),b=reader.ReadSingle();
+                        float top=reader.ReadSingle();
+                        int style=(int)reader.ReadSingle();
+                        var mid=new Vector3((x+u)*.5f,top,(z+v)*.5f);
+                        float d=(camera-mid).sqrMagnitude;
+                        if(d>148*148 || (ValleyLandmarks.Replaced(x,z) && ValleyLandmarks.Replaced(u,v))) continue;
+                        var normal=new Vector3(v-z,0,x-u);
+                        float length=normal.magnitude;
+                        if(length<.18f) continue;
+                        details.Facade(mid,normal,length,top-Mathf.Max(a,b)-.45f,style,d);
+                    }
+                }
+        }
+    }
+
+    public sealed partial class StreetDetails
+    {
+        public int TrimmedWalls {get;private set;}
+        public int WindowCount {get;private set;}
+        readonly Dictionary<Vector2,Vector2> entries=new();
+
+        public void Facade(Vector3 top,Vector3 normal,float width,float height,int style,float distance2)
+        {
+            TrimmedWalls++;
+            var pose=Matrix4x4.TRS(top,Quaternion.LookRotation(normal),Vector3.one);
+            int trim=style switch {0 or 5=>Wood, 2=>Iron, 7=>21, _=>22};
+            int wall=24+style;
+            // Parapets sit inside the footprint. Stepped coping casts a separate shadow.
+            float parapet=height<4 ? .32f : .54f+style%3*.09f;
+            Part(pose,wall,new(0,parapet*.5f-.025f,-.06f),new(width+.08f,parapet+.05f,.18f));
+            Part(pose,trim,new(0,parapet,-.05f),new(width+.16f,.085f,.275f));
+            Part(pose,trim,new(0,-.09f,.06f),new(width+.18f,.18f,.27f));
+            if(distance2>85*85 || width<1.8f || height<2.3f) return;
+
+            int floors=Mathf.Max(1,Mathf.RoundToInt(height/3));
+            float pitch=Mathf.Max(1,height/floors);
+            int bays=Mathf.Clamp(Mathf.RoundToInt(width/3),1,7);
+            float bay=width/bays;
+            bool timber=style==0 || style==5;
+            entries.TryGetValue(new Vector2(top.x,top.z),out var entry);
+            for(int level=0;level<Mathf.Min(12,floors);level++)
+            {
+                float y=-pitch*level;
+                if(level>0) Part(pose,trim,new(0,y,.043f),new(width+.09f,.13f,.175f));
+                if(distance2>60*60 || bay>6) continue;
+                for(int i=0;i<bays;i++)
+                {
+                    float x=(i+.5f)*bay-width*.5f;
+                    float span=.64f*bay;
+                    int storey=floors-level;
+                    float reserved=storey==1 ? entry.x : 4.1f;
+                    if(storey<=entry.y && Mathf.Abs(x)<(span+reserved)*.5f+.25f) continue;
+                    WindowCount++;
+                    Part(pose,trim,new(x,y-.78f*pitch,.09f),new(span+.18f,.11f,.23f));
+                    Part(pose,trim,new(x,y-.17f*pitch,.145f),new(span+.29f,.10f,.36f));
+                    if(distance2>37*37) continue;
+                    for(int side=-1;side<=1;side+=2)
+                        Part(pose,timber ? Wood : wall,new(x+side*span*.5f,y-.475f*pitch,.035f),
+                            new(.09f,pitch*.59f,.115f));
+                    if(timber)
+                    {
+                        Part(pose,Red,new(x,y-.125f*pitch,.24f),new(span+.45f,.085f,.59f),0,14);
+                        for(int bar=-2;bar<=2;bar++)
+                            Part(pose,Wood,new(x+bar*span*.16f,y-.47f*pitch,.055f),new(.046f,pitch*.56f,.074f));
+                    }
+                }
+            }
+            if(width>=5 && distance2<65*65)
+            {
+                float x=width*.5f-.21f;
+                Part(pose,Iron,new(x,-height*.5f,.18f),new(.095f,height+.22f,.095f));
+                for(int level=0;level<Mathf.Min(12,floors);level++)
+                    Part(pose,Dark,new(x,-level*pitch-.47f,.12f),new(.14f,.055f,.25f));
+            }
+        }
+    }
+}

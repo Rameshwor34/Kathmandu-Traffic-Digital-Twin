@@ -50,6 +50,11 @@ namespace TrafficTwin.Client
             }
             finishes.Add(new Material(finishes[Cream]));
             finishes[23].EnableKeyword("_EMISSION");
+            foreach(string hex in new[]{"AC6149","C7AC87","9BA89C","BD8861","B4A797","8D5140","D6C5A4","AE8C79"})
+            {
+                ColorUtility.TryParseHtmlString("#"+hex,out var tint);
+                finishes.Add(new Material(finishes[Wood]){color=tint});
+            }
             signs=new Texture2D(2,2,TextureFormat.RGB24,true);
             if (!signs.LoadImage(File.ReadAllBytes(Data("signs.png")),true)) throw new InvalidDataException("Shop signs");
             signs.wrapMode=TextureWrapMode.Clamp;
@@ -216,7 +221,10 @@ namespace TrafficTwin.Client
                         Part(pose,Wood,new(0,.93f,-.24f),new(1.72f,.42f,.10f));
                         for(int s=-1;s<=1;s+=2) Part(pose,Iron,new(.67f*s,.28f,0),new(.12f,.70f,.48f));
                         break;
-                    case 3: Frontage(pose,w,style,dx*dx+dz*dz>2,d<85*85); break;
+                    case 3:
+                        entries[new Vector2(x,z)]=new Vector2(w>0 ? w : 2.4f,dx*dx+dz*dz>2 ? 2 : 1);
+                        Frontage(pose,w,style,dx*dx+dz*dz>2,d<85*85);
+                        break;
                     case 4:
                         Part(pose,Dark,new(0,.67f,0),new(1.28f,.67f,1.28f),1);
                         Part(pose,Iron,new(0,1.4f,0),new(.7f,.07f,.7f),1);
@@ -246,8 +254,9 @@ namespace TrafficTwin.Client
             {
                 anchor=p; roads=view.roads.activeSelf; buildings=view.roofs.activeSelf;
                 VisibleProps=ShopCount=0;
-                Balconies=Spans=0;
+                Balconies=Spans=WindowCount=TrimmedWalls=0;
                 poles.Clear();
+                entries.Clear();
                 foreach(var list in groups.Values) list.Clear();
                 if (p.y-world.Height(p.x,p.z)<720)
                 {
@@ -256,6 +265,8 @@ namespace TrafficTwin.Client
                     for(int j=Math.Max(0,z-3);j<=Math.Min(151,z+3);j++)
                         for(int i=Math.Max(0,x-3);i<=Math.Min(167,x+3);i++) Cell(j*168+i,p);
                     Lines();
+                    if(buildings && p.y-world.Height(p.x,p.z)<210)
+                        view.roofs.GetComponent<ValleyBuildings>().Facades(p,this);
                     poles.Sort((a,b)=>(a.point-p).sqrMagnitude.CompareTo((b.point-p).sqrMagnitude));
                 }
             }
