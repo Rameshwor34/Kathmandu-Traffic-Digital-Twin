@@ -178,6 +178,7 @@ namespace TrafficTwin.Client
             if (MapOpen)
             {
                 if(Input.GetKeyDown(KeyCode.K)) ToggleQueues();
+                if(Input.GetKeyDown(KeyCode.X)) CycleMapTour();
                 if(Input.GetKeyDown(KeyCode.LeftArrow)) StepFrame(-1);
                 if(Input.GetKeyDown(KeyCode.RightArrow)) StepFrame(1);
                 return;

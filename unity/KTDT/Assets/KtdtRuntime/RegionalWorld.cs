@@ -312,6 +312,19 @@ namespace TrafficTwin.Client
                    explorer.replay.Timestamp!=181) { Application.Quit(1); yield break; }
             }
             Debug.Log("KTDT tours verified");
+            if(capture)
+            {
+                try
+                {
+                    explorer.ToggleMap();
+                    explorer.CycleMapTour();
+                    explorer.StepFrame(60);
+                    var path=Path.GetFullPath(Path.Combine(Application.dataPath,"../../../renders/Valley-TourMap.png"));
+                    explorer.CaptureMap(path);
+                    explorer.CheckRoute();
+                }
+                catch(Exception ex) { Debug.LogException(ex); Application.Quit(1); yield break; }
+            }
             Debug.Log("KTDT packaged explorer verified");
             Application.Quit(0);
         }

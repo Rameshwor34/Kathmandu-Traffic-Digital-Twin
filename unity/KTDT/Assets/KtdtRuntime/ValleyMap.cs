@@ -14,6 +14,68 @@ namespace TrafficTwin.Client
         Vector2 placeFocus;
         Rect paintedRegion;
         int paintedFrame=-1;
+        readonly Vector4[] routePixels=new Vector4[128];
+        Vector2[] route;
+        bool RouteOpen => MapOpen && Touring && !queues && route!=null;
+
+        void FitRoute()
+        {
+            route=replay.TourPath(Traffic.Tracking);
+            if(route.Length>routePixels.Length) { route=null; return; }
+            var low=route[0];
+            var high=low;
+            foreach(var point in route)
+            {
+                low=Vector2.Min(low,point);
+                high=Vector2.Max(high,point);
+            }
+            mapFocus=(low+high)*.5f;
+            zoom=4;
+            while(zoom>0 && !MapRegion(zoom,mapFocus).Contains(low)) zoom--;
+            paintedFrame=-1;
+            ResetPointer();
+        }
+
+        public void CycleMapTour()
+        {
+            if(!RouteOpen) return;
+            NextTour();
+            FitRoute();
+        }
+
+        int RouteSample(Vector2 mouse,float radius)
+        {
+            int best=-1;
+            float limit=radius*radius;
+            for(int i=0;i<route.Length;i++)
+            {
+                float d=(route[i]-mouse).sqrMagnitude;
+                if(d<limit || (best>=0 && d==limit && Mathf.Abs(i-replay.Current)<Mathf.Abs(best-replay.Current)))
+                { limit=d; best=i; }
+            }
+            return best;
+        }
+
+        void SeekRoute(int sample)
+        {
+            MapOpen=false;
+            StepFrame(sample-replay.Current);
+        }
+
+        public void CheckRoute()
+        {
+            if(!RouteOpen) throw new System.IO.InvalidDataException("Tour map unavailable");
+            var region=MapRegion(zoom,mapFocus);
+            foreach(var point in route)
+                if(!region.Contains(point)) throw new System.IO.InvalidDataException("Tour outside map");
+            int sample=RouteSample(route[35],.5f);
+            if(sample<0) throw new System.IO.InvalidDataException("Route hit test");
+            string id=Traffic.Tracking;
+            SeekRoute(sample);
+            if(!Touring || MapOpen || !paused || replay.Current!=sample || id!=Traffic.Tracking)
+                throw new System.IO.InvalidDataException("Tour seek failed");
+            Debug.Log("KTDT route seek verified");
+        }
         readonly int[] hits=new int[64];
         readonly float[] distances=new float[64];
         int hitCount,choice;
@@ -159,10 +221,23 @@ namespace TrafficTwin.Client
                 markers[count++]=new Vector4(p.x,p.y,queues ? replay.Halted(replay.Current,id) : 0,0);
             }
             mapMaterial.SetInt("_ShowQueues",queues ? 1 : 0);
+            mapMaterial.SetInt("_RouteCount",RouteOpen ? route.Length : 0);
             mapMaterial.SetVectorArray("_Pins",markers);
             mapMaterial.SetInt("_PinCount",count);
             var cam=Pixel(new Vector2(transform.position.x,transform.position.z));
             float angle=yaw*Mathf.Deg2Rad;
+            if(RouteOpen)
+            {
+                for(int i=0;i<route.Length;i++)
+                {
+                    var p=Pixel(route[i]);
+                    routePixels[i]=new Vector4(p.x,p.y,0,0);
+                }
+                mapMaterial.SetVectorArray("_Route",routePixels);
+                mapMaterial.SetInt("_Progress",replay.Current);
+                cam=Pixel(route[replay.Current]);
+                angle=Traffic.TrackedHeading*Mathf.Deg2Rad;
+            }
             mapMaterial.SetVector("_CameraMarker",new Vector4(cam.x,cam.y,Mathf.Sin(angle),Mathf.Cos(angle)));
             var old=RenderTexture.active;
             Graphics.Blit(nature.world.Imagery,mapTexture,mapMaterial);
@@ -181,14 +256,21 @@ namespace TrafficTwin.Client
                 image.ReadPixels(new Rect(0,0,image.width,image.height),0,0);
                 image.Apply();
                 var pixels=image.GetPixels32();
-                int mint=0,orange=0,red=0;
+                int mint=0,orange=0,red=0,cyan=0,gold=0;
                 foreach(var c in pixels)
                 {
                     if(c.g>235 && c.b>190 && c.r<125) mint++;
                     if(c.r>245 && c.g>130 && c.g<160 && c.b<55) orange++;
                     if(c.r>245 && c.g<75 && c.b>85 && c.b<110) red++;
+                    if(c.r<45 && c.g>215 && c.b>245) cyan++;
+                    if(c.r>245 && c.g>195 && c.g<220 && c.b<50) gold++;
                 }
-                if(queues ? red<40 : mint<150 || orange<50) throw new System.IO.InvalidDataException("Map markers missing");
+                if(RouteOpen)
+                {
+                    if(cyan<80 || gold<80 || orange<50) throw new System.IO.InvalidDataException("Missing tour line");
+                    Debug.Log($"KTDT route map rendered {cyan} travelled, {gold} remaining pixels");
+                }
+                else if(queues ? red<40 : mint<150 || orange<50) throw new System.IO.InvalidDataException("Map markers missing");
                 System.IO.File.WriteAllBytes(path,image.EncodeToPNG());
                 Debug.Log("KTDT satellite map rendered");
             }
@@ -212,6 +294,8 @@ namespace TrafficTwin.Client
             paintedFrame=-1;
             zoom=0;
             mapFocus=new Vector2(transform.position.x,transform.position.z);
+            route=null;
+            if(MapOpen && Touring) FitRoute();
         }
 
         public Rect MapRegion(int level,Vector2 focus)
@@ -254,6 +338,7 @@ namespace TrafficTwin.Client
             Block(new Rect(rect.x-4,rect.y-34,width+8,height+38),Ink);
             GUI.Label(new Rect(rect.x+7,rect.y-30,width-12,25),queues ?
                 $"SUMO {replay.Timestamp:F0} s    Blue 0   Yellow 1–5   Red 6+    Right drag to pan   K Places" :
+                RouteOpen ? $"Tour {replay.Current} s    Cyan travelled    Gold ahead    Click path to seek    X Next   M Close" :
                 $"N ↑   {(1<<zoom)}×    Wheel zoom    Right drag to pan    Click to fly    M Close"+(replay.controller=="regional" ? "    K Queues" : ""),caption);
             Rect region=MapRegion(zoom,mapFocus);
             if(Event.current.type==EventType.Repaint)
@@ -295,6 +380,7 @@ namespace TrafficTwin.Client
             }
             bool cycle=e.type==EventType.KeyDown && e.keyCode==KeyCode.Tab;
             int hover=Pick(region,rect,e.mousePosition,cycle);
+            int sample=RouteOpen && hover<0 ? RouteSample(mouse,region.width*9/width) : -1;
             if(cycle) e.Use();
             string prefix=hitCount>1 ? $"Tab {choice+1}/{hitCount}    " : "";
             float span=Mathf.Min(width,hitCount>1 ? 325 : 230);
@@ -302,11 +388,12 @@ namespace TrafficTwin.Client
                                Mathf.Min(rect.yMax-26,e.mousePosition.y+12),span,26);
             Block(label,Ink);
             label.x+=6;
-            GUI.Label(label,hover<0 ? $"{334488.94+mouse.x:F0} E   {3066643.29+mouse.y:F0} N" :
+            GUI.Label(label,sample>=0 ? $"Pause at {sample} s" : hover<0 ? $"{334488.94+mouse.x:F0} E   {3066643.29+mouse.y:F0} N" :
                 prefix+(queues ? $"{replay.SignalName(hover)}   •   {replay.Halted(replay.Current,hover)} halted" : Places[Pins[hover]]),caption);
             if(e.type==EventType.MouseDown && e.button==0)
             {
-                if(hover<0) FlyToMap(mouse);
+                if(sample>=0) SeekRoute(sample);
+                else if(hover<0) FlyToMap(mouse);
                 else if(queues) CentreSignal(hover);
                 else Visit(Pins[hover]);
                 e.Use();

@@ -30,6 +30,21 @@ namespace TrafficTwin.Client
         readonly Dictionary<string,VehicleState> following = new();
         int prepared = -1;
         readonly Dictionary<string,(string id,float metres)> tours=new();
+        readonly Dictionary<string,Vector2[]> paths=new();
+
+        public Vector2[] TourPath(string id)
+        {
+            if(paths.TryGetValue(id,out var path)) return path;
+            path=new Vector2[frames.Count];
+            for(int i=0;i<frames.Count;i++)
+            {
+                var v=frames[i].vehicles.Find(vehicle=>vehicle.Id==id);
+                if(v==null) throw new InvalidDataException("Incomplete tour");
+                path[i]=new Vector2((float)(v.EastingM-334488.94),(float)(v.NorthingM-3066643.29));
+            }
+            paths.Add(id,path);
+            return path;
+        }
 
         // Only use uninterrupted tracks. Never bridge departures or a replay wrap.
         public (string id,float metres) Tour(string type)
@@ -81,6 +96,7 @@ namespace TrafficTwin.Client
                 (double)meta["origin"][1]!=3066643.29) throw new InvalidDataException("Wrong frame of reference");
             prepared = -1;
             tours.Clear();
+            paths.Clear();
             frames.Clear();
             Current = -1;
             for(int i=0;i<(int)meta["frames"];i++)

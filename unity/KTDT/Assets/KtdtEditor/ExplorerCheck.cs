@@ -113,6 +113,8 @@ namespace Ktdt.Editor
                            traffic.TrackingBus!=(mode==10) || explorer.replay.Current!=35)
                             throw new InvalidOperationException("Tour selection mismatch");
                         Debug.Log($"KTDT tour {traffic.Tracking} {traffic.TourMetres:F0} m");
+                        explorer.ToggleMap();
+                        explorer.CheckRoute();
                     }
                     Capture(cam,new[]{"Sunset","Night","Rain","Fog","Chase","Bus","Stop","Queue","Ride","Motorcycle tour","Bus tour","Car tour"}[mode]);
                     Debug.Log("KTDT environment "+explorer.nature.Status);
