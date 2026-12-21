@@ -64,13 +64,14 @@ Compare any two of five controllers on the same synthetic traffic. The
 | **II** | M17: Scenario Sweeps | Verified | 900 S8 runs and four analysis tables checked |
 | | M18: ML Layer | Pilot and follow-up complete | [Original pilot](research/results/m18/) and [guarded Double DQN comparison](research/results/dqn/). The [turn-aware follow-up](research/results/movement/) lowered mean delay to 76.09 s across 180 matched simulations. The deterministic rule averaged 74.14 s |
 | | M19: Cinematic Renders | Verified | 10-second Unity Recorder flight at 3840 × 2160, 24 fps |
-| **III** | M20 Valley explorer | Windows build verified | [Free flight, eighteen viewpoints, layer toggles and replay controls](docs/M20-M21.md) |
+| **III** | M20 Valley explorer | Windows build verified | [Free flight, nineteen viewpoints, layer toggles and replay controls](docs/M20-M21.md) |
 | | M21 Regional roads | First pass verified | 40.32 × 36.48 km terrain, combined Sentinel imagery and 7,582 km of streamed OSM roads. [Bake and player checks](research/results/explorer/manifest.json) |
 | | M22 Regional buildings | First pass | [556,638 mapped features](research/results/explorer/buildings.json), [shopfronts, trees and crossings](docs/M20-M21.md#neighborhood-details), and a [48-controller SUMO demonstration](research/results/explorer/regional.json) |
 | | M23 Valley environment | First pass | [Rivers, wooded hills, northern relief, landmarks, day/night and weather](docs/M20-M21.md#m23-environment) |
 | | M24–M25 Street life | First pass | [Balconies, cables and walking pedestrians](docs/M20-M21.md#m24-and-m25-street-life) |
 | | M26–M28 Street exploration | First pass | [Vehicle tracking, lighting, drainage and walking collision](docs/M20-M21.md#m26-through-m28) |
 | | M29–M30 Architecture and navigation | First pass | [Patan lane, façade details and interactive satellite map](docs/M20-M21.md#m29-and-m30-architecture-and-navigation) |
+| | M31 Rooftop terraces | First pass | [Solar heaters, stairwells and drying lines](docs/M20-M21.md#m31-rooftop-terraces) |
 
 See the [Unity and experiments guide](docs/M14-M19.md) for setup, controls, credits and limitations. The explorer includes a separate synthetic [regional replay](docs/M20-M21.md#traffic-beyond-narayanhiti). The controller experiments still cover four junctions. Generated scenes, models and movies stay local.
 

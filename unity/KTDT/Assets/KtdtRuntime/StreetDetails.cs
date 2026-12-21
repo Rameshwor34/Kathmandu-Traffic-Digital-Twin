@@ -226,6 +226,7 @@ namespace TrafficTwin.Client
                         Frontage(pose,w,style,dx*dx+dz*dz>2,d<85*85);
                         break;
                     case 4:
+                        tankCells.Add(Lot(x,z));
                         Part(pose,Dark,new(0,.67f,0),new(1.28f,.67f,1.28f),1);
                         Part(pose,Iron,new(0,1.4f,0),new(.7f,.07f,.7f),1);
                         for(int j=0;j<4;j++) Part(pose,Dark,new(0,.22f+.29f*j,0),new(1.34f,.036f,1.34f),1);
@@ -257,6 +258,8 @@ namespace TrafficTwin.Client
                 Balconies=Spans=WindowCount=TrimmedWalls=0;
                 poles.Clear();
                 entries.Clear();
+                tankCells.Clear();
+                Collectors=Stairwells=DryingLines=0;
                 foreach(var list in groups.Values) list.Clear();
                 if (p.y-world.Height(p.x,p.z)<720)
                 {

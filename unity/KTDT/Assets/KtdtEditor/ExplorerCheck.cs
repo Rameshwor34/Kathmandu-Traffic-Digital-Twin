@@ -95,6 +95,17 @@ namespace Ktdt.Editor
                     if (explorer.replay.controller!="regional") throw new InvalidOperationException("Regional switch");
                 }
                 var details=world.GetComponent<StreetDetails>();
+                if(place==18)
+                {
+                    if(!StreetDetails.TerraceCentre(Vector2.zero,new(12,0),new(0,16),out var centre) ||
+                        Vector2.Distance(centre,new Vector2(4,4))>.001f ||
+                        StreetDetails.TerraceCentre(Vector2.zero,new(4,0),new(0,4),out _) ||
+                        StreetDetails.TerraceCentre(Vector2.zero,Vector2.one,Vector2.one*2,out _))
+                        throw new InvalidOperationException("Roof clearance mismatch");
+                    if(details.Collectors<1 || details.Stairwells<1 || details.DryingLines<1)
+                        throw new InvalidOperationException("Missing terrace features");
+                    Debug.Log($"KTDT terraces {details.Collectors} heaters, {details.Stairwells} stairwells, {details.DryingLines} drying lines");
+                }
                 if (place==17 || place==15 || place==9)
                 {
                     if(details.TrimmedWalls<1 || details.WindowCount<1) throw new InvalidOperationException("Missing facade geometry");

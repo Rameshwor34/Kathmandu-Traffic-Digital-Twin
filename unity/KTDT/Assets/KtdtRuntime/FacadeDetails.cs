@@ -32,6 +32,13 @@ namespace TrafficTwin.Client
                         if(length<.18f) continue;
                         details.Facade(mid,normal,length,top-Mathf.Max(a,b)-.45f,style,d);
                     }
+                    for(int k=0;k<tile.roofs;k++)
+                    {
+                        var a=new Vector2(reader.ReadSingle(),reader.ReadSingle());
+                        var b=new Vector2(reader.ReadSingle(),reader.ReadSingle());
+                        var c=new Vector2(reader.ReadSingle(),reader.ReadSingle());
+                        details.Terrace(a,b,c,reader.ReadSingle(),(int)reader.ReadSingle(),camera);
+                    }
                 }
         }
     }
