@@ -84,7 +84,14 @@ namespace Ktdt.Editor
                     Debug.Log("KTDT environment "+explorer.nature.Status);
                     frames=0;
                     place++;
-                    if (mode==6) { EditorApplication.update -= Tick; EditorApplication.Exit(0); }
+                    if (mode==6)
+                    {
+                        Debug.Log($"KTDT road audit {world.RoadSamples} triangles, {world.BuriedBefore} originally buried, max error {world.MaxRoadError:F5} m");
+                        if(world.RoadSamples==0 || world.BuriedBefore==0 || world.MaxRoadError>.02f)
+                            throw new InvalidOperationException("Road drape mismatch");
+                        EditorApplication.update -= Tick;
+                        EditorApplication.Exit(0);
+                    }
                     return;
                 }
                 if (place==14 && explorer.nature.Trees==0) throw new InvalidOperationException("Forest missing");

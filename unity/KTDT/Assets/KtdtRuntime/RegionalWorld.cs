@@ -8,7 +8,7 @@ namespace TrafficTwin.Client
 {
     // Terrain must be ready for the camera and the first replay raycasts.
     [DefaultExecutionOrder(-200)]
-    public sealed class RegionalWorld : MonoBehaviour
+    public sealed partial class RegionalWorld : MonoBehaviour
     {
         public Material terrainSource, roadSource;
         public ValleyExplorer explorer;
@@ -153,36 +153,20 @@ namespace TrafficTwin.Client
         {
             var entry=entries[id];
             reader.BaseStream.Position=entry.offset;
+            if(entry.kind!=1)
+            {
+                var mesh=RoadMesh(id,entry.count,entry.kind==0 ? .21f : .25f);
+                return Spawn(explorer.roads.transform,mesh,roadMaterials[entry.kind]);
+            }
             var points=new Vector3[4*entry.count];
-            var uv=new Vector2[points.Length];
-            float lift=entry.kind==0 ? .21f : entry.kind==1 ? .34f : .25f;
             for (int i=0;i<points.Length;i++)
             {
                 float x=reader.ReadSingle(), z=reader.ReadSingle();
-                points[i]=new Vector3(x,Height(x,z)+lift,z);
-                uv[i]=new Vector2(x,z)*.25f;
+                points[i]=new Vector3(x,Height(x,z)+.34f,z);
             }
-            if(entry.kind==1)
-            {
-                var filter=Spawn(explorer.roads.transform,SidewalkMesh.Build(points),roadMaterials[1]);
-                filter.GetComponent<MeshRenderer>().sharedMaterials=sidewalkMaterials;
-                return filter;
-            }
-            var triangles=new int[6*entry.count];
-            for (int n=0;n<entry.count;n++)
-            {
-                int i=n*4, t=n*6;
-                triangles[t]=i; triangles[t+1]=i+1; triangles[t+2]=i+2;
-                triangles[t+3]=i+2; triangles[t+4]=i+1; triangles[t+5]=i+3;
-            }
-            var mesh=new Mesh { name=$"Streets {id}", indexFormat=IndexFormat.UInt32,
-                                vertices=points, uv=uv, triangles=triangles };
-            // Aprons and opposite sidewalks can have opposite winding.
-            var normals=new Vector3[points.Length];
-            Array.Fill(normals,Vector3.up);
-            mesh.normals=normals;
-            mesh.UploadMeshData(true);
-            return Spawn(explorer.roads.transform,mesh,roadMaterials[entry.kind]);
+            var filter=Spawn(explorer.roads.transform,SidewalkMesh.Build(points),roadMaterials[1]);
+            filter.GetComponent<MeshRenderer>().sharedMaterials=sidewalkMaterials;
+            return filter;
         }
 
         void LateUpdate()
