@@ -8,6 +8,8 @@ namespace TrafficTwin.Client
     public sealed class ValleyNature : MonoBehaviour
     {
         public Shader skyShader, landShader;
+        public RenderPipelineAsset lighting;
+        RenderPipelineAsset previous;
         public RegionalWorld world;
         public StreetTraffic models;
         public float hour=14;
@@ -33,6 +35,8 @@ namespace TrafficTwin.Client
 
         public void Prepare(Material surface)
         {
+            previous=QualitySettings.renderPipeline;
+            QualitySettings.renderPipeline=lighting;
             world.explorer.roofs.AddComponent<ValleyLandmarks>().Build(this);
             channels=new Texture2D(8064,7296,TextureFormat.R8,true,true){wrapMode=TextureWrapMode.Clamp};
             channels.SetPixelData(Read("channels",8064*7296),0);
@@ -174,6 +178,7 @@ namespace TrafficTwin.Client
 
         void OnDestroy()
         {
+            if(QualitySettings.renderPipeline==lighting) QualitySettings.renderPipeline=previous;
             Destroy(sky); Destroy(ridge); Destroy(channels); Destroy(crown); Destroy(leaves); Destroy(rain);
         }
     }

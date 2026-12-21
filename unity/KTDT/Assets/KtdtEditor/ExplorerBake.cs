@@ -5,6 +5,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.Rendering.Universal;
 
 namespace Ktdt.Editor
 {
@@ -74,6 +75,20 @@ namespace Ktdt.Editor
                 details.models = street;
                 var nature = world.gameObject.AddComponent<ValleyNature>();
                 nature.models = street;
+                // Keep the corridor's long-range shadow settings intact.
+                var source = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>("Assets/KtdtWorld/ValleyURP.asset");
+                const string profile = WorldBake.Folder + "/ExplorerLighting.asset";
+                var lighting = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(profile);
+                if (!lighting)
+                {
+                    lighting = UnityEngine.Object.Instantiate(source);
+                    AssetDatabase.CreateAsset(lighting, profile);
+                }
+                lighting.shadowDistance = 280;
+                lighting.shadowCascadeCount = 4;
+                EditorUtility.SetDirty(lighting);
+                AssetDatabase.SaveAssets();
+                nature.lighting = lighting;
                 nature.world = world;
                 nature.skyShader = Shader.Find("KTDT/ValleySky");
                 nature.landShader = Shader.Find("KTDT/ValleyLand");

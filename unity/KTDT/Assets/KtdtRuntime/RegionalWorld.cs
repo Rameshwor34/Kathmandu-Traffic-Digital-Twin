@@ -85,8 +85,11 @@ namespace TrafficTwin.Client
             for (int i=0;i<pixels.Length;i++)
             {
                 int x=i%256, y=i/256;
-                bool seam=sidewalk && (y%32==0 || (x+y/32%2*32)%64==0);
-                byte v=(byte)(seam ? 125 : rng.Next(sidewalk ? 206 : 175,256));
+                int bond=x+y/24%2*24;
+                bool seam=sidewalk && (y%24==0 || bond%48==0);
+                float grain=sidewalk ? Mathf.PerlinNoise(bond/48*1.3f,y/24*2.7f)
+                    : Mathf.PerlinNoise(x*.031f,y*.031f);
+                byte v=(byte)(seam ? 127 : rng.Next(sidewalk ? 182 : 160,216)+grain*39);
                 pixels[i]=new Color32(v,v,v,255);
             }
             tex.SetPixels32(pixels);

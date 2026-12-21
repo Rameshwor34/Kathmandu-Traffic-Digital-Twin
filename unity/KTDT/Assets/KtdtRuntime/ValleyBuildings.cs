@@ -58,6 +58,7 @@ namespace TrafficTwin.Client
             const int width=4096, height=64;
             var tex=new Texture2D(width,height,TextureFormat.RGB24,true) { wrapMode=TextureWrapMode.Repeat, anisoLevel=4 };
             var pixels=new Color32[width*height];
+            var rng=new System.Random(2304);
             for (int y=0;y<height;y++)
                 for(int x=0;x<width;x++)
                 {
@@ -70,17 +71,35 @@ namespace TrafficTwin.Client
                     }
                     else
                     {
-                        if ((style==0 || style==5) && (y%5==0 || (x+(y/5%2)*6)%12==0)) c*=.83f;
+                        if (style==0 || style==5)
+                        {
+                            int bond=x+(y/4%2)*4;
+                            c*=y%4==0 || bond%8==0 ? .76f : .9f+.2f*Mathf.PerlinNoise(bond/8*2.7f,y/4*1.3f);
+                        }
+                        else
+                        {
+                            float stain=Mathf.PerlinNoise(x*.24f,y*.04f);
+                            c*=.83f+.23f*stain;
+                            if (style==2 && u%16==0) c*=.84f;
+                        }
                         if (y<4 || y>60) c*=.71f;
+                        if (y==4 || y==60) c*=1.15f;
+                        if (u>=10 && u<54 && y<14) c*=1-.3f*Mathf.Pow(y/14f,4);
                         if (u>=13 && u<51 && y>14 && y<52)
                         {
                             c=new Color(.19f,.16f,.15f);
                             if (u>15 && u<48 && y>17 && y<49 && u!=31 && u!=32 && y!=39)
+                            {
                                 c=Color.Lerp(new Color(.12f,.19f,.22f),new Color(.34f,.45f,.50f),y/64f);
+                                if ((x/64+style)%3==0 && (u<23 || u>40))
+                                    c=new Color(.66f,.57f,.48f)*(.73f+.18f*Mathf.Sin(u*2));
+                                if (style==1 || style==4 || style==6)
+                                    if (u%7==0 || y==26) c*=.43f;
+                            }
                         }
                         if (u>=10 && u<54 && (y==14 || y==52 || y==53)) c=new Color(.83f,.79f,.69f);
                     }
-                    pixels[x+y*width]=c;
+                    pixels[x+y*width]=c*(.94f+.12f*(float)rng.NextDouble());
                 }
             tex.SetPixels32(pixels);
             tex.Apply(true,true);
