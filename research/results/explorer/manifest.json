@@ -38,7 +38,10 @@
     "regional.ktdt": "1339d0b9b9b8a4e5ec475ff823bb53cffe850984537214b25743d98acfc88843",
     "heads.json": "37d0c0901349d548cafcd46ed0a2206beb74536d73a4709afb0d0342c55e6412",
     "details.bin": "84dc9a109fd821c8b5caad2f26d46f095a35bb32b14b4f205d84df57e9b924d9",
-    "signs.png": "86e57f13b8452f942bbd3c563f971079fa911c65a7520f420586621b3794dad8"
+    "signs.png": "86e57f13b8452f942bbd3c563f971079fa911c65a7520f420586621b3794dad8",
+    "channels.bin": "ad64a337f2d09e1ec6f0d8413ee93a7c3ea512c77b2f479ab3b71d2b06b6fea9",
+    "woods.bin": "6b73bdfb140835155ee103b04c9d9b9e3500167313d688c28a4e6b51a5225e34",
+    "ridges.bin": "c83f05e136453413ad58ac870b58f520d42f7dcf93f5e1eedfd346c24a733d6b"
   },
   "western_pixels": 2502410,
   "crs": "EPSG:32645",
@@ -63,23 +66,39 @@
     "Kirtipur at (-4313.00, 1095.42, -6158.31) with 1270 vehicles and 46/2042 road batches and 139 building tiles, 0 details, 0 shops",
     "Thimi at (6193.00, 1081.54, -4346.31) with 1275 vehicles and 54/2042 road batches and 131 building tiles, 0 details, 0 shops",
     "Bhaktapur at (10558.00, 1067.03, -5269.31) with 1275 vehicles and 55/2042 road batches and 142 building tiles, 0 details, 0 shops",
-    "Valley flight at (-2004.07, 2601.57, -5627.41) with 1275 vehicles and 51/2042 road batches and 133 building tiles, 0 details, 0 shops",
-    "Street at (50.35, 51.80, -6234.05) with 1275 vehicles and 60/2042 road batches and 146 building tiles, 928 details, 19 shops",
+    "Valley flight at (-2004.07, 2601.57, -5627.41) with 1278 vehicles and 51/2042 road batches and 133 building tiles, 0 details, 0 shops",
+    "Street at (50.35, 51.80, -6234.05) with 1278 vehicles and 60/2042 road batches and 146 building tiles, 928 details, 19 shops",
     "West at (-9904.00, 322.98, -2374.40) with 1278 vehicles and 46/2042 road batches and 104 building tiles, 710 details, 11 shops",
-    "Shops at (53.00, 38.61, -6232.43) with 1278 vehicles and 51/2042 road batches and 133 building tiles, 928 details, 20 shops"
+    "Shops at (53.00, 38.61, -6232.43) with 1278 vehicles and 51/2042 road batches and 133 building tiles, 928 details, 20 shops",
+    "Boudhanath at (3996.61, 81.52, 694.99) with 1279 vehicles and 54/2042 road batches and 132 building tiles, 868 details, 19 shops",
+    "Dharahara at (-850.57, 89.56, -1596.60) with 1276 vehicles and 58/2042 road batches and 138 building tiles, 800 details, 10 shops",
+    "Bagmati at (-5.00, 89.82, -3114.91) with 1276 vehicles and 66/2042 road batches and 153 building tiles, 846 details, 24 shops",
+    "Ridges at (0.00, 2900.00, -3600.00) with 1276 vehicles and 65/2042 road batches and 144 building tiles, 0 details, 0 shops",
+    "Forest at (1800.00, 799.63, 11113.60) with 1276 vehicles and 36/2042 road batches and 78 building tiles, 68 details, 0 shops"
   ],
   "standalone": [
     "Overview: 1270 vehicles, 0 road batches, 0 building tiles, 124 heads, 0 details, 0 shops",
     "Narayanhiti: 1270 vehicles, 61 road batches, 96 building tiles, 124 heads, 726 details, 11 shops",
-    "Patan: 1270 vehicles, 51 road batches, 113 building tiles, 124 heads, 0 details, 0 shops",
+    "Patan: 1275 vehicles, 51 road batches, 113 building tiles, 124 heads, 0 details, 0 shops",
     "Kirtipur: 1275 vehicles, 46 road batches, 114 building tiles, 124 heads, 0 details, 0 shops",
     "Thimi: 1275 vehicles, 54 road batches, 96 building tiles, 124 heads, 0 details, 0 shops",
     "Bhaktapur: 1275 vehicles, 55 road batches, 119 building tiles, 124 heads, 0 details, 0 shops",
     "Valley flight: 1278 vehicles, 51 road batches, 96 building tiles, 124 heads, 0 details, 0 shops",
     "Street: 1278 vehicles, 60 road batches, 138 building tiles, 124 heads, 928 details, 19 shops",
     "West: 1278 vehicles, 46 road batches, 96 building tiles, 124 heads, 710 details, 11 shops",
-    "Shops: 1278 vehicles, 51 road batches, 96 building tiles, 124 heads, 928 details, 20 shops"
+    "Shops: 1278 vehicles, 51 road batches, 96 building tiles, 124 heads, 928 details, 20 shops",
+    "Boudhanath: 1279 vehicles, 54 road batches, 96 building tiles, 124 heads, 868 details, 19 shops",
+    "Dharahara: 1279 vehicles, 58 road batches, 103 building tiles, 124 heads, 800 details, 10 shops",
+    "Bagmati: 1279 vehicles, 66 road batches, 151 building tiles, 124 heads, 846 details, 24 shops",
+    "Ridges: 1276 vehicles, 65 road batches, 144 building tiles, 124 heads, 0 details, 0 shops",
+    "Forest: 1276 vehicles, 36 road batches, 78 building tiles, 124 heads, 68 details, 0 shops"
   ],
   "building_features": 556638,
-  "signal_heads": 124
+  "signal_heads": 124,
+  "environment": [
+    "18:00   Clear",
+    "22:00   Cloudy",
+    "14:00   Rain",
+    "14:00   Fog"
+  ]
 }
