@@ -25,6 +25,25 @@ def test_road_widths(baker):
     assert baker.width(dict(tags, width="900")) == 32
 
 
+def test_satellite_composite(baker):
+    import json
+    image = ROOT/"assets/imagery/kathmandu-2026.jpg"
+    meta = json.loads(image.with_suffix(".json").read_text())
+    assert baker.digest(image) == meta["sha256"]
+    assert (meta["west"], meta["north"], meta["epsg"]) == (baker.WEST, baker.NORTH, 32645)
+    assert 0 < meta["replacement_pixels"] < meta["pixels"] * .01
+    with baker.Image.open(image) as rgb:
+        assert rgb.size == (baker.NX*3, baker.NZ*3) and rgb.mode == "RGB"
+        assert rgb.width * rgb.height == meta["pixels"]
+    if (DATA/"satellite.jpg").exists():
+        assert baker.digest(DATA/"satellite.jpg") == meta["sha256"]
+
+
+def test_surface_categories(baker):
+    assert [baker.road_finish(x) for x in (None, "asphalt", "mud", "compacted",
+                                           "concrete:plates", "paving_stones")] == [0, 0, 1, 2, 3, 4]
+
+
 def test_landcover_directions(baker):
     from bake_landcover import code
     east = baker.shp.box(0, 0, 80, 16)
@@ -70,6 +89,7 @@ def test_all_batches_inside_surface(baker):
         heights = np.fromfile(f, dtype="<f4")
         assert len(heights) == (nx+1)*(nz+1) and np.isfinite(heights).all()
     seen = set()
+    carriageway = 0
     with (DATA/"streets.bin").open("rb") as f:
         magic, n = struct.unpack("<4si", f.read(8))
         assert magic == b"KTR1" and n > 0
@@ -77,6 +97,8 @@ def test_all_batches_inside_surface(baker):
             code, kind, count = struct.unpack("<3i", f.read(12))
             assert (code, kind) not in seen
             seen.add((code, kind))
+            if kind == 0:
+                carriageway += count
             assert 0 <= code < 42*38 and kind in range(3) and 0 < count <= 500000
             pts = np.fromfile(f, dtype="<f4", count=count*8).reshape(count, 4, 2)
             assert x <= pts[:, :, 0].min() <= pts[:, :, 0].max() <= x+30*nx
@@ -85,6 +107,12 @@ def test_all_batches_inside_surface(baker):
             np.testing.assert_array_equal(np.floor((z-pts[:, 0, 1])/960), code // 42)
         assert not f.read(1)
     assert {kind for _, kind in seen} == {0, 1, 2}
+    import json
+    stats = json.loads((ROOT/"research/results/explorer/surfaces.json").read_text())
+    assert baker.digest(DATA/"streets.bin") == stats["streets_sha256"]
+    assert baker.digest(DATA/"surfaces.bin") == stats["sha256"]
+    materials = np.fromfile(DATA/"surfaces.bin", "u1")
+    assert len(materials) == carriageway and set(np.unique(materials)) == set(range(5))
 
 
 def test_height_sources_and_route_constraints(monkeypatch):

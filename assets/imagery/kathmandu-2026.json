@@ -1,0 +1,27 @@
+{
+  "credit": "Contains modified Copernicus Sentinel data 2026",
+  "source": "https://registry.opendata.aws/sentinel-2-l2a-cogs/",
+  "scenes": [
+    {
+      "scene": "S2C_45RUL_20261220_0_L2A",
+      "tci": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/45/R/UL/2026/12/S2C_45RUL_20261220_0_L2A/TCI.tif",
+      "scl": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/45/R/UL/2026/12/S2C_45RUL_20261220_0_L2A/SCL.tif",
+      "scl_sha256": "3e23e80a2c6a11f155751172c8c81eaed2ea9d5d0954edcff7f5f675367df356",
+      "window_sha256": "c841c1acee312dcc10bff662c1427dadd0dd020d17d4a212b75d48dc8cf61583"
+    },
+    {
+      "scene": "S2C_45RUL_20261130_0_L2A",
+      "tci": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/45/R/UL/2026/11/S2C_45RUL_20261130_0_L2A/TCI.tif",
+      "scl": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/45/R/UL/2026/11/S2C_45RUL_20261130_0_L2A/SCL.tif",
+      "scl_sha256": "2b5ec3a18fd1ff1e21ecce76b101ca502b2b94cbf8b518b47bef88f97a08e8e6",
+      "window_sha256": "c951fa896fc4f60edde189488f1726e23dec15a00feb5ff964df18ee1d6e5aab"
+    }
+  ],
+  "epsg": 32645,
+  "west": 320025,
+  "north": 3081495,
+  "pixel_metres": 10,
+  "pixels": 14708736,
+  "replacement_pixels": 31020,
+  "sha256": "62f1efd0a78dcd22732f38876dddcc302b4aa25581bc62248236c2d9db80b491"
+}

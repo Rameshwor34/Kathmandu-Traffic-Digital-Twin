@@ -1,0 +1,11 @@
+{
+  "kilometres": {
+    "asphalt_or_default": 7038.059,
+    "earth": 366.417,
+    "gravel": 105.655,
+    "concrete": 48.777,
+    "blocks": 22.744
+  },
+  "sha256": "848b84436ecbef445736a88120201fb0909643ef508c60da5e4123bfab170fb3",
+  "streets_sha256": "31c5fff3a9ed24ed63e5e6274961b8a45d65968efbd20c5455e2aa9bdad0271e"
+}

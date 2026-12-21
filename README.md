@@ -85,6 +85,7 @@ Compare any two of five controllers on the same synthetic traffic. The
 | | M42 Sheet metal roofs | First pass | [View corrugated panels and ridge caps on 1,414 pitched roofs](docs/M20-M21.md#m42-sheet-metal-roofs) |
 | | M43 Greenhouses | First pass | [Explore 1,551 mapped greenhouse footprint parts with F12](docs/M20-M21.md#m43-greenhouses) |
 | | M44 Ground cover and streets | First pass | [Inspect fields, street surfaces and masonry](docs/M20-M21.md#m44-ground-cover-and-streets) |
+| | M45 Satellite update and road surfaces | Verified | [December 2026 Sentinel-2 mosaic and mapped road materials](docs/M20-M21.md#m45-satellite-update-and-road-surfaces) |
 
 See the [Unity and experiments guide](docs/M14-M19.md) for setup, controls, credits and limitations. The explorer includes a separate synthetic [regional replay](docs/M20-M21.md#traffic-beyond-narayanhiti). The controller experiments still cover four junctions. Generated scenes, models and movies stay local.
 

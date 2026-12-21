@@ -10,7 +10,7 @@ namespace TrafficTwin.Client
         // TerrainPatch changes plane at integer grid eastings, northings and u+v diagonals.
         // Split before sampling so the road never interpolates straight across a ridge.
         readonly List<Vector3> roadPoints=new();
-        readonly List<int> roadIndices=new();
+        List<int> roadIndices;
         readonly List<Vector2> roadUV=new();
         readonly List<Vector3> roadNormals=new();
         public long RoadSamples {get;private set;}
@@ -77,11 +77,14 @@ namespace TrafficTwin.Client
 
         Mesh RoadMesh(int id,int count,float lift)
         {
-            roadPoints.Clear(); roadIndices.Clear(); roadUV.Clear(); roadNormals.Clear();
+            roadPoints.Clear(); roadUV.Clear(); roadNormals.Clear();
+            batchFinishes.Clear();
+            foreach(var faces in surfaceFaces) faces.Clear();
             Vector2 previous=Vector2.positiveInfinity;
             float run=0;
             for(int n=0;n<count;n++)
             {
+                roadIndices=surfaceFaces[lift<.24f ? surfaces[surfaceOffsets[id]+n] : 0];
                 int i=roadPoints.Count;
                 for(int j=0;j<4;j++) Vertex(reader.ReadSingle(),reader.ReadSingle(),lift);
                 if(lift<.24f)
@@ -120,7 +123,13 @@ namespace TrafficTwin.Client
             mesh.SetVertices(roadPoints);
             mesh.SetNormals(roadNormals);
             mesh.SetUVs(0,roadUV);
-            mesh.SetTriangles(roadIndices,0);
+            for(int k=0;k<surfaceFaces.Length;k++)
+                if(surfaceFaces[k].Count>0)
+                    batchFinishes.Add(lift<.24f ? surfaceMaterials[k] : roadMaterials[2]);
+            mesh.subMeshCount=batchFinishes.Count;
+            int part=0;
+            foreach(var faces in surfaceFaces)
+                if(faces.Count>0) mesh.SetTriangles(faces,part++);
             mesh.UploadMeshData(true);
             return mesh;
         }

@@ -31,7 +31,7 @@ def main():
                 continue
             if not all(node.location.valid() for node in way.nodes):
                 continue
-            tags = {key: way.tags[key] for key in ("highway", "lanes", "width", "sidewalk", "oneway")
+            tags = {key: way.tags[key] for key in ("highway", "lanes", "width", "sidewalk", "oneway", "surface")
                     if key in way.tags}
             print(json.dumps([way.id, tags, [(n.lon, n.lat) for n in way.nodes]]), file=stream)
     tmp.replace(OUT / "roads.jsonl")

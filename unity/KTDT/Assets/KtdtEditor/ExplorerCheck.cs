@@ -122,6 +122,8 @@ namespace Ktdt.Editor
                     if (explorer.replay.controller!="regional") throw new InvalidOperationException("Regional switch");
                 }
                 var details=world.GetComponent<StreetDetails>();
+                if((place==23 && !world.SurfaceVisible(1)) || (place==24 && !world.SurfaceVisible(4)))
+                    throw new InvalidOperationException("Mapped road surface missing");
                 if(place==21)
                 {
                     if(buildings.ActiveGreenhouseFaces<500) throw new InvalidOperationException("Missing greenhouses");

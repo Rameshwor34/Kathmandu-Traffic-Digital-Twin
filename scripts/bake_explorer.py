@@ -5,6 +5,7 @@ import hashlib
 import json
 import re
 import struct
+import shutil
 from urllib.request import urlretrieve
 
 from bake_world import ROOT, S4, ORIGIN, DATUM, np, rasterio, Image, shp
@@ -43,42 +44,18 @@ def terrain():
 
 
 def imagery():
-    rgb = np.empty((NZ*3, NX*3, 3), dtype=np.uint8)
-    west_pixels = 0
-    for channel, band in enumerate(("B04", "B03", "B02")):
-        with rasterio.open(CACHE/f"{band}.tif") as src:
-            if src.crs.to_epsg() != 32645 or src.res != (10, 10):
-                raise ValueError("wrong Sentinel grid")
-            window = rasterio.windows.from_bounds(WEST, NORTH-NZ*30, WEST+NX*30, NORTH, src.transform)
-            data = src.read(1, window=window, out_shape=rgb.shape[:2], resampling=Resampling.bilinear)
-            missing = data == 0
-            # Use a second orbit for the western swath gap. Only read affected columns.
-            if missing.any():
-                cols = int(np.where(missing.any(axis=0))[0][-1])+1
-                with rasterio.open(CACHE/f"west-{band}.tif") as other:
-                    if other.crs != src.crs or other.transform != src.transform:
-                        raise ValueError("Sentinel grid mismatch")
-                    patch = other.read(1, window=rasterio.windows.Window(
-                        window.col_off, window.row_off, cols, window.height),
-                        out_shape=(len(data), cols), resampling=Resampling.bilinear)
-                    np.copyto(data[:, :cols], patch, where=missing[:, :cols])
-                west_pixels = max(west_pixels, int(missing.sum()))
-            if (data == 0).mean() > .001:
-                raise ValueError("missing imagery")
-            rgb[:, :, channel] = 255*np.clip((data.astype("float32")*.0001-.015)/.28, 0, 1)**.75
-    Image.fromarray(rgb).save(OUT/"satellite.jpg", quality=93, subsampling=0)
-    return west_pixels
+    source = ROOT/"assets/imagery/kathmandu-2026.jpg"
+    info = json.loads(source.with_suffix(".json").read_text())
+    if digest(source) != info["sha256"]:
+        raise ValueError("Unexpected Sentinel composite")
+    shutil.copyfile(source, OUT/"satellite.jpg")
+    return info["replacement_pixels"]
 
 
 def fetch():
     CACHE.mkdir(parents=True, exist_ok=True)
     dem = json.loads((S4/"dem/dem_manifest.json").read_text())
     urls = {"dem.tif": dem["sources"][0].removeprefix("/vsicurl/")}
-    for entry in json.loads((S4/"sentinel/sentinel_manifest.json").read_text())["bands"]:
-        if entry["band"] in ("B02", "B03", "B04"):
-            name = entry["band"]+".tif"
-            urls[name] = entry["href"]
-            urls["west-"+name] = entry["href"].replace("S2A_45RUL_20241227", "S2B_45RUL_20241215")
     for name, url in urls.items():
         if not (CACHE/name).exists():
             print("Fetching", name, flush=True)
@@ -108,21 +85,38 @@ def ribbon(points, start, end):
     return np.stack((a[:-1], a[1:], b[:-1], b[1:]), axis=1)
 
 
+def road_finish(surface):
+    if surface in ("unpaved", "dirt", "earth", "ground", "mud", "sand"):
+        return 1
+    if surface in ("gravel", "fine_gravel", "compacted", "pebblestone"):
+        return 2
+    if surface in ("concrete", "concrete:plates", "concrete:lanes"):
+        return 3
+    if surface in ("paving_stones", "sett", "brick", "cobblestone"):
+        return 4
+    return 0
+
+
 def roads():
     tiles = defaultdict(list)
+    finishes = defaultdict(bytearray)
+    lengths = Counter()
     counts = Counter()
     length = 0.
     junctions = {}
     degree = Counter()
     span = shp.box(X0+20, Z0-NZ*30+20, X0+NX*30-20, Z0-20)
 
-    def emit(kind, quads):
+    def emit(kind, quads, finish=0):
         quads = quads.astype("<f4")
         origin = np.array([X0, Z0], dtype="<f4")
         cells = np.floor((quads[:, 0]-origin)/np.array([960, -960], dtype="<f4")).astype(int)
         codes = cells[:, 0]+cells[:, 1]*42
         for code in np.unique(codes):
-            tiles[int(code), kind].append(quads[codes == code])
+            subset = quads[codes == code]
+            tiles[int(code), kind].append(subset)
+            if kind == 0:
+                finishes[int(code)].extend(bytes([finish])*len(subset))
 
     with (CACHE/"roads.jsonl").open() as stream:
         for line in stream:
@@ -137,14 +131,17 @@ def roads():
                     continue
                 counts[kind] += 1
                 length += part.length
+                finish = road_finish(tags.get("surface"))
+                lengths[finish] += part.length
                 half = width(tags)*.5
                 for index, (x, z) in enumerate(part.coords):
                     key = (round(x, 2), round(z, 2))
                     degree[key] += 1 if index in (0, len(part.coords)-1) else 2
                     old = junctions.get(key)
-                    junctions[key] = (1, half) if old is None else (old[0]+1, max(old[1], half))
+                    junctions[key] = (1, half, finish) if old is None else (
+                        old[0]+1, max(old[1], half), finish if half > old[1] else old[2])
                 pts = np.asarray(shp.segmentize(part, 4).coords)
-                emit(0, ribbon(pts, -half, half))
+                emit(0, ribbon(pts, -half, half), finish)
                 # Narrow edge lines for mapped arterial classes. Clip at intersecting roads below.
                 if kind in ("trunk", "primary", "secondary") and half >= 3:
                     for side in (-1, 1):
@@ -163,19 +160,19 @@ def roads():
     # Fill the centres of shared road nodes with asphalt fans.
     angles = np.linspace(0, 2*np.pi, 13)
     circle = np.column_stack([np.cos(angles), np.sin(angles)])
-    for (x, z), (n, radius) in junctions.items():
+    for (x, z), (n, radius, finish) in junctions.items():
         if n < 2:
             continue
         ring = circle*radius+[x, z]
         centre = np.tile([x, z], (6, 1))
-        emit(0, np.stack([centre, ring[0:-1:2], ring[2::2], ring[1::2]], axis=1))
+        emit(0, np.stack([centre, ring[0:-1:2], ring[2::2], ring[1::2]], axis=1), finish)
         counts["shared_nodes"] += 1
     # Keep sidewalks and paint out of the junction opening, including T junctions
     # where one road continues through the shared node.
     nodes = [p for p, n in degree.items() if n >= 3]
     openings = shp.STRtree(shp.buffer(shp.points(nodes), [junctions[p][1]+1.0 for p in nodes]))
     totals = Counter()
-    with (OUT/"streets.bin").open("wb") as f:
+    with (CACHE/"streets.tmp").open("wb") as f, (CACHE/"surfaces.tmp").open("wb") as s:
         f.write(struct.pack("<4si", b"KTR1", 0))
         batches = 0
         for (code, kind), chunks in sorted(tiles.items()):
@@ -190,16 +187,25 @@ def roads():
             batches += 1
             f.write(struct.pack("<3i", code, kind, len(quads)))
             f.write(quads.tobytes())
+            if kind == 0:
+                assert len(finishes[code]) == len(quads)
+                s.write(finishes[code])
             totals[("asphalt", "sidewalk", "marking")[kind]] += len(quads)
         f.seek(4)
         f.write(struct.pack("<i", batches))
+    (CACHE/"streets.tmp").replace(OUT/"streets.bin")
+    (CACHE/"surfaces.tmp").replace(OUT/"surfaces.bin")
+    names = ("asphalt_or_default", "earth", "gravel", "concrete", "blocks")
+    report = dict(kilometres={name: round(lengths[i]/1000, 3) for i,name in enumerate(names)},
+                  sha256=digest(OUT/"surfaces.bin"), streets_sha256=digest(OUT/"streets.bin"))
+    (ROOT/"research/results/explorer/surfaces.json").write_text(json.dumps(report, indent=2)+"\n")
     return dict(parts=counts, kilometres=round(length/1000, 2), quads=totals, batches=batches)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--geometry-only", action="store_true")
-    parser.add_argument("--fetch", action="store_true", help="download the DEM and both Sentinel scenes")
+    parser.add_argument("--fetch", action="store_true", help="download the DEM")
     args = parser.parse_args()
     if args.fetch:
         fetch()
@@ -207,7 +213,7 @@ if __name__ == "__main__":
     result = dict(bounds_utm=[WEST, NORTH-30*NZ, WEST+30*NX, NORTH],
                   elevations=terrain(), roads=roads())
     if not args.geometry_only:
-        result["western_pixels"] = imagery()
+        result["replacement_pixels"] = imagery()
     result["sha256"] = {p.name: digest(p) for p in OUT.iterdir() if p.suffix in (".bin", ".jpg")}
     (CACHE/"manifest.json").write_text(json.dumps(result, indent=2))
     print(result)

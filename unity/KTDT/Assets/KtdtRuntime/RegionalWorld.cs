@@ -65,6 +65,7 @@ namespace TrafficTwin.Client
             roadMaterials[1] = new Material(roadSource) { color = new Color(.64f,.61f,.56f), mainTexture=paving };
             roadMaterials[2] = new Material(roadSource) { color = new Color(.83f,.80f,.69f), mainTexture=asphalt };
             dry=roadMaterials[0].color;
+            PrepareSurfaces();
             sidewalkMaterials=new[]{roadMaterials[1],
                 new Material(roadSource){color=new Color(.71f,.69f,.63f),mainTexture=asphalt},
                 new Material(roadSource){color=new Color(.105f,.125f,.145f)}};
@@ -72,6 +73,7 @@ namespace TrafficTwin.Client
             if (new string(reader.ReadChars(4)) != "KTR1") throw new InvalidDataException("Road version");
             int batches = reader.ReadInt32();
             if (batches < 1 || batches > nx*nz/1024*3) throw new InvalidDataException("Road count");
+            int offset=0;
             for (int i=0; i<batches; i++)
             {
                 int cell = reader.ReadInt32(), kind = reader.ReadInt32(), n = reader.ReadInt32();
@@ -79,9 +81,11 @@ namespace TrafficTwin.Client
                     throw new InvalidDataException("Invalid road batch");
                 var centre = new Vector2(west+(cell%42+.5f)*Tile,north-(cell/42+.5f)*Tile);
                 entries.Add((centre, kind, n, reader.BaseStream.Position));
+                surfaceOffsets.Add(offset);
+                if(kind==0) offset+=n;
                 reader.BaseStream.Seek(n*32L, SeekOrigin.Current);
             }
-            if (reader.BaseStream.Position != reader.BaseStream.Length)
+            if (reader.BaseStream.Position != reader.BaseStream.Length || offset!=surfaces.Length)
                 throw new InvalidDataException("Road length mismatch");
         }
 
@@ -169,7 +173,9 @@ namespace TrafficTwin.Client
             if(entry.kind!=1)
             {
                 var mesh=RoadMesh(id,entry.count,entry.kind==0 ? .21f : .25f);
-                return Spawn(explorer.roads.transform,mesh,roadMaterials[entry.kind]);
+                var pavement=Spawn(explorer.roads.transform,mesh,batchFinishes[0]);
+                if(batchFinishes.Count>1) pavement.GetComponent<MeshRenderer>().sharedMaterials=batchFinishes.ToArray();
+                return pavement;
             }
             var points=new Vector3[4*entry.count];
             for (int i=0;i<points.Length;i++)
@@ -188,6 +194,7 @@ namespace TrafficTwin.Client
             if(next!=wetness)
             {
                 wetness=next;
+                WetSurfaces();
                 roadMaterials[0].color=Color.Lerp(dry,new Color(dry.r*.46f,dry.g*.54f,dry.b*.68f),wetness);
                 roadMaterials[0].SetFloat("_Smoothness",Mathf.Lerp(.12f,.82f,wetness));
                 roadMaterials[1].SetFloat("_Smoothness",Mathf.Lerp(.12f,.57f,wetness));
@@ -232,6 +239,7 @@ namespace TrafficTwin.Client
                 int signals=explorer.replay.GetComponent<StreetTraffic>().HeadCount;
                 Debug.Log($"KTDT player {ValleyExplorer.Places[i]}: {vehicles} vehicles, {ActiveBatches} road batches, {blocks} building tiles, {signals} heads, {details.VisibleProps} details, {details.ShopCount} shops");
                 if (vehicles==0 || signals==0 || (i>=7 && i<=9 && details.ShopCount==0) ||
+                    (i==23 && !SurfaceVisible(1)) || (i==24 && !SurfaceVisible(4)) ||
                     (i==20 && explorer.roofs.GetComponent<ValleyBuildings>().ActiveSheetFaces<100) ||
                     (i==21 && explorer.roofs.GetComponent<ValleyBuildings>().ActiveGreenhouseFaces<500) ||
                     (i==15 && (details.Balconies==0 || details.Spans==0)) ||
@@ -294,6 +302,7 @@ namespace TrafficTwin.Client
             Destroy(roadMaterials[0]);
             Destroy(roadMaterials[1]);
             Destroy(roadMaterials[2]);
+            for(int i=1;i<5;i++) { Destroy(surfaceMaterials[i]); Destroy(surfaceMaps[i]); }
             if(sidewalkMaterials!=null) { Destroy(sidewalkMaterials[1]); Destroy(sidewalkMaterials[2]); }
         }
     }
