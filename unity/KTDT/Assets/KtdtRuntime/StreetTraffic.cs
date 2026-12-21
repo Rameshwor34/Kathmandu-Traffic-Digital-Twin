@@ -17,11 +17,19 @@ namespace TrafficTwin.Client
         public Mesh cube, cylinder, sphere;
         public Material paint;
         public int HeadCount => heads.Length;
+        public string Tracking {get;private set;}
+        public float Speed {get;private set;}
+        public Vector3 TrackedPosition {get;private set;}
+        public float TrackedHeading {get;private set;}
+        bool acquire;
+        public void Follow() { Tracking=null; acquire=true; }
+        public void Release() { Tracking=null; acquire=false; }
         Head[] heads;
         readonly List<Material> materials = new();
         readonly List<(Mesh mesh, int finish, List<Matrix4x4> instances)> groups = new();
         readonly Matrix4x4[] batch = new Matrix4x4[1023];
         const int Glass=6, Rubber=7, Lamp=8, Tail=9, Pole=10, Go=11, Amber=12;
+        Mesh[] shells;
 
         void Awake()
         {
@@ -35,7 +43,18 @@ namespace TrafficTwin.Client
                 m.SetFloat("_Smoothness",materials.Count==Glass ? .68f : .26f);
                 materials.Add(m);
             }
-            foreach (var mesh in new[]{cube,cylinder,sphere})
+            foreach(int m in new[]{Lamp,Tail,Go,Amber}) materials[m].EnableKeyword("_EMISSION");
+            shells=new[]{
+                TrafficBody.Shell("Coachwork",(.29f,.78f,-2.07f,2.06f),(.46f,.89f,-2.2f,2.2f),
+                    (.78f,.88f,-2.17f,2.14f),(.91f,.84f,-2.08f,1.89f),(.98f,.82f,-1.47f,1.23f)),
+                TrafficBody.Shell("Saloon glazing",(.94f,.82f,-1.54f,1.32f),(1.43f,.695f,-.96f,.65f)),
+                TrafficBody.Shell("Saloon roof",(1.42f,.706f,-.985f,.67f),(1.495f,.64f,-.86f,.57f)),
+                TrafficBody.Shell("Estate glazing",(.93f,.82f,-2.04f,1.32f),(1.53f,.71f,-1.76f,.65f)),
+                TrafficBody.Shell("Estate roof",(1.52f,.725f,-1.81f,.69f),(1.60f,.65f,-1.69f,.58f))
+            };
+            var shapes=new List<Mesh>{cube,cylinder,sphere};
+            shapes.AddRange(shells);
+            foreach (var mesh in shapes)
                 for (int i=0;i<materials.Count;i++) groups.Add((mesh,i,new List<Matrix4x4>()));
         }
 
@@ -47,15 +66,25 @@ namespace TrafficTwin.Client
 
         void Car(Matrix4x4 pose,int color,bool stopped)
         {
-            Part(pose,color,new(0,.62f,0),new(1.78f,.67f,4.4f));
-            Part(pose,Glass,new(0,1.14f,-.15f),new(1.58f,.44f,2.59f));
-            Part(pose,color,new(0,1.39f,-.15f),new(1.63f,.10f,2.55f));
-            Part(pose,color,new(0,1.13f,-.21f),new(1.6f,.46f,.11f));
-            Part(pose,Rubber,new(0,.50f,2.21f),new(.9f,.22f,.04f));
+            bool estate=color==1 || color==4;
+            Part(pose,color,Vector3.zero,Vector3.one,3);
+            Part(pose,Glass,Vector3.zero,Vector3.one,estate ? 6 : 4);
+            Part(pose,color,Vector3.zero,Vector3.one,estate ? 7 : 5);
+            Part(pose,Rubber,new(0,.60f,2.185f),new(.82f,.27f,.06f));
+            Part(pose,4,new(0,.68f,2.224f),new(.76f,.03f,.02f));
+            for(int t=-1;t<=1;t+=2)
+            {
+                Part(pose,Rubber,new(0,.43f,2.183f*t),new(1.52f,.12f,.075f));
+                Part(pose,2,new(0,.51f,2.23f*t),new(.47f,.14f,.025f));
+            }
             for(int s=-1;s<=1;s+=2)
             {
-                Part(pose,Lamp,new(.61f*s,.75f,2.21f),new(.38f,.15f,.04f));
-                Part(pose,stopped ? Tail : 2,new(.61f*s,.72f,-2.21f),new(.41f,.18f,.04f));
+                Part(pose,Lamp,new(.59f*s,.75f,2.14f),new(.34f,.13f,.105f));
+                Part(pose,stopped || world.explorer.nature.Darkness>.5f ? Tail : 2,new(.59f*s,.72f,-2.17f),new(.35f,.18f,.10f));
+                Part(pose,Rubber,new(.765f*s,estate ? 1.23f : 1.18f,-.16f),new(.046f,estate ? .63f : .53f,.1f),0,13*s);
+                Part(pose,color,new(.915f*s,1.01f,.78f),new(.23f,.12f,.2f),2);
+                Part(pose,4,new(.88f*s,.78f,-.24f),new(.03f,.046f,.19f));
+                Part(pose,4,new(.88f*s,.78f,-1.13f),new(.03f,.046f,.19f));
                 for(int t=-1;t<=1;t+=2)
                 {
                     Part(pose,Rubber,new(.82f*s,.33f,1.36f*t),new(.66f,.12f,.66f),1,90);
@@ -71,15 +100,24 @@ namespace TrafficTwin.Client
                 Part(pose,Rubber,new(0,.31f,.72f*t),new(.62f,.08f,.62f),1,90);
                 Part(pose,4,new(0,.31f,.72f*t),new(.36f,.09f,.36f),1,90);
             }
-            Part(pose,color,new(0,.62f,0),new(.44f,.37f,1.48f));
+            Part(pose,Rubber,new(0,.47f,-.1f),new(.37f,.35f,.76f));
+            Part(pose,color,new(0,.69f,.19f),new(.46f,.42f,.82f),2);
+            Part(pose,color,new(0,.72f,-.53f),new(.40f,.19f,.73f));
+            Part(pose,Tail,new(0,.73f,-.91f),new(.2f,.09f,.05f));
+            Part(pose,4,new(.22f,.36f,-.51f),new(.12f,.13f,.79f));
             Part(pose,Rubber,new(0,.83f,-.31f),new(.43f,.12f,.85f));
             Part(pose,Glass,new(0,1.04f,.57f),new(.74f,.08f,.1f));
             Part(pose,Lamp,new(0,.92f,.69f),new(.24f,.16f,.18f));
-            Part(pose,color,new(0,1.15f,-.11f),new(.49f,.64f,.34f));
+            Part(pose,color,new(0,1.15f,-.11f),new(.52f,.76f,.36f),2);
+            Part(pose,Glass,new(0,1.58f,.12f),new(.345f,.155f,.13f),2);
             Part(pose,Rubber,new(0,1.61f,-.04f),new(.38f,.39f,.41f),2);
             for(int s=-1;s<=1;s+=2)
             {
-                Part(pose,Glass,new(.235f*s,.73f,0),new(.13f,.55f,.26f));
+                Part(pose,Glass,new(.235f*s,.73f,0),new(.16f,.58f,.31f),2);
+                Part(pose,Rubber,new(.235f*s,.44f,.045f),new(.14f,.13f,.33f),2);
+                Part(pose,4,new(.11f*s,.62f,.69f),new(.045f,.63f,.045f));
+                Part(pose,4,new(.32f*s,1.15f,.54f),new(.026f,.28f,.026f));
+                Part(pose,Rubber,new(.32f*s,1.29f,.54f),new(.14f,.09f,.055f),2);
                 Part(pose,color,new(.24f*s,1.18f,.23f),new(.12f,.13f,.58f));
             }
         }
@@ -90,6 +128,8 @@ namespace TrafficTwin.Client
         {
             Clear();
             var camera=world.explorer.transform.position;
+            bool found=false;
+            float best=float.PositiveInfinity;
             foreach(var v in vehicles)
             {
                 bool bike=v.TypeId=="motorcycle";
@@ -98,6 +138,20 @@ namespace TrafficTwin.Client
                 var p=new Vector3((float)(v.EastingM-334488.94),0,(float)(v.NorthingM-3066643.29))
                       -f*(bike ? 1.05f : 2.2f);
                 p.y=world.Height(p.x,p.z)+.23f;
+                float distance=(camera-p).sqrMagnitude;
+                if (acquire || Tracking==v.Id)
+                {
+                    float score=distance+(v.SpeedMps<1 ? 40000 : 0);
+                    if(score<best)
+                    {
+                        best=score;
+                        Tracking=v.Id;
+                        TrackedPosition=p;
+                        TrackedHeading=(float)v.HeadingDeg;
+                        Speed=(float)v.SpeedMps*3.6f;
+                        found=true;
+                    }
+                }
                 if ((camera-p).sqrMagnitude>6000*6000) continue;
                 int color=int.TryParse(v.Id,out int id) ? id%6 : 0;
                 if ((camera-p).sqrMagnitude>600*600)
@@ -111,6 +165,8 @@ namespace TrafficTwin.Client
                 if (bike) Bike(pose,color);
                 else Car(pose,color,v.SpeedMps<.1);
             }
+            acquire=false;
+            if(!found) Tracking=null;
             if (replay.controller!="regional" || replay.Signals==null) return;
             foreach (var h in heads)
             {
@@ -131,6 +187,11 @@ namespace TrafficTwin.Client
 
         void LateUpdate()
         {
+            float dusk=world.explorer.nature.Darkness;
+            materials[Lamp].SetColor("_EmissionColor",new Color(1,.86f,.64f)*(.12f+1.5f*dusk));
+            materials[Tail].SetColor("_EmissionColor",materials[Tail].color*.86f);
+            materials[Go].SetColor("_EmissionColor",materials[Go].color*.86f);
+            materials[Amber].SetColor("_EmissionColor",materials[Amber].color*.86f);
             foreach (var g in groups)
                 for (int start=0;start<g.instances.Count;start+=batch.Length)
                 {
@@ -140,6 +201,10 @@ namespace TrafficTwin.Client
                 }
         }
 
-        void OnDestroy() { foreach(var m in materials) Destroy(m); }
+        void OnDestroy()
+        {
+            foreach(var m in materials) Destroy(m);
+            if(shells!=null) foreach(var mesh in shells) Destroy(mesh);
+        }
     }
 }

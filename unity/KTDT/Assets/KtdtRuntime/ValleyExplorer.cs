@@ -24,6 +24,14 @@ namespace TrafficTwin.Client
         bool hud = true, paused;
         public bool Paused => paused;
         bool walking;
+        StreetTraffic Traffic => nature ? nature.models : null;
+        public bool Following => Traffic && Traffic.Tracking!=null;
+        public void Follow()
+        {
+            if(!Traffic || replay.controller!="regional") return;
+            walking=false;
+            Traffic.Follow();
+        }
         GUIStyle title, caption, button;
 
         void Awake()
@@ -40,6 +48,7 @@ namespace TrafficTwin.Client
         public void Visit(int index)
         {
             walking=index==16;
+            if(Traffic) Traffic.Release();
             var target = index == 0 ? bounds.center : Targets[index];
             float height = index switch {
                 0 => overviewHeight, 1 or 8 => 180, 6 => 2600, 7 => 18, 10 => 30, 11 => 53, 12 => 110, 13 => 2900, 14 => 180, 9 => 3.1f, _ => 1050
@@ -81,6 +90,7 @@ namespace TrafficTwin.Client
         public void ToggleTraffic()
         {
             if (!regional || !replay || !replay.enabled) return;
+            if(Traffic) Traffic.Release();
             replay.controller = replay.controller=="regional" ? "actuated" : "regional";
             replay.Load();
             clock=0;
@@ -88,7 +98,11 @@ namespace TrafficTwin.Client
 
         void Update()
         {
-            if (regional && Input.GetKeyDown(KeyCode.G)) walking=!walking;
+            if (regional && Input.GetKeyDown(KeyCode.G)) { Traffic.Release(); walking=!walking; }
+            if (regional && Input.GetKeyDown(KeyCode.F))
+            {
+                if (Following) Traffic.Release(); else Follow();
+            }
             if (Input.GetKey(KeyCode.E)) walking=false;
             if (Input.GetKeyDown(KeyCode.T)) ToggleTraffic();
             if (Input.GetKeyDown(KeyCode.H)) hud = !hud;
@@ -112,6 +126,8 @@ namespace TrafficTwin.Client
             p += Quaternion.Euler(0, yaw, 0) * Vector3.ClampMagnitude(direction, 1) *
                  (dt * speed * (Input.GetKey(KeyCode.LeftShift) ? 3 : 1));
             p += transform.forward * (Input.mouseScrollDelta.y * speed * .23f);
+            if (Following && (direction.sqrMagnitude>.001f || Input.GetMouseButton(1) ||
+                Input.GetMouseButtonDown(0) || Input.mouseScrollDelta.y!=0)) Traffic.Release();
             float uiScale = Mathf.Clamp(Screen.width / 1366f, .5f, 1.5f);
             bool overUI = hud && (Input.mousePosition.y >= Screen.height - 73*uiScale || Input.mousePosition.y < 32*uiScale);
             if (Input.GetMouseButtonDown(0) && !overUI
@@ -120,9 +136,18 @@ namespace TrafficTwin.Client
             MoveTo(p);
             if (!replay || !replay.enabled || replay.FrameCount < 1) return;
             if (Input.GetKeyDown(KeyCode.Space)) paused = !paused;
+            float previous=clock;
             if (Input.GetKeyDown(KeyCode.R)) clock = 0;
             if (!paused) clock = Mathf.Repeat(clock + Time.deltaTime * replay.rate, replay.FrameCount);
+            if (clock<previous && Traffic) Traffic.Release();
             replay.Sample(clock);
+            if (Following)
+            {
+                yaw=Traffic.TrackedHeading;
+                pitch=18;
+                transform.rotation=Quaternion.Euler(pitch,yaw,0);
+                MoveTo(Traffic.TrackedPosition+Vector3.up*1.2f-transform.forward*10);
+            }
         }
 
         void OnGUI()
@@ -145,6 +170,8 @@ namespace TrafficTwin.Client
             GUI.color = new Color(.42f,.94f,.83f);
             GUI.Label(new Rect(18,7,320,27), "KATHMANDU   /   Valley explorer", title);
             GUI.color = Color.white;
+            if (Following) GUI.Label(new Rect(18,86,430,28),
+                $"Vehicle {Traffic.Tracking}    {Traffic.Speed:F0} km/h    F  Release",title);
             var p = transform.position;
             GUI.Label(new Rect(338,10,800,24),
                 $"UTM 45N     {334488.94+p.x:F0} E     {3066643.29+p.z:F0} N      •      {clearance:F0} m above surface      •      Heading {Mathf.Repeat(yaw,360):000}°", caption);

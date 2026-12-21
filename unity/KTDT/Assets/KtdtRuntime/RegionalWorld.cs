@@ -218,6 +218,10 @@ namespace TrafficTwin.Client
                     yield break;
                 }
             }
+            explorer.Visit(7);
+            explorer.Follow();
+            for(int frame=0;frame<12;frame++) yield return null;
+            if(!explorer.Following) { Application.Quit(1); yield break; }
             Debug.Log("KTDT packaged explorer verified");
             Application.Quit(0);
         }

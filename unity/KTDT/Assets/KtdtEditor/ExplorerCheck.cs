@@ -43,7 +43,8 @@ namespace Ktdt.Editor
                     {
                         int mode=place-ValleyExplorer.Places.Length;
                         explorer.Visit(mode==0 ? 10 : 7);
-                        explorer.nature.weather=mode;
+                        explorer.nature.weather=mode%4;
+                        if(mode==4) explorer.Follow();
                         explorer.nature.hour=mode==0 ? 18 : mode==1 ? 22 : 14;
                     }
                 }
@@ -55,11 +56,12 @@ namespace Ktdt.Editor
                 if (place>=ValleyExplorer.Places.Length)
                 {
                     int mode=place-ValleyExplorer.Places.Length;
-                    Capture(cam,new[]{"Sunset","Night","Rain","Fog"}[mode]);
+                    if(mode==4 && !explorer.Following) throw new InvalidOperationException("Failed vehicle tracking");
+                    Capture(cam,new[]{"Sunset","Night","Rain","Fog","Chase"}[mode]);
                     Debug.Log("KTDT environment "+explorer.nature.Status);
                     frames=0;
                     place++;
-                    if (mode==3) { EditorApplication.update -= Tick; EditorApplication.Exit(0); }
+                    if (mode==4) { EditorApplication.update -= Tick; EditorApplication.Exit(0); }
                     return;
                 }
                 if (place==14 && explorer.nature.Trees==0) throw new InvalidOperationException("Forest missing");
