@@ -63,7 +63,7 @@ namespace TrafficTwin.Client
             paving = Paving(true);
             roadMaterials[0] = new Material(roadSource) { mainTexture=asphalt };
             roadMaterials[1] = new Material(roadSource) { color = new Color(.64f,.61f,.56f), mainTexture=paving };
-            roadMaterials[2] = new Material(roadSource) { color = new Color(.95f,.91f,.77f) };
+            roadMaterials[2] = new Material(roadSource) { color = new Color(.83f,.80f,.69f), mainTexture=asphalt };
             dry=roadMaterials[0].color;
             sidewalkMaterials=new[]{roadMaterials[1],
                 new Material(roadSource){color=new Color(.71f,.69f,.63f),mainTexture=asphalt},
@@ -93,12 +93,25 @@ namespace TrafficTwin.Client
             for (int i=0;i<pixels.Length;i++)
             {
                 int x=i%256, y=i/256;
-                int bond=x+y/24%2*24;
-                bool seam=sidewalk && (y%24==0 || bond%48==0);
-                float grain=sidewalk ? Mathf.PerlinNoise(bond/48*1.3f,y/24*2.7f)
-                    : Mathf.PerlinNoise(x*.031f,y*.031f);
-                byte v=(byte)(seam ? 127 : rng.Next(sidewalk ? 182 : 160,216)+grain*39);
-                pixels[i]=new Color32(v,v,v,255);
+                int bond=x+y/16%2*16;
+                float speck=rng.Next(0,64)/255f;
+                if(sidewalk)
+                {
+                    float slab=Mathf.PerlinNoise(bond/32*1.3f,y/16*2.7f);
+                    float value=.58f+.31f*slab+speck*.6f;
+                    if(y%16==0 || bond%32==0) value*=.57f;
+                    if(y%16==1 || bond%32==1) value*=1.09f;
+                    pixels[i]=new Color(value,value*(.91f+.08f*slab),value*.86f);
+                }
+                else
+                {
+                    float patch=Mathf.PerlinNoise(x*.037f,y*.061f);
+                    float side=Mathf.Min(x,255-x)/256f;
+                    float dust=Mathf.Clamp01(1-side*15+patch*.40f);
+                    float wear=Mathf.Exp(-Mathf.Pow((side-.135f)*29,2))+Mathf.Exp(-Mathf.Pow((side-.36f)*27,2));
+                    float value=.55f+.23f*patch+speck-.095f*wear;
+                    pixels[i]=new Color(value+.28f*dust,value+.16f*dust,value+.045f*dust);
+                }
             }
             tex.SetPixels32(pixels);
             tex.Apply(true,true);

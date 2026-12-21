@@ -60,7 +60,7 @@ namespace TrafficTwin.Client
                 new(180,104,78,255),new(213,184,147,255),new(173,183,170,255),new(202,148,106,255),
                 new(194,179,163,255),new(151,89,67,255),new(224,209,175,255),new(188,151,133,255)
             };
-            const int width=4096, height=64;
+            const int width=8192, height=128;
             Color32[] mapped={
                 new(154,150,140,255),new(129,150,161,255),new(175,88,60,255),
                 new(168,56,43,255),new(109,72,52,255),new(110,41,45,255),
@@ -70,9 +70,10 @@ namespace TrafficTwin.Client
             var tex=new Texture2D(width,height,TextureFormat.RGB24,true) { wrapMode=TextureWrapMode.Repeat, anisoLevel=4 };
             var pixels=new Color32[width*height];
             var rng=new System.Random(2304);
-            for (int y=0;y<height;y++)
-                for(int x=0;x<width;x++)
+            for (int row=0;row<height;row++)
+                for(int col=0;col<width;col++)
                 {
+                    int x=col/2,y=row/2;
                     int style=x/512, u=x%64;
                     Color c=palette[style];
                     if (x%512>=448)
@@ -86,13 +87,17 @@ namespace TrafficTwin.Client
                     {
                         if (style==0 || style==5)
                         {
-                            int bond=x+(y/4%2)*4;
-                            c*=y%4==0 || bond%8==0 ? .76f : .9f+.2f*Mathf.PerlinNoise(bond/8*2.7f,y/4*1.3f);
+                            int bond=col+(row/4%2)*5;
+                            float kiln=Mathf.PerlinNoise(bond/10*2.7f,row/4*1.3f);
+                            c*=.73f+.48f*kiln;
+                            if(row%4==0 || bond%10==0)
+                                c=Color.Lerp(c,new Color(.48f,.39f,.32f),.63f);
                         }
                         else
                         {
-                            float stain=Mathf.PerlinNoise(x*.24f,y*.04f);
-                            c*=.83f+.23f*stain;
+                            float stain=Mathf.PerlinNoise(col*.19f,row*.022f);
+                            float runoff=(1-Mathf.Abs(u-32)/32f)*Mathf.Clamp01((18-y)/14f);
+                            c*=(.82f+.26f*stain)*(1-.23f*runoff);
                             if (style==2 && u%16==0) c*=.84f;
                         }
                         if (y<4 || y>60) c*=.71f;
@@ -103,7 +108,9 @@ namespace TrafficTwin.Client
                             c=new Color(.19f,.16f,.15f);
                             if (u>15 && u<48 && y>17 && y<49 && u!=31 && u!=32 && y!=39)
                             {
-                                c=Color.Lerp(new Color(.12f,.19f,.22f),new Color(.34f,.45f,.50f),y/64f);
+                                float glare=Mathf.Clamp01((y-17)/36f+.09f*Mathf.Sin(col*.17f+row*.04f));
+                                c=Color.Lerp(new Color(.095f,.14f,.16f),new Color(.40f,.52f,.57f),glare);
+                                if((col+row/3)%71<4) c*=1.19f;
                                 if ((x/64+style)%3==0 && (u<23 || u>40))
                                     c=new Color(.66f,.57f,.48f)*(.73f+.18f*Mathf.Sin(u*2));
                                 if (style==1 || style==4 || style==6)
@@ -112,14 +119,14 @@ namespace TrafficTwin.Client
                         }
                         if (u>=10 && u<54 && (y==14 || y==52 || y==53)) c=new Color(.83f,.79f,.69f);
                     }
-                    pixels[x+y*width]=c*(.94f+.12f*(float)rng.NextDouble());
+                    pixels[col+row*width]=c*(.92f+.16f*(float)rng.NextDouble());
                 }
             tex.SetPixels32(pixels);
             tex.Apply(true,true);
             lights=new Texture2D(width,height,TextureFormat.RGB24,true);
             for(int i=0;i<pixels.Length;i++)
             {
-                int x=i%width, y=i/width, u=x%64;
+                int x=i%width/2, y=i/width/2, u=x%64;
                 bool lit=x%512<448 && (x/64*7%13)<5 && u>15 && u<48 && y>17 && y<49 && u!=31 && u!=32 && y!=39;
                 pixels[i]=lit ? Color.white : Color.black;
             }

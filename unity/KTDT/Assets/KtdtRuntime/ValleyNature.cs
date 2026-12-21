@@ -20,7 +20,7 @@ namespace TrafficTwin.Client
         public string Status => $"{(int)hour:00}:{(int)(hour*60)%60:00} {(cycle ? "▶" : "")}  {Modes[weather]}";
         static readonly string[] Modes={"Clear","Cloudy","Rain","Fog"};
         Material sky, ridge, leaves, rain;
-        Texture2D channels;
+        Texture2D channels,landcover,grain;
         Mesh crown;
         GameObject mountains;
         byte[] woods;
@@ -42,6 +42,19 @@ namespace TrafficTwin.Client
             channels.SetPixelData(Read("channels",8064*7296),0);
             channels.Apply(true,true);
             surface.SetTexture("_Channels",channels);
+            // Packed categorical values must never be averaged by a mip filter.
+            landcover=new Texture2D(8064,7296,TextureFormat.R8,false,true)
+                {wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Point};
+            landcover.SetPixelData(Read("landcover",8064*7296),0);
+            landcover.Apply(false,true);
+            surface.SetTexture("_LandUse",landcover);
+            var noise=new byte[512*512];
+            new System.Random(440).NextBytes(noise);
+            grain=new Texture2D(512,512,TextureFormat.R8,true,true)
+                {wrapMode=TextureWrapMode.Repeat,filterMode=FilterMode.Trilinear,anisoLevel=4};
+            grain.SetPixelData(noise,0);
+            grain.Apply(true,true);
+            surface.SetTexture("_Grain",grain);
             woods=Read("woods",2016*1824);
             sky=new Material(skyShader);
             ridge=new Material(landShader);
@@ -179,6 +192,7 @@ namespace TrafficTwin.Client
         void OnDestroy()
         {
             if(QualitySettings.renderPipeline==lighting) QualitySettings.renderPipeline=previous;
+            Destroy(landcover); Destroy(grain);
             Destroy(sky); Destroy(ridge); Destroy(channels); Destroy(crown); Destroy(leaves); Destroy(rain);
         }
     }

@@ -1,0 +1,32 @@
+{
+  "osm_timestamp": "2026-11-27T21:21:21Z",
+  "polygon_parts": {
+    "forest": 625,
+    "wood": 1383,
+    "farmland": 2565,
+    "park": 280,
+    "farmyard": 153,
+    "grassland": 257,
+    "recreation_ground": 42,
+    "grass": 414,
+    "meadow": 98,
+    "construction": 12,
+    "plant_nursery": 21,
+    "allotments": 4,
+    "orchard": 21,
+    "vineyard": 2,
+    "scrub": 547,
+    "greenhouse_horticulture": 347
+  },
+  "pixel_metres": 5,
+  "estimated_yards_km2": 10.9454,
+  "buildings_sha256": "20f41fb25fb089b3f63b802232e9deeeba3dd30d31ef05c900250c25b825c39b",
+  "raster_km2": {
+    "fields": 93.426725,
+    "orchard_or_nursery": 0.1906,
+    "open_green": 4.885175,
+    "wood_or_scrub": 523.066375,
+    "yards_or_construction": 0.737475
+  },
+  "sha256": "f0bb4b29dde267dd5e77cfe8545251f27d076035329849dd52fbc0a1a077470f"
+}

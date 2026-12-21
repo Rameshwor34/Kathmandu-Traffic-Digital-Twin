@@ -39,7 +39,9 @@ namespace TrafficTwin.Client
             var p=roadPoints[a];
             var q=roadPoints[b];
             double t=da/(da-db);
-            return Vertex((float)(p.x+((double)q.x-p.x)*t),(float)(p.z+((double)q.z-p.z)*t),lift);
+            int cut=Vertex((float)(p.x+((double)q.x-p.x)*t),(float)(p.z+((double)q.z-p.z)*t),lift);
+            roadUV[cut]=Vector2.Lerp(roadUV[a],roadUV[b],(float)t);
+            return cut;
         }
 
         void Drape(int a,int b,int c,float lift,int axis=0)
@@ -76,10 +78,35 @@ namespace TrafficTwin.Client
         Mesh RoadMesh(int id,int count,float lift)
         {
             roadPoints.Clear(); roadIndices.Clear(); roadUV.Clear(); roadNormals.Clear();
+            Vector2 previous=Vector2.positiveInfinity;
+            float run=0;
             for(int n=0;n<count;n++)
             {
                 int i=roadPoints.Count;
                 for(int j=0;j<4;j++) Vertex(reader.ReadSingle(),reader.ReadSingle(),lift);
+                if(lift<.24f)
+                {
+                    Vector2 a=roadUV[i]*4,b=roadUV[i+1]*4,c=roadUV[i+2]*4,d=roadUV[i+3]*4;
+                    // Junction fans have two equal radii and a short outer chord.
+                    bool fan=Mathf.Abs((b-a).sqrMagnitude-(c-a).sqrMagnitude)<.025f &&
+                             Mathf.Abs((b-a).sqrMagnitude-(d-a).sqrMagnitude)<.025f;
+                    if(fan)
+                    {
+                        for(int j=i;j<i+4;j++)
+                            roadUV[j]=new Vector2(.49f+.015f*Mathf.Sin(roadUV[j].x),roadUV[j].y);
+                    }
+                    else
+                    {
+                        var start=(a+c)*.5f;
+                        var end=(b+d)*.5f;
+                        if((previous-start).sqrMagnitude>.01f) run=Mathf.Repeat(start.x+start.y,.97f);
+                        float next=run+Vector2.Distance(start,end)/12;
+                        roadUV[i]=new Vector2(0,run); roadUV[i+1]=new Vector2(0,next);
+                        roadUV[i+2]=new Vector2(1,run); roadUV[i+3]=new Vector2(1,next);
+                        previous=end;
+                        run=Mathf.Repeat(next,1);
+                    }
+                }
 #if UNITY_EDITOR
                 var mid=(roadPoints[i]+roadPoints[i+1]+roadPoints[i+2])/3;
                 if(mid.y<Height(mid.x,mid.z)) BuriedBefore++;

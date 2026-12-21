@@ -25,6 +25,33 @@ def test_road_widths(baker):
     assert baker.width(dict(tags, width="900")) == 32
 
 
+def test_landcover_directions(baker):
+    from bake_landcover import code
+    east = baker.shp.box(0, 0, 80, 16)
+    north = baker.shp.box(0, 0, 16, 80)
+    assert (code("farmland", east, 42)-1) % 16 == 0
+    assert (code("farmland", north, 42)-1) % 16 == 8
+    assert code("orchard", east, 42) == code("farmland", east, 42)+64
+    assert code("wood", north, 42) == 130
+
+
+@pytest.mark.skipif(not (DATA/"landcover.bin").exists(), reason="local land cover absent")
+def test_landcover_grid(baker):
+    import json
+    path = DATA/"landcover.bin"
+    report = json.loads((ROOT/"research/results/explorer/landcover.json").read_text())
+    assert baker.digest(path) == report["sha256"]
+    grid = np.fromfile(path, "u1").reshape(baker.NZ*6, baker.NX*6)
+    assert grid.max() == 132
+    assert np.count_nonzero(grid==132)*25/1e6 == pytest.approx(report["estimated_yards_km2"])
+    assert baker.digest(DATA/"buildings.bin") == report["buildings_sha256"]
+    assert np.count_nonzero(grid)*25/1e6 == pytest.approx(sum(report["raster_km2"].values())+report["estimated_yards_km2"])
+    for x, z in ((-4784, -6188), (18450, -7750)):
+        i = int((x-baker.X0)/5)
+        j = int((z-baker.Z0+baker.NZ*30)/5)
+        assert 1 <= grid[j, i] <= 64 or grid[j, i] == 132
+
+
 def test_ribbon_has_continuous_mitres(baker):
     p = np.array([[0., 0.], [0., 5.], [5., 5.]])
     q = baker.ribbon(p, -2, 2)
