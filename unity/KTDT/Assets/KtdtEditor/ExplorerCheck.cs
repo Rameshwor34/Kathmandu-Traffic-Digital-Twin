@@ -122,6 +122,11 @@ namespace Ktdt.Editor
                     if (explorer.replay.controller!="regional") throw new InvalidOperationException("Regional switch");
                 }
                 var details=world.GetComponent<StreetDetails>();
+                if(place==19)
+                {
+                    if(buildings.MappedTriangles<100) throw new InvalidOperationException("Missing mapped roof finishes");
+                    Debug.Log($"KTDT mapped roofs {buildings.MappedTriangles} loaded triangles");
+                }
                 if(place==18)
                 {
                     if(!StreetDetails.TerraceCentre(Vector2.zero,new(12,0),new(0,16),out var centre) ||

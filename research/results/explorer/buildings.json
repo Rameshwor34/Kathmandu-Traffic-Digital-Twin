@@ -4,6 +4,9 @@
   "features": 556638,
   "polygon_parts": 556687,
   "height_clamped": 31,
+  "mapped_walls": 652,
+  "mapped_roofs": 16944,
+  "mapped_roof_colours": 169,
   "walls": 2530377,
   "roof_triangles": 1417399,
   "height_sources": {
@@ -14,6 +17,6 @@
   },
   "tiles": 5258,
   "tile_size_m": 480,
-  "sha256": "600d8993c7483752f1b12e002dcf60d24cdfdb5ea434e29c6f08931d12786d89",
+  "sha256": "20f41fb25fb089b3f63b802232e9deeeba3dd30d31ef05c900250c25b825c39b",
   "terrain_sha256": "146424ad8a0b49422935b1f38028cccb83fdc6f4de6d3741a6fbe28c60ee7890"
 }

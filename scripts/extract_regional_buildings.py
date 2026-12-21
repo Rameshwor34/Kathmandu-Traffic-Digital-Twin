@@ -10,14 +10,19 @@ ROOT = Path(__file__).resolve().parents[1]
 CACHE = ROOT / ".ktdt_cache/explorer"
 
 
-def main():
-    CACHE.mkdir(parents=True, exist_ok=True)
+def source_pbf():
     with (ROOT/"assets/MANIFEST.csv").open(encoding="utf-8-sig") as src:
         row = next(r for r in csv.reader(src) if r[0] == "osm_nepal_pbf")
     pbf = ROOT / row[1]
     with pbf.open("rb") as stream:
         if hashlib.file_digest(stream, "sha256").hexdigest() != row[3]:
             raise ValueError("unexpected Nepal PBF")
+    return pbf
+
+
+def main():
+    CACHE.mkdir(parents=True, exist_ok=True)
+    pbf = source_pbf()
     processor = (osmium.FileProcessor(str(pbf)).with_locations("sparse_file_array")
                  .with_areas(osmium.filter.KeyFilter("building"))
                  .with_filter(osmium.filter.EntityFilter(osmium.osm.AREA))

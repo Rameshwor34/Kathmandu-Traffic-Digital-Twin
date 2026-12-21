@@ -12,6 +12,8 @@ namespace TrafficTwin.Client
         public Material source;
         public ValleyExplorer explorer;
         public int ActiveTiles => loaded.Count;
+        public int MappedTriangles {get;private set;}
+        readonly Dictionary<int,int> mappedCounts=new();
         readonly Dictionary<int, (long offset, int walls, int roofs)> index = new();
         readonly Dictionary<int, MeshFilter> loaded = new();
         readonly List<(float distance, int cell)> queue = new();
@@ -56,6 +58,12 @@ namespace TrafficTwin.Client
                 new(194,179,163,255),new(151,89,67,255),new(224,209,175,255),new(188,151,133,255)
             };
             const int width=4096, height=64;
+            Color32[] mapped={
+                new(154,150,140,255),new(129,150,161,255),new(175,88,60,255),
+                new(168,56,43,255),new(109,72,52,255),new(110,41,45,255),
+                new(226,224,214,255),new(110,116,120,255),new(53,112,160,255),
+                new(49,47,45,255),new(204,157,61,255)
+            };
             var tex=new Texture2D(width,height,TextureFormat.RGB24,true) { wrapMode=TextureWrapMode.Repeat, anisoLevel=4 };
             var pixels=new Color32[width*height];
             var rng=new System.Random(2304);
@@ -68,6 +76,8 @@ namespace TrafficTwin.Client
                     {
                         c=Color.Lerp(c,new Color(.43f,.43f,.42f),.58f);
                         if (style==2) c=new Color(.35f,.48f,.54f);
+                        int swatch=style*2+y/32;
+                        if(u>=32 && swatch<mapped.Length) c=mapped[swatch];
                     }
                     else
                     {
@@ -122,7 +132,7 @@ namespace TrafficTwin.Client
             var vertices=new Vector3[entry.walls*4+entry.roofs*3];
             var uv=new Vector2[vertices.Length];
             var triangles=new int[entry.walls*6+entry.roofs*3];
-            int v=0,t=0;
+            int v=0,t=0,mapped=0;
             for(int j=0;j<entry.walls;j++)
             {
                 float x=reader.ReadSingle(),z=reader.ReadSingle(),x2=reader.ReadSingle(),z2=reader.ReadSingle();
@@ -148,14 +158,20 @@ namespace TrafficTwin.Client
             for(int j=0;j<entry.roofs;j++)
             {
                 for(int k=0;k<3;k++) vertices[v+k]=new Vector3(reader.ReadSingle(),0,reader.ReadSingle());
-                float y=reader.ReadSingle(), style=reader.ReadSingle();
+                float y=reader.ReadSingle();
+                int code=(int)reader.ReadSingle();
+                int swatch=(code>>3)-1;
+                if(code<0 || swatch>=11) throw new InvalidDataException("Unknown roof finish");
                 if (ValleyLandmarks.Replaced(vertices[v].x,vertices[v].z) &&
                     ValleyLandmarks.Replaced(vertices[v+1].x,vertices[v+1].z) &&
                     ValleyLandmarks.Replaced(vertices[v+2].x,vertices[v+2].z)) continue;
+                if(swatch>=0) mapped++;
+                var sample=swatch<0 ? new Vector2((code+.90625f)/8,.5f) :
+                    new Vector2((swatch/2+.96875f)/8,swatch%2==0 ? .25f : .75f);
                 for(int k=0;k<3;k++)
                 {
                     vertices[v].y=y;
-                    uv[v]=new Vector2((style+.9375f)/8,.5f);
+                    uv[v]=sample;
                     triangles[t++]=v++;
                 }
             }
@@ -171,6 +187,8 @@ namespace TrafficTwin.Client
             var filter=obj.AddComponent<MeshFilter>();
             filter.sharedMesh=mesh;
             obj.AddComponent<MeshRenderer>().sharedMaterial=finish;
+            mappedCounts[cell]=mapped;
+            MappedTriangles+=mapped;
             return filter;
         }
 
@@ -195,6 +213,8 @@ namespace TrafficTwin.Client
                 Destroy(loaded[key].sharedMesh);
                 Destroy(loaded[key].gameObject);
                 loaded.Remove(key);
+                MappedTriangles-=mappedCounts[key];
+                mappedCounts.Remove(key);
             }
             if (p.y>6500) return;
             int col=Mathf.FloorToInt(focus.x), row=Mathf.FloorToInt(focus.y);

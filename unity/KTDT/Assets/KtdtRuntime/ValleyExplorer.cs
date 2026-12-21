@@ -11,13 +11,14 @@ namespace TrafficTwin.Client
         public Rect bounds;
         public bool regional;
         public float overviewHeight = 15500;
-        public static readonly string[] Places = { "Overview", "Narayanhiti", "Patan", "Kirtipur", "Thimi", "Bhaktapur", "Valley flight", "Street", "West", "Shops", "Boudhanath", "Dharahara", "Bagmati", "Ridges", "Forest", "Balconies", "Sidewalk", "Patan lane", "Terraces" };
+        public static readonly string[] Places = { "Overview", "Narayanhiti", "Patan", "Kirtipur", "Thimi", "Bhaktapur", "Valley flight", "Street", "West", "Shops", "Boudhanath", "Dharahara", "Bagmati", "Ridges", "Forest", "Balconies", "Sidewalk", "Patan lane", "Terraces", "Mapped roofs" };
         // Local metres east and north in EPSG:32645, relative to the M14 origin.
         static readonly Vector2[] Targets = {
             Vector2.zero, new(-400,-50), new(450,-4800), new(-4313,-5071),
             new(6193,-3259), new(10558,-4182), new(700,-1300), new(50.35f,-6193.62f), new(-9904,-2188), new(52,-6241.92f),
             ValleyLandmarks.Stupa, ValleyLandmarks.Tower, new(-5,-3001), new(0,4300), new(1800,11300),
-            new(-2.33f,-6365.7f),new(-1359.84f,-4375.9f),new(320.08f,-4582.58f),new(48,-6258.1f)
+            new(-2.33f,-6365.7f),new(-1359.84f,-4375.9f),new(320.08f,-4582.58f),new(48,-6258.1f),
+            new(19650,-9350)
         };
         Camera view;
         float pitch, yaw, clock, clearance;
@@ -68,6 +69,7 @@ namespace TrafficTwin.Client
             yaw = index==10 ? 22 : index==11 ? -26 : index == 6 ? 32 : index == 9 ? 186 : 0;
             if (index==15) { pitch=6; yaw=68; height=1.35f; }
             if (index==18) { pitch=25; yaw=24; height=6; }
+            if (index==19) { pitch=51; yaw=-28; height=68; }
             if (index==17) { pitch=5; yaw=10; height=.76f; }
             if (walking) { pitch=2; yaw=188; }
             transform.rotation = Quaternion.Euler(pitch, yaw, 0);

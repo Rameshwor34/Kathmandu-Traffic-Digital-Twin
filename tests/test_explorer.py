@@ -75,13 +75,21 @@ def test_height_sources_and_route_constraints(monkeypatch):
                   {"a"}, random.Random(1)) == ["b"]
 
 
+def test_mapped_finishes(baker):
+    from bake_regional_buildings import finishes
+    assert finishes({}, 7) == (7, 0, False, False)
+    assert finishes({"roof:material": "CGI", "building:material": "brick"}, 5) == (0, 2, True, False)
+    assert finishes({"roof:material": "tin", "roof:colour": " Red "}, 1) == (1, 4, False, True)
+    assert finishes({"roof:material": "mixed", "building:structure": "brick"}, 2) == (2, 0, False, False)
+
+
 @pytest.mark.skipif(not (DATA/"buildings.bin").exists(), reason="regional buildings absent")
 def test_all_regional_buildings():
     import hashlib
     import json
     stats = json.loads((ROOT/"research/results/explorer/buildings.json").read_text())
     seen = set()
-    walls = roofs = 0
+    walls = roofs = mapped = 0
     with (DATA/"buildings.bin").open("rb") as f:
         assert hashlib.file_digest(f, "sha256").hexdigest() == stats["sha256"]
         f.seek(0)
@@ -95,11 +103,16 @@ def test_all_regional_buildings():
             data = np.frombuffer(f.read((a+b)*32), dtype="<f4").reshape(a+b, 8)
             assert np.isfinite(data).all()
             assert (data[:a, 6] > np.maximum(data[:a, 4], data[:a, 5])).all()
-            assert data[:, 7].min() >= 0 and data[:, 7].max() <= 7
+            assert data[:, 7].min() >= 0 and data[:a, 7].max() <= 7
+            assert data[a:, 7].max() < 12 * 8
+            assert (data[:, 7] == np.floor(data[:, 7])).all()
+            mapped += np.count_nonzero(data[a:, 7] >= 8)
             walls += a
             roofs += b
         assert not f.read(1)
     assert walls == stats["walls"] and roofs == stats["roof_triangles"]
+    assert mapped >= stats["mapped_roofs"] >= stats["mapped_roof_colours"] > 0
+    assert 0 < stats["mapped_walls"] <= stats["features"]
     assert sum(stats["height_sources"].values()) == stats["features"]
 
 

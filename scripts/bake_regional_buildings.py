@@ -24,7 +24,25 @@ def height(row):
     return _estimate_height(row[1], _parse_levels(row[3]))
 
 
+# Roof finish IDs match ValleyBuildings.MakeAtlas. Explicit colour takes priority.
+ROOF_COLOURS = {"red": 4, "brick red": 4, "brown": 5, "maroon": 6, "white": 7,
+                "grey": 8, "gray": 8, "blue": 9, "black": 10, "golden": 11}
+ROOF_MATERIALS = {"concrete": 1, "concerte": 1, "tin": 2, "metal": 2, "cgi": 2,
+                  "roof_tiles": 3, "clay_tiles": 3, "slate": 8}
+WALL_MATERIALS = {"brick": 0, "clay": 5, "concrete": 4, "cement_block": 4,
+                  "tin": 2, "metal": 2, "cgi sheet": 2, "plaster": 6}
+
+
+def finishes(tags, fallback):
+    colour = ROOF_COLOURS.get(tags.get("roof:colour", "").strip().lower())
+    roof = colour or ROOF_MATERIALS.get(tags.get("roof:material", "").strip().lower(), 0)
+    wall = WALL_MATERIALS.get(tags.get("building:material", "").strip().lower())
+    return (fallback if wall is None else wall, roof, wall is not None, bool(colour))
+
+
 def main():
+    mapped = json.loads((CACHE / "finishes.json").read_text(encoding="utf8"))
+    samples = Counter()
     dem = np.fromfile(OUT/"surface.bin", dtype="<f4", offset=20).reshape(NZ+1,NX+1)
     bounds = shp.box(WEST+1, NORTH-NZ*30+1, WEST+NX*30-1, NORTH-1)
     tiles = defaultdict(list)
@@ -58,8 +76,14 @@ def main():
             sources.update(source)
             stats["height_clamped"] += int(((np.array(h)<1) | (np.array(h)>120)).sum())
             heights = np.clip(h, 1, 120)[inv]
-            style = np.array([(rows[i][0]*2654435761 >> 15) % 8 for i in unique])[inv]
+            attrs = np.array([finishes(mapped.get(str(rows[i][0]), {}),
+                                      (rows[i][0]*2654435761 >> 15) % 8) for i in unique])
+            stats["mapped_walls"] += int(attrs[:, 2].sum())
+            stats["mapped_roofs"] += int(np.count_nonzero(attrs[:, 1]))
+            stats["mapped_roof_colours"] += int(attrs[:, 3].sum())
+            style, finish = attrs[inv, :2].T
             centres = shp.get_coordinates(shp.point_on_surface(poly))-ORIGIN
+            samples.update(map(tuple, np.floor(centres[finish > 0] / 100).astype(int)))
             cells = np.floor((centres-[X0,Z0])/[480,-480]).astype(int)
             codes = cells[:,0]+84*cells[:,1]
             base = elevation(centres, dem)
@@ -79,7 +103,7 @@ def main():
             corners = shp.get_coordinates(triangles).reshape(-1,4,2)[:,:3]-ORIGIN
             reverse = shp.is_ccw(shp.get_exterior_ring(triangles))
             corners[reverse] = corners[reverse,::-1]
-            roofs = np.column_stack((corners.reshape(-1,6),top[roof],style[roof])).astype("<f4")
+            roofs = np.column_stack((corners.reshape(-1,6),top[roof],style[roof]+8*finish[roof])).astype("<f4")
             if not np.isfinite(walls).all() or not np.isfinite(roofs).all():
                 raise ValueError("nonfinite building")
             for values, keys, kind in ((walls,codes[building[k]],0), (roofs,codes[roof],1)):
@@ -109,6 +133,7 @@ def main():
                   sha256=digest(OUT/"buildings.bin"), terrain_sha256=digest(OUT/"surface.bin"))
     (CACHE/"buildings.json").write_text(json.dumps(report, indent=2)+"\n")
     print(report)
+    print("Most mapped roofs by 100 m cell", samples.most_common(6))
 
 
 if __name__ == "__main__":

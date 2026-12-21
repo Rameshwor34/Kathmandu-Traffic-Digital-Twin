@@ -38,7 +38,7 @@ namespace TrafficTwin.Client
                         var a=new Vector2(reader.ReadSingle(),reader.ReadSingle());
                         var b=new Vector2(reader.ReadSingle(),reader.ReadSingle());
                         var c=new Vector2(reader.ReadSingle(),reader.ReadSingle());
-                        details.Terrace(a,b,c,reader.ReadSingle(),(int)reader.ReadSingle(),camera);
+                        details.Terrace(a,b,c,reader.ReadSingle(),(int)reader.ReadSingle() & 7,camera);
                     }
                 }
         }

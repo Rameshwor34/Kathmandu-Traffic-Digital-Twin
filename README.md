@@ -80,6 +80,7 @@ Compare any two of five controllers on the same synthetic traffic. The
 | | M37 Queue map | First pass | [Inspect simulated queues on satellite imagery](docs/M20-M21.md#m37-queue-map) |
 | | M38 Map navigation | First pass | [Pan and select overlapping signals or places](docs/M20-M21.md#m38-map-navigation) |
 | | M39 Street entrances | First pass | [Fit shopfronts and steps to sloping streets](docs/M20-M21.md#m39-street-entrances) |
+| | M40 Building finishes | First pass | [Inspect mapped roof colours and materials with F10](docs/M20-M21.md#m40-mapped-building-finishes) |
 
 See the [Unity and experiments guide](docs/M14-M19.md) for setup, controls, credits and limitations. The explorer includes a separate synthetic [regional replay](docs/M20-M21.md#traffic-beyond-narayanhiti). The controller experiments still cover four junctions. Generated scenes, models and movies stay local.
 
