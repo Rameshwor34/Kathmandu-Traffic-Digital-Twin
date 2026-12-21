@@ -1,4 +1,4 @@
-﻿# Render generic shop signs with the Windows Devanagari text shaper.
+﻿# Render generic shop and bus signs with the Windows Devanagari text shaper.
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 $folder = Join-Path $PSScriptRoot '../unity/KTDT/Assets/StreamingAssets/Valley'
@@ -24,6 +24,21 @@ try {
         $gfx.DrawString($labels[$i],$font,[System.Drawing.Brushes]::FloralWhite,$rect,$format)
     }
     $bitmap.Save((Join-Path $folder 'signs.png'),[System.Drawing.Imaging.ImageFormat]::Png)
+    # Two horizontal panels, front above rear. The buses use synthetic trips.
+    $labels = 'उपत्यका यातायात','दूरी कायम गरौँ'
+    $gfx.Clear([System.Drawing.Color]::FromArgb(19,40,57))
+    for ($i=0; $i -lt 2; $i++) {
+        $y = $i*512
+        $gfx.FillRectangle([System.Drawing.Brushes]::Goldenrod,10,($y+10),1004,10)
+        $gfx.FillRectangle([System.Drawing.Brushes]::Goldenrod,10,($y+492),1004,10)
+        $gfx.ResetTransform()
+        $gfx.TranslateTransform(0,$y)
+        $gfx.ScaleTransform(1.25,3.1)
+        $rect = [System.Drawing.RectangleF]::new(0,0,819,165)
+        $gfx.DrawString($labels[$i],$font,[System.Drawing.Brushes]::FloralWhite,$rect,$format)
+        $gfx.ResetTransform()
+    }
+    $bitmap.Save((Join-Path $folder 'bus-panels.png'),[System.Drawing.Imaging.ImageFormat]::Png)
 } finally {
     $gfx.Dispose()
     $bitmap.Dispose()

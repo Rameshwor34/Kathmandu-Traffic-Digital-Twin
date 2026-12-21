@@ -53,6 +53,9 @@ namespace TrafficTwin.Client
         readonly Matrix4x4[] batch = new Matrix4x4[1023];
         const int Glass=6, Rubber=7, Lamp=8, Tail=9, Pole=10, Go=11, Amber=12;
         Mesh[] shells;
+        Texture2D panels;
+        Mesh board;
+        int boardShape, rearFinish;
         Vector3 cylinderScale,sphereScale;
 
         void Awake()
@@ -83,6 +86,26 @@ namespace TrafficTwin.Client
             };
             var shapes=new List<Mesh>{cube,cylinder,sphere};
             shapes.AddRange(shells);
+            panels=new Texture2D(2,2,TextureFormat.RGBA32,true) { wrapMode=TextureWrapMode.Clamp };
+            if(!panels.LoadImage(File.ReadAllBytes(Path.Combine(Application.streamingAssetsPath,
+                "Valley","bus-panels.png")),true)) throw new InvalidDataException("Bus signs");
+            rearFinish=materials.Count;
+            for(int i=0;i<2;i++)
+            {
+                var sign=new Material(paint) { enableInstancing=true, color=Color.white };
+                sign.SetTexture("_BaseMap",panels);
+                sign.SetTextureScale("_BaseMap",new Vector2(1,.5f));
+                sign.SetTextureOffset("_BaseMap",new Vector2(0,i*.5f));
+                materials.Add(sign);
+            }
+            boardShape=shapes.Count;
+            board=new Mesh { name="Bus panel",
+                vertices=new[]{new Vector3(-1,-.185f),new Vector3(-1,.185f),
+                               new Vector3(1,.185f),new Vector3(1,-.185f)},
+                uv=new[]{Vector2.zero,Vector2.up,Vector2.one,Vector2.right},
+                triangles=new[]{0,1,2,0,2,3} };
+            board.RecalculateNormals();
+            shapes.Add(board);
             foreach (var mesh in shapes)
                 for (int i=0;i<materials.Count;i++) groups.Add((mesh,i,new List<Matrix4x4>()));
         }
@@ -156,6 +179,12 @@ namespace TrafficTwin.Client
         void Bus(Matrix4x4 pose,int id,bool stopped,bool boarding)
         {
             int stripe=id%3==0 ? 2 : id%3==1 ? 1 : 3;
+            Part(pose,rearFinish,new(0,2.54f,-4.31f),Vector3.one,boardShape);
+            Part(pose*Matrix4x4.Rotate(Quaternion.Euler(0,180,0)),rearFinish+1,
+                new(0,2.54f,-4.31f),Vector3.one,boardShape);
+            Part(pose,Rubber,new(0,1.92f,4.303f),new(.055f,.87f,.02f));
+            for(int i=0;i<4;i++)
+                Part(pose,Pole,new(0,.97f+i*.08f,-4.31f),new(1.46f,.045f,.04f));
             Part(pose,0,new(0,1.59f,0),new(2.30f,2.32f,8.52f));
             Part(pose,stripe,new(0,.68f,0),new(2.35f,.51f,8.60f));
             Part(pose,stripe,new(0,1.34f,0),new(2.34f,.15f,8.57f));
@@ -165,6 +194,11 @@ namespace TrafficTwin.Client
             for(int s=-1;s<=1;s+=2)
             {
                 Part(pose,Glass,new(0,2.02f,s*4.27f),new(2.12f,1.09f,.044f));
+                Part(pose,5,new(0,1.41f,s*4.303f),new(2.26f,.046f,.025f));
+                Part(pose,5,new(s*1.18f,1.41f,0),new(.022f,.046f,8.5f));
+                Part(pose,5,new(s*.99f,1.15f,-4.35f),new(.17f,.12f,.024f));
+                Part(pose,0,new(s*.99f,.78f,-4.35f),new(.17f,.092f,.024f));
+                Part(pose,Rubber,new(s*.81f,.32f,-3.31f),new(.58f,.39f,.06f));
                 Part(pose,Rubber,new(0,.47f,s*4.31f),new(2.31f,.15f,.065f));
                 Part(pose,2,new(0,.74f,s*4.318f),new(.48f,.16f,.04f));
                 Part(pose,Lamp,new(s*.86f,.87f,4.305f),new(.42f,.21f,.06f));
@@ -291,6 +325,8 @@ namespace TrafficTwin.Client
 
         void OnDestroy()
         {
+            Destroy(board);
+            Destroy(panels);
             foreach(var m in materials) Destroy(m);
             if(shells!=null) foreach(var mesh in shells) Destroy(mesh);
         }

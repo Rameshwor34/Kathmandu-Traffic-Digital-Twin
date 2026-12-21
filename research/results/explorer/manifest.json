@@ -48,7 +48,8 @@
     "greenhouses.bin": "98dca6f209dc5249558393dce27ff47ce974d23e1a604718e86fbb1cb7809577",
     "landcover.bin": "f0bb4b29dde267dd5e77cfe8545251f27d076035329849dd52fbc0a1a077470f",
     "surfaces.bin": "848b84436ecbef445736a88120201fb0909643ef508c60da5e4123bfab170fb3",
-    "education.bin": "899c1c9f84d59af86ee2b222bab9678acac497900745cf9fd6dda9c71b05e787"
+    "education.bin": "899c1c9f84d59af86ee2b222bab9678acac497900745cf9fd6dda9c71b05e787",
+    "bus-panels.png": "1b39cdbb564aad88af91a6c2d0061fd66bda6e79b2ea99a1df5a0cb4e2edf4fd"
   },
   "crs": "EPSG:32645",
   "origin_utm": [
@@ -77,22 +78,22 @@
     "West at (-9904.00, 322.98, -2374.40) with 1348 vehicles and 46/2042 road batches and 104 building tiles, 709 details, 10 shops",
     "Shops at (53.00, 38.61, -6232.43) with 1344 vehicles and 51/2042 road batches and 133 building tiles, 925 details, 18 shops",
     "Boudhanath at (3996.61, 81.52, 694.99) with 1345 vehicles and 54/2042 road batches and 132 building tiles, 868 details, 15 shops",
-    "Dharahara at (-850.57, 89.56, -1596.60) with 1346 vehicles and 58/2042 road batches and 138 building tiles, 797 details, 10 shops",
+    "Dharahara at (-850.57, 89.56, -1596.60) with 1345 vehicles and 58/2042 road batches and 138 building tiles, 797 details, 10 shops",
     "Bagmati at (-5.00, 89.82, -3114.91) with 1346 vehicles and 66/2042 road batches and 153 building tiles, 844 details, 21 shops",
-    "Ridges at (0.00, 2900.00, -3600.00) with 1348 vehicles and 65/2042 road batches and 144 building tiles, 0 details, 0 shops",
-    "Forest at (1800.00, 799.63, 11113.60) with 1348 vehicles and 36/2042 road batches and 78 building tiles, 68 details, 0 shops",
+    "Ridges at (0.00, 2900.00, -3600.00) with 1346 vehicles and 65/2042 road batches and 144 building tiles, 0 details, 0 shops",
+    "Forest at (1800.00, 799.63, 11113.60) with 1346 vehicles and 36/2042 road batches and 78 building tiles, 68 details, 0 shops",
     "Balconies at (-439.47, 43.17, -6495.67) with 1348 vehicles and 50/2042 road batches and 131 building tiles, 843 details, 18 shops",
-    "Sidewalk at (-1359.84, 18.04, -4375.90) with 1351 vehicles and 61/2042 road batches and 146 building tiles, 878 details, 16 shops",
+    "Sidewalk at (-1359.84, 18.04, -4375.90) with 1348 vehicles and 61/2042 road batches and 146 building tiles, 878 details, 16 shops",
     "Patan lane at (318.57, 18.89, -4591.14) with 1351 vehicles and 64/2042 road batches and 152 building tiles, 890 details, 6 shops",
     "Terraces at (42.77, 45.25, -6269.85) with 1351 vehicles and 60/2042 road batches and 149 building tiles, 909 details, 17 shops",
-    "Mapped roofs at (19675.85, 234.14, -9398.62) with 1352 vehicles and 51/2042 road batches and 125 building tiles, 1144 details, 24 shops",
-    "Gables at (18285.71, 186.52, -9500.48) with 1352 vehicles and 56/2042 road batches and 142 building tiles, 266 details, 0 shops",
+    "Mapped roofs at (19675.85, 234.14, -9398.62) with 1351 vehicles and 51/2042 road batches and 125 building tiles, 1144 details, 24 shops",
+    "Gables at (18285.71, 186.52, -9500.48) with 1351 vehicles and 56/2042 road batches and 142 building tiles, 266 details, 0 shops",
     "Greenhouses at (18472.88, 191.73, -7786.62) with 1352 vehicles and 56/2042 road batches and 144 building tiles, 227 details, 3 shops",
     "Fields at (-4824.10, 59.74, -6239.33) with 1352 vehicles and 39/2042 road batches and 115 building tiles, 200 details, 0 shops",
-    "Earth roads at (3930.87, 154.64, -11385.98) with 1356 vehicles and 39/2042 road batches and 128 building tiles, 277 details, 0 shops",
+    "Earth roads at (3930.87, 154.64, -11385.98) with 1352 vehicles and 39/2042 road batches and 128 building tiles, 277 details, 0 shops",
     "Stone lanes at (-4334.03, 110.79, -4875.56) with 1356 vehicles and 42/2042 road batches and 127 building tiles, 765 details, 14 shops",
-    "Campus at (-15.42, 44.14, -6370.99) with 1352 vehicles and 56/2042 road batches and 143 building tiles, 826 details, 14 shops",
-    "Street trees at (9.67, 38.32, -6210.24) with 1352 vehicles and 59/2042 road batches and 148 building tiles, 920 details, 17 shops"
+    "Campus at (-15.42, 44.14, -6370.99) with 1356 vehicles and 56/2042 road batches and 143 building tiles, 826 details, 14 shops",
+    "Street trees at (9.67, 38.32, -6210.24) with 1356 vehicles and 59/2042 road batches and 148 building tiles, 920 details, 17 shops"
   ],
   "standalone": [
     "Overview: 1337 vehicles, 0 road batches, 0 building tiles, 124 heads, 0 details, 0 shops",
