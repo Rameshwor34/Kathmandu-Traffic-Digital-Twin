@@ -44,7 +44,8 @@ namespace Ktdt.Editor
                         int mode=place-ValleyExplorer.Places.Length;
                         explorer.Visit(mode==0 ? 10 : 7);
                         explorer.nature.weather=mode>=4 ? 0 : mode;
-                        if(mode==7)
+                        if(mode>=9) { explorer.NextTour(); explorer.StepFrame(35); }
+                        else if(mode==7)
                         {
                             explorer.StepFrame(-999);
                             explorer.InspectQueue();
@@ -105,11 +106,19 @@ namespace Ktdt.Editor
                             throw new InvalidOperationException("Bus eye height mismatch");
                         Debug.Log("KTDT ride verified");
                     }
-                    Capture(cam,new[]{"Sunset","Night","Rain","Fog","Chase","Bus","Stop","Queue","Ride"}[mode]);
+                    if(mode>=9)
+                    {
+                        var traffic=explorer.nature.models;
+                        if(!explorer.Touring || !explorer.Riding || traffic.TrackingBike!=(mode==9) ||
+                           traffic.TrackingBus!=(mode==10) || explorer.replay.Current!=35)
+                            throw new InvalidOperationException("Tour selection mismatch");
+                        Debug.Log($"KTDT tour {traffic.Tracking} {traffic.TourMetres:F0} m");
+                    }
+                    Capture(cam,new[]{"Sunset","Night","Rain","Fog","Chase","Bus","Stop","Queue","Ride","Motorcycle tour","Bus tour","Car tour"}[mode]);
                     Debug.Log("KTDT environment "+explorer.nature.Status);
                     frames=0;
                     place++;
-                    if (mode==8)
+                    if (mode==11)
                     {
                         Debug.Log($"KTDT road audit {world.RoadSamples} triangles, {world.BuriedBefore} originally buried, max error {world.MaxRoadError:F5} m");
                         if(world.RoadSamples==0 || world.BuriedBefore==0 || world.MaxRoadError>.02f)

@@ -298,6 +298,20 @@ namespace TrafficTwin.Client
             if(!explorer.Paused || explorer.Queue!=9 || explorer.replay.Timestamp!=181)
             { Application.Quit(1); yield break; }
             Debug.Log("KTDT queue inspector verified");
+            for(int i=0;i<3;i++)
+            {
+                explorer.NextTour();
+                string id=explorer.nature.models.Tracking;
+                explorer.StepFrame(999);
+                yield return null;
+                if(!explorer.Riding || !explorer.Touring || explorer.nature.models.Tracking!=id ||
+                   explorer.replay.Timestamp!=301) { Application.Quit(1); yield break; }
+                explorer.StepFrame(-120);
+                yield return null;
+                if(!explorer.Riding || explorer.nature.models.Tracking!=id ||
+                   explorer.replay.Timestamp!=181) { Application.Quit(1); yield break; }
+            }
+            Debug.Log("KTDT tours verified");
             Debug.Log("KTDT packaged explorer verified");
             Application.Quit(0);
         }

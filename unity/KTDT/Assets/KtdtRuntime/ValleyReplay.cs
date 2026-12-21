@@ -29,6 +29,32 @@ namespace TrafficTwin.Client
         readonly List<VehicleState> blended = new();
         readonly Dictionary<string,VehicleState> following = new();
         int prepared = -1;
+        readonly Dictionary<string,(string id,float metres)> tours=new();
+
+        // Only use uninterrupted tracks. Never bridge departures or a replay wrap.
+        public (string id,float metres) Tour(string type)
+        {
+            if(controller!="regional" || frames.Count<2) return default;
+            if(tours.Count==0)
+            {
+                var tracks=new Dictionary<string,(int frame,Vector2 point,float length)>();
+                for(int i=0;i<frames.Count;i++)
+                    foreach(var v in frames[i].vehicles)
+                    {
+                        var p=new Vector2((float)(v.EastingM-334488.94),(float)(v.NorthingM-3066643.29));
+                        if(i==0) { tracks[v.Id]=(0,p,0); continue; }
+                        if(!tracks.TryGetValue(v.Id,out var last) || last.frame!=i-1) continue;
+                        float step=Vector2.Distance(last.point,p);
+                        if(step>=24) continue;
+                        float length=last.length+step;
+                        tracks[v.Id]=(i,p,length);
+                        if(i==frames.Count-1 && length>0 &&
+                           (!tours.TryGetValue(v.TypeId,out var best) || length>best.metres))
+                            tours[v.TypeId]=(v.Id,length);
+                    }
+            }
+            return tours.TryGetValue(type,out var route) ? route : default;
+        }
 
         static JObject ReadBlock(BinaryReader reader)
         {
@@ -54,6 +80,7 @@ namespace TrafficTwin.Client
             if ((string)meta["controller"]!=controller || (double)meta["origin"][0]!=334488.94 ||
                 (double)meta["origin"][1]!=3066643.29) throw new InvalidDataException("Wrong frame of reference");
             prepared = -1;
+            tours.Clear();
             frames.Clear();
             Current = -1;
             for(int i=0;i<(int)meta["frames"];i++)
@@ -88,7 +115,12 @@ namespace TrafficTwin.Client
         public void Sample(float clock)
         {
             int index = (int)clock;
-            if (index+1 >= frames.Count) { Show(index); return; }
+            if (index+1 >= frames.Count)
+            {
+                if(index==Current) layer.SetVehicles(frames[index].vehicles);
+                else Show(index);
+                return;
+            }
             var current = frames[index];
             if (prepared != index)
             {

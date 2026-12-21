@@ -27,7 +27,15 @@ namespace TrafficTwin.Client
         public bool OnBoard {get;private set;}
         public void ToggleSeat() { if(Tracking!=null) OnBoard=!OnBoard; }
         public void Follow(bool bus=false) { Release(); acquire=true; busOnly=bus; }
-        public void Release() { Tracking=null; acquire=false; OnBoard=false; }
+        public float TourMetres {get;private set;}
+        public void StartTour(string id,float metres)
+        {
+            Release();
+            Tracking=id;
+            TourMetres=metres;
+            OnBoard=true;
+        }
+        public void Release() { Tracking=null; acquire=false; OnBoard=false; TourMetres=0; }
         Head[] heads;
         public bool SignalLocation(int id,out Vector3 p)
         {

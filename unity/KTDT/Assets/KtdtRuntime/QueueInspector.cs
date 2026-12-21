@@ -14,7 +14,7 @@ namespace TrafficTwin.Client
         {
             if(!regional || replay.controller!="regional" || replay.FrameCount==0) return;
             paused=true;
-            Traffic.Release();
+            if(!Touring || MapOpen) Traffic.Release();
             clock=Mathf.Clamp(replay.Current+delta,0,replay.FrameCount-1);
             replay.Sample(clock);
         }

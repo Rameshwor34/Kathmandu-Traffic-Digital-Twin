@@ -29,6 +29,26 @@ namespace TrafficTwin.Client
         StreetTraffic Traffic => nature ? nature.models : null;
         public bool Following => Traffic && Traffic.Tracking!=null;
         public bool Riding => Following && Traffic.OnBoard;
+        public bool Touring => Following && Traffic.TourMetres>0;
+        int nextTour;
+        static readonly string[] TourTypes={"motorcycle","bus","car"};
+
+        public void NextTour()
+        {
+            if(!regional || replay.controller!="regional") return;
+            for(int i=0;i<TourTypes.Length;i++)
+            {
+                var route=replay.Tour(TourTypes[nextTour]);
+                nextTour=(nextTour+1)%TourTypes.Length;
+                if(route.id==null) continue;
+                walking=paused=false;
+                SelectedSignal=-1;
+                clock=look=0;
+                Traffic.StartTour(route.id,route.metres);
+                replay.Sample(clock);
+                return;
+            }
+        }
         float look;
         public void ToggleSeat()
         {
@@ -167,6 +187,7 @@ namespace TrafficTwin.Client
                 if(Input.GetKeyDown(KeyCode.LeftArrow)) StepFrame(-1);
                 if(Input.GetKeyDown(KeyCode.RightArrow)) StepFrame(1);
                 if(Input.GetKeyDown(KeyCode.K)) InspectQueue();
+                if(Input.GetKeyDown(KeyCode.X)) NextTour();
                 if(Input.GetKeyDown(KeyCode.I)) SelectedSignal=-1;
                 if(Input.GetKeyDown(KeyCode.LeftBracket)) replay.rate=Mathf.Max(.25f,replay.rate*.5f);
                 if(Input.GetKeyDown(KeyCode.RightBracket)) replay.rate=Mathf.Min(4,replay.rate*2);
@@ -213,12 +234,12 @@ namespace TrafficTwin.Client
             p += Quaternion.Euler(0, yaw, 0) * Vector3.ClampMagnitude(direction, 1) *
                  (dt * speed * (Input.GetKey(KeyCode.LeftShift) ? 3 : 1));
             if(!walking) p += transform.forward * (Input.mouseScrollDelta.y * speed * .23f);
-            if (Following && (direction.sqrMagnitude>.001f || (!Riding && Input.GetMouseButton(1)) ||
-                Input.GetMouseButtonDown(0) || Input.mouseScrollDelta.y!=0)) Traffic.Release();
             float uiScale = Mathf.Clamp(Screen.width / 1366f, .5f, 1.5f);
             bool overUI = hud && (Input.mousePosition.y >= Screen.height - 73*uiScale || Input.mousePosition.y < 32*uiScale);
             if(hud && SelectedSignal>=0 && Input.mousePosition.x>=Screen.width-341*uiScale &&
                 Input.mousePosition.y>=Screen.height-230*uiScale) overUI=true;
+            if (Following && (direction.sqrMagnitude>.001f || (!Riding && Input.GetMouseButton(1)) ||
+                (Input.GetMouseButtonDown(0) && !overUI) || Input.mouseScrollDelta.y!=0)) Traffic.Release();
             if (!walking && Input.GetMouseButtonDown(0) && !overUI
                 && Physics.Raycast(view.ScreenPointToRay(Input.mousePosition), out var hit, view.farClipPlane))
                 p = Vector3.Lerp(p, hit.point, .65f);
@@ -228,9 +249,17 @@ namespace TrafficTwin.Client
             if (!replay || !replay.enabled || replay.FrameCount < 1) return;
             if (Input.GetKeyDown(KeyCode.Space)) paused = !paused;
             float previous=clock;
-            if (Input.GetKeyDown(KeyCode.R)) clock = 0;
-            if (!paused) clock = Mathf.Repeat(clock + Time.deltaTime * replay.rate, replay.FrameCount);
-            if (clock<previous && Traffic) Traffic.Release();
+            if (Input.GetKeyDown(KeyCode.R)) { clock=0; if(Touring) paused=false; }
+            if (!paused)
+            {
+                clock+=Time.deltaTime*replay.rate;
+                if(Touring)
+                {
+                    if(clock>=replay.FrameCount-1) { clock=replay.FrameCount-1; paused=true; }
+                }
+                else clock=Mathf.Repeat(clock,replay.FrameCount);
+            }
+            if (clock<previous && Traffic && !Touring) Traffic.Release();
             replay.Sample(clock);
             if (Riding) Ride();
             else if (Following)
@@ -266,6 +295,9 @@ namespace TrafficTwin.Client
                 $"{(Traffic.TrackingBus ? "Bus" : Traffic.TrackingBike ? "Motorcycle" : "Car")} {Traffic.Tracking}    {Traffic.Speed:F0} km/h    P  {(Riding ? "Chase" : "Ride")}    F  Release",title);
             if (Following && Traffic.CurrentStop!=null)
                 GUI.Label(new Rect(18,116,490,26),$"Scheduled stop   /   OSM {Traffic.CurrentStop}     J  Next call",title);
+            if(Touring)
+                GUI.Label(new Rect(18,148,620,26),
+                    $"Replay tour   {clock:F0} / {replay.FrameCount-1} s    {Traffic.TourMetres/1000:F2} km total    X Next    R Restart",title);
             var p = transform.position;
             GUI.Label(new Rect(338,10,800,24),
                 $"UTM 45N     {334488.94+p.x:F0} E     {3066643.29+p.z:F0} N      •      {clearance:F0} m above surface      •      Heading {Mathf.Repeat(yaw,360):000}°", caption);
@@ -281,7 +313,7 @@ namespace TrafficTwin.Client
             if (replay && replay.enabled)
             {
                 if (GUI.Button(new Rect(1119,37,77,27), paused ? "Play" : "Pause", button)) paused = !paused;
-                GUI.Label(new Rect(1000,10,355,25), $"{replay.controller}    {replay.Current+1}/{replay.FrameCount}    {replay.rate:0.##}×   K Queues", caption);
+                GUI.Label(new Rect(1000,10,355,25), $"{replay.controller}    {replay.Current+1}/{replay.FrameCount}    {replay.rate:0.##}×   K Queues   X Tour", caption);
                 if (regional && GUI.Button(new Rect(1201,37,149,27),
                     replay.controller=="regional" ? "T   Use corridor" : "T   Use regional", button)) ToggleTraffic();
             }

@@ -363,6 +363,7 @@ def test_regional_replay(baker):
     assert len({(v,node) for (_,v),node in pending.items()}) == stats["observed_calls"]
     samples = moving_south = 0
     moving_cells = set()
+    tracks = {}
     for t in range(181, 302):
         now, n = struct.unpack("<dI", stream.read(12))
         assert now == t and n > 0
@@ -375,6 +376,7 @@ def test_regional_replay(baker):
             assert vehicle not in frame and kind < len(meta["types"])
             assert -14464 < x < 25857 and -21629 < z < 14852 and speed >= 0
             frame.add(vehicle)
+            tracks.setdefault((meta["types"][kind], vehicle), []).append((x, z))
             if (t-181,vehicle) in pending:
                 node = stops[pending.pop((t-181,vehicle))]
                 assert meta["types"][kind]=="bus" and speed<.1
@@ -389,6 +391,17 @@ def test_regional_replay(baker):
         ids.update(frame)
         samples += n
     assert moving_south > 0
+    longest = {}
+    for (kind, vehicle), path in tracks.items():
+        if len(path) != meta["frames"]:
+            continue
+        steps = np.linalg.norm(np.diff(path, axis=0), axis=1)
+        if steps.max() < 24 and steps.sum() > longest.get(kind, (0,))[0]:
+            longest[kind] = (steps.sum(), vehicle)
+    manifest = json.loads((ROOT/"research/results/explorer/manifest.json").read_text())
+    assert manifest["tours"] == [
+        f"{longest[k][1]} {longest[k][0]:.0f} m" for k in ("motorcycle", "bus", "car")
+    ]
     assert not pending
     assert len(moving_cells) == stats["moving_km_cells"] > 37
     assert stats["scheduled"] == stats["signal_trips"] + stats["distributed_trips"] + stats["bus_trips"]

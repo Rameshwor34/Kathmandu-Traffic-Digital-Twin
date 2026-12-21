@@ -32,7 +32,7 @@ namespace TrafficTwin.Client
         {
             var call=visits[nextCall];
             nextCall=(nextCall+1)%visits.Count;
-            acquire=false;
+            Release();
             Tracking=call.vehicle;
             return call.frame;
         }
