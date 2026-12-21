@@ -16,7 +16,7 @@ namespace Ktdt.Editor
         [MenuItem("KTDT/Create regional explorer")]
         public static void Regional()
         {
-            foreach (var file in new[]{"surface.bin","streets.bin","satellite.jpg","buildings.bin","heads.json","details.bin","signs.png","channels.bin","woods.bin","ridges.bin","walks.bin"})
+            foreach (var file in new[]{"surface.bin","streets.bin","satellite.jpg","buildings.bin","heads.json","details.bin","signs.png","channels.bin","woods.bin","ridges.bin","walks.bin","stops.json"})
                 if (!File.Exists(Path.Combine(Application.streamingAssetsPath,"Valley",file)))
                     throw new FileNotFoundException("Run scripts/bake_explorer.py first",file);
             if (!File.Exists(Path.Combine(Application.streamingAssetsPath,"regional.ktdt")))

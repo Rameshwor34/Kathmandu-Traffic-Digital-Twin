@@ -44,7 +44,8 @@ namespace Ktdt.Editor
                         int mode=place-ValleyExplorer.Places.Length;
                         explorer.Visit(mode==0 ? 10 : 7);
                         explorer.nature.weather=mode>=4 ? 0 : mode;
-                        if(mode>=4) explorer.Follow(mode==5);
+                        if(mode==6) explorer.VisitCall();
+                        else if(mode>=4) explorer.Follow(mode==5);
                         explorer.nature.hour=mode==0 ? 18 : mode==1 ? 22 : 14;
                     }
                 }
@@ -78,11 +79,12 @@ namespace Ktdt.Editor
                     if(mode==5 && !explorer.nature.models.TrackingBus) throw new InvalidOperationException("Missing bus");
                     if(mode==1 && world.GetComponent<StreetDetails>().Lit<1)
                         throw new InvalidOperationException("No active night lights");
-                    Capture(cam,new[]{"Sunset","Night","Rain","Fog","Chase","Bus"}[mode]);
+                    if(mode==6 && explorer.nature.models.CurrentStop==null) throw new InvalidOperationException("No bus dwell");
+                    Capture(cam,new[]{"Sunset","Night","Rain","Fog","Chase","Bus","Stop"}[mode]);
                     Debug.Log("KTDT environment "+explorer.nature.Status);
                     frames=0;
                     place++;
-                    if (mode==5) { EditorApplication.update -= Tick; EditorApplication.Exit(0); }
+                    if (mode==6) { EditorApplication.update -= Tick; EditorApplication.Exit(0); }
                     return;
                 }
                 if (place==14 && explorer.nature.Trees==0) throw new InvalidOperationException("Forest missing");

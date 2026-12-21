@@ -30,6 +30,7 @@ def allowed(lane, classes=("passenger", "motorcycle")):
 def network():
     lengths, lanes, positions = {}, {}, {}
     bus_lanes, bus_edges = set(), defaultdict(list)
+    curb = {}
     approaches = {}
     corridors = defaultdict(list)
     before, after, turns = defaultdict(list), defaultdict(list), defaultdict(list)
@@ -45,6 +46,8 @@ def network():
                 if (e.get("type") in ("highway.primary", "highway.secondary", "highway.trunk", "highway.tertiary")
                         and allowed(lane, ("bus",)) and allowed(lane)):
                     bus_lanes.add(lane.get("id"))
+                    if lane.get("index")=="0":
+                        curb[e.get("id")] = lane.get("shape"),float(lane.get("length"))
                 if allowed(lane):
                     lengths[e.get("id")] = float(lane.get("length"))
                     lanes[lane.get("id")] = lane.get("shape")
@@ -85,7 +88,7 @@ def network():
                           x=b[0]-offset[0]-334488.94-2*dz/length,
                           z=b[1]-offset[1]-3066643.29+2*dx/length,
                           dx=dx/length, dz=dz/length))
-    return lengths, before, after, turns, positions, offset, heads, corridors, bus_edges
+    return lengths, before, after, turns, positions, offset, heads, corridors, bus_edges, curb
 
 
 def bus_routes(graph, lengths):
@@ -187,7 +190,9 @@ def main():
         network_hash = hashlib.file_digest(f, "sha256").hexdigest()
     if network_hash != json.loads(NET.with_name("build_manifest.json").read_text())["net_sha256"]:
         raise ValueError("network hash mismatch")
-    lengths, before, after, turns, positions, offset, heads, corridors, bus_edges = network()
+    from transit_stops import nodes, match, calls
+    lengths, before, after, turns, positions, offset, heads, corridors, bus_edges, curb = network()
+    matches = match(curb,offset,nodes())
     rng = random.Random(SEED)
     routes = CACHE/"regional.rou.xml"
     demand = ET.Element("routes")
@@ -214,10 +219,16 @@ def main():
         ET.SubElement(vehicle, "route", edges=" ".join(path))
         count += 1
     distributed = count-signal_trips
+    scheduled = {}
+    platforms = {}
     for depart, path in bus_routes(bus_edges,lengths):
         vehicle = ET.SubElement(demand, "vehicle", id=str(count), depart=str(depart),
                                 type="bus", departLane="best")
         ET.SubElement(vehicle, "route", edges=" ".join(path))
+        for edge,stop in calls(path,matches,lengths):
+            ET.SubElement(vehicle,"stop",lane=edge+"_0",endPos=str(stop["end"]),duration="12")
+            scheduled[str(count),edge+"_0"] = stop["node"]
+            platforms[stop["node"]] = stop
         count += 1
     demand[3:] = sorted(demand[3:], key=lambda v: int(v.get("depart")))
     ET.ElementTree(demand).write(routes, encoding="utf-8")
@@ -227,6 +238,7 @@ def main():
     frames, touched, seen_ids = [], Counter(), set()
     moving = Counter()
     coverage = set()
+    dwell = []
     teleports = collisions = 0
     try:
         signals = sorted(sim.trafficlight.getIDList())
@@ -247,6 +259,8 @@ def main():
                 if vehicles[-1][4] > 1:
                     coverage.add((int(x//1000), int(y//1000)))
                 lane = sim.vehicle.getLaneID(v)
+                if (v,lane) in scheduled and sim.vehicle.getStopState(v)&1:
+                    dwell.append(dict(frame=step-181,vehicle=v,node=scheduled[v,lane]))
                 if lane in inside:
                     touched[inside[lane]] += 1
                     if vehicles[-1][4] > 1:
@@ -261,7 +275,7 @@ def main():
     source = CACHE/"regional.json.gz"
     buses = {v[0] for f in frames for v in f["vehicles"] if v[5]=="bus"}
     moving_buses = {v[0] for f in frames for v in f["vehicles"] if v[5]=="bus" and v[4]>1}
-    if not moving_buses or collisions or teleports:
+    if not moving_buses or not dwell or collisions or teleports:
         raise ValueError(f"Moving buses {len(moving_buses)}, collisions {collisions}, teleports {teleports}")
     data = dict(version=1, signals=signals, offset=offset, demand="Synthetic approaches, local trips and buses, seeds 221/222/223",
                 runs={"regional": dict(frames=frames)})
@@ -269,6 +283,10 @@ def main():
     if len(set(touched)-CORRIDOR) < 2 or not all(f["vehicles"] for f in frames):
         raise ValueError("insufficient regional coverage")
     bake(source, None, OUT, controller="regional")
+    # Preserve the mapped node for auditing. Display the sign clear of rendered asphalt.
+    for sign in place_heads([dict(stop) for stop in platforms.values()]):
+        platforms[sign["node"]].update(signX=sign["x"], signZ=sign["z"])
+    (OUT.parent/"Valley"/"stops.json").write_text(json.dumps(dict(stops=list(platforms.values()),dwell=dwell)))
     heads = place_heads(heads)
     for head in heads:
         head["signal"] = signals.index(head["signal"])
@@ -278,6 +296,8 @@ def main():
     stats = dict(signal_heads=len(heads), network_sha256=network_hash, seed=SEED, scheduled=count, frame_count=len(frames),
                  signal_trips=signal_trips, distributed_trips=distributed, moving_km_cells=len(coverage),
                  bus_trips=count-signal_trips-distributed, buses=len(buses), moving_buses=len(moving_buses),
+                 scheduled_calls=len(scheduled), stop_nodes=len(platforms), dwell_samples=len(dwell),
+                 observed_calls=len({(s["vehicle"],s["node"]) for s in dwell}),
                  distinct_vehicles=len(seen_ids), samples=sum(len(f["vehicles"]) for f in frames),
                  signal_count=len(signals), signals_with_internal_lane_samples=len(touched),
                  beyond_corridor=len(set(touched)-CORRIDOR), teleports=teleports,

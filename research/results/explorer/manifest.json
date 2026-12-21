@@ -35,14 +35,15 @@
     "satellite.jpg": "30606df052ddeaf9f551ad34345c0c527a3181c143861ccad8550187699719a6",
     "streets.bin": "31c5fff3a9ed24ed63e5e6274961b8a45d65968efbd20c5455e2aa9bdad0271e",
     "surface.bin": "146424ad8a0b49422935b1f38028cccb83fdc6f4de6d3741a6fbe28c60ee7890",
-    "regional.ktdt": "a2559e0ee32cff36a8e98ac2ddefe3c3a98c8e00267e6e5be536880915b40640",
+    "regional.ktdt": "245a1a595795d934ad7ebf6e684b1a605fbb24f9edaac7ee1af3fec01788d9f7",
     "heads.json": "37d0c0901349d548cafcd46ed0a2206beb74536d73a4709afb0d0342c55e6412",
     "details.bin": "84dc9a109fd821c8b5caad2f26d46f095a35bb32b14b4f205d84df57e9b924d9",
     "signs.png": "86e57f13b8452f942bbd3c563f971079fa911c65a7520f420586621b3794dad8",
     "channels.bin": "ad64a337f2d09e1ec6f0d8413ee93a7c3ea512c77b2f479ab3b71d2b06b6fea9",
     "woods.bin": "6b73bdfb140835155ee103b04c9d9b9e3500167313d688c28a4e6b51a5225e34",
     "ridges.bin": "c83f05e136453413ad58ac870b58f520d42f7dcf93f5e1eedfd346c24a733d6b",
-    "walks.bin": "0b1c9d25d82c90c32270e122011656dec3da329a6af8472bfd561eee5aeac3da"
+    "walks.bin": "0b1c9d25d82c90c32270e122011656dec3da329a6af8472bfd561eee5aeac3da",
+    "stops.json": "1caf1a3799f374a2c708f376ded1391af1b1e93324be7c4e2a537990e7050d8d"
   },
   "western_pixels": 2502410,
   "crs": "EPSG:32645",
@@ -72,14 +73,14 @@
     "West at (-9904.00, 322.98, -2374.40) with 1348 vehicles and 46/2042 road batches and 104 building tiles, 710 details, 11 shops",
     "Shops at (53.00, 38.61, -6232.43) with 1348 vehicles and 51/2042 road batches and 133 building tiles, 928 details, 20 shops",
     "Boudhanath at (3996.61, 81.52, 694.99) with 1348 vehicles and 54/2042 road batches and 132 building tiles, 868 details, 19 shops",
-    "Dharahara at (-850.57, 89.56, -1596.60) with 1344 vehicles and 58/2042 road batches and 138 building tiles, 800 details, 10 shops",
+    "Dharahara at (-850.57, 89.56, -1596.60) with 1348 vehicles and 58/2042 road batches and 138 building tiles, 800 details, 10 shops",
     "Bagmati at (-5.00, 89.82, -3114.91) with 1344 vehicles and 66/2042 road batches and 153 building tiles, 846 details, 24 shops",
     "Ridges at (0.00, 2900.00, -3600.00) with 1344 vehicles and 65/2042 road batches and 144 building tiles, 0 details, 0 shops",
     "Forest at (1800.00, 799.63, 11113.60) with 1344 vehicles and 36/2042 road batches and 78 building tiles, 68 details, 0 shops",
     "Balconies at (-14.24, 42.54, -6370.51) with 1345 vehicles and 51/2042 road batches and 132 building tiles, 829 details, 17 shops",
     "Sidewalk at (-1359.84, 18.04, -4375.90) with 1345 vehicles and 63/2042 road batches and 146 building tiles, 880 details, 16 shops",
-    "Patan lane at (318.57, 18.89, -4591.14) with 1346 vehicles and 64/2042 road batches and 152 building tiles, 894 details, 7 shops",
-    "Terraces at (42.77, 45.25, -6269.85) with 1346 vehicles and 60/2042 road batches and 149 building tiles, 911 details, 20 shops"
+    "Patan lane at (318.57, 18.89, -4591.14) with 1345 vehicles and 64/2042 road batches and 152 building tiles, 894 details, 7 shops",
+    "Terraces at (42.77, 45.25, -6269.85) with 1345 vehicles and 60/2042 road batches and 149 building tiles, 911 details, 20 shops"
   ],
   "standalone": [
     "Overview: 1337 vehicles, 0 road batches, 0 building tiles, 124 heads, 0 details, 0 shops",
@@ -100,7 +101,7 @@
     "Balconies: 1344 vehicles, 51 road batches, 96 building tiles, 124 heads, 829 details, 17 shops",
     "Sidewalk: 1344 vehicles, 63 road batches, 143 building tiles, 124 heads, 880 details, 16 shops",
     "Patan lane: 1344 vehicles, 64 road batches, 152 building tiles, 124 heads, 894 details, 7 shops",
-    "Terraces: 1345 vehicles, 60 road batches, 149 building tiles, 124 heads, 911 details, 20 shops"
+    "Terraces: 1344 vehicles, 60 road batches, 149 building tiles, 124 heads, 911 details, 20 shops"
   ],
   "building_features": 556638,
   "signal_heads": 124,
@@ -124,5 +125,6 @@
   "terraces": [
     "51 heaters, 19 stairwells, 47 drying lines"
   ],
-  "bus_tracking": "14:00   Clear"
+  "bus_tracking": "14:00   Clear",
+  "bus_stop": "14:00   Clear"
 }

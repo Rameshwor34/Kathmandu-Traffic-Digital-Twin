@@ -26,6 +26,13 @@ namespace TrafficTwin.Client
         bool walking;
         StreetTraffic Traffic => nature ? nature.models : null;
         public bool Following => Traffic && Traffic.Tracking!=null;
+        public void VisitCall()
+        {
+            if(!Traffic || replay.controller!="regional") return;
+            walking=false;
+            clock=Traffic.NextCall();
+            replay.Sample(clock);
+        }
         public void Follow(bool bus=false)
         {
             if(!Traffic || replay.controller!="regional") return;
@@ -109,6 +116,7 @@ namespace TrafficTwin.Client
             if (MapOpen) return;
             if (regional && Input.GetKeyDown(KeyCode.G)) { Traffic.Release(); walking=!walking; }
             if (regional && Input.GetKeyDown(KeyCode.B)) Follow(true);
+            if (regional && Input.GetKeyDown(KeyCode.J)) VisitCall();
             if (regional && Input.GetKeyDown(KeyCode.F))
             {
                 if (Following) Traffic.Release(); else Follow();
@@ -154,7 +162,7 @@ namespace TrafficTwin.Client
             replay.Sample(clock);
             if (Following)
             {
-                yaw=Traffic.TrackedHeading+(Traffic.TrackingBus ? 31 : 0);
+                yaw=Traffic.TrackedHeading+(Traffic.TrackingBus ? 43 : 0);
                 pitch=18;
                 transform.rotation=Quaternion.Euler(pitch,yaw,0);
                 MoveTo(Traffic.TrackedPosition+Vector3.up*1.2f-transform.forward*(Traffic.TrackingBus ? 14 : 10));
@@ -183,6 +191,8 @@ namespace TrafficTwin.Client
             GUI.color = Color.white;
             if (Following) GUI.Label(new Rect(18,86,430,28),
                 $"{(Traffic.TrackingBus ? "Bus" : "Vehicle")} {Traffic.Tracking}    {Traffic.Speed:F0} km/h    F  Release",title);
+            if (Following && Traffic.CurrentStop!=null)
+                GUI.Label(new Rect(18,116,490,26),$"Scheduled stop   /   OSM {Traffic.CurrentStop}     J  Next call",title);
             var p = transform.position;
             GUI.Label(new Rect(338,10,800,24),
                 $"UTM 45N     {334488.94+p.x:F0} E     {3066643.29+p.z:F0} N      •      {clearance:F0} m above surface      •      Heading {Mathf.Repeat(yaw,360):000}°", caption);

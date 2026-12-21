@@ -7,7 +7,7 @@ using UnityEngine;
 namespace TrafficTwin.Client
 {
     // Draw directly from replay poses. Leave the M15 diagnostic vehicle layer unchanged.
-    public sealed class StreetTraffic : MonoBehaviour
+    public sealed partial class StreetTraffic : MonoBehaviour
     {
         [Serializable] class Head { public int signal,link; public float x,z,dx,dz; }
         [Serializable] class Inventory { public Head[] heads; }
@@ -35,6 +35,7 @@ namespace TrafficTwin.Client
 
         void Awake()
         {
+            ReadCalls();
             var wheel=cylinder.bounds.size;
             var round=sphere.bounds.size;
             cylinderScale=new Vector3(1/wheel.x,2/wheel.y,1/wheel.z);
@@ -130,7 +131,7 @@ namespace TrafficTwin.Client
             }
         }
 
-        void Bus(Matrix4x4 pose,int id,bool stopped)
+        void Bus(Matrix4x4 pose,int id,bool stopped,bool boarding)
         {
             int stripe=id%3==0 ? 2 : id%3==1 ? 1 : 3;
             Part(pose,0,new(0,1.59f,0),new(2.30f,2.32f,8.52f));
@@ -153,7 +154,14 @@ namespace TrafficTwin.Client
                     float z=i-3.5f;
                     if(s<0 && i==7)
                     {
-                        Part(pose,Rubber,new(-1.18f,1.54f,z),new(.05f,2.21f,.96f));
+                        Part(pose,boarding ? Glass : Rubber,new(-1.18f,1.54f,z),new(.05f,2.21f,.96f));
+                        if(boarding)
+                        {
+                            for(int j=0;j<3;j++)
+                                Part(pose,4,new(-1.32f+j*.05f,.23f+j*.18f,z),new(.23f,.07f,.93f));
+                            Part(pose,Amber,new(-1.23f,1.58f,z+.39f),new(.044f,2,.045f));
+                            continue;
+                        }
                         for(int j=-1;j<=1;j+=2)
                             Part(pose,Glass,new(-1.215f,1.59f,z+j*.23f),new(.03f,1.92f,.38f));
                         continue;
@@ -215,13 +223,15 @@ namespace TrafficTwin.Client
                 }
                 f.y=(world.Height(p.x+f.x,p.z+f.z)-world.Height(p.x-f.x,p.z-f.z))*.5f;
                 var pose=Matrix4x4.TRS(p,Quaternion.LookRotation(f),Vector3.one);
-                if (bus) Bus(pose,id,v.SpeedMps<.1);
+                if (bus) Bus(pose,id,v.SpeedMps<.1,dwell.ContainsKey((replay.Current,v.Id)));
                 else if (bike) Bike(pose,color);
                 else Car(pose,color,v.SpeedMps<.1);
             }
             acquire=false;
             if(!found) Tracking=null;
+            CurrentStop=Tracking!=null && dwell.TryGetValue((replay.Current,Tracking),out var node) ? node : null;
             if (replay.controller!="regional" || replay.Signals==null) return;
+            StopSigns(camera);
             foreach (var h in heads)
             {
                 var p=new Vector3(h.x,world.Height(h.x,h.z)+.23f,h.z);

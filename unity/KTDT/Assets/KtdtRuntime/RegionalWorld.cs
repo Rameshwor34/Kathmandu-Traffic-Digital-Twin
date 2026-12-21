@@ -261,6 +261,10 @@ namespace TrafficTwin.Client
             for(int frame=0;frame<12;frame++) yield return null;
             if(!explorer.Following || !explorer.nature.models.TrackingBus) { Application.Quit(1); yield break; }
             Debug.Log("KTDT bus tracking verified");
+            explorer.VisitCall();
+            for(int frame=0;frame<12;frame++) yield return null;
+            if(!explorer.Following || explorer.nature.models.CurrentStop==null) { Application.Quit(1); yield break; }
+            Debug.Log("KTDT scheduled stop verified");
             Debug.Log("KTDT packaged explorer verified");
             Application.Quit(0);
         }

@@ -103,6 +103,15 @@ def test_all_regional_buildings():
     assert sum(stats["height_sources"].values()) == stats["features"]
 
 
+def test_stop_matching_and_spacing(baker):
+    from transit_stops import match, calls
+    shapes = {"a":("0,0 0,400",400), "b":("0,400 0,800",400)}
+    matches = match(shapes,[0,0],[(1,(-4,150)),(2,(4,150)),(3,(-5,1)),(4,(-5,700))])
+    assert [s["node"] for s in matches["a"]] == ["1"]
+    assert matches["a"][0]["end"] == pytest.approx(154.3)
+    assert [edge for edge,_ in calls(["first","a","b","last"],matches,dict(a=400,b=400))] == ["b"]
+
+
 def test_bus_routes_and_permissions(baker):
     from bake_regional_traffic import allowed, bus_routes
     assert not allowed({"disallow":"bus truck"}, ("bus",))
@@ -144,6 +153,15 @@ def test_regional_replay():
         assert h["dx"]**2 + h["dz"]**2 == pytest.approx(1)
     ids = set()
     buses, moving_buses = set(), set()
+    schedule = json.loads((DATA/"stops.json").read_text())
+    stops = {s["node"]:s for s in schedule["stops"]}
+    pending = {(s["frame"],int(s["vehicle"])):s["node"] for s in schedule["dwell"]}
+    assert len(stops) == stats["stop_nodes"] > 0
+    for stop in stops.values():
+        assert np.hypot(stop["dx"],stop["dz"]) == pytest.approx(1)
+        assert np.hypot(stop["signX"]-stop["x"],stop["signZ"]-stop["z"]) <= 12
+    assert len(pending) == stats["dwell_samples"] > 0
+    assert len({(v,node) for (_,v),node in pending.items()}) == stats["observed_calls"]
     samples = moving_south = 0
     moving_cells = set()
     for t in range(181, 302):
@@ -158,6 +176,10 @@ def test_regional_replay():
             assert vehicle not in frame and kind < len(meta["types"])
             assert -14464 < x < 25857 and -21629 < z < 14852 and speed >= 0
             frame.add(vehicle)
+            if (t-181,vehicle) in pending:
+                node = stops[pending.pop((t-181,vehicle))]
+                assert meta["types"][kind]=="bus" and speed<.1
+                assert np.hypot(x-node["x"],z-node["z"]) < 13
             if meta["types"][kind]=="bus":
                 buses.add(vehicle)
                 if speed>1:
@@ -168,6 +190,7 @@ def test_regional_replay():
         ids.update(frame)
         samples += n
     assert moving_south > 0
+    assert not pending
     assert len(moving_cells) == stats["moving_km_cells"] > 37
     assert stats["scheduled"] == stats["signal_trips"] + stats["distributed_trips"] + stats["bus_trips"]
     assert 0 < len(moving_buses) == stats["moving_buses"] <= len(buses) == stats["buses"] <= stats["bus_trips"]
