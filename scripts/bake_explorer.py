@@ -97,6 +97,38 @@ def road_finish(surface):
     return 0
 
 
+def marked_crossings():
+    import osmium
+    from extract_regional_buildings import source_pbf
+    nodes = osmium.FileProcessor(str(source_pbf()), osmium.osm.NODE)
+    for n in nodes.with_filter(osmium.filter.TagFilter(("highway", "crossing"))):
+        if not n.location.valid():
+            continue
+        markings = n.tags.get("crossing:markings")
+        if markings in ("zebra", "zebra:paired") or (
+            markings in (None, "yes") and n.tags.get("crossing") in ("zebra", "marked")
+        ):
+            yield (n.lon, n.lat), n.id
+
+
+def zebra(point, approaches, half):
+    # Only through roads with enough space on both sides of the mapped node.
+    if len(approaches) != 2 or half < 1.8:
+        return None
+    approach = np.asarray(approaches)
+    if min(np.linalg.norm(approach, axis=1)) < 1.6:
+        return None
+    unit = approach / np.linalg.norm(approach, axis=1)[:, None]
+    if unit[0] @ unit[1] > -.97:
+        return None
+    axis = unit[1]-unit[0]
+    axis /= np.linalg.norm(axis)
+    ends = point + np.array([[-1.35], [1.35]])*axis
+    count = int((2*half-.6)/.9)
+    offsets = (np.arange(count)-(count-1)*.5)*.9
+    return np.concatenate([ribbon(ends, t-.225, t+.225) for t in offsets])
+
+
 def roads():
     tiles = defaultdict(list)
     finishes = defaultdict(bytearray)
@@ -105,6 +137,9 @@ def roads():
     length = 0.
     junctions = {}
     degree = Counter()
+    marked = dict(marked_crossings())
+    approaches = defaultdict(list)
+    widths = {}
     span = shp.box(X0+20, Z0-NZ*30+20, X0+NX*30-20, Z0-20)
 
     def emit(kind, quads, finish=0):
@@ -125,6 +160,14 @@ def roads():
             if kind not in WIDTHS:
                 continue
             xy = np.column_stack(PROJ.transform(*np.asarray(coords).T))-ORIGIN
+            for j, coord in enumerate(coords):
+                key = tuple(coord)
+                if key not in marked:
+                    continue
+                widths[key] = min(widths.get(key, 16), width(tags)*.5)
+                for k in (j-1, j+1):
+                    if 0 <= k < len(xy):
+                        approaches[key].append(xy[k]-xy[j])
             shape = shp.intersection(shp.LineString(xy), span)
             for part in shp.get_parts(shape):
                 if part.length < .5:
@@ -171,17 +214,41 @@ def roads():
     # where one road continues through the shared node.
     nodes = [p for p, n in degree.items() if n >= 3]
     openings = shp.STRtree(shp.buffer(shp.points(nodes), [junctions[p][1]+1.0 for p in nodes]))
+    crossings = {}
+    painted = {}
+    for key, arms in approaches.items():
+        point = np.asarray(PROJ.transform(*key))-ORIGIN
+        if not span.contains(shp.Point(point)):
+            continue
+        stripes = zebra(point, arms, widths[key])
+        if stripes is None:
+            continue
+        cell = int((point[0]-X0)//960)+42*int((Z0-point[1])//960)
+        tiles.setdefault((cell, 2), [])
+        crossings.setdefault(cell, []).append(stripes)
+        painted[marked[key]] = [*point, widths[key], *arms[0]]
+    (CACHE/"crossings.json").write_text(json.dumps(painted))
+    # Remove lane dashes through the stripes, including those from neighbouring tiles.
+    zones = shp.STRtree([shp.MultiPoint(q.reshape(-1, 2)).convex_hull
+                         for group in crossings.values() for q in group])
     totals = Counter()
     with (CACHE/"streets.tmp").open("wb") as f, (CACHE/"surfaces.tmp").open("wb") as s:
         f.write(struct.pack("<4si", b"KTR1", 0))
         batches = 0
         for (code, kind), chunks in sorted(tiles.items()):
-            quads = np.concatenate(chunks)
+            quads = np.concatenate(chunks) if chunks else np.empty((0, 4, 2), dtype="<f4")
             if not np.isfinite(quads).all():
                 raise ValueError("nonfinite coordinates")
             if kind:
                 occupied = openings.query(shp.points(quads.mean(axis=1)), predicate="intersects")[0]
                 quads = np.delete(quads, np.unique(occupied), axis=0)
+                if kind == 2:
+                    paint = shp.polygons(quads[:, [0, 1, 3, 2]])
+                    hits = zones.query(paint, predicate="intersects")[0]
+                    quads = np.delete(quads, np.unique(hits), axis=0)
+                    if code in crossings:
+                        stripes = np.concatenate(crossings[code]).astype("<f4")
+                        quads = np.concatenate([quads, stripes])
                 if not len(quads):
                     continue
             batches += 1
@@ -199,7 +266,8 @@ def roads():
     report = dict(kilometres={name: round(lengths[i]/1000, 3) for i,name in enumerate(names)},
                   sha256=digest(OUT/"surfaces.bin"), streets_sha256=digest(OUT/"streets.bin"))
     (ROOT/"research/results/explorer/surfaces.json").write_text(json.dumps(report, indent=2)+"\n")
-    return dict(parts=counts, kilometres=round(length/1000, 2), quads=totals, batches=batches)
+    return dict(parts=counts, kilometres=round(length/1000, 2), quads=totals, batches=batches,
+                marked_crossings=len(painted))
 
 
 if __name__ == "__main__":

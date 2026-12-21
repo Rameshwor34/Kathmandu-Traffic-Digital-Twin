@@ -25,6 +25,34 @@ def test_road_widths(baker):
     assert baker.width(dict(tags, width="900")) == 32
 
 
+def test_zebra_follows_road_and_stays_inside_edges(baker):
+    centre = np.array([24., -33.])
+    axis = np.array([.6, .8])
+    stripes = baker.zebra(centre, [-4*axis, 6*axis], 4)
+    assert stripes.shape == (8, 4, 2)
+    assert np.allclose(stripes.mean(axis=(0, 1)), centre)
+    across = (stripes-centre) @ np.array([.8, -.6])
+    assert np.max(np.abs(across)) < 3.7
+    assert np.allclose(np.ptp(across, axis=1), .45)
+    assert np.allclose(np.abs((stripes-centre) @ axis), 1.35)
+
+
+@pytest.mark.parametrize("arms", [
+    [[3, 0]], [[3, 0], [-3, 0], [0, 4]], [[3, 0], [0, 4]], [[3, 0], [-1, 0]],
+])
+def test_zebra_skips_ambiguous_or_short_approaches(baker, arms):
+    assert baker.zebra(np.zeros(2), arms, 4) is None
+
+
+def test_mapped_crossing_only_replaces_same_approach(baker):
+    from bake_street_details import mapped_nearby
+    locations = [[0, 0, 4, 0, -8]]
+    assert mapped_nearby(np.array([1, 6]), [0, 1], locations)
+    assert not mapped_nearby(np.array([1, 6]), [1, 0], locations)
+    assert not mapped_nearby(np.array([8, 6]), [0, 1], locations)
+    assert not mapped_nearby(np.array([1, 20]), [0, 1], locations)
+
+
 def test_satellite_composite(baker):
     import json
     image = ROOT/"assets/imagery/kathmandu-2026.jpg"

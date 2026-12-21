@@ -70,7 +70,18 @@ def traffic_bars(heads, asphalt):
             yield points[run].mean(axis=0)-f*1.5, f, (len(run)-1)*.25
 
 
+def mapped_nearby(point, direction, crossings):
+    for x, z, half, dx, dz in crossings:
+        delta = point - [x, z]
+        axis = np.array([dx, dz])/np.hypot(dx, dz)
+        if (abs(axis @ direction) > .85 and abs(delta @ axis) < 12
+                and abs(delta @ [axis[1], -axis[0]]) < half):
+            return True
+    return False
+
+
 def main():
+    crossings = json.loads((CACHE/"crossings.json").read_text()).values()
     roads, walls, roofs = read_tiles()
     flat = {k:v[:,:6].copy() for k,v in roofs.items()}
     heads = defaultdict(list)
@@ -102,7 +113,11 @@ def main():
             props[i,j].append((*p,radius))
         taken.add(bucket)
         cell = int((p[0]-X0)//240)+168*int((Z0-p[1])//240)
-        cells[cell].append((kind,*p,*direction,width,y,int(rng.integers(0,8))))
+        # Preserve the seeded choices for all subsequent street furniture.
+        variant = int(rng.integers(0,8))
+        if kind == 5 and mapped_nearby(p, direction, crossings):
+            return
+        cells[cell].append((kind,*p,*direction,width,y,variant))
         counts[NAMES[kind]] += 1
 
     for key, q in sorted(roads.items()):

@@ -5,14 +5,14 @@
     "lamp": 85361,
     "frontage": 71258,
     "tank": 153734,
-    "crossing": 113
+    "crossing": 103
   },
   "cells": 17012,
   "seed": 222,
   "sha256": {
-    "details.bin": "84dc9a109fd821c8b5caad2f26d46f095a35bb32b14b4f205d84df57e9b924d9",
+    "details.bin": "8555d9e006a9b72de6f5ca6e01ac3edcd4ca11035b8a94d279d699248cf72e43",
     "heads.json": "37d0c0901349d548cafcd46ed0a2206beb74536d73a4709afb0d0342c55e6412",
-    "streets.bin": "31c5fff3a9ed24ed63e5e6274961b8a45d65968efbd20c5455e2aa9bdad0271e",
+    "streets.bin": "0507f6eaa361fd7917a90fae4fe70893c3a70058cf126a3973af3c94a8dd5016",
     "buildings.bin": "20f41fb25fb089b3f63b802232e9deeeba3dd30d31ef05c900250c25b825c39b"
   }
 }
