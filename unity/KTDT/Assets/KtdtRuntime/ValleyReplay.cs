@@ -16,6 +16,11 @@ namespace TrafficTwin.Client
         public float rate = 1;
         public bool manual;
         public int FrameCount => frames.Count;
+        string[] signalNames;
+        public int SignalCount => signalNames?.Length ?? 0;
+        public string SignalName(int i) => signalNames[i];
+        public double Timestamp => frames[Current].time;
+        public int Halted(int frame,int signal) => (int)frames[frame].signals["queues"][signal];
         public JObject Signals { get; private set; }
         public int Current { get; private set; } = -1;
         readonly List<(double time, JObject signals, List<VehicleState> vehicles)> frames = new();
@@ -45,6 +50,7 @@ namespace TrafficTwin.Client
             if (new string(reader.ReadChars(4)) != "KTDT" || reader.ReadInt32()!=1)
                 throw new InvalidDataException("Invalid replay version");
             var meta = ReadBlock(reader);
+            signalNames=meta["signals"].ToObject<string[]>();
             if ((string)meta["controller"]!=controller || (double)meta["origin"][0]!=334488.94 ||
                 (double)meta["origin"][1]!=3066643.29) throw new InvalidDataException("Wrong frame of reference");
             prepared = -1;
@@ -73,9 +79,9 @@ namespace TrafficTwin.Client
         {
             if (index==Current) return;
             var frame = frames[index];
+            Current=index;
             Signals = frame.signals;
             layer.SetVehicles(frame.vehicles);
-            Current = index;
         }
 
         // Display only. Do not interpolate IDs across departures, removals or loop boundaries.

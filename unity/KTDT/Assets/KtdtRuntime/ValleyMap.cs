@@ -98,6 +98,7 @@ namespace TrafficTwin.Client
 
         public void FlyToMap(Vector2 destination)
         {
+            SelectedSignal=-1;
             MapOpen=false;
             walking=false;
             Traffic.Release();

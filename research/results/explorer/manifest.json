@@ -65,7 +65,7 @@
     "Overview at (5696.06, 34026.49, -3981.76) with 1337 vehicles and 0/2042 road batches and 0 building tiles, 0 details, 0 shops",
     "Narayanhiti at (-400.00, 183.44, -236.40) with 1337 vehicles and 61/2042 road batches and 134 building tiles, 726 details, 11 shops",
     "Patan at (450.00, 1070.91, -5887.31) with 1337 vehicles and 51/2042 road batches and 141 building tiles, 0 details, 0 shops",
-    "Kirtipur at (-4313.00, 1095.42, -6158.31) with 1341 vehicles and 46/2042 road batches and 139 building tiles, 0 details, 0 shops",
+    "Kirtipur at (-4313.00, 1095.42, -6158.31) with 1337 vehicles and 46/2042 road batches and 139 building tiles, 0 details, 0 shops",
     "Thimi at (6193.00, 1081.54, -4346.31) with 1341 vehicles and 54/2042 road batches and 131 building tiles, 0 details, 0 shops",
     "Bhaktapur at (10558.00, 1067.03, -5269.31) with 1341 vehicles and 55/2042 road batches and 142 building tiles, 0 details, 0 shops",
     "Valley flight at (-2004.07, 2601.57, -5627.41) with 1348 vehicles and 51/2042 road batches and 133 building tiles, 0 details, 0 shops",
@@ -128,6 +128,7 @@
   "bus_tracking": "14:00   Clear",
   "bus_stop": "14:00   Clear",
   "road_audit": [
-    "13474204 triangles, 6695 originally buried, max error 0.00222 m"
-  ]
+    "14073099 triangles, 7009 originally buried, max error 0.00222 m"
+  ],
+  "queue_inspector": "14:00   Clear"
 }

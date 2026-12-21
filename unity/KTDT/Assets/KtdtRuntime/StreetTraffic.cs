@@ -26,6 +26,17 @@ namespace TrafficTwin.Client
         public void Follow(bool bus=false) { Tracking=null; acquire=true; busOnly=bus; }
         public void Release() { Tracking=null; acquire=false; }
         Head[] heads;
+        public bool SignalLocation(int id,out Vector3 p)
+        {
+            p=Vector3.zero;
+            int n=0;
+            foreach(var h in heads)
+                if(h.signal==id) { p+=new Vector3(h.x,0,h.z); n++; }
+            if(n==0) return false;
+            p/=n;
+            p.y=world.Height(p.x,p.z);
+            return true;
+        }
         readonly List<Material> materials = new();
         readonly List<(Mesh mesh, int finish, List<Matrix4x4> instances)> groups = new();
         readonly Matrix4x4[] batch = new Matrix4x4[1023];

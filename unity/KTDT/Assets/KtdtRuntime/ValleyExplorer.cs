@@ -31,6 +31,7 @@ namespace TrafficTwin.Client
             if(!Traffic || replay.controller!="regional") return;
             walking=false;
             clock=Traffic.NextCall();
+            SelectedSignal=-1;
             replay.Sample(clock);
         }
         public void Follow(bool bus=false)
@@ -38,6 +39,7 @@ namespace TrafficTwin.Client
             if(!Traffic || replay.controller!="regional") return;
             walking=false;
             Traffic.Follow(bus);
+            SelectedSignal=-1;
         }
         GUIStyle title, caption, button;
 
@@ -56,6 +58,7 @@ namespace TrafficTwin.Client
         {
             MapOpen=false;
             walking=index==16;
+            SelectedSignal=-1;
             if(Traffic) Traffic.Release();
             var target = index == 0 ? bounds.center : Targets[index];
             float height = index switch {
@@ -104,6 +107,8 @@ namespace TrafficTwin.Client
             if (!regional || !replay || !replay.enabled) return;
             if(Traffic) Traffic.Release();
             replay.controller = replay.controller=="regional" ? "actuated" : "regional";
+            SelectedSignal=-1;
+            replay.rate=1;
             replay.Load();
             clock=0;
         }
@@ -114,6 +119,15 @@ namespace TrafficTwin.Client
             if (Input.GetKeyDown(KeyCode.H)) { MapOpen=false; hud=!hud; }
             if (MapOpen && Input.GetKeyDown(KeyCode.Escape)) MapOpen=false;
             if (MapOpen) return;
+            if(regional && replay.controller=="regional")
+            {
+                if(Input.GetKeyDown(KeyCode.LeftArrow)) StepFrame(-1);
+                if(Input.GetKeyDown(KeyCode.RightArrow)) StepFrame(1);
+                if(Input.GetKeyDown(KeyCode.K)) InspectQueue();
+                if(Input.GetKeyDown(KeyCode.I)) SelectedSignal=-1;
+                if(Input.GetKeyDown(KeyCode.LeftBracket)) replay.rate=Mathf.Max(.25f,replay.rate*.5f);
+                if(Input.GetKeyDown(KeyCode.RightBracket)) replay.rate=Mathf.Min(4,replay.rate*2);
+            }
             if (regional && Input.GetKeyDown(KeyCode.G)) { Traffic.Release(); walking=!walking; }
             if (regional && Input.GetKeyDown(KeyCode.B)) Follow(true);
             if (regional && Input.GetKeyDown(KeyCode.J)) VisitCall();
@@ -140,6 +154,8 @@ namespace TrafficTwin.Client
             var direction = new Vector3(Input.GetAxisRaw("Horizontal"),
                 (Input.GetKey(KeyCode.E) ? 1 : 0) - (Input.GetKey(KeyCode.Q) ? 1 : 0),
                 Input.GetAxisRaw("Vertical"));
+            if(regional && replay.controller=="regional" && (Input.GetKey(KeyCode.LeftArrow) || Input.GetKey(KeyCode.RightArrow)))
+                direction.x=0;
             p += Quaternion.Euler(0, yaw, 0) * Vector3.ClampMagnitude(direction, 1) *
                  (dt * speed * (Input.GetKey(KeyCode.LeftShift) ? 3 : 1));
             if(!walking) p += transform.forward * (Input.mouseScrollDelta.y * speed * .23f);
@@ -147,6 +163,8 @@ namespace TrafficTwin.Client
                 Input.GetMouseButtonDown(0) || Input.mouseScrollDelta.y!=0)) Traffic.Release();
             float uiScale = Mathf.Clamp(Screen.width / 1366f, .5f, 1.5f);
             bool overUI = hud && (Input.mousePosition.y >= Screen.height - 73*uiScale || Input.mousePosition.y < 32*uiScale);
+            if(hud && SelectedSignal>=0 && Input.mousePosition.x>=Screen.width-341*uiScale &&
+                Input.mousePosition.y>=Screen.height-230*uiScale) overUI=true;
             if (!walking && Input.GetMouseButtonDown(0) && !overUI
                 && Physics.Raycast(view.ScreenPointToRay(Input.mousePosition), out var hit, view.farClipPlane))
                 p = Vector3.Lerp(p, hit.point, .65f);
@@ -208,7 +226,7 @@ namespace TrafficTwin.Client
             if (replay && replay.enabled)
             {
                 if (GUI.Button(new Rect(1119,37,77,27), paused ? "Play" : "Pause", button)) paused = !paused;
-                GUI.Label(new Rect(1000,10,355,25), $"Replay   /   {replay.controller}     {replay.Current+1}/{replay.FrameCount}", caption);
+                GUI.Label(new Rect(1000,10,355,25), $"{replay.controller}    {replay.Current+1}/{replay.FrameCount}    {replay.rate:0.##}×   K Queues", caption);
                 if (regional && GUI.Button(new Rect(1201,37,149,27),
                     replay.controller=="regional" ? "T   Use corridor" : "T   Use regional", button)) ToggleTraffic();
             }
@@ -217,6 +235,7 @@ namespace TrafficTwin.Client
                     $"{nature.Status}   L +3h  C Cycle  V Weather   |   F1 Boudhanath  F2 Dharahara  F3 Bagmati  F4 Ridges  F5 Forest  F6 Balconies  F7 Sidewalk  F8 Patan lane  F9 Terraces   |   M Map  G {(walking ? "Fly" : "Walk")}  F Follow  B Bus  H HUD");
             else GUI.Label(new Rect(16,h-28,w-24,25),
                 "WASD  Pan      Q/E  Height      Shift  Fast      Right drag  Look      Wheel  Zoom      Click  Approach      Space  Pause      R  Restart      H  Hide UI      |      Synthetic traffic", caption);
+            QueuePanel(w);
             if(MapOpen) Map(w,h);
             GUI.matrix = previousMatrix;
             GUI.color = previousColor;
