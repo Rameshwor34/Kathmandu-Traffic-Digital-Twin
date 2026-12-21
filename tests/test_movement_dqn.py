@@ -61,7 +61,13 @@ def test_overload_variants_are_paired_and_reconciled():
     runs = table("overload_runs.csv")
     events = table("overload_events.csv")
     totals = Counter((e["policy"], e["demand"]) for e in events)
-    measured = Counter((e["policy"], e["demand"]) for e in events if int(e["measured"]))
+    # SUMO timestamps the start of the step, TraCI observes its end.
+    for e in events:
+        t = float(e["time_s"])
+        assert 0 <= t < 3600
+        assert int(e["measured"]) == int(600 <= t < 2400)
+    measured = Counter((e["policy"], e["demand"]) for e in events
+                       if 600 <= float(e["time_s"]) < 2400)
     baseline = {r["demand"]: r["routes_sha256"]
                 for r in table("final_runs.csv") + table("fresh.csv")
                 if r["policy"] == "bounded" and "_03000/" in r["demand"]}

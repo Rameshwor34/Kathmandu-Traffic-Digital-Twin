@@ -1,8 +1,19 @@
 # STATE (update at every session end)
 
-Updated 2026-12-20 after the M18 controller follow-up
+Traffic research status through the M18 overload experiments
 
 ## HEAD
+- [Turn-aware control and overload results](../research/results/movement/) at
+  07b6978 and 08f501a. The bounded hybrid averaged 76.09 s across 180 cases,
+  versus 95.44 s for actuated and 106.06 s for max-pressure. The fixed-margin
+  control with the same priority rule averaged 76.10 s. The independent
+  contribution of the neural network remains uncertain.
+- The scheduled policy switches to a deterministic rule at 3,000 vehicles/h.
+  It averaged 73.74 s across the original matrix. Across all 48 overload runs,
+  the fallback reduced measured teleport starts from 16 to two. Both were
+  centre-bound, a yield at Durbar Marg on seed 201 and an upstream jam on
+  seed 304. Another 35 starts occurred outside measurement. The fallback
+  needs independent replication because its selection used these results.
 - [DQN audit and comparison](../research/results/dqn/) after f3e1a2e and 35cc75c.
   The hybrid cleared all 12 original cases without teleportation. The 180-case
   comparison favours actuated. Stress cases still show queue spillback.
