@@ -26,7 +26,8 @@ namespace TrafficTwin.Client
                         int style=(int)reader.ReadSingle();
                         var mid=new Vector3((x+u)*.5f,top,(z+v)*.5f);
                         float d=(camera-mid).sqrMagnitude;
-                        if(d>148*148 || (ValleyLandmarks.Replaced(x,z) && ValleyLandmarks.Replaced(u,v))) continue;
+                        if((camera.x-mid.x)*(camera.x-mid.x)+(camera.z-mid.z)*(camera.z-mid.z)>175*175 ||
+                           (ValleyLandmarks.Replaced(x,z) && ValleyLandmarks.Replaced(u,v))) continue;
                         var normal=new Vector3(v-z,0,x-u);
                         float length=normal.magnitude;
                         if(length<.18f) continue;
@@ -47,10 +48,18 @@ namespace TrafficTwin.Client
     {
         public int TrimmedWalls {get;private set;}
         public int WindowCount {get;private set;}
-        readonly Dictionary<Vector2,Vector2> entries=new();
+        readonly Dictionary<Vector2,(Matrix4x4 wall,float width,int style,bool close)> entries=new();
 
         public void Facade(Vector3 top,Vector3 normal,float width,float height,int style,float distance2)
         {
+            Vector2 entry=default;
+            var key=new Vector2(top.x,top.z);
+            if(entries.TryGetValue(key,out var front))
+            {
+                entries.Remove(key);
+                entry=Frontage(front.wall,front.width,front.style,top.y,front.close);
+            }
+            if(distance2>148*148) return;
             TrimmedWalls++;
             var pose=Matrix4x4.TRS(top,Quaternion.LookRotation(normal),Vector3.one);
             int trim=style switch {0 or 5=>Wood, 2=>Iron, 7=>21, _=>22};
@@ -67,7 +76,6 @@ namespace TrafficTwin.Client
             int bays=Mathf.Clamp(Mathf.RoundToInt(width/3),1,7);
             float bay=width/bays;
             bool timber=style==0 || style==5;
-            entries.TryGetValue(new Vector2(top.x,top.z),out var entry);
             for(int level=0;level<Mathf.Min(12,floors);level++)
             {
                 float y=-pitch*level;

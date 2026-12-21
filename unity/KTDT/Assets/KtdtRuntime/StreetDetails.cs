@@ -12,6 +12,8 @@ namespace TrafficTwin.Client
         public StreetTraffic models;
         public int VisibleProps { get; private set; }
         public int ShopCount { get; private set; }
+        public int Landings {get;private set;}
+        public float MaxThresholdLift {get;private set;}
         const int Wood=0, Dark=1, Iron=2, Cream=3, Glass=4, Leaf=5, Red=9, Sign=17;
         readonly Dictionary<int,(long offset,int count)> cells=new();
         readonly List<Material> finishes=new();
@@ -141,11 +143,43 @@ namespace TrafficTwin.Client
                     }
                 }
             }
-            Part(pose,Iron,new(0,1.01f,.26f),new(.05f,.38f,.11f));
         }
 
-        void Frontage(Matrix4x4 pose,float width,int style,bool upper,bool close)
+        Vector2 Frontage(Matrix4x4 wall,float width,int style,float roof,bool close)
         {
+            // Baked wall bases extend below the terrain. Sample the full landing
+            // including the outer corners and allow for the raised sidewalk.
+            float span=width>0 ? width : 1.86f;
+            float low=float.PositiveInfinity,high=float.NegativeInfinity;
+            for(int i=-2;i<=2;i++)
+                for(int j=0;j<=2;j++)
+                {
+                    var p=wall.MultiplyPoint3x4(new(i*span*.25f,0,j*.52f));
+                    float ground=world.Height(p.x,p.z);
+                    low=Mathf.Min(low,ground);
+                    high=Mathf.Max(high,ground);
+                }
+            float lift=high+.29f-wall.m13;
+            float clearance=roof-high-.29f-.17f;
+            if(clearance<2.42f) return default;
+            bool upper=clearance>=5.12f;
+            Landings++;
+            MaxThresholdLift=Mathf.Max(MaxThresholdLift,lift);
+            var landing=wall*Matrix4x4.Translate(Vector3.up*lift);
+            float depth=high-low+.39f;
+            Part(landing,Iron,new(0,-depth*.5f,.49f),new(span,depth,1.04f));
+            Part(landing,28,new(0,.025f,.50f),new(span+.05f,.065f,1.08f));
+            if(close)
+            {
+                float bottom=Mathf.Min(low,world.Height(landing.m03+landing.m02*1.3f,
+                                                        landing.m23+landing.m22*1.3f));
+                float rise=high-bottom+.31f;
+                Part(landing,Iron,new(0,-.10f-rise*.5f,1.16f),new(1.5f,rise,.27f));
+                Part(landing,22,new(0,-.10f,1.16f),new(1.54f,.04f,.29f));
+            }
+            // Fit both storeys together so the projecting bay clears the sign.
+            float scale=Mathf.Min(1,clearance/(upper ? 5.83f : 2.95f));
+            var pose=landing*Matrix4x4.Scale(new Vector3(1,scale,1));
             if (width>0)
             {
                 ShopCount++;
@@ -153,7 +187,17 @@ namespace TrafficTwin.Client
                 Part(pose,Wood,new(0,1.42f,.06f),new(width,3,.16f));
                 Part(pose,Glass,new(0,1.1f,.16f),new(width-.24f,2.15f,.08f));
                 for(int j=-1;j<=1;j++) Part(pose,Cream,new(j*width*.26f,1.08f,.22f),new(.07f,2.16f,.08f));
-                Part(pose,Iron,new(0,.12f,.36f),new(width,.24f,.76f));
+                Part(pose,Iron,new(0,.105f,.53f),new(width,.12f,.98f));
+                if(close)
+                {
+                    Part(pose,Wood,new(0,1.1f,.22f),new(.065f,2.15f,.08f));
+                    for(int side=-1;side<=1;side+=2)
+                    {
+                        Part(pose,22,new(side*.10f,1.05f,.29f),new(.035f,.35f,.07f));
+                        Part(pose,Iron,new(side*(width*.5f-.13f),1.68f,.56f),
+                             new(.045f,.045f,1.04f),0,-34);
+                    }
+                }
                 Part(pose,Sign,new(0,2.60f,.20f),new(width,.68f,1),3+style);
                 for(int i=0;i<11;i++)
                     Part(pose,i%2==0 ? Red+style : Cream,new((i-5)*width/11,2.15f,.64f),
@@ -168,11 +212,12 @@ namespace TrafficTwin.Client
                 Part(pose,Red,new(0,2.58f,.34f),new(2.4f,.11f,.88f),0,14);
                 Part(pose,Iron,new(0,.08f,.43f),new(1.82f,.18f,.86f));
             }
-            if (!upper) return;
+            var reserved=new Vector2(width>0 ? width : 2.4f,upper ? 2 : 1);
+            if (!upper) return reserved;
             if (style%3!=1)
             {
                 Balcony(pose,Mathf.Abs(width),style,close);
-                return;
+                return reserved;
             }
             // Projecting timber bay with a gridded screen and a shallow roof.
             Part(pose,Wood,new(0,4.36f,.32f),new(3.2f,2.1f,.68f));
@@ -180,6 +225,7 @@ namespace TrafficTwin.Client
             for (int i=-6;i<=6;i++) Part(pose,Wood,new(i*.24f,4.4f,.75f),new(.072f,1.85f,.10f));
             for (int i=-2;i<=2;i++) Part(pose,Wood,new(0,4.4f+i*.34f,.75f),new(3.05f,.07f,.10f));
             Part(pose,Red,new(0,5.55f,.57f),new(3.72f,.14f,1.26f),0,12);
+            return reserved;
         }
 
         void Cell(int id,Vector3 camera)
@@ -222,8 +268,7 @@ namespace TrafficTwin.Client
                         for(int s=-1;s<=1;s+=2) Part(pose,Iron,new(.67f*s,.28f,0),new(.12f,.70f,.48f));
                         break;
                     case 3:
-                        entries[new Vector2(x,z)]=new Vector2(w>0 ? w : 2.4f,dx*dx+dz*dz>2 ? 2 : 1);
-                        Frontage(pose,w,style,dx*dx+dz*dz>2,d<85*85);
+                        entries[new Vector2(x,z)]=(pose,w,style,d<85*85);
                         break;
                     case 4:
                         tankCells.Add(Lot(x,z));
@@ -254,7 +299,8 @@ namespace TrafficTwin.Client
             if ((anchor-p).sqrMagnitude>24*24 || roads!=view.roads.activeSelf || buildings!=view.roofs.activeSelf)
             {
                 anchor=p; roads=view.roads.activeSelf; buildings=view.roofs.activeSelf;
-                VisibleProps=ShopCount=0;
+                VisibleProps=ShopCount=Landings=0;
+                MaxThresholdLift=0;
                 Balconies=Spans=WindowCount=TrimmedWalls=0;
                 poles.Clear();
                 entries.Clear();

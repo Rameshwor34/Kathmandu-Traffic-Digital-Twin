@@ -156,6 +156,12 @@ namespace Ktdt.Editor
                 if (place==15 && (details.Balconies==0 || details.Spans==0))
                     throw new InvalidOperationException("Missing balconies or overhead lines");
                 if (place==15) Debug.Log($"KTDT architecture {details.Balconies} balconies, {details.Spans} spans");
+                if(place==9 || place==17)
+                {
+                    if(details.Landings<details.ShopCount || details.MaxThresholdLift<.25f)
+                        throw new InvalidOperationException("Missing terrain-adjusted entrances");
+                    Debug.Log($"KTDT entrances {details.Landings} landings, maximum lift {details.MaxThresholdLift:F2} m");
+                }
                 if (place>=7 && place<=9 && (details.VisibleProps==0 || details.ShopCount==0))
                     throw new InvalidOperationException("Missing neighborhood details");
                 int vehicles=explorer.replay.GetComponent<ValleyVehicles>().Count;
