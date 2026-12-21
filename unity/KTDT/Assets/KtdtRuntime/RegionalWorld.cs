@@ -249,6 +249,20 @@ namespace TrafficTwin.Client
                 int vehicles=explorer.replay.GetComponent<ValleyVehicles>().Count;
                 int blocks=explorer.roofs.GetComponent<ValleyBuildings>().ActiveTiles;
                 var details=GetComponent<StreetDetails>();
+                if(i==9)
+                {
+                    explorer.nature.hour=23;
+                    for(int frame=0;frame<3;frame++) yield return null;
+                    int closed=details.ShutterCount;
+                    explorer.nature.hour=14;
+                    for(int frame=0;frame<3;frame++) yield return null;
+                    if(closed==0 || closed!=details.ShopCount || details.ShutterCount!=0)
+                    {
+                        Application.Quit(1);
+                        yield break;
+                    }
+                    Debug.Log($"KTDT shutters {closed} reopened");
+                }
                 int signals=explorer.replay.GetComponent<StreetTraffic>().HeadCount;
                 Debug.Log($"KTDT player {ValleyExplorer.Places[i]}: {vehicles} vehicles, {ActiveBatches} road batches, {blocks} building tiles, {signals} heads, {details.VisibleProps} details, {details.ShopCount} shops");
                 if (vehicles==0 || signals==0 || (i>=7 && i<=9 && details.ShopCount==0) ||

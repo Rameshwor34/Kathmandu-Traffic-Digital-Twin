@@ -68,6 +68,25 @@ namespace Ktdt.Editor
                         explorer.nature.hour=mode==0 ? 18 : mode==1 ? 22 : 14;
                     }
                 }
+                if(place==9)
+                {
+                    var stores=world.GetComponent<StreetDetails>();
+                    if(frames==5) explorer.nature.hour=6.75f;
+                    if(frames==15)
+                    {
+                        if(stores.ShutterCount==0) throw new InvalidOperationException("Missing dawn shutters");
+                        Capture(cam,"Shops dawn");
+                        explorer.nature.hour=23;
+                    }
+                    if(frames==23)
+                    {
+                        if(stores.ShutterCount!=stores.ShopCount || stores.ShopCount==0)
+                            throw new InvalidOperationException("Late shop still open");
+                        Debug.Log($"KTDT shutters {stores.ShutterCount} closed");
+                        explorer.nature.hour=14;
+                    }
+                    if(frames==37 && stores.ShutterCount!=0) throw new InvalidOperationException("Shops did not reopen");
+                }
                 if(place==0 && frames==12)
                 {
                     explorer.ToggleMap();

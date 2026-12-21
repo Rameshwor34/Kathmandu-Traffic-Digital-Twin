@@ -12,6 +12,10 @@ namespace TrafficTwin.Client
         public StreetTraffic models;
         public int VisibleProps { get; private set; }
         public int ShopCount { get; private set; }
+        public int ShutterCount { get; private set; }
+        // Illustrative hours in sign atlas order, from tea shops to pharmacies.
+        static readonly int[] Opens={5,6,6,10,7,9,10,6}, Closes={20,21,21,22,19,18,20,23};
+        int openMask;
         public int Landings {get;private set;}
         public float MaxThresholdLift {get;private set;}
         const int Wood=0, Dark=1, Iron=2, Cream=3, Glass=4, Leaf=5, Red=9, Sign=17;
@@ -195,21 +199,40 @@ namespace TrafficTwin.Client
             else if (width>0)
             {
                 ShopCount++;
-                if(close) Display(pose,width,style);
                 Part(pose,Wood,new(0,1.42f,.06f),new(width,3,.16f));
-                Part(pose,Glass,new(0,1.1f,.16f),new(width-.24f,2.15f,.08f));
-                for(int j=-1;j<=1;j++) Part(pose,Cream,new(j*width*.26f,1.08f,.22f),new(.07f,2.16f,.08f));
                 Part(pose,Iron,new(0,.105f,.53f),new(width,.12f,.98f));
-                if(close)
+                if((openMask & (1<<style))==0)
                 {
-                    Part(pose,Wood,new(0,1.1f,.22f),new(.065f,2.15f,.08f));
-                    for(int side=-1;side<=1;side+=2)
+                    ShutterCount++;
+                    Part(pose,Iron,new(0,1.16f,.19f),new(width-.12f,2,.10f));
+                    if(close)
                     {
-                        Part(pose,22,new(side*.10f,1.05f,.29f),new(.035f,.35f,.07f));
-                        Part(pose,Iron,new(side*(width*.5f-.13f),1.68f,.56f),
-                             new(.045f,.045f,1.04f),0,-34);
+                        for(int i=0;i<22;i++)
+                            Part(pose,Red+style,new(0,.26f+i*.088f,.26f),new(width-.20f,.069f,.047f),0,-12);
+                        Part(pose,Dark,new(0,.205f,.26f),new(width-.12f,.08f,.09f));
+                        Part(pose,22,new(0,.32f,.29f),new(.15f,.18f,.04f));
+                        Part(pose,Iron,new(0,.30f,.34f),new(.09f,.085f,.07f));
+                        for(int side=-1;side<=1;side+=2)
+                            Part(pose,Iron,new(side*(width*.5f-.09f),1.16f,.26f),new(.09f,2,.08f));
                     }
                 }
+                else
+                {
+                    Part(pose,Glass,new(0,1.1f,.16f),new(width-.24f,2.15f,.08f));
+                    for(int j=-1;j<=1;j++) Part(pose,Cream,new(j*width*.26f,1.08f,.22f),new(.07f,2.16f,.08f));
+                    Part(pose,23,new(0,2.04f,.68f),new(width*.6f,.05f,.08f));
+                    if(close)
+                    {
+                        Display(pose,width,style);
+                        Part(pose,Wood,new(0,1.1f,.22f),new(.065f,2.15f,.08f));
+                        for(int side=-1;side<=1;side+=2)
+                            Part(pose,22,new(side*.10f,1.05f,.29f),new(.035f,.35f,.07f));
+                    }
+                }
+                if(close)
+                    for(int side=-1;side<=1;side+=2)
+                        Part(pose,Iron,new(side*(width*.5f-.13f),1.68f,.56f),
+                             new(.045f,.045f,1.04f),0,-34);
                 Part(pose,Sign,new(0,2.60f,.20f),new(width,.68f,1),3+style);
                 for(int i=0;i<11;i++)
                     Part(pose,i%2==0 ? Red+style : Cream,new((i-5)*width/11,2.15f,.64f),
@@ -302,8 +325,13 @@ namespace TrafficTwin.Client
             finishes[23].SetColor("_EmissionColor",new Color(1,.78f,.41f)*world.explorer.nature.Darkness);
             var view=world.explorer;
             var p=view.transform.position;
-            if ((anchor-p).sqrMagnitude>24*24 || roads!=view.roads.activeSelf || buildings!=view.roofs.activeSelf)
+            int mask=0;
+            for(int i=0;i<Opens.Length;i++)
+                if(view.nature.hour>=Opens[i] && view.nature.hour<Closes[i]) mask|=1<<i;
+            if ((anchor-p).sqrMagnitude>24*24 || roads!=view.roads.activeSelf || buildings!=view.roofs.activeSelf || mask!=openMask)
             {
+                openMask=mask;
+                ShutterCount=0;
                 anchor=p; roads=view.roads.activeSelf; buildings=view.roofs.activeSelf;
                 if(!inventory) inventory=view.roofs.GetComponent<ValleyBuildings>();
                 VisibleProps=ShopCount=Landings=0;
