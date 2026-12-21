@@ -77,6 +77,7 @@ Compare any two of five controllers on the same synthetic traffic. The
 | | M34 Road surfaces | First pass | [Terrain-aligned asphalt and lane markings](docs/M20-M21.md#m34-road-surfaces) |
 | | M35 Queue inspector | First pass | [Ranked signal queues, history and replay stepping](docs/M20-M21.md#m35-queue-inspector) |
 | | M36 Queue report | Verified | [Compare all 48 simulated controllers](research/results/explorer/queues.csv) |
+| | M37 Queue map | First pass | [Inspect simulated queues on satellite imagery](docs/M20-M21.md#m37-queue-map) |
 
 See the [Unity and experiments guide](docs/M14-M19.md) for setup, controls, credits and limitations. The explorer includes a separate synthetic [regional replay](docs/M20-M21.md#traffic-beyond-narayanhiti). The controller experiments still cover four junctions. Generated scenes, models and movies stay local.
 

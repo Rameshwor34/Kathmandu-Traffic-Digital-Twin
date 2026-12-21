@@ -232,7 +232,14 @@ namespace TrafficTwin.Client
             for(int frame=0;frame<5;frame++) yield return null;
             if(capture)
             {
-                try { explorer.CaptureMap(Path.GetFullPath(Path.Combine(Application.dataPath,"../../../renders/Valley-Map.png"))); }
+                try
+                {
+                    var folder=Path.GetFullPath(Path.Combine(Application.dataPath,"../../../renders"));
+                    explorer.CaptureMap(Path.Combine(folder,"Valley-Map.png"));
+                    explorer.ToggleQueues();
+                    explorer.CaptureMap(Path.Combine(folder,"Valley-QueueMap.png"));
+                    Debug.Log("KTDT queue map rendered");
+                }
                 catch(Exception ex) { Debug.LogException(ex); Application.Quit(1); yield break; }
             }
             explorer.FlyToMap(explorer.bounds.center);

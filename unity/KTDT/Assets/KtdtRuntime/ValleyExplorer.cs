@@ -109,6 +109,8 @@ namespace TrafficTwin.Client
             replay.controller = replay.controller=="regional" ? "actuated" : "regional";
             SelectedSignal=-1;
             replay.rate=1;
+            queues=false;
+            paintedFrame=-1;
             replay.Load();
             clock=0;
         }
@@ -118,7 +120,13 @@ namespace TrafficTwin.Client
             if (regional && Input.GetKeyDown(KeyCode.M)) { hud=true; ToggleMap(); }
             if (Input.GetKeyDown(KeyCode.H)) { MapOpen=false; hud=!hud; }
             if (MapOpen && Input.GetKeyDown(KeyCode.Escape)) MapOpen=false;
-            if (MapOpen) return;
+            if (MapOpen)
+            {
+                if(Input.GetKeyDown(KeyCode.K)) ToggleQueues();
+                if(Input.GetKeyDown(KeyCode.LeftArrow)) StepFrame(-1);
+                if(Input.GetKeyDown(KeyCode.RightArrow)) StepFrame(1);
+                return;
+            }
             if(regional && replay.controller=="regional")
             {
                 if(Input.GetKeyDown(KeyCode.LeftArrow)) StepFrame(-1);

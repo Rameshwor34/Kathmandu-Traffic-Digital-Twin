@@ -54,6 +54,11 @@ namespace Ktdt.Editor
                             explorer.StepFrame(999);
                             if(explorer.replay.Timestamp!=301) throw new InvalidOperationException("Replay upper bound");
                             explorer.StepFrame(-120);
+                            explorer.ToggleMap();
+                            explorer.ToggleQueues();
+                            explorer.CentreSignal(5);
+                            if(explorer.MapOpen || explorer.Queue!=9 || !explorer.Paused)
+                                throw new InvalidOperationException("Queue map selection mismatch");
                             Debug.Log("KTDT queue inspector verified");
                         }
                         else if(mode==6) explorer.VisitCall();

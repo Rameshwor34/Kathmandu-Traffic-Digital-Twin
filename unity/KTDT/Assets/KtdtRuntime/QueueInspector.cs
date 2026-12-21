@@ -33,8 +33,14 @@ namespace TrafficTwin.Client
             }
             if(ranking.Count==0) return;
             rank=(rank+1)%ranking.Count;
-            SelectedSignal=ranking[rank].index;
-            Traffic.SignalLocation(SelectedSignal,out var pos);
+            CentreSignal(ranking[rank].index);
+        }
+
+        public void CentreSignal(int index)
+        {
+            if(!regional || replay.controller!="regional" || !Traffic.SignalLocation(index,out var pos)) return;
+            if(MapOpen) { rankedFrame=-1; MapOpen=false; paused=true; }
+            SelectedSignal=index;
             Traffic.Release();
             walking=false;
             pitch=47;
