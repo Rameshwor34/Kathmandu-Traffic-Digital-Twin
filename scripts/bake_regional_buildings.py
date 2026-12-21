@@ -1,6 +1,7 @@
 """Triangulate the regional OSM inventory in bounded batches for streaming in Unity."""
 from collections import Counter, defaultdict
 from itertools import islice
+from gabled_roofs import Gables
 import json
 import struct
 
@@ -41,6 +42,7 @@ def finishes(tags, fallback):
 
 
 def main():
+    gables = Gables()
     mapped = json.loads((CACHE / "finishes.json").read_text(encoding="utf8"))
     samples = Counter()
     dem = np.fromfile(OUT/"surface.bin", dtype="<f4", offset=20).reshape(NZ+1,NX+1)
@@ -104,6 +106,14 @@ def main():
             reverse = shp.is_ccw(shp.get_exterior_ring(triangles))
             corners[reverse] = corners[reverse,::-1]
             roofs = np.column_stack((corners.reshape(-1,6),top[roof],style[roof]+8*finish[roof])).astype("<f4")
+            for part, row in enumerate(orig):
+                tags = mapped.get(str(rows[row][0]))
+                if not tags or tags.get("roof:shape") not in ("gabled", "double_pitch"):
+                    continue
+                # Explicit total heights must not be exceeded by an estimated ridge.
+                if source[inv[part]] == "osm_height":
+                    continue
+                gables.add(codes[part], roofs[roof == part], walls[building[k] == part], tags)
             if not np.isfinite(walls).all() or not np.isfinite(roofs).all():
                 raise ValueError("nonfinite building")
             for values, keys, kind in ((walls,codes[building[k]],0), (roofs,codes[roof],1)):
@@ -129,7 +139,13 @@ def main():
             output.write(walls)
             output.write(roofs)
     tmp.replace(OUT/"buildings.bin")
+    gables.write(CACHE/"gables.tmp")
+    (CACHE/"gables.tmp").replace(OUT/"gables.bin")
+    stats["gables"] = gables.count
+    stats["gable_faces"] = gables.faces
+    print("Gable clusters", Counter(gables.locations).most_common(5))
     report = dict(stats, height_sources=sources, tiles=len(codes), tile_size_m=480,
+                  gables_sha256=digest(OUT/"gables.bin"),
                   sha256=digest(OUT/"buildings.bin"), terrain_sha256=digest(OUT/"surface.bin"))
     (CACHE/"buildings.json").write_text(json.dumps(report, indent=2)+"\n")
     print(report)

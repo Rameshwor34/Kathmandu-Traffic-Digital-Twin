@@ -83,6 +83,52 @@ def test_mapped_finishes(baker):
     assert finishes({"roof:material": "mixed", "building:structure": "brick"}, 2) == (2, 0, False, False)
 
 
+def test_gable_ridge_and_footprint(baker):
+    from gabled_roofs import fold
+    corners = np.array([[0., 0.], [10., 0.], [10., 6.], [0., 6.]])
+    edges = np.stack((corners, np.roll(corners, -1, axis=0)), axis=1)
+    base = corners[[[0, 2, 1], [0, 3, 2]]]
+    for orientation, axis, expected in (("along", 2, 3), ("across", 0, 5)):
+        faces = fold(baker.shp.Polygon(corners), base, edges, 12,
+                     {"roof:height": "2", "roof:orientation": orientation})
+        points = faces.reshape(-1, 3)
+        assert points[:, 1].min() == 12 and points[:, 1].max() == 14
+        assert np.allclose(points[points[:, 1] == 14, axis], expected)
+        normals = np.cross(faces[:, 1] - faces[:, 0], faces[:, 2] - faces[:, 0])
+        assert normals[:, 1].min() >= 0
+        assert normals[:, 1].sum() / 2 == pytest.approx(60)
+
+
+@pytest.mark.skipif(not (DATA/"gables.bin").exists(), reason="regional gables absent")
+def test_all_gable_meshes():
+    import hashlib
+    import json
+    stats = json.loads((ROOT/"research/results/explorer/buildings.json").read_text())
+    buildings = triangles = 0
+    with (DATA/"gables.bin").open("rb") as f:
+        assert hashlib.file_digest(f, "sha256").hexdigest() == stats["gables_sha256"]
+        f.seek(0)
+        magic, tiles = struct.unpack("<4si", f.read(8))
+        assert magic == b"KTG1" and 0 < tiles <= stats["tiles"]
+        for _ in range(tiles):
+            key, count = struct.unpack("<2i", f.read(8))
+            assert 0 <= key < 84*76 and count > 0
+            buildings += count
+            for _ in range(count):
+                walls, bases, n, code = struct.unpack("<4i", f.read(16))
+                assert walls >= 3 and bases > 0 and n > 0 and 0 <= code < 96
+                keys = np.fromfile(f, "<f4", (walls + bases) * 2)
+                faces = np.fromfile(f, "<f4", n * 9).reshape(-1, 3, 3)
+                assert np.isfinite(keys).all() and np.isfinite(faces).all()
+                assert 0 < np.ptp(faces[:, :, 1]) <= 8.001
+                normals = np.cross(faces[:, 1] - faces[:, 0], faces[:, 2] - faces[:, 0])
+                assert (np.linalg.norm(normals, axis=1) > 0).all()
+                assert normals[:, 1].sum() > 0
+                triangles += n
+        assert not f.read(1)
+    assert buildings == stats["gables"] and triangles == stats["gable_faces"]
+
+
 @pytest.mark.skipif(not (DATA/"buildings.bin").exists(), reason="regional buildings absent")
 def test_all_regional_buildings():
     import hashlib

@@ -201,7 +201,7 @@ namespace TrafficTwin.Client
 
         int zoom;
         Vector2 mapFocus;
-        static readonly int[] Pins={1,2,3,4,5,8,10,11,12,14,15,16,17,18,19};
+        static readonly int[] Pins={1,2,3,4,5,8,10,11,12,14,15,16,17,18,19,20};
         static readonly Color Ink=new Color(.025f,.062f,.09f,.96f);
 
         public void ToggleMap()

@@ -31,14 +31,17 @@ namespace TrafficTwin.Client
                         var normal=new Vector3(v-z,0,x-u);
                         float length=normal.magnitude;
                         if(length<.18f) continue;
-                        details.Facade(mid,normal,length,top-Mathf.Max(a,b)-.45f,style,d);
+                        details.Facade(mid,normal,length,top-Mathf.Max(a,b)-.45f,style,d,
+                            pitchedEdges.Contains(new Vector2(mid.x,mid.z)));
                     }
                     for(int k=0;k<tile.roofs;k++)
                     {
                         var a=new Vector2(reader.ReadSingle(),reader.ReadSingle());
                         var b=new Vector2(reader.ReadSingle(),reader.ReadSingle());
                         var c=new Vector2(reader.ReadSingle(),reader.ReadSingle());
-                        details.Terrace(a,b,c,reader.ReadSingle(),(int)reader.ReadSingle() & 7,camera);
+                        float y=reader.ReadSingle();
+                        int style=(int)reader.ReadSingle() & 7;
+                        if(!Pitched((a+b+c)/3)) details.Terrace(a,b,c,y,style,camera);
                     }
                 }
         }
@@ -50,7 +53,7 @@ namespace TrafficTwin.Client
         public int WindowCount {get;private set;}
         readonly Dictionary<Vector2,(Matrix4x4 wall,float width,int style,bool close)> entries=new();
 
-        public void Facade(Vector3 top,Vector3 normal,float width,float height,int style,float distance2)
+        public void Facade(Vector3 top,Vector3 normal,float width,float height,int style,float distance2,bool pitched)
         {
             Vector2 entry=default;
             var key=new Vector2(top.x,top.z);
@@ -66,8 +69,11 @@ namespace TrafficTwin.Client
             int wall=24+style;
             // Parapets sit inside the footprint. Stepped coping casts a separate shadow.
             float parapet=height<4 ? .32f : .54f+style%3*.09f;
-            Part(pose,wall,new(0,parapet*.5f-.025f,-.06f),new(width+.08f,parapet+.05f,.18f));
-            Part(pose,trim,new(0,parapet,-.05f),new(width+.16f,.085f,.275f));
+            if(!pitched)
+            {
+                Part(pose,wall,new(0,parapet*.5f-.025f,-.06f),new(width+.08f,parapet+.05f,.18f));
+                Part(pose,trim,new(0,parapet,-.05f),new(width+.16f,.085f,.275f));
+            }
             Part(pose,trim,new(0,-.09f,.06f),new(width+.18f,.18f,.27f));
             if(distance2>85*85 || width<1.8f || height<2.3f) return;
 

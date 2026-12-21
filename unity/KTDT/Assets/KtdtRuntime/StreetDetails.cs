@@ -24,6 +24,7 @@ namespace TrafficTwin.Client
         Texture2D signs;
         Vector3 anchor=new Vector3(0,100000,0);
         bool roads, buildings;
+        ValleyBuildings inventory;
         static string Data(string file) => Path.Combine(Application.streamingAssetsPath,"Valley",file);
 
         void Awake()
@@ -242,6 +243,7 @@ namespace TrafficTwin.Client
                 float limit=kind switch {0=>630,1=>340,2=>165,3=>175,4=>420,_=>450};
                 if (ValleyLandmarks.Replaced(x,z)) continue;
                 if (d>limit*limit || ((kind==3 || kind==4) ? !buildings : !roads)) continue;
+                if(kind==4 && inventory.Pitched(new Vector2(x,z))) continue;
                 if (kind!=3 && kind!=4) y=world.Height(x,z);
                 var pose=Matrix4x4.TRS(new Vector3(x,y,z),Quaternion.LookRotation(new Vector3(dx,0,dz)),Vector3.one);
                 VisibleProps++;
@@ -299,6 +301,7 @@ namespace TrafficTwin.Client
             if ((anchor-p).sqrMagnitude>24*24 || roads!=view.roads.activeSelf || buildings!=view.roofs.activeSelf)
             {
                 anchor=p; roads=view.roads.activeSelf; buildings=view.roofs.activeSelf;
+                if(!inventory) inventory=view.roofs.GetComponent<ValleyBuildings>();
                 VisibleProps=ShopCount=Landings=0;
                 MaxThresholdLift=0;
                 Balconies=Spans=WindowCount=TrimmedWalls=0;

@@ -43,6 +43,7 @@ namespace TrafficTwin.Client
             }
             if (reader.BaseStream.Position!=reader.BaseStream.Length)
                 throw new InvalidDataException("Building file length");
+            ReadGables();
             atlas=MakeAtlas();
             finish=new Material(source) { color=Color.white, mainTexture=atlas };
             finish.SetFloat("_Smoothness",.06f);
@@ -129,9 +130,11 @@ namespace TrafficTwin.Client
         {
             var entry=index[cell];
             reader.BaseStream.Position=entry.offset;
-            var vertices=new Vector3[entry.walls*4+entry.roofs*3];
+            pitchedTiles.TryGetValue(cell,out var gables);
+            int extra=gables.points?.Length ?? 0;
+            var vertices=new Vector3[entry.walls*4+entry.roofs*3+extra];
             var uv=new Vector2[vertices.Length];
-            var triangles=new int[entry.walls*6+entry.roofs*3];
+            var triangles=new int[entry.walls*6+entry.roofs*3+extra];
             int v=0,t=0,mapped=0;
             for(int j=0;j<entry.walls;j++)
             {
@@ -160,14 +163,11 @@ namespace TrafficTwin.Client
                 for(int k=0;k<3;k++) vertices[v+k]=new Vector3(reader.ReadSingle(),0,reader.ReadSingle());
                 float y=reader.ReadSingle();
                 int code=(int)reader.ReadSingle();
-                int swatch=(code>>3)-1;
-                if(code<0 || swatch>=11) throw new InvalidDataException("Unknown roof finish");
                 if (ValleyLandmarks.Replaced(vertices[v].x,vertices[v].z) &&
                     ValleyLandmarks.Replaced(vertices[v+1].x,vertices[v+1].z) &&
                     ValleyLandmarks.Replaced(vertices[v+2].x,vertices[v+2].z)) continue;
-                if(swatch>=0) mapped++;
-                var sample=swatch<0 ? new Vector2((code+.90625f)/8,.5f) :
-                    new Vector2((swatch/2+.96875f)/8,swatch%2==0 ? .25f : .75f);
+                if(code>=8) mapped++;
+                var sample=RoofSample(code);
                 for(int k=0;k<3;k++)
                 {
                     vertices[v].y=y;
@@ -175,6 +175,13 @@ namespace TrafficTwin.Client
                     triangles[t++]=v++;
                 }
             }
+            for(int j=0;j<extra;j++)
+            {
+                vertices[v]=gables.points[j];
+                uv[v]=gables.uv[j];
+                triangles[t++]=v++;
+            }
+            ActiveGableFaces+=extra/3;
             Array.Resize(ref vertices,v);
             Array.Resize(ref uv,v);
             Array.Resize(ref triangles,t);
@@ -213,6 +220,7 @@ namespace TrafficTwin.Client
                 Destroy(loaded[key].sharedMesh);
                 Destroy(loaded[key].gameObject);
                 loaded.Remove(key);
+                if(pitchedTiles.TryGetValue(key,out var slopes)) ActiveGableFaces-=slopes.points.Length/3;
                 MappedTriangles-=mappedCounts[key];
                 mappedCounts.Remove(key);
             }
