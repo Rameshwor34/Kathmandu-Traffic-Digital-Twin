@@ -79,6 +79,15 @@ namespace Ktdt.Editor
                 var details=world.GetComponent<StreetDetails>();
                 if (place==16)
                 {
+                    var a=new Vector2(0,-2);
+                    var b=new Vector2(0,2);
+                    var slide=ValleyBuildings.Slide(new(.41f,0),new(.3f,.1f),a,b);
+                    if(Vector2.Distance(slide,new Vector2(.38f,.1f))>.001f)
+                        throw new InvalidOperationException("Walking slide");
+                    var start=new Vector3(-1359.84f,18,-4375.9f);
+                    var step=buildings.Walk(start,start+Vector3.back*.15f);
+                    if(Vector3.Distance(step,start+Vector3.back*.15f)>.01f)
+                        throw new InvalidOperationException("Sidewalk blocked");
                     var people=world.GetComponent<SidewalkLife>();
                     if(people.Visible<1 || people.TimeOnFoot<=0) throw new InvalidOperationException("Missing walkers");
                     Debug.Log($"KTDT pedestrians {people.Visible} nearby");

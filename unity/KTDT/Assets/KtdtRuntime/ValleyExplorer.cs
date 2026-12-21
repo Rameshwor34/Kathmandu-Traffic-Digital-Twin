@@ -125,14 +125,16 @@ namespace TrafficTwin.Client
                 Input.GetAxisRaw("Vertical"));
             p += Quaternion.Euler(0, yaw, 0) * Vector3.ClampMagnitude(direction, 1) *
                  (dt * speed * (Input.GetKey(KeyCode.LeftShift) ? 3 : 1));
-            p += transform.forward * (Input.mouseScrollDelta.y * speed * .23f);
+            if(!walking) p += transform.forward * (Input.mouseScrollDelta.y * speed * .23f);
             if (Following && (direction.sqrMagnitude>.001f || Input.GetMouseButton(1) ||
                 Input.GetMouseButtonDown(0) || Input.mouseScrollDelta.y!=0)) Traffic.Release();
             float uiScale = Mathf.Clamp(Screen.width / 1366f, .5f, 1.5f);
             bool overUI = hud && (Input.mousePosition.y >= Screen.height - 73*uiScale || Input.mousePosition.y < 32*uiScale);
-            if (Input.GetMouseButtonDown(0) && !overUI
+            if (!walking && Input.GetMouseButtonDown(0) && !overUI
                 && Physics.Raycast(view.ScreenPointToRay(Input.mousePosition), out var hit, view.farClipPlane))
                 p = Vector3.Lerp(p, hit.point, .65f);
+            if(walking && roofs.activeSelf && p!=transform.position)
+                p=roofs.GetComponent<ValleyBuildings>().Walk(transform.position,p);
             MoveTo(p);
             if (!replay || !replay.enabled || replay.FrameCount < 1) return;
             if (Input.GetKeyDown(KeyCode.Space)) paused = !paused;

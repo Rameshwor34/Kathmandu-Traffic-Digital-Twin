@@ -7,7 +7,7 @@ using UnityEngine.Rendering;
 namespace TrafficTwin.Client
 {
     // Full regional inventory, streamed in 480 m cells. UVs repeat once per storey.
-    public sealed class ValleyBuildings : MonoBehaviour
+    public sealed partial class ValleyBuildings : MonoBehaviour
     {
         public Material source;
         public ValleyExplorer explorer;
