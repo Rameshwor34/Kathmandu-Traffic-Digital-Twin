@@ -128,12 +128,14 @@ def test_bus_routes_and_permissions(baker):
 
 
 @pytest.mark.skipif(not (DATA.parent/"regional.ktdt").exists(), reason="regional replay absent")
-def test_regional_replay():
+def test_regional_replay(baker):
+    from queue_report import report
     import hashlib
     import io
     import json
     stats = json.loads((ROOT/"research/results/explorer/regional.json").read_text())
     data = (DATA.parent/"regional.ktdt").read_bytes()
+    assert report(data) == (ROOT/"research/results/explorer/queues.csv").read_text()
     assert hashlib.sha256(data).hexdigest() == stats["replay_sha256"]
     assert hashlib.sha256(data[:-32]).digest() == data[-32:]
     stream = io.BytesIO(data[:-32])
