@@ -11,15 +11,15 @@ namespace TrafficTwin.Client
         public Rect bounds;
         public bool regional;
         public float overviewHeight = 15500;
-        public static readonly string[] Places = { "Overview", "Narayanhiti", "Patan", "Kirtipur", "Thimi", "Bhaktapur", "Valley flight", "Street", "West", "Shops", "Boudhanath", "Dharahara", "Bagmati", "Ridges", "Forest", "Balconies", "Sidewalk", "Patan lane", "Terraces", "Mapped roofs", "Gables", "Greenhouses", "Fields", "Earth roads", "Stone lanes" };
+        public static readonly string[] Places = { "Overview", "Narayanhiti", "Patan", "Kirtipur", "Thimi", "Bhaktapur", "Valley flight", "Street", "West", "Shops", "Boudhanath", "Dharahara", "Bagmati", "Ridges", "Forest", "Balconies", "Sidewalk", "Patan lane", "Terraces", "Mapped roofs", "Gables", "Greenhouses", "Fields", "Earth roads", "Stone lanes", "Campus" };
         // Local metres east and north in EPSG:32645, relative to the M14 origin.
         static readonly Vector2[] Targets = {
             Vector2.zero, new(-400,-50), new(450,-4800), new(-4313,-5071),
             new(6193,-3259), new(10558,-4182), new(700,-1300), new(50.35f,-6193.62f), new(-9904,-2188), new(52,-6241.92f),
             ValleyLandmarks.Stupa, ValleyLandmarks.Tower, new(-5,-3001), new(0,4300), new(1800,11300),
-            new(-2.33f,-6365.7f),new(-1359.84f,-4375.9f),new(320.08f,-4582.58f),new(48,-6258.1f),
+            new(-426.75f,-6497.46f),new(-1359.84f,-4375.9f),new(320.08f,-4582.58f),new(48,-6258.1f),
             new(19650,-9350),new(18318,-9462),new(18450,-7750),new(-4784,-6188),
-            new(3950,-11350),new(-4350,-4850)
+            new(3950,-11350),new(-4350,-4850),new(-2.33f,-6365.7f)
         };
         Camera view;
         float pitch, yaw, clock, clearance;
@@ -68,13 +68,14 @@ namespace TrafficTwin.Client
             };
             pitch = index==13 ? 7 : index==10 ? 18 : index==11 ? 21 : index == 0 ? 89 : index == 6 ? 27 : index == 7 ? 24 : index == 9 ? 18 : 44;
             yaw = index==10 ? 22 : index==11 ? -26 : index == 6 ? 32 : index == 9 ? 186 : 0;
-            if (index==15) { pitch=6; yaw=68; height=1.35f; }
+            if (index==15) { pitch=6; yaw=98; height=1.35f; }
             if (index==18) { pitch=25; yaw=24; height=6; }
             if (index==19) { pitch=51; yaw=-28; height=68; }
             if (index==20) { pitch=30; yaw=40; height=29; }
             if (index==21) { pitch=27; yaw=-32; height=22; }
             if (index==22) { pitch=24; yaw=38; height=29; }
             if (index==23) { pitch=43; yaw=28; height=38; }
+            if (index==25) { pitch=12; yaw=68; height=3; }
             if (index==24) { pitch=53; yaw=-32; height=40; }
             if (index==17) { pitch=5; yaw=10; height=.76f; }
             if (walking) { pitch=2; yaw=188; }
@@ -85,7 +86,7 @@ namespace TrafficTwin.Client
             if (index==9) point.y+=1.1f;
             if (index==10) point.y+=16;
             if (index==11) point.y+=36;
-            if (index==15) point.y+=3;
+            if (index==15 || index==25) point.y+=3;
             if (index==18) point.y=39.25f;
             if (index==17) point.y+=3.3f;
             if (walking) { MoveTo(point); return; }
@@ -157,6 +158,7 @@ namespace TrafficTwin.Client
                 if (Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha0+(i+1)%10))) Visit(i);
             if(nature && Input.GetKeyDown(KeyCode.Y)) Visit(22);
             if(nature && Input.GetKeyDown(KeyCode.U)) Visit(23);
+            if(nature && Input.GetKeyDown(KeyCode.N)) Visit(25);
             if(nature && Input.GetKeyDown(KeyCode.O)) Visit(24);
             if (nature)
                 for (int i=10;i<22;i++)

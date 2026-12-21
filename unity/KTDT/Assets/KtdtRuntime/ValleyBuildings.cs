@@ -45,6 +45,7 @@ namespace TrafficTwin.Client
                 throw new InvalidDataException("Building file length");
             ReadGables();
             ReadGreenhouses();
+            ReadEducation();
             MakeSheets();
             atlas=MakeAtlas();
             finish=new Material(source) { color=Color.white, mainTexture=atlas };

@@ -192,6 +192,25 @@ def test_greenhouse_replacements():
     assert not keys
 
 
+@pytest.mark.skipif(not (DATA/"education.bin").exists(), reason="education asset absent")
+def test_education_edges(baker):
+    import json
+    stats = json.loads((ROOT/"research/results/explorer/buildings.json").read_text())
+    path = DATA/"education.bin"
+    assert baker.digest(path) == stats["education_sha256"]
+    edges = np.fromfile(path, "<f4").reshape(-1, 4)
+    assert len(edges) == stats["education_edges"] >= stats["education_parts"] * 3
+    assert np.isfinite(edges).all()
+    missing = set(row.tobytes() for row in edges)
+    with (DATA/"buildings.bin").open("rb") as f:
+        for _ in range(struct.unpack("<4si", f.read(8))[1]):
+            _, a, b = struct.unpack("<3i", f.read(12))
+            walls = np.fromfile(f, "<f4", a*8).reshape(-1, 8)
+            missing.difference_update(row[:4].tobytes() for row in walls)
+            f.seek(b*32, 1)
+    assert not missing
+
+
 def test_gable_ridge_and_footprint(baker):
     from gabled_roofs import fold
     corners = np.array([[0., 0.], [10., 0.], [10., 6.], [0., 6.]])

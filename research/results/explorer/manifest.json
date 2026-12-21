@@ -47,7 +47,8 @@
     "gables.bin": "53e5367aa3ec1ee2d00692ed02128e866afeca6eaf8931ab98328529f9ee8f41",
     "greenhouses.bin": "98dca6f209dc5249558393dce27ff47ce974d23e1a604718e86fbb1cb7809577",
     "landcover.bin": "f0bb4b29dde267dd5e77cfe8545251f27d076035329849dd52fbc0a1a077470f",
-    "surfaces.bin": "848b84436ecbef445736a88120201fb0909643ef508c60da5e4123bfab170fb3"
+    "surfaces.bin": "848b84436ecbef445736a88120201fb0909643ef508c60da5e4123bfab170fb3",
+    "education.bin": "899c1c9f84d59af86ee2b222bab9678acac497900745cf9fd6dda9c71b05e787"
   },
   "crs": "EPSG:32645",
   "origin_utm": [
@@ -70,53 +71,55 @@
     "Patan at (450.00, 1070.91, -5887.31) with 1337 vehicles and 51/2042 road batches and 141 building tiles, 0 details, 0 shops",
     "Kirtipur at (-4313.00, 1095.42, -6158.31) with 1341 vehicles and 46/2042 road batches and 139 building tiles, 0 details, 0 shops",
     "Thimi at (6193.00, 1081.54, -4346.31) with 1341 vehicles and 54/2042 road batches and 131 building tiles, 0 details, 0 shops",
-    "Bhaktapur at (10558.00, 1067.03, -5269.31) with 1348 vehicles and 55/2042 road batches and 142 building tiles, 0 details, 0 shops",
+    "Bhaktapur at (10558.00, 1067.03, -5269.31) with 1341 vehicles and 55/2042 road batches and 142 building tiles, 0 details, 0 shops",
     "Valley flight at (-2004.07, 2601.57, -5627.41) with 1348 vehicles and 51/2042 road batches and 133 building tiles, 0 details, 0 shops",
-    "Street at (50.35, 51.80, -6234.05) with 1348 vehicles and 60/2042 road batches and 146 building tiles, 925 details, 19 shops",
-    "West at (-9904.00, 322.98, -2374.40) with 1348 vehicles and 46/2042 road batches and 104 building tiles, 709 details, 11 shops",
-    "Shops at (53.00, 38.61, -6232.43) with 1344 vehicles and 51/2042 road batches and 133 building tiles, 925 details, 20 shops",
-    "Boudhanath at (3996.61, 81.52, 694.99) with 1345 vehicles and 54/2042 road batches and 132 building tiles, 868 details, 15 shops",
-    "Dharahara at (-850.57, 89.56, -1596.60) with 1346 vehicles and 58/2042 road batches and 138 building tiles, 797 details, 10 shops",
-    "Bagmati at (-5.00, 89.82, -3114.91) with 1346 vehicles and 66/2042 road batches and 153 building tiles, 844 details, 23 shops",
+    "Street at (50.35, 51.80, -6234.05) with 1348 vehicles and 60/2042 road batches and 146 building tiles, 925 details, 16 shops",
+    "West at (-9904.00, 322.98, -2374.40) with 1348 vehicles and 46/2042 road batches and 104 building tiles, 709 details, 10 shops",
+    "Shops at (53.00, 38.61, -6232.43) with 1344 vehicles and 51/2042 road batches and 133 building tiles, 925 details, 18 shops",
+    "Boudhanath at (3996.61, 81.52, 694.99) with 1344 vehicles and 54/2042 road batches and 132 building tiles, 868 details, 15 shops",
+    "Dharahara at (-850.57, 89.56, -1596.60) with 1345 vehicles and 58/2042 road batches and 138 building tiles, 797 details, 10 shops",
+    "Bagmati at (-5.00, 89.82, -3114.91) with 1346 vehicles and 66/2042 road batches and 153 building tiles, 844 details, 21 shops",
     "Ridges at (0.00, 2900.00, -3600.00) with 1346 vehicles and 65/2042 road batches and 144 building tiles, 0 details, 0 shops",
     "Forest at (1800.00, 799.63, 11113.60) with 1346 vehicles and 36/2042 road batches and 78 building tiles, 68 details, 0 shops",
-    "Balconies at (-14.24, 42.54, -6370.51) with 1348 vehicles and 51/2042 road batches and 132 building tiles, 828 details, 17 shops",
-    "Sidewalk at (-1359.84, 18.04, -4375.90) with 1351 vehicles and 63/2042 road batches and 146 building tiles, 878 details, 16 shops",
-    "Patan lane at (318.57, 18.89, -4591.14) with 1351 vehicles and 64/2042 road batches and 152 building tiles, 890 details, 7 shops",
-    "Terraces at (42.77, 45.25, -6269.85) with 1351 vehicles and 60/2042 road batches and 149 building tiles, 909 details, 20 shops",
-    "Mapped roofs at (19675.85, 234.14, -9398.62) with 1352 vehicles and 51/2042 road batches and 125 building tiles, 1144 details, 24 shops",
-    "Gables at (18285.71, 186.52, -9500.48) with 1352 vehicles and 56/2042 road batches and 142 building tiles, 266 details, 0 shops",
-    "Greenhouses at (18472.88, 191.73, -7786.62) with 1352 vehicles and 56/2042 road batches and 144 building tiles, 227 details, 3 shops",
+    "Balconies at (-439.47, 43.17, -6495.67) with 1348 vehicles and 50/2042 road batches and 131 building tiles, 843 details, 18 shops",
+    "Sidewalk at (-1359.84, 18.04, -4375.90) with 1348 vehicles and 61/2042 road batches and 146 building tiles, 878 details, 16 shops",
+    "Patan lane at (318.57, 18.89, -4591.14) with 1351 vehicles and 64/2042 road batches and 152 building tiles, 890 details, 6 shops",
+    "Terraces at (42.77, 45.25, -6269.85) with 1351 vehicles and 60/2042 road batches and 149 building tiles, 909 details, 17 shops",
+    "Mapped roofs at (19675.85, 234.14, -9398.62) with 1351 vehicles and 51/2042 road batches and 125 building tiles, 1144 details, 24 shops",
+    "Gables at (18285.71, 186.52, -9500.48) with 1351 vehicles and 56/2042 road batches and 142 building tiles, 266 details, 0 shops",
+    "Greenhouses at (18472.88, 191.73, -7786.62) with 1351 vehicles and 56/2042 road batches and 144 building tiles, 227 details, 3 shops",
     "Fields at (-4824.10, 59.74, -6239.33) with 1352 vehicles and 39/2042 road batches and 115 building tiles, 200 details, 0 shops",
     "Earth roads at (3930.87, 154.64, -11385.98) with 1352 vehicles and 39/2042 road batches and 128 building tiles, 277 details, 0 shops",
-    "Stone lanes at (-4334.03, 110.79, -4875.56) with 1356 vehicles and 42/2042 road batches and 127 building tiles, 765 details, 14 shops"
+    "Stone lanes at (-4334.03, 110.79, -4875.56) with 1356 vehicles and 42/2042 road batches and 127 building tiles, 765 details, 14 shops",
+    "Campus at (-15.42, 44.14, -6370.99) with 1356 vehicles and 56/2042 road batches and 143 building tiles, 826 details, 14 shops"
   ],
   "standalone": [
     "Overview: 1337 vehicles, 0 road batches, 0 building tiles, 124 heads, 0 details, 0 shops",
     "Narayanhiti: 1337 vehicles, 61 road batches, 96 building tiles, 124 heads, 721 details, 11 shops",
     "Patan: 1341 vehicles, 51 road batches, 113 building tiles, 124 heads, 0 details, 0 shops",
     "Kirtipur: 1341 vehicles, 46 road batches, 114 building tiles, 124 heads, 0 details, 0 shops",
-    "Thimi: 1348 vehicles, 54 road batches, 96 building tiles, 124 heads, 0 details, 0 shops",
+    "Thimi: 1341 vehicles, 54 road batches, 96 building tiles, 124 heads, 0 details, 0 shops",
     "Bhaktapur: 1348 vehicles, 55 road batches, 119 building tiles, 124 heads, 0 details, 0 shops",
     "Valley flight: 1348 vehicles, 51 road batches, 96 building tiles, 124 heads, 0 details, 0 shops",
-    "Street: 1348 vehicles, 60 road batches, 138 building tiles, 124 heads, 925 details, 19 shops",
-    "West: 1348 vehicles, 46 road batches, 96 building tiles, 124 heads, 709 details, 11 shops",
-    "Shops: 1348 vehicles, 51 road batches, 96 building tiles, 124 heads, 925 details, 20 shops",
+    "Street: 1348 vehicles, 60 road batches, 138 building tiles, 124 heads, 925 details, 16 shops",
+    "West: 1348 vehicles, 46 road batches, 96 building tiles, 124 heads, 709 details, 10 shops",
+    "Shops: 1348 vehicles, 51 road batches, 96 building tiles, 124 heads, 925 details, 18 shops",
     "Boudhanath: 1344 vehicles, 54 road batches, 96 building tiles, 124 heads, 868 details, 15 shops",
-    "Dharahara: 1345 vehicles, 58 road batches, 103 building tiles, 124 heads, 797 details, 10 shops",
-    "Bagmati: 1345 vehicles, 66 road batches, 151 building tiles, 124 heads, 844 details, 23 shops",
+    "Dharahara: 1344 vehicles, 58 road batches, 103 building tiles, 124 heads, 797 details, 10 shops",
+    "Bagmati: 1345 vehicles, 66 road batches, 151 building tiles, 124 heads, 844 details, 21 shops",
     "Ridges: 1345 vehicles, 65 road batches, 144 building tiles, 124 heads, 0 details, 0 shops",
     "Forest: 1345 vehicles, 36 road batches, 78 building tiles, 124 heads, 68 details, 0 shops",
-    "Balconies: 1346 vehicles, 51 road batches, 96 building tiles, 124 heads, 828 details, 17 shops",
-    "Sidewalk: 1346 vehicles, 63 road batches, 143 building tiles, 124 heads, 878 details, 16 shops",
-    "Patan lane: 1346 vehicles, 64 road batches, 152 building tiles, 124 heads, 890 details, 7 shops",
-    "Terraces: 1346 vehicles, 60 road batches, 149 building tiles, 124 heads, 909 details, 20 shops",
-    "Mapped roofs: 1348 vehicles, 51 road batches, 96 building tiles, 124 heads, 1144 details, 24 shops",
-    "Gables: 1348 vehicles, 56 road batches, 137 building tiles, 124 heads, 266 details, 0 shops",
-    "Greenhouses: 1348 vehicles, 56 road batches, 144 building tiles, 124 heads, 227 details, 3 shops",
+    "Balconies: 1345 vehicles, 50 road batches, 96 building tiles, 124 heads, 843 details, 18 shops",
+    "Sidewalk: 1346 vehicles, 61 road batches, 143 building tiles, 124 heads, 878 details, 16 shops",
+    "Patan lane: 1346 vehicles, 64 road batches, 152 building tiles, 124 heads, 890 details, 6 shops",
+    "Terraces: 1346 vehicles, 60 road batches, 149 building tiles, 124 heads, 909 details, 17 shops",
+    "Mapped roofs: 1346 vehicles, 51 road batches, 96 building tiles, 124 heads, 1144 details, 24 shops",
+    "Gables: 1346 vehicles, 56 road batches, 137 building tiles, 124 heads, 266 details, 0 shops",
+    "Greenhouses: 1346 vehicles, 56 road batches, 144 building tiles, 124 heads, 227 details, 3 shops",
     "Fields: 1348 vehicles, 39 road batches, 96 building tiles, 124 heads, 200 details, 0 shops",
     "Earth roads: 1348 vehicles, 39 road batches, 96 building tiles, 124 heads, 277 details, 0 shops",
-    "Stone lanes: 1348 vehicles, 42 road batches, 96 building tiles, 124 heads, 765 details, 14 shops"
+    "Stone lanes: 1348 vehicles, 42 road batches, 96 building tiles, 124 heads, 765 details, 14 shops",
+    "Campus: 1348 vehicles, 56 road batches, 116 building tiles, 124 heads, 826 details, 14 shops"
   ],
   "building_features": 556638,
   "signal_heads": 124,
@@ -127,13 +130,13 @@
     "14:00   Fog"
   ],
   "street_life": [
-    "4 balconies, 10 spans",
+    "1 balconies, 7 spans",
     "25 nearby"
   ],
   "vehicle_tracking": "14:00   Clear",
   "facades": [
     "Shops 819 walls, 334 windows",
-    "Balconies 722 walls, 554 windows",
+    "Balconies 498 walls, 320 windows",
     "Patan lane 1176 walls, 820 windows"
   ],
   "satellite_map_verified": true,
@@ -143,7 +146,7 @@
   "bus_tracking": "14:00   Clear",
   "bus_stop": "14:00   Clear",
   "road_audit": [
-    "15738289 triangles, 9336 originally buried, max error 0.00295 m"
+    "16383810 triangles, 9527 originally buried, max error 0.00295 m"
   ],
   "queue_inspector": "14:00   Clear",
   "queue_map_verified": true,
@@ -151,7 +154,7 @@
     "48 signals, 39 with neighbours"
   ],
   "entrances": [
-    "44 landings, maximum lift 1.22 m",
+    "44 landings, maximum lift 1.19 m",
     "20 landings, maximum lift 1.16 m"
   ],
   "mapped_roofs": [
@@ -166,5 +169,8 @@
   "greenhouses": [
     "35639 active faces"
   ],
-  "replacement_pixels": 31020
+  "replacement_pixels": 31020,
+  "campus": [
+    "336 classroom bays"
+  ]
 }

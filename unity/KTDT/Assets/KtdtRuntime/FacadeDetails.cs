@@ -5,6 +5,14 @@ namespace TrafficTwin.Client
 {
     public sealed partial class ValleyBuildings
     {
+        readonly HashSet<Vector4> educationEdges=new();
+        void ReadEducation()
+        {
+            using var file=new System.IO.BinaryReader(System.IO.File.OpenRead(
+                System.IO.Path.Combine(Application.streamingAssetsPath,"Valley","education.bin")));
+            while(file.BaseStream.Position<file.BaseStream.Length)
+                educationEdges.Add(new(file.ReadSingle(),file.ReadSingle(),file.ReadSingle(),file.ReadSingle()));
+        }
         // Reuse the existing footprint index. Only inspect tiles touching the local detail radius.
         public void Facades(Vector3 camera,StreetDetails details)
         {
@@ -33,7 +41,8 @@ namespace TrafficTwin.Client
                         float length=normal.magnitude;
                         if(length<.18f) continue;
                         details.Facade(mid,normal,length,top-Mathf.Max(a,b)-.45f,style,d,
-                            pitchedEdges.Contains(new Vector2(mid.x,mid.z)));
+                            pitchedEdges.Contains(new Vector2(mid.x,mid.z)),
+                            educationEdges.Contains(new Vector4(x,z,u,v)));
                     }
                     for(int k=0;k<tile.roofs;k++)
                     {
@@ -52,16 +61,18 @@ namespace TrafficTwin.Client
     {
         public int TrimmedWalls {get;private set;}
         public int WindowCount {get;private set;}
+        public int SchoolBays {get;private set;}
         readonly Dictionary<Vector2,(Matrix4x4 wall,float width,int style,bool close)> entries=new();
 
-        public void Facade(Vector3 top,Vector3 normal,float width,float height,int style,float distance2,bool pitched)
+        public void Facade(Vector3 top,Vector3 normal,float width,float height,int style,float distance2,bool pitched,bool education)
         {
             Vector2 entry=default;
             var key=new Vector2(top.x,top.z);
             if(entries.TryGetValue(key,out var front))
             {
                 entries.Remove(key);
-                entry=Frontage(front.wall,front.width,front.style,top.y,front.close);
+                entry=Frontage(front.wall,education ? -Mathf.Abs(front.width) : front.width,
+                    front.style,top.y,front.close,education);
             }
             if(distance2>148*148) return;
             TrimmedWalls++;
@@ -96,6 +107,18 @@ namespace TrafficTwin.Client
                     float reserved=storey==1 ? entry.x : 4.1f;
                     if(storey<=entry.y && Mathf.Abs(x)<(span+reserved)*.5f+.25f) continue;
                     WindowCount++;
+                    if(education)
+                    {
+                        SchoolBays++;
+                        float centre=y-.48f*pitch;
+                        Part(pose,Glass,new(x,centre,.046f),new(span,.55f*pitch,.10f));
+                        Part(pose,22,new(x,y-.76f*pitch,.10f),new(span+.18f,.12f,.28f));
+                        Part(pose,22,new(x,y-.18f*pitch,.23f),new(span+.38f,.12f,.54f));
+                        Part(pose,11,new(x,y-.36f*pitch,.12f),new(span,.06f,.07f));
+                        for(int bar=-2;bar<=2;bar++)
+                            Part(pose,11,new(x+bar*span*.25f,centre,.12f),new(.055f,.55f*pitch,.07f));
+                        continue;
+                    }
                     Part(pose,trim,new(x,y-.78f*pitch,.09f),new(span+.18f,.11f,.23f));
                     Part(pose,trim,new(x,y-.17f*pitch,.145f),new(span+.29f,.10f,.36f));
                     if(distance2>37*37) continue;

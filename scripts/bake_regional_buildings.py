@@ -43,6 +43,8 @@ def finishes(tags, fallback):
 
 
 def main():
+    school_edges = []
+    campuses = Counter()
     gables = Gables()
     greenhouses = Greenhouses()
     mapped = json.loads((CACHE / "finishes.json").read_text(encoding="utf8"))
@@ -110,6 +112,9 @@ def main():
             roofs = np.column_stack((corners.reshape(-1,6),top[roof],style[roof]+8*finish[roof])).astype("<f4")
             for part, row in enumerate(orig):
                 tags = mapped.get(str(rows[row][0]))
+                if rows[row][1] in ("school", "college", "university", "educational", "kindergarten"):
+                    school_edges.append(walls[building[k] == part, :4].copy())
+                    campuses[tuple(np.floor(centres[part] / 80).astype(int))] += 1
                 if rows[row][1] in ("greenhouse", "greenhouse_horticulture") and not (tags or {}).get("roof:shape"):
                     greenhouses.add(codes[part], roofs[roof == part], walls[building[k] == part])
                     continue
@@ -152,10 +157,15 @@ def main():
     (CACHE/"greenhouses.tmp").replace(OUT/"greenhouses.bin")
     stats["greenhouses"] = greenhouses.count
     stats["greenhouse_faces"] = greenhouses.faces
+    np.concatenate(school_edges).tofile(OUT/"education.bin")
+    stats["education_parts"] = len(school_edges)
+    stats["education_edges"] = sum(map(len, school_edges))
+    print("Education clusters", campuses.most_common(5))
     print("Gable clusters", Counter(gables.locations).most_common(5))
     report = dict(stats, height_sources=sources, tiles=len(codes), tile_size_m=480,
                   gables_sha256=digest(OUT/"gables.bin"),
                   greenhouses_sha256=digest(OUT/"greenhouses.bin"),
+                  education_sha256=digest(OUT/"education.bin"),
                   sha256=digest(OUT/"buildings.bin"), terrain_sha256=digest(OUT/"surface.bin"))
     (CACHE/"buildings.json").write_text(json.dumps(report, indent=2)+"\n")
     print(report)

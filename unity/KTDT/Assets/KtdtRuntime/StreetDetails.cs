@@ -146,7 +146,7 @@ namespace TrafficTwin.Client
             }
         }
 
-        Vector2 Frontage(Matrix4x4 wall,float width,int style,float roof,bool close)
+        Vector2 Frontage(Matrix4x4 wall,float width,int style,float roof,bool close,bool education)
         {
             // Baked wall bases extend below the terrain. Sample the full landing
             // including the outer corners and allow for the raised sidewalk.
@@ -163,7 +163,7 @@ namespace TrafficTwin.Client
             float lift=high+.29f-wall.m13;
             float clearance=roof-high-.29f-.17f;
             if(clearance<2.42f) return default;
-            bool upper=clearance>=5.12f;
+            bool upper=!education && clearance>=5.12f;
             Landings++;
             MaxThresholdLift=Mathf.Max(MaxThresholdLift,lift);
             var landing=wall*Matrix4x4.Translate(Vector3.up*lift);
@@ -181,7 +181,18 @@ namespace TrafficTwin.Client
             // Fit both storeys together so the projecting bay clears the sign.
             float scale=Mathf.Min(1,clearance/(upper ? 5.83f : 2.95f));
             var pose=landing*Matrix4x4.Scale(new Vector3(1,scale,1));
-            if (width>0)
+            if(education)
+            {
+                Part(pose,Iron,new(0,1.24f,.08f),new(1.82f,2.48f,.16f));
+                for(int side=-1;side<=1;side+=2)
+                {
+                    Part(pose,11,new(side*.42f,1.22f,.18f),new(.80f,2.29f,.09f));
+                    Part(pose,Glass,new(side*.42f,1.80f,.24f),new(.63f,.86f,.05f));
+                    Part(pose,22,new(side*.11f,1.14f,.27f),new(.035f,.25f,.08f));
+                }
+                Part(pose,22,new(0,2.55f,.46f),new(2.35f,.14f,1.06f));
+            }
+            else if (width>0)
             {
                 ShopCount++;
                 if(close) Display(pose,width,style);
@@ -304,7 +315,7 @@ namespace TrafficTwin.Client
                 if(!inventory) inventory=view.roofs.GetComponent<ValleyBuildings>();
                 VisibleProps=ShopCount=Landings=0;
                 MaxThresholdLift=0;
-                Balconies=Spans=WindowCount=TrimmedWalls=0;
+                SchoolBays=Balconies=Spans=WindowCount=TrimmedWalls=0;
                 poles.Clear();
                 entries.Clear();
                 tankCells.Clear();

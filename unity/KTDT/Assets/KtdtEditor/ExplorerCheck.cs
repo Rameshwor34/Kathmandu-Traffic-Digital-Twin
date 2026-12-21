@@ -122,6 +122,11 @@ namespace Ktdt.Editor
                     if (explorer.replay.controller!="regional") throw new InvalidOperationException("Regional switch");
                 }
                 var details=world.GetComponent<StreetDetails>();
+                if(place==25)
+                {
+                    if(details.SchoolBays<1) throw new InvalidOperationException("Missing school facade");
+                    Debug.Log($"KTDT campus {details.SchoolBays} classroom bays");
+                }
                 if((place==23 && !world.SurfaceVisible(1)) || (place==24 && !world.SurfaceVisible(4)))
                     throw new InvalidOperationException("Mapped road surface missing");
                 if(place==21)
