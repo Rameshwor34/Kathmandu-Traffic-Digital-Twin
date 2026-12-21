@@ -87,6 +87,7 @@ Compare any two of five controllers on the same synthetic traffic. The
 | | M44 Ground cover and streets | First pass | [Inspect fields, street surfaces and masonry](docs/M20-M21.md#m44-ground-cover-and-streets) |
 | | M45 Satellite update and road surfaces | Verified | [December 2026 Sentinel-2 mosaic and mapped road materials](docs/M20-M21.md#m45-satellite-update-and-road-surfaces) |
 | | M46 Educational buildings | First pass | [Explore classroom façades on mapped school and campus buildings](docs/M20-M21.md#m46-educational-buildings) |
+| | M47 Roadside trees | First pass | [Inspect branching trees and layered foliage near the street](docs/M20-M21.md#m47-roadside-trees) |
 
 See the [Unity and experiments guide](docs/M14-M19.md) for setup, controls, credits and limitations. The explorer includes a separate synthetic [regional replay](docs/M20-M21.md#traffic-beyond-narayanhiti). The controller experiments still cover four junctions. Generated scenes, models and movies stay local.
 

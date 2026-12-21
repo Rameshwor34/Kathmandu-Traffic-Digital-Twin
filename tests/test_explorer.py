@@ -29,6 +29,10 @@ def test_satellite_composite(baker):
     import json
     image = ROOT/"assets/imagery/kathmandu-2026.jpg"
     meta = json.loads(image.with_suffix(".json").read_text())
+    manifest = json.loads((ROOT/"research/results/explorer/manifest.json").read_text())
+    assert manifest["imagery"] == [scene["scene"] for scene in meta["scenes"]]
+    assert manifest["sha256"]["satellite.jpg"] == meta["sha256"]
+    assert manifest["replacement_pixels"] == meta["replacement_pixels"]
     assert baker.digest(image) == meta["sha256"]
     assert (meta["west"], meta["north"], meta["epsg"]) == (baker.WEST, baker.NORTH, 32645)
     assert 0 < meta["replacement_pixels"] < meta["pixels"] * .01

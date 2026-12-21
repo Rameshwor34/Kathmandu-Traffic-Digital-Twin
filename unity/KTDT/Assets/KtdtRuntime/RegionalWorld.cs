@@ -241,6 +241,7 @@ namespace TrafficTwin.Client
                 if (vehicles==0 || signals==0 || (i>=7 && i<=9 && details.ShopCount==0) ||
                     (i==23 && !SurfaceVisible(1)) || (i==24 && !SurfaceVisible(4)) ||
                     (i==25 && details.SchoolBays<1) ||
+                    (i==7 && details.DetailedTrees==0) ||
                     (i==20 && explorer.roofs.GetComponent<ValleyBuildings>().ActiveSheetFaces<100) ||
                     (i==21 && explorer.roofs.GetComponent<ValleyBuildings>().ActiveGreenhouseFaces<500) ||
                     (i==15 && (details.Balconies==0 || details.Spans==0)) ||

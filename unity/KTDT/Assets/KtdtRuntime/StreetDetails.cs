@@ -261,14 +261,7 @@ namespace TrafficTwin.Client
                 switch(kind)
                 {
                     case 0:
-                        Part(pose,Wood,new(0,1.65f*w,0),new(.29f,1.95f*w,.29f),1);
-                        Part(pose,Leaf+style%4,new(0,4.35f*w,0),new Vector3(4,4.65f,3.85f)*w,2);
-                        if (d<260*260)
-                        {
-                            Part(pose,Leaf+(style+1)%4,new(.95f,3.65f*w,.34f),new Vector3(2.7f,2.95f,2.64f)*w,2);
-                            Part(pose,Leaf+(style+2)%4,new(-.86f,4.12f*w,-.36f),new Vector3(2.55f,3.2f,2.71f)*w,2);
-                            Part(pose,Leaf+style%4,new(.27f,5.4f*w,-.58f),new Vector3(2.65f,2.55f,2.5f)*w,2);
-                        }
+                        Tree(pose,w,style,d);
                         break;
                     case 1:
                         Pole(pose,new(x,y,z),new(dx,0,dz));
@@ -315,7 +308,7 @@ namespace TrafficTwin.Client
                 if(!inventory) inventory=view.roofs.GetComponent<ValleyBuildings>();
                 VisibleProps=ShopCount=Landings=0;
                 MaxThresholdLift=0;
-                SchoolBays=Balconies=Spans=WindowCount=TrimmedWalls=0;
+                DetailedTrees=SchoolBays=Balconies=Spans=WindowCount=TrimmedWalls=0;
                 poles.Clear();
                 entries.Clear();
                 tankCells.Clear();
