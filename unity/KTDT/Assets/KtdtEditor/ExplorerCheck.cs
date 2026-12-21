@@ -73,6 +73,12 @@ namespace Ktdt.Editor
                     if (explorer.replay.controller!="regional") throw new InvalidOperationException("Regional switch");
                 }
                 var details=world.GetComponent<StreetDetails>();
+                if (place==16)
+                {
+                    var people=world.GetComponent<SidewalkLife>();
+                    if(people.Visible<1 || people.TimeOnFoot<=0) throw new InvalidOperationException("Missing walkers");
+                    Debug.Log($"KTDT pedestrians {people.Visible} nearby");
+                }
                 if (place==15 && (details.Balconies==0 || details.Spans==0))
                     throw new InvalidOperationException("Missing balconies or overhead lines");
                 if (place==15) Debug.Log($"KTDT architecture {details.Balconies} balconies, {details.Spans} spans");

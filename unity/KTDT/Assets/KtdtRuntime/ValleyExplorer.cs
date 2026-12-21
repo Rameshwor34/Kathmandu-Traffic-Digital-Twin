@@ -11,17 +11,19 @@ namespace TrafficTwin.Client
         public Rect bounds;
         public bool regional;
         public float overviewHeight = 15500;
-        public static readonly string[] Places = { "Overview", "Narayanhiti", "Patan", "Kirtipur", "Thimi", "Bhaktapur", "Valley flight", "Street", "West", "Shops", "Boudhanath", "Dharahara", "Bagmati", "Ridges", "Forest", "Balconies" };
+        public static readonly string[] Places = { "Overview", "Narayanhiti", "Patan", "Kirtipur", "Thimi", "Bhaktapur", "Valley flight", "Street", "West", "Shops", "Boudhanath", "Dharahara", "Bagmati", "Ridges", "Forest", "Balconies", "Sidewalk" };
         // Local metres east and north in EPSG:32645, relative to the M14 origin.
         static readonly Vector2[] Targets = {
             Vector2.zero, new(-400,-50), new(450,-4800), new(-4313,-5071),
             new(6193,-3259), new(10558,-4182), new(700,-1300), new(50.35f,-6193.62f), new(-9904,-2188), new(52,-6241.92f),
             ValleyLandmarks.Stupa, ValleyLandmarks.Tower, new(-5,-3001), new(0,4300), new(1800,11300),
-            new(-2.33f,-6365.7f)
+            new(-2.33f,-6365.7f),new(-1359.84f,-4375.9f)
         };
         Camera view;
         float pitch, yaw, clock, clearance;
         bool hud = true, paused;
+        public bool Paused => paused;
+        bool walking;
         GUIStyle title, caption, button;
 
         void Awake()
@@ -37,6 +39,7 @@ namespace TrafficTwin.Client
 
         public void Visit(int index)
         {
+            walking=index==16;
             var target = index == 0 ? bounds.center : Targets[index];
             float height = index switch {
                 0 => overviewHeight, 1 or 8 => 180, 6 => 2600, 7 => 18, 10 => 30, 11 => 53, 12 => 110, 13 => 2900, 14 => 180, 9 => 3.1f, _ => 1050
@@ -44,6 +47,7 @@ namespace TrafficTwin.Client
             pitch = index==13 ? 7 : index==10 ? 18 : index==11 ? 21 : index == 0 ? 89 : index == 6 ? 27 : index == 7 ? 24 : index == 9 ? 18 : 44;
             yaw = index==10 ? 22 : index==11 ? -26 : index == 6 ? 32 : index == 9 ? 186 : 0;
             if (index==15) { pitch=6; yaw=68; height=1.35f; }
+            if (walking) { pitch=2; yaw=188; }
             transform.rotation = Quaternion.Euler(pitch, yaw, 0);
             var point = new Vector3(target.x, 0, target.y);
             if (Physics.Raycast(point + Vector3.up * 5000, Vector3.down, out var hit, 6500))
@@ -52,6 +56,7 @@ namespace TrafficTwin.Client
             if (index==10) point.y+=16;
             if (index==11) point.y+=36;
             if (index==15) point.y+=3;
+            if (walking) { MoveTo(point); return; }
             if (index==13) { MoveTo(new Vector3(0,2900,-3600)); return; }
             MoveTo(point - transform.forward * (height / Mathf.Sin(pitch * Mathf.Deg2Rad)));
         }
@@ -63,7 +68,7 @@ namespace TrafficTwin.Client
             float floor = 0;
             if (Physics.Raycast(new Vector3(p.x,5000,p.z), Vector3.down, out var hit, 6500))
                 floor = hit.point.y;
-            p.y = Mathf.Clamp(p.y, floor + 4, overviewHeight * 1.4f);
+            p.y = walking ? floor+2.02f : Mathf.Clamp(p.y, floor + 4, overviewHeight * 1.4f);
             clearance = p.y - floor;
             transform.position = p;
             RenderSettings.fog = clearance < 12500;
@@ -83,6 +88,8 @@ namespace TrafficTwin.Client
 
         void Update()
         {
+            if (regional && Input.GetKeyDown(KeyCode.G)) walking=!walking;
+            if (Input.GetKey(KeyCode.E)) walking=false;
             if (Input.GetKeyDown(KeyCode.T)) ToggleTraffic();
             if (Input.GetKeyDown(KeyCode.H)) hud = !hud;
             for (int i=0; i<(regional ? 10 : 7); i++)
@@ -97,7 +104,7 @@ namespace TrafficTwin.Client
                 transform.rotation = Quaternion.Euler(pitch, yaw, 0);
             }
             var p = transform.position;
-            float speed = Mathf.Clamp(clearance * .7f, 12, 12000);
+            float speed = walking ? 1.55f : Mathf.Clamp(clearance * .7f, 12, 12000);
             float dt = Mathf.Min(Time.unscaledDeltaTime, .1f);
             var direction = new Vector3(Input.GetAxisRaw("Horizontal"),
                 (Input.GetKey(KeyCode.E) ? 1 : 0) - (Input.GetKey(KeyCode.Q) ? 1 : 0),
@@ -159,7 +166,7 @@ namespace TrafficTwin.Client
             }
             if (nature)
                 GUI.Label(new Rect(16,h-28,w-24,25),
-                    $"{nature.Status}    L +3h   C Cycle   V Weather    |    F1 Boudhanath   F2 Dharahara   F3 Bagmati   F4 Ridges   F5 Forest    |    WASD Move   Q/E Height   Right drag Look   H HUD");
+                    $"{nature.Status}   L +3h  C Cycle  V Weather   |   F1 Boudhanath  F2 Dharahara  F3 Bagmati  F4 Ridges  F5 Forest  F6 Balconies  F7 Sidewalk   |   G {(walking ? "Fly" : "Walk")}  WASD Move  H HUD");
             else GUI.Label(new Rect(16,h-28,w-24,25),
                 "WASD  Pan      Q/E  Height      Shift  Fast      Right drag  Look      Wheel  Zoom      Click  Approach      Space  Pause      R  Restart      H  Hide UI      |      Synthetic traffic", caption);
             GUI.matrix = previousMatrix;

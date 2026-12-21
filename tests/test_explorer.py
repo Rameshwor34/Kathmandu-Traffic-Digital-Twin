@@ -209,3 +209,35 @@ def test_nature_layers():
     # F3 Bagmati, in bottom-up texture coordinates.
     assert water[round((3066643.29-3001-3045015)/5),round((334488.94-5-320025)/5)] == 255
     assert not (water[::-1].reshape(1824,4,2016,4).max(axis=(1,3))*woods).any()
+
+
+def test_walks_break_at_gaps_and_obstacles(baker):
+    from bake_walks import paths
+    q = np.concatenate([baker.ribbon(np.array([[i,0.],[i+1,0.]]),-.7,.7) for i in [0,1,2,4,5]])
+    tree = baker.shp.STRtree([baker.shp.Point(1.5,0)])
+    runs = list(paths(q,tree))
+    assert [r[:,0].tolist() for r in runs] == [[0,1],[2,3],[4,5,6]]
+
+
+@pytest.mark.skipif(not (DATA/"walks.bin").exists(), reason="walk paths absent")
+def test_walk_inventory():
+    import hashlib
+    import json
+    stats = json.loads((ROOT/"research/results/explorer/walks.json").read_text())
+    for name, digest in stats["sha256"].items():
+        with (DATA/name).open("rb") as f:
+            assert hashlib.file_digest(f, "sha256").hexdigest() == digest
+    metres = 0
+    with (DATA/"walks.bin").open("rb") as f:
+        magic,n = struct.unpack("<4si",f.read(8))
+        assert magic == b"KTW2" and n == stats["paths"] > 0
+        for _ in range(n):
+            count, = struct.unpack("<i",f.read(4))
+            assert 2 <= count <= 10000
+            points = np.fromfile(f,"<f4",count*2).reshape(-1,2).astype(float)
+            lengths = np.linalg.norm(np.diff(points,axis=0),axis=1)
+            assert np.isfinite(points).all() and lengths.min() > .1
+            assert lengths.sum() >= 12
+            metres += lengths.sum()
+        assert not f.read()
+    assert round(metres,2) == stats["metres"]

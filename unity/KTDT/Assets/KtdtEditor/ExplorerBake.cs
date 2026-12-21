@@ -16,7 +16,7 @@ namespace Ktdt.Editor
         [MenuItem("KTDT/Create regional explorer")]
         public static void Regional()
         {
-            foreach (var file in new[]{"surface.bin","streets.bin","satellite.jpg","buildings.bin","heads.json","details.bin","signs.png","channels.bin","woods.bin","ridges.bin"})
+            foreach (var file in new[]{"surface.bin","streets.bin","satellite.jpg","buildings.bin","heads.json","details.bin","signs.png","channels.bin","woods.bin","ridges.bin","walks.bin"})
                 if (!File.Exists(Path.Combine(Application.streamingAssetsPath,"Valley",file)))
                     throw new FileNotFoundException("Run scripts/bake_explorer.py first",file);
             if (!File.Exists(Path.Combine(Application.streamingAssetsPath,"regional.ktdt")))
@@ -73,6 +73,9 @@ namespace Ktdt.Editor
                 var details = world.gameObject.AddComponent<StreetDetails>();
                 details.world = world;
                 details.models = street;
+                var pedestrians=world.gameObject.AddComponent<SidewalkLife>();
+                pedestrians.models=street;
+                pedestrians.world=world;
                 var nature = world.gameObject.AddComponent<ValleyNature>();
                 nature.models = street;
                 // Keep the corridor's long-range shadow settings intact.
