@@ -1,5 +1,7 @@
 # Kathmandu Traffic Digital Twin (KTDT)
 
+[**Open website**](https://rameshwor34.github.io/Kathmandu-Traffic-Digital-Twin/)
+
 A research-oriented, data-driven urban traffic digital twin for Kathmandu Valley, Nepal.
 
 > **Current study — S9.** Five signal controllers on the four-junction Narayanhiti North corridor. SUMO uses synthetic, uncalibrated demand. The lowest-delay controller in each high-demand scenario stayed the same when waiting-time teleportation was disabled. See the [paper draft](research/paper/draft.pdf), [S8 results](research/results/s8/), [S9 sensitivity analysis](research/results/s9/) and [current state](docs/STATE.md).
