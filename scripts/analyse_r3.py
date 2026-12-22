@@ -54,7 +54,7 @@ def verdict(cases):
 def tables():
     base = collect(r for r in read(OUT.parent / "r1/confirmation.csv") if "global" in r["rules"].split("+"))
     cases, arms, summary = [], [], []
-    for name in ("startup", "sublane", "detect10", "detect20"):
+    for name in ("startup", "sublane", "detect10", "detect20", "step05"):
         path = OUT / f"runs_{name}.csv"
         if path.is_file():
             c, a = compare(base, collect(read(path)), name)

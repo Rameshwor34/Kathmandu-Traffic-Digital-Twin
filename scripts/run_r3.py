@@ -1,7 +1,7 @@
 """R3 realism ablations (research/methodology/realism.md). Repeat a step until "complete".
 
 discharge  measure saturation headway and start-up lost time on an isolated approach
-startup, sublane, detect10, detect20  rerun the nine nominal cases under one change
+startup, sublane, detect10, detect20, step05  rerun the nine nominal cases under one change
 """
 import argparse
 import hashlib
@@ -117,6 +117,43 @@ def discharge():
     print(text(rows) + "complete")
 
 
+class HalfSecond:
+    """libsumo at 0.5 s steps behind the runner's one-second interface.
+
+    Event counters cover one step in SUMO, so they are summed over both half steps.
+    """
+
+    COUNTERS = ("getArrivedNumber", "getStartingTeleportNumber", "getCollidingVehiclesNumber")
+
+    def __init__(self, sim):
+        self._sim, self._sums = sim, dict.fromkeys(self.COUNTERS, 0)
+        self.simulation = self._Simulation(self)
+
+    class _Simulation:
+        def __init__(self, owner):
+            self._owner = owner
+
+        def __getattr__(self, name):
+            if name in HalfSecond.COUNTERS:
+                return lambda: self._owner._sums[name]
+            return getattr(self._owner._sim.simulation, name)
+
+    def __getattr__(self, name):
+        return getattr(self._sim, name)
+
+    def start(self, command):
+        command = list(command)
+        command[command.index("--step-length") + 1] = "0.5"
+        return self._sim.start(command)
+
+    def simulationStep(self):  # noqa: N802
+        self._sums = dict.fromkeys(self.COUNTERS, 0)
+        for _ in range(2):
+            self._sim.simulationStep()
+            for name in self.COUNTERS:
+                self._sums[name] += getattr(self._sim.simulation, name)()
+
+
 class PartialDetection(MaxPressureController):
     """Max-pressure that never sees a fixed random subset of vehicles."""
 
@@ -145,7 +182,8 @@ def altered_execute(job):
         def start(self, command):
             return self._sim.start([*command, *options])
 
-    backend.load_libsumo = lambda: Proxy(original_load())
+    wrapper = HalfSecond if job["condition"] == "step05" else Proxy
+    backend.load_libsumo = lambda: wrapper(original_load())
     if "miss" in job["parameters"]:
         batch.make_controller = lambda kind, parameters, context: PartialDetection(parameters, context)
     try:
@@ -212,7 +250,7 @@ def ablation(condition, workers, budget):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("step", choices=("discharge", "startup", "sublane", "detect10", "detect20"))
+    parser.add_argument("step", choices=("discharge", "startup", "sublane", "detect10", "detect20", "step05"))
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--budget-s", type=float, default=1e9)
     args = parser.parse_args()

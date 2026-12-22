@@ -43,3 +43,29 @@ def test_missed_vehicles_are_fixed_and_match_the_rate(scripts):
     seen = [controller.missed(f"v{i:06d}") for i in range(5000)]
     assert seen == [controller.missed(f"v{i:06d}") for i in range(5000)]
     assert sum(seen) / 5000 == pytest.approx(0.2, abs=0.02)
+
+
+def test_half_second_wrapper_sums_events_over_both_steps(scripts):
+    class Sim:
+        def __init__(self):
+            self.now, self.command = 0.0, None
+            self.simulation = SimpleNamespace(
+                getArrivedNumber=lambda: 1, getStartingTeleportNumber=lambda: int(self.now == 0.5),
+                getCollidingVehiclesNumber=lambda: 0, getTime=lambda: self.now)
+
+        def start(self, command):
+            self.command = command
+
+        def simulationStep(self):  # noqa: N802
+            self.now += 0.5
+
+    sim = Sim()
+    wrapped = scripts.run.HalfSecond(sim)
+    wrapped.start(["sumo", "--step-length", "1", "--seed", "3"])
+    assert sim.command == ["sumo", "--step-length", "0.5", "--seed", "3"]
+    wrapped.simulationStep()
+    assert wrapped.simulation.getTime() == 1.0
+    assert wrapped.simulation.getArrivedNumber() == 2
+    assert wrapped.simulation.getStartingTeleportNumber() == 1
+    wrapped.simulationStep()
+    assert wrapped.simulation.getStartingTeleportNumber() == 0

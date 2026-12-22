@@ -39,6 +39,18 @@ resamples.
 three of nine cases, or if actuated minus max-pressure takes the opposite sign to the baseline
 with an interval excluding zero in any 2,500 veh/h case. Otherwise it does not.
 
+## R3e. Simulation step length
+
+Added 2026-12-22 before its runs, after a one-seed probe gave 45.2, 37.9 and 36.0 s of mean delay at
+1.0, 0.5 and 0.25 s steps. The question is whether rankings, not absolute delays, depend on the step.
+
+- 0.5 s steps, all five arms, the same nine cases, seeds, routes and settings as R3b to R3d: 450
+  runs. Our controllers still decide once per second. SUMO's actuated logic runs at every step.
+- **Validity check, first:** no collisions, no signal violations, and every cohort trip finished in the
+  1,500 veh/h runs of the actuated, max-pressure and Webster arms, as in the baseline. If it fails, the
+  condition is reported as failed and the reading rule is not applied.
+- Then the same outcomes and reading rule. Also report tau-b and the size of the delay change per arm.
+
 ## Amendments
 
 1. **2026-12-22, after the R3c runs. R3c is reported as a failed experiment.** The reading rule had no
