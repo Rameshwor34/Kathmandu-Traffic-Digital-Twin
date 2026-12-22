@@ -1,0 +1,7 @@
+fleet,startup_delay_s,cycles,vehicles_per_green,saturation_headway_s,saturation_flow_veh_h,startup_lost_time_s
+motorcycle,0.0,100,15.94,1.698,2121,1.09
+passenger_car,0.0,100,14.04,1.882,1913,1.658
+tempo,0.0,100,14.99,1.77,2034,1.721
+bus,0.0,100,9.98,2.499,1441,2.791
+truck,0.0,100,11.23,2.224,1619,2.855
+mix,0.0,100,13.54,1.948,1848,1.658

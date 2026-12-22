@@ -26,7 +26,7 @@ To rebuild, generate F8 using the [S8 instructions](../methodology/s8.md) at
 `pdflatex -halt-on-error draft.tex`. The source comments identify the ledger
 rows. Numeric vectors follow CSV order, with full precision in the linked tables.
 
-For R1 and R2, `python scripts/review_robustness.py` recomputes claims C036 to C055 from the raw
+For R1 and R2, `python scripts/review_robustness.py` recomputes claims C036 to C058 from the raw
 run tables without the analysis modules, then checks the ledger values and file hashes.
 `python scripts/plot_robustness.py` draws F14 and F15, which the draft also needs.
 
@@ -36,9 +36,9 @@ run tables without the analysis modules, then checks the ledger values and file 
 |---|---|---|
 | No observed counts or signal timings | Priors and nominal demand are assumed | Needs field sessions (R4) |
 | One corridor | Rankings may not transfer | Second network not started. A change of study area needs approval |
-| Start-up lost time and saturation headway not measured | Could bias retuned settings | R3, ask first |
-| Lane-based motorcycles | 45% assumed share, filtering not modelled | R3, ask first |
-| Perfect detection | Favours actuated and max-pressure | R3, ask first |
+| Step length | One probe changed absolute delay by about 20%. Rankings untested | Next simulation task |
+| Lane-based motorcycles | 45% assumed share. The first sublane attempt gridlocked at Durbar Marg | Repair the junction, then retry with a validity check |
+| Perfect detection | Tested for max-pressure only. Actuated detectors are still perfect | Partly done ([R3](../results/robustness/r3/)) |
 | Prior-work search is not systematic | Needed for any novelty claim | Not started |
 | No review by a domain expert | Current checks are automated | Owner |
 

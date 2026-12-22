@@ -41,4 +41,8 @@ with an interval excluding zero in any 2,500 veh/h case. Otherwise it does not.
 
 ## Amendments
 
-None.
+1. **2026-12-22, after the R3c runs. R3c is reported as a failed experiment.** The reading rule had no
+   validity check, which was an oversight. The runs show gridlock and thousands of collisions at
+   demand the baseline clears freely, so the rule's answer is recorded but not used. A new attempt
+   needs a repaired junction and a stated validity check first (for example no collisions, and all
+   trips finished at 1,500 veh/h).

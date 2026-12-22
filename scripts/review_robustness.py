@@ -112,8 +112,32 @@ def r2():
     return out
 
 
+def r3():
+    folder = R1.parent / "r3"
+    mix = next(r for r in read(folder / "discharge.csv") if r["fleet"] == "mix")
+    base = defaultdict(list)
+    for r in read(R1 / "confirmation.csv"):
+        if "global" in r["rules"].split("+") and int(r["seed"]) <= 520:
+            base[r["pattern"], int(r["level_veh_h"]), r["family"]].append(float(r["mean_delay_s"]))
+    cells, changed = [(p, level) for p in PATTERNS for level in (1500, 2000, 2500)], []
+    for rate in (10, 20):
+        new = defaultdict(list)
+        for r in read(folder / f"runs_detect{rate}.csv"):
+            new[r["pattern"], int(r["level_veh_h"])].append(float(r["mean_delay_s"]))
+        lost = []
+        for c in cells:
+            means = {k[2]: np.mean(v) for k, v in base.items() if k[:2] == c}
+            before = min(means, key=means.get)
+            means["max_pressure"] = np.mean(new[c])
+            if min(means, key=means.get) != before:
+                lost.append(c[1])
+        changed.append([len(lost), sorted(set(lost))])
+    return [float(mix["startup_lost_time_s"]), int(mix["saturation_flow_veh_h"])], changed
+
+
 def claims():
     a, b = r1(), r2()
+    (discharge, detection), r3_folder = r3(), R1.parent / "r3"
     case = ("to_centre", 2000)
     high = b["high"]
     conf, dev, sel, plat = (R1 / n for n in ("confirmation.csv", "development.csv", "selection.json",
@@ -140,6 +164,12 @@ def claims():
          [round(v, 1) for k in ("max_pressure", "actuated") for v in high["regrets"][k][case]], s2),
         *[(f"R2 {t} tier: smallest and largest mean cost of nominal Webster planning", runs[t],
            b[t]["cost"], s2) for t in TIERS],
+        ("SUMO start-up lost time (s) and saturation flow (veh/h/lane) for the assumed mix",
+         r3_folder / "discharge.csv", discharge, "701-705"),
+        ("Leader changes of nine and their demand levels when max-pressure misses 10% of vehicles",
+         r3_folder / "runs_detect10.csv", detection[0], "511-520"),
+        ("Leader changes of nine and their demand levels when max-pressure misses 20% of vehicles",
+         r3_folder / "runs_detect20.csv", detection[1], "511-520"),
     ]
     label = "simulated, synthetic demand"
     return [dict(claim_id=f"C{36 + i:03d}", claim=text, section=5,
