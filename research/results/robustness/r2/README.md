@@ -1,6 +1,7 @@
 # R2. Does the controller ranking survive uncertain demand?
 
-**Medium tier only. The low and high tiers are part of the design and are still to come.**
+**Medium and high tiers. The low tier is part of the design and is still to come.**
+Sections describe the medium tier unless they say otherwise.
 
 **No controller is robustly best, but actuated control is a low-regret choice.** Under
 assumed demand uncertainty (volume CV 0.20), no leader met the preregistered bar in any of the
@@ -29,6 +30,32 @@ seeds, 6 arms. None failed or was dropped.
 Toward centre at 1,500 veh/h missed the bar narrowly, with 30 of 32 draws. The leader was the
 same in both halves of the draws in all nine cases. "Not robust" partly reflects 32 draws: it
 says the evidence is short of the bar, not that the leader is wrong.
+
+## High tier (volume CV 0.30)
+
+Another 3,456 runs, none failed. No leader was robust in any case.
+
+| Pattern | Vehicles/h | Leader | Best in draws | Actuated regret (s) | Max-pressure regret (s) |
+|---|---:|---|---:|---:|---:|
+| Balanced | 1,500 | max-pressure | 75% | 4.0 | 1.4 |
+| Balanced | 2,000 | actuated | 56% | 2.3 | 15.0 |
+| Balanced | 2,500 | actuated | 63% | 10.3 | 22.8 |
+| North-south | 1,500 | max-pressure | 53% | 1.7 | 1.9 |
+| North-south | 2,000 | actuated | 63% | 4.8 | 15.8 |
+| North-south | 2,500 | actuated | 75% | 13.2 | 15.3 |
+| Toward centre | 1,500 | max-pressure | 91% | 6.4 | 0.5 |
+| Toward centre | 2,000 | max-pressure | 63% | 4.3 | 21.3 |
+| Toward centre | 2,500 | actuated | 63% | 10.1 | 45.2 |
+
+**The most frequent winner can be the worse choice.** Toward centre at 2,000 veh/h,
+max-pressure was best in 63% of draws, yet its mean regret was 21.3 s against 4.3 s for
+actuated. Its 90th percentile was 95.0 s against 11.0 s. It wins often by a little and
+sometimes loses by a lot. North-south at 1,500 veh/h has nearly equal regrets, and its leader
+differs between the two halves of the draws, so do not generalise from that case.
+
+Planning Webster on the wrong demand cost 8.9 to 45.2 s on average, and eight of nine intervals
+exclude zero. The high tier had 6,391 measured teleports, 117,738 unfinished and
+89,323 never-inserted trips, with no collisions or signal violations.
 
 ## Cost of the wrong choice
 
@@ -74,7 +101,7 @@ nine exclude zero. Correct flows did not make Webster the leader in any case.
 
 ## Files
 
-[Runs](runs_medium.csv) · [draws](draws_medium.csv) · [leaders](leaders.csv) · [arms](arms.csv) ·
+Runs ([medium](runs_medium.csv), [high](runs_high.csv)) · draws ([medium](draws_medium.csv), [high](draws_high.csv)) · [leaders](leaders.csv) · [arms](arms.csv) ·
 [pairs](pairs.csv) · [information](information.csv) · [distance](distance.csv)
 
 `python scripts/analyse_r2.py` rebuilds every table without SUMO and compares it.

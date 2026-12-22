@@ -3,8 +3,9 @@
 Traffic research status through the M18 overload experiments
 
 ## HEAD
-- R2 medium tier: [results](../research/results/robustness/r2/). 3,456 runs, none failed. No
-  leader is robust in any of nine cases. Actuated has at most 6.1 s mean regret in each.
+- R2 medium and high tiers: [results](../research/results/robustness/r2/). 6,912 runs, none
+  failed. No leader is robust in any of 18 case-tier pairs. Actuated's mean regret is at most
+  6.1 s (medium) and 13.2 s (high).
 - R1: [results](../research/results/robustness/r1/). Actuated beat max-pressure in five of six
   preregistered tests after retuning, and toward centre at 2,500 veh/h is unresolved.
   The leader changed in five of 15 conditions. 4,698 development, 216 plateau and
@@ -176,8 +177,9 @@ Traffic research status through the M18 overload experiments
   shared camera, queue comparison and signal links.
 
 ## Next
-- R2 high and low tiers: `scripts/run_r2.py prepare --tier high`, then `run --tier high` until
-  "complete", then `scripts/analyse_r2.py --export`. About 30 min per tier with four processes.
+- R2 low tier: `scripts/run_r2.py prepare --tier low`, then `run --tier low` until
+  "complete", then `scripts/analyse_r2.py --export`. About 30 min with four processes.
+- Then R6: put R1 and R2 in the paper, with claims from C036.
 - R4 needs field sessions. Keshar Mahal and Durbar Marg come first.
 - Keep actuated as the demo default. Check downstream lane storage and turning
   behaviour against field measurements before interpreting the 3,000 veh/h stress cases.
