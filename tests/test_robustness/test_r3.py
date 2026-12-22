@@ -98,3 +98,30 @@ def test_width_patch_touches_only_tagged_road_lanes_outside_the_range(scripts):
     assert dict(changed) == dict(widened=1, narrowed=1)
     assert [(e.get("id"), [(x.get("index"), x.get("width")) for x in e]) for e in ET.fromstring(text)] == [
         ("a", [("0", "3.00")]), ("b", [("0", "3.50")])]
+
+
+def test_unseen_vehicles_get_an_identical_type_and_match_max_pressure(scripts):
+    source = ('<routes>\n    <vType id="bus" length="10" accel="1"/>\n'
+              + "".join(f'<vehicle id="v{i:06d}" type="bus" depart="0"><route edges="a"/></vehicle>\n' for i in range(400))
+              + "</routes>")
+    out = scripts.run.with_unseen(source, 0.2, 511)
+    assert '<vType id="bus" length="10" accel="1"/>' in out
+    assert '<vType id="bus_unseen" length="10" accel="1"/>' in out
+    blind = scripts.run.PartialDetection({"miss": 0.2, "seed": 511}, SimpleNamespace())
+    for i in range(400):
+        name = f"v{i:06d}"
+        assert (f'id="{name}" type="bus_unseen"' in out) == blind.missed(name)
+    assert scripts.run.with_unseen(source, 0, 511).count("bus_unseen") == 1
+
+
+def test_partial_actuated_passes_the_seen_types_to_sumo(scripts, monkeypatch):
+    made = []
+    light = SimpleNamespace(Logic=lambda *a: made.append(a), setProgram=1)
+
+    def start(self, conn, signals):
+        conn.trafficlight.Logic("x", 3, 0, [], {"max-gap": "5"})
+        assert conn.trafficlight.setProgram == 1
+    monkeypatch.setattr(scripts.run.ActuatedController, "start", start)
+    scripts.run.PartialActuated({}, SimpleNamespace()).start(SimpleNamespace(trafficlight=light), ["s"])
+    assert made[0][4]["max-gap"] == "5" and "motorcycle" in made[0][4]["vTypes"]
+    assert "unseen" not in made[0][4]["vTypes"]

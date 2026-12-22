@@ -53,10 +53,19 @@ def verdict(cases):
                 or any(c["gap_flipped"] and c["level_veh_h"] == 2500 for c in cases))
 
 
+def summarise(name, cases, passed):
+    return dict(condition=name, cases=len(cases), leaders_changed=sum(x["leader_changed"] for x in cases),
+                gaps_flipped=sum(x["gap_flipped"] for x in cases),
+                mean_tau_b=round(float(np.mean([x["tau_b"] for x in cases])), 4),
+                validity={None: "not set", True: "pass", False: "fail"}[passed],
+                changes_the_picture="not applied" if passed is False else "yes" if verdict(cases) else "no")
+
+
 def tables():
     base = collect(r for r in read(OUT.parent / "r1/confirmation.csv") if "global" in r["rules"].split("+"))
     cases, arms, summary = [], [], []
-    for name in ("startup", "sublane", "detect10", "detect20", "step05", "widths", "filtering"):
+    for name in ("startup", "sublane", "detect10", "detect20", "step05", "widths", "filtering",
+                 "detect40", "actuated10", "actuated20", "actuated40"):
         path = OUT / f"runs_{name}.csv"
         if path.is_file():
             rows = read(path)
@@ -65,12 +74,13 @@ def tables():
             passed = valid(rows) if name in CHECKED else None
             c, a = compare(against, collect(rows), name)
             cases, arms = cases + c, arms + a
-            summary.append(dict(condition=name, cases=len(c), leaders_changed=sum(x["leader_changed"] for x in c),
-                                gaps_flipped=sum(x["gap_flipped"] for x in c),
-                                mean_tau_b=round(float(np.mean([x["tau_b"] for x in c])), 4),
-                                validity={None: "not set", True: "pass", False: "fail"}[passed],
-                                changes_the_picture="not applied" if passed is False
-                                else "yes" if verdict(c) else "no"))
+            summary.append(summarise(name, c, passed))
+    for rate in (10, 20, 40):  # both controllers miss the same vehicles
+        paths = [OUT / f"runs_{kind}{rate}.csv" for kind in ("detect", "actuated")]
+        if all(p.is_file() for p in paths):
+            c, a = compare(base, collect(r for p in paths for r in read(p)), f"both{rate}")
+            cases, arms = cases + c, arms + a
+            summary.append(summarise(f"both{rate}", c, None))
     return {"cases.csv": text(cases), "arms.csv": text(arms), "summary.csv": text(summary)}
 
 

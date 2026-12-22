@@ -2,6 +2,7 @@
 
 discharge  measure saturation headway and start-up lost time on an isolated approach
 startup, sublane, detect10, detect20, step05  rerun the nine nominal cases under one change
+detect40, actuated10, actuated20, actuated40  missed vehicles for one controller
 choose     pick the lane-sharing setting on development seeds (needs scripts/build_width_copy.py)
 widths, filtering  the nine cases on the lane-width copy, without and with lane sharing
 """
@@ -19,7 +20,7 @@ import numpy as np
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[1] / "src"), str(Path(__file__).resolve().parent)]
 from analyse_robustness import read, text  # noqa: E402
-from traffic_twin.experiments.controllers import MaxPressureController  # noqa: E402
+from traffic_twin.experiments.controllers import ActuatedController, MaxPressureController  # noqa: E402
 from traffic_twin.robustness import backend, batch, settings as st  # noqa: E402
 from traffic_twin.sumo.demand_scenarios import DEFAULT_MIX, DEFAULT_VEHICLE_TYPES  # noqa: E402
 
@@ -195,14 +196,46 @@ class PartialDetection(MaxPressureController):
     """Max-pressure that never sees a fixed random subset of vehicles."""
 
     def missed(self, vehicle):
-        digest = hashlib.sha256(f"{self.parameters['seed']}|{vehicle}".encode()).digest()
-        return int.from_bytes(digest[:8], "big") / 2 ** 64 < self.parameters["miss"]
+        return missed(vehicle, self.parameters["miss"], self.parameters["seed"])
 
     def queues(self, conn):
         from types import SimpleNamespace
         edge = SimpleNamespace(getLastStepVehicleIDs=lambda e: [
             v for v in conn.edge.getLastStepVehicleIDs(e) if not self.missed(v)])
         return super().queues(SimpleNamespace(edge=edge, vehicle=conn.vehicle))
+
+
+def missed(vehicle, miss, seed):
+    """The same vehicles are invisible to max-pressure and to actuated control."""
+    digest = hashlib.sha256(f"{seed}|{vehicle}".encode()).digest()
+    return int.from_bytes(digest[:8], "big") / 2 ** 64 < miss
+
+
+def with_unseen(source, miss, seed):
+    """Move missed vehicles to a copy of their type that the actuated detectors ignore."""
+    source = re.sub(r'( *)(<vType id="(\w+)"[^>]*/>)', lambda m: m[0] + "\n" + m[1] + m[2].replace(
+        f'id="{m[3]}"', f'id="{m[3]}_unseen"'), source)
+
+    def mark(match):
+        name = re.search(r' id="([^"]+)"', match[0])[1]
+        return re.sub(r' type="(\w+)"', r' type="\1_unseen"', match[0]) if missed(name, miss, seed) else match[0]
+    return re.sub(r"<vehicle [^>]*>", mark, source)
+
+
+class PartialActuated(ActuatedController):
+    """SUMO's actuated logic whose detectors track only the listed vehicle types."""
+
+    def start(self, conn, signals):
+        from types import SimpleNamespace
+        light, seen = conn.trafficlight, " ".join(t.id for t in DEFAULT_VEHICLE_TYPES)
+
+        class Light:
+            def __getattr__(self, name):
+                return getattr(light, name)
+
+            def Logic(self, *args):  # noqa: N802
+                return light.Logic(*args[:4], {**args[4], "vTypes": seen})
+        super().start(SimpleNamespace(trafficlight=Light()), signals)
 
 
 def altered_execute(job):
@@ -228,7 +261,8 @@ def altered_execute(job):
     wrapper = HalfSecond if job["condition"] == "step05" else Proxy
     backend.load_libsumo = lambda: wrapper(original_load())
     if "miss" in job["parameters"]:
-        batch.make_controller = lambda kind, parameters, context: PartialDetection(parameters, context)
+        batch.make_controller = lambda kind, parameters, context: (
+            PartialActuated if kind == "actuated" else PartialDetection)(parameters, context)
     try:
         return batch.execute(job)
     finally:
@@ -260,6 +294,12 @@ def ablation(condition, workers, budget):
     for name, item in batch.prepare(study, cells, workers).items():
         if item["sha256"] != published[name]:
             raise ValueError(f"routes differ from R1 for {name}")
+        if condition.startswith("actuated"):
+            path = CACHE / condition / "routes" / name / "routes.rou.xml"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(with_unseen(item["path"].read_text(encoding="utf-8"), int(condition[-2:]) / 100,
+                                        int(name[-4:])), encoding="utf-8", newline="\n")
+            item = {"path": path, "sha256": batch.sha(path)}
         if attribute:
             path = CACHE / condition / "routes" / name / "routes.rou.xml"
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -267,13 +307,14 @@ def ablation(condition, workers, budget):
                             encoding="utf-8", newline="\n")
             item = {"path": path, "sha256": batch.sha(path)}
         routes[name] = item
-    families = ("max_pressure",) if condition.startswith("detect") else st.FAMILIES
+    families = (("max_pressure",) if condition.startswith("detect") else
+                ("actuated",) if condition.startswith("actuated") else st.FAMILIES)
     jobs = []
     for f in families:
         setting = st.make(f, chosen[f]["global"]["values"])
         for c in cells:
             job = batch.make_job(study, setting, c, routes[batch.demand_id(*c)], shares, code)
-            if condition.startswith("detect"):
+            if condition.startswith(("detect", "actuated")):
                 job["parameters"] = {**job["parameters"], "miss": int(condition[-2:]) / 100, "seed": c[2]}
             job.update(condition=condition, folder=str(CACHE / condition / setting.id / job["demand"]))
             job["fingerprint"] = hashlib.sha256(json.dumps(
@@ -339,6 +380,7 @@ def choose(workers):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("step", choices=("discharge", "startup", "sublane", "detect10", "detect20", "step05",
+                                         "detect40", "actuated10", "actuated20", "actuated40",
                                          "choose", "widths", "filtering"))
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--budget-s", type=float, default=1e9)

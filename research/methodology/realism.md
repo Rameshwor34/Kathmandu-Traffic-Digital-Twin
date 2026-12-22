@@ -82,6 +82,23 @@ each. The first in that order that passes the validity check is used. If none pa
 **Validity check, first:** as in R3e. Then the outcomes and reading rule above. Seed 511 was used in the
 diagnosis with one arm, so results are also reported without it. Webster timings and expected flows are not recomputed, because movements and demand are unchanged.
 
+## R3h. Missed vehicles for actuated control too
+
+Added 2026-12-22 before its runs. R3d blinded only max-pressure, so it favoured actuated control by
+design. Here both controllers miss the **same vehicles**.
+
+- A missed vehicle gets a copy of its type that SUMO's actuated detectors do not track (`vTypes`). Its
+  driving is unchanged. Vehicles are picked by the R3d hash, for the whole trip.
+- Mechanism check on development seed 501 (balanced, 1,500 veh/h): 0% missed gives exactly the
+  unmodified result (44.549 s). 10%, 20%, 50% and 100% give 50.5, 51.2, 56.7 and 434.5 s.
+- New runs: actuated at 10%, 20% and 40%, and max-pressure at 40%, nine cases, seeds 511 to 520, R1
+  settings: 360 runs. Max-pressure at 10% and 20% comes from R3d.
+- **Main comparison:** both controllers blinded, at 10% and 20%, with the outcomes and reading rule above.
+  40% is a stress case, reported but not used for the conclusion. Actuated-only results are also reported.
+- No validity check applies, because the traffic model is unchanged and unfinished trips are a possible
+  effect of missed vehicles. Collisions and signal violations are still reported.
+- Misses are independent and random. Real detectors fail in clusters, by lane or by site, which this does not cover.
+
 ## Amendments
 
 1. **2026-12-22, after the R3c runs. R3c is reported as a failed experiment.** The reading rule had no
