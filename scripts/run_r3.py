@@ -2,6 +2,8 @@
 
 discharge  measure saturation headway and start-up lost time on an isolated approach
 startup, sublane, detect10, detect20, step05  rerun the nine nominal cases under one change
+choose     pick the lane-sharing setting on development seeds (needs scripts/build_width_copy.py)
+widths, filtering  the nine cases on the lane-width copy, without and with lane sharing
 """
 import argparse
 import hashlib
@@ -27,6 +29,41 @@ SEEDS, LEVELS = range(511, 521), (1500, 2000, 2500)
 CYCLE, GREEN, CYCLES, TARGET = 90, 30, 20, 2.0
 EXTRA = {"sublane": ["--lateral-resolution", "0.8"]}
 LATERAL = 'laneChangeModel="SL2015" latAlignment="arbitrary" minGapLat="0.5"'
+CENTRED = LATERAL.replace("arbitrary", "center")
+# Most to least lateral freedom; realism.md R3f takes the first valid one on development seeds.
+SHARING = {"all_free": {"*": LATERAL}, "motorcycles_free": {"*": CENTRED, "motorcycle": LATERAL},
+           "all_centred": {"*": CENTRED}}
+COPY = CACHE / "widths/corridor_widths.net.xml"
+ON_COPY = ("choose", "widths", "filtering")
+VALID_ARMS = ("actuated", "max_pressure", "webster")
+
+
+def copy_sha(path=COPY):
+    """Hash without netconvert's dated header comment."""
+    body = re.sub(rb"<!--.*?-->", b"", path.read_bytes(), count=1, flags=re.S)
+    return hashlib.sha256(body.replace(b"\r\n", b"\n")).hexdigest()
+
+
+def checked_copy():
+    expected = json.loads((OUT / "width_copy.json").read_text(encoding="utf-8"))["sha256"]
+    if copy_sha() != expected:
+        raise ValueError("the lane-width copy differs from width_copy.json")
+    return expected
+
+
+def with_types(source, attributes):
+    """Add attributes to every vType. "*" is the default; a type name overrides it."""
+    def add(match):
+        name = re.search(r'id="(\w+)"', match[1])[1]
+        return f'{match[1]} {attributes.get(name, attributes["*"])}/>'
+    return re.sub(r"(<vType [^>]*?)/>", add, source)
+
+
+def valid(rows):
+    """realism.md validity check: no collision, signal violation or unfinished trip at 1,500 veh/h."""
+    kept = [r for r in rows if int(r["level_veh_h"]) == 1500 and r["family"] in VALID_ARMS]
+    return bool(kept) and not any(int(float(r[k])) for r in kept
+                                  for k in ("collisions", "signal_violations", "unfinished"))
 
 
 def sumo_tool(name):
@@ -182,6 +219,12 @@ def altered_execute(job):
         def start(self, command):
             return self._sim.start([*command, *options])
 
+    original_net = batch.NET
+    if job["condition"] in ON_COPY:
+        batch.NET = COPY
+        batch.network.cache_clear()
+    if job["condition"] in ("choose", "filtering"):
+        options = EXTRA["sublane"]
     wrapper = HalfSecond if job["condition"] == "step05" else Proxy
     backend.load_libsumo = lambda: wrapper(original_load())
     if "miss" in job["parameters"]:
@@ -190,6 +233,9 @@ def altered_execute(job):
         return batch.execute(job)
     finally:
         backend.load_libsumo, batch.make_controller = original_load, original_make
+        if batch.NET != original_net:
+            batch.NET = original_net
+            batch.network.cache_clear()
 
 
 def ablation(condition, workers, budget):
@@ -202,20 +248,23 @@ def ablation(condition, workers, budget):
     cells = [(p, level, s) for p in study.patterns for level in LEVELS for s in SEEDS]
     published = {r["demand"]: r["routes_sha256"] for r in read(OUT.parent / "r1/confirmation.csv")}
     shares, code, routes = batch.design_shares(study), (batch.harness_sha(), batch.runner_sha()), {}
-    attribute = {"sublane": LATERAL}.get(condition)
+    attribute = {"*": LATERAL} if condition == "sublane" else None
+    copy = checked_copy() if condition in ON_COPY else None
+    if condition == "filtering":
+        attribute = SHARING[json.loads((OUT / "sharing_choice.json").read_text(encoding="utf-8"))["chosen"]]
     if condition == "startup":
         calibrated = read(OUT / "discharge.csv")[-1]
         if float(calibrated["startup_delay_s"]) == 0:
             raise ValueError("R3a found enough lost time, so R3b is not run")
-        attribute = f'startupDelay="{calibrated["startup_delay_s"]}"'
+        attribute = {"*": f'startupDelay="{calibrated["startup_delay_s"]}"'}
     for name, item in batch.prepare(study, cells, workers).items():
         if item["sha256"] != published[name]:
             raise ValueError(f"routes differ from R1 for {name}")
         if attribute:
             path = CACHE / condition / "routes" / name / "routes.rou.xml"
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(re.sub(r"(<vType [^>]*?)/>", rf"\1 {attribute}/>",
-                                   item["path"].read_text(encoding="utf-8")), encoding="utf-8", newline="\n")
+            path.write_text(with_types(item["path"].read_text(encoding="utf-8"), attribute),
+                            encoding="utf-8", newline="\n")
             item = {"path": path, "sha256": batch.sha(path)}
         routes[name] = item
     families = ("max_pressure",) if condition.startswith("detect") else st.FAMILIES
@@ -228,7 +277,8 @@ def ablation(condition, workers, budget):
                 job["parameters"] = {**job["parameters"], "miss": int(condition[-2:]) / 100, "seed": c[2]}
             job.update(condition=condition, folder=str(CACHE / condition / setting.id / job["demand"]))
             job["fingerprint"] = hashlib.sha256(json.dumps(
-                [job["fingerprint"], condition, EXTRA.get(condition), job["parameters"]]).encode()).hexdigest()
+                [job["fingerprint"], condition, EXTRA.get(condition), job["parameters"],
+                 *([copy] if copy else [])]).encode()).hexdigest()
             jobs.append(job)
     rows, started = [batch.stored(j) for j in jobs], time.monotonic()
     todo = [i for i, r in enumerate(rows) if r is None]
@@ -248,14 +298,55 @@ def ablation(condition, workers, budget):
         print("complete")
 
 
+def choose(workers):
+    """R3f: the freest lane-sharing setting that passes the validity check on development seeds."""
+    study, copy = batch.load_study("r1"), checked_copy()
+    chosen = json.loads((OUT.parent / "r1/selection.json").read_text(encoding="utf-8"))["families"]
+    cells = [(p, 1500, s) for p in study.patterns for s in range(501, 507)]
+    shares, code = batch.design_shares(study), (batch.harness_sha(), batch.runner_sha())
+    routes, out, pick = batch.prepare(study, cells, workers), [], None
+    for name, attributes in SHARING.items():
+        jobs = []
+        for f in VALID_ARMS:
+            setting = st.make(f, chosen[f]["global"]["values"])
+            for c in cells:
+                demand = batch.demand_id(*c)
+                path = CACHE / "choose" / name / "routes" / demand / "routes.rou.xml"
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(with_types(routes[demand]["path"].read_text(encoding="utf-8"), attributes),
+                                encoding="utf-8", newline="\n")
+                job = batch.make_job(study, setting, c, {"path": path, "sha256": batch.sha(path)}, shares, code)
+                job.update(condition="choose", folder=str(CACHE / "choose" / name / setting.id / demand))
+                job["fingerprint"] = hashlib.sha256(json.dumps(
+                    [job["fingerprint"], name, copy]).encode()).hexdigest()
+                jobs.append(job)
+        with ProcessPoolExecutor(workers) as pool:
+            rows = [batch.stored(j) for j in jobs]
+            todo = [i for i, r in enumerate(rows) if r is None]
+            for i, r in zip(todo, pool.map(altered_execute, [jobs[i] for i in todo])):
+                rows[i] = r
+        out += [dict(sharing=name, **r) for r in rows]
+        print(name, "valid" if valid(rows) else "invalid", {k: sum(int(r[k]) for r in rows) for k in (
+            "collisions", "teleports", "unfinished", "signal_violations")}, flush=True)
+        if pick is None and valid(rows):
+            pick = name
+    (OUT / "runs_choose.csv").write_text(text(out), encoding="utf-8", newline="\n")
+    (OUT / "sharing_choice.json").write_text(json.dumps(
+        {"chosen": pick, "seeds": [501, 506], "candidates": SHARING}, indent=1) + "\n", encoding="utf-8")
+    print("chosen:", pick)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("step", choices=("discharge", "startup", "sublane", "detect10", "detect20", "step05"))
+    parser.add_argument("step", choices=("discharge", "startup", "sublane", "detect10", "detect20", "step05",
+                                         "choose", "widths", "filtering"))
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--budget-s", type=float, default=1e9)
     args = parser.parse_args()
     if args.step == "discharge":
         discharge()
+    elif args.step == "choose":
+        choose(args.workers)
     else:
         ablation(args.step, args.workers, args.budget_s)
 

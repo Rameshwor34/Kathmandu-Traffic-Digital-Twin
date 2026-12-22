@@ -1,4 +1,4 @@
-condition,cases,leaders_changed,gaps_flipped,mean_tau_b,changes_the_picture
-sublane,9,7,3,-0.4889,yes
-detect10,9,2,1,0.9556,no
-detect20,9,3,1,0.8889,yes
+condition,cases,leaders_changed,gaps_flipped,mean_tau_b,validity,changes_the_picture
+sublane,9,7,3,-0.4889,not set,yes
+detect10,9,2,1,0.9556,not set,no
+detect20,9,3,1,0.8889,not set,yes

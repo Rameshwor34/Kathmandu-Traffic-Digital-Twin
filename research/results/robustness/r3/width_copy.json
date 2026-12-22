@@ -1,0 +1,26 @@
+{
+ "published_sha256": "4a08722f950a2f71a0f6aedc3f8de4260957cc717b03e6acf0607917973176bd",
+ "sha256": "3b4376395014a0d441cbd9e21aeb79ac3fde6f4d509bf04c8480e31262326e12",
+ "lane_width_m": [
+  3.0,
+  3.5
+ ],
+ "lanes_changed": {
+  "widened": 136,
+  "narrowed": 82
+ },
+ "max_lane_length_change_m": 13.53,
+ "turning_paths_with_new_speed": 559,
+ "max_turning_speed_change_m_s": 10.55,
+ "internal_lanes_removed": [
+  ":3499239714_10_0"
+ ],
+ "internal_lanes_added": [],
+ "unchanged": [
+  "road lane ids",
+  "road speeds",
+  "permissions",
+  "movements",
+  "signal programs"
+ ]
+}

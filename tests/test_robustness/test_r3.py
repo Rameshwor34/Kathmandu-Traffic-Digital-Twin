@@ -69,3 +69,32 @@ def test_half_second_wrapper_sums_events_over_both_steps(scripts):
     assert wrapped.simulation.getStartingTeleportNumber() == 1
     wrapped.simulationStep()
     assert wrapped.simulation.getStartingTeleportNumber() == 0
+
+
+def test_vehicle_type_attributes_default_and_override(scripts):
+    source = '<vType id="bus" length="10"/><vType id="motorcycle" length="2"/><vehicle id="v"/>'
+    out = scripts.run.with_types(source, {"*": 'x="1"', "motorcycle": 'x="2"'})
+    assert out == '<vType id="bus" length="10" x="1"/><vType id="motorcycle" length="2" x="2"/><vehicle id="v"/>'
+
+
+def test_validity_check_reads_only_the_stated_runs(scripts):
+    row = dict(level_veh_h="1500", family="actuated", collisions="0", signal_violations="0", unfinished="0")
+    ignored = [dict(row, level_veh_h="2500", collisions="9"), dict(row, family="fixed_time", unfinished="9")]
+    assert scripts.run.valid([row, *ignored])
+    for key in ("collisions", "signal_violations", "unfinished"):
+        assert not scripts.run.valid([row, dict(row, **{key: "1"})])
+    assert not scripts.run.valid(ignored)
+
+
+def test_width_patch_touches_only_tagged_road_lanes_outside_the_range(scripts):
+    import xml.etree.ElementTree as ET
+
+    import build_width_copy as build
+    net = ET.fromstring('<net><edge id=":j" function="internal"><lane id=":j_0" index="0" width="2.25"/></edge>'
+                        '<edge id="a"><lane id="a_0" index="0" width="2.25"/><lane id="a_1" index="1" width="3.20"/>'
+                        '</edge><edge id="b"><lane id="b_0" index="0" width="7.00"/></edge>'
+                        '<edge id="c"><lane id="c_0" index="0"/></edge></net>')
+    text, changed = build.patch(net)
+    assert dict(changed) == dict(widened=1, narrowed=1)
+    assert [(e.get("id"), [(x.get("index"), x.get("width")) for x in e]) for e in ET.fromstring(text)] == [
+        ("a", [("0", "3.00")]), ("b", [("0", "3.50")])]

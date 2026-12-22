@@ -9,11 +9,13 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "scripts")]
 from analyse_robustness import read, text  # noqa: E402
+from run_r3 import valid  # noqa: E402
 from traffic_twin.study_stats import tau_b  # noqa: E402
 
 OUT = ROOT / "research/results/robustness/r3"
 ARMS = ("fixed_time", "coordinated", "webster", "actuated", "max_pressure")
 SEEDS = range(511, 521)
+CHECKED = ("step05", "widths", "filtering")  # conditions with a preregistered validity check
 
 
 def collect(rows):
@@ -54,15 +56,21 @@ def verdict(cases):
 def tables():
     base = collect(r for r in read(OUT.parent / "r1/confirmation.csv") if "global" in r["rules"].split("+"))
     cases, arms, summary = [], [], []
-    for name in ("startup", "sublane", "detect10", "detect20", "step05"):
+    for name in ("startup", "sublane", "detect10", "detect20", "step05", "widths", "filtering"):
         path = OUT / f"runs_{name}.csv"
         if path.is_file():
-            c, a = compare(base, collect(read(path)), name)
+            rows = read(path)
+            # Lane sharing is judged against the lane-based runs on the same lane-width copy.
+            against = collect(read(OUT / "runs_widths.csv")) if name == "filtering" else base
+            passed = valid(rows) if name in CHECKED else None
+            c, a = compare(against, collect(rows), name)
             cases, arms = cases + c, arms + a
             summary.append(dict(condition=name, cases=len(c), leaders_changed=sum(x["leader_changed"] for x in c),
                                 gaps_flipped=sum(x["gap_flipped"] for x in c),
                                 mean_tau_b=round(float(np.mean([x["tau_b"] for x in c])), 4),
-                                changes_the_picture="yes" if verdict(c) else "no"))
+                                validity={None: "not set", True: "pass", False: "fail"}[passed],
+                                changes_the_picture="not applied" if passed is False
+                                else "yes" if verdict(c) else "no"))
     return {"cases.csv": text(cases), "arms.csv": text(arms), "summary.csv": text(summary)}
 
 

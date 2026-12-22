@@ -51,6 +51,37 @@ Added 2026-12-22 before its runs, after a one-seed probe gave 45.2, 37.9 and 36.
   condition is reported as failed and the reading rule is not applied.
 - Then the same outcomes and reading rule. Also report tau-b and the size of the delay change per arm.
 
+## R3f and R3g. Lane widths and a second attempt at filtering
+
+Added 2026-12-22 before their runs, after a diagnosis of the R3c gridlock on seed 511 (balanced,
+1,500 veh/h, actuated).
+
+**Cause found.** The first vehicle to stop is a 2.5 m bus at the end of a 2.25 m turning lane, with
+nothing ahead of it. Making only buses and trucks 2.2 m wide cut mean delay from 1,212 to 49 s.
+Removing any single Durbar Marg turning movement did not help. So the cause is vehicles wider than their lane,
+not the junction's merged geometry. The narrow lanes come from OpenStreetMap: `28579337` is tagged
+`width=9`, `lanes=4`. Others are wide (`224839048`: `width=14`, `lanes=2`), and vehicles queueing side
+by side there then meet at a single turning lane. The conversion follows the tags; the tags are the problem.
+
+**Lane-width copy.** `scripts/build_width_copy.py` sets every tagged lane width to between 3.0 and 3.5 m
+in a separate copy. 3.0 m is the 2.5 m bus plus the 0.5 m lateral gap. This is a modelling assumption, not
+a survey, and it removes side-by-side car queues that may exist on wide roads. The published network,
+its hash and all earlier results stay as they are. Turning paths are redrawn, so 559 of their lanes get a
+new speed limit; [the record](../results/robustness/r3/width_copy.json) lists what may and may not change.
+
+**Setting, chosen on development seeds.** 0.8 m resolution, SL2015 and 0.5 m lateral gap throughout.
+Three alignments from most to least free: `all_free` (as R3c), `motorcycles_free` (other types keep to
+the lane centre), `all_centred`. Seeds 501 to 506, three patterns at 1,500 veh/h, three arms: 54 runs
+each. The first in that order that passes the validity check is used. If none passes, R3f is reported as failed.
+
+| Condition | Change | Compared with | Runs |
+|---|---|---|---:|
+| R3g widths | Lane-width copy, lane-based model, R1 settings and routes | R1 baseline | 450 |
+| R3f filtering | Same copy, chosen lane-sharing setting | R3g | 450 |
+
+**Validity check, first:** as in R3e. Then the outcomes and reading rule above. Seed 511 was used in the
+diagnosis with one arm, so results are also reported without it. Webster timings and expected flows are not recomputed, because movements and demand are unchanged.
+
 ## Amendments
 
 1. **2026-12-22, after the R3c runs. R3c is reported as a failed experiment.** The reading rule had no
