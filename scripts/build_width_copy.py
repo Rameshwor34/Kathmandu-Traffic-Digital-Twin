@@ -5,10 +5,13 @@ checks go to research/results/robustness/r3/width_copy.json.
 """
 import json
 import subprocess
+import sys
 import xml.etree.ElementTree as ET
 from collections import Counter
+from pathlib import Path
 
-import run_r3
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import run_r3  # noqa: E402
 
 LOW, HIGH, NET = 3.0, 3.5, run_r3.batch.NET
 

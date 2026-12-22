@@ -8,6 +8,7 @@ import argparse
 import hashlib
 import json
 import os
+import sys
 import tempfile
 import time
 from collections import defaultdict
@@ -16,9 +17,10 @@ from pathlib import Path
 
 import numpy as np
 
-import run_r3
-from analyse_robustness import read, text
-from traffic_twin.robustness import batch, settings as st
+sys.path[:0] = [str(Path(__file__).resolve().parents[1] / "src"), str(Path(__file__).resolve().parent)]
+import run_r3  # noqa: E402
+from analyse_robustness import read, text  # noqa: E402
+from traffic_twin.robustness import batch, settings as st  # noqa: E402
 
 R2, OUT = run_r3.OUT.parent / "r2", run_r3.OUT.parent / "r2_missed"
 TIERS, RATES, BLIND = ("low", "medium", "high"), (10, 20), ("actuated", "max_pressure")
