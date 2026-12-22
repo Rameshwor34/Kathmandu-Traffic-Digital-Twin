@@ -133,6 +133,20 @@ widths disagree at most approaches. For each approach at Keshar Mahal and Durbar
 
 On Durbar Marg, check whether each direction has two lanes or four.
 
+Use the [approach sheet](corridor-approaches.csv). It has one row for each of the 14 stop lines, with the side traffic
+comes from and the coordinates. Copy it to `data/observed/` and leave the first seven columns unchanged. Fill in only
+what you saw. `width_m` is the width used by traffic heading to that stop line, not the whole road. `queues_formed` is
+the number of vehicle queues side by side at red. `median` is `yes` or `no`.
+
+```powershell
+Copy-Item docs/corridor-approaches.csv data/observed/approaches.csv
+.\.venv\Scripts\python.exe scripts/approach_survey.py --check data/observed/approaches.csv
+.\.venv\Scripts\python.exe scripts/approach_survey.py --build data/observed/approaches.csv .ktdt_cache/surveyed/corridor.net.xml
+```
+
+The last command makes a separate network from every row with both a width and a lane count. It never changes the
+published one. Only the road just before each stop line is rebuilt.
+
 ## 3. Lane lengths and queues
 
 The [blank sheet](corridor-lanes.csv) contains 12 model lanes at six sites.
