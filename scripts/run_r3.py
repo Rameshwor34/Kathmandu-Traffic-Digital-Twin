@@ -8,6 +8,7 @@ widths, filtering  the nine cases on the lane-width copy, without and with lane 
 tune       choose settings on the lane-count copy (needs scripts/build_capacity_copy.py)
 capacity, retuned  the nine cases on the lane-count copy, with R1 and with new settings
 tune_apart, apart  the same with turns kept to their own side (build_capacity_copy.py --apart)
+tune_wide, wide  the same after widening every range whose best value sat on its edge
 """
 import argparse
 import hashlib
@@ -41,15 +42,19 @@ COPY = CACHE / "widths/corridor_widths.net.xml"
 CAPACITY_COPY = CACHE / "capacity/corridor_capacity.net.xml"
 APART_COPY = CACHE / "apart/corridor_apart.net.xml"
 RECORDS = {COPY: "width_copy.json", CAPACITY_COPY: "capacity_copy.json", APART_COPY: "apart_copy.json"}
-SETTINGS = {"retuned": "capacity_settings.json", "apart": "apart_settings.json"}
+SETTINGS = {"retuned": "capacity_settings.json", "apart": "apart_settings.json", "wide": "wide_settings.json"}
 ON_COPY = {**dict.fromkeys(("choose", "widths", "filtering"), COPY),
            **dict.fromkeys(("tune", "capacity", "retuned"), CAPACITY_COPY),
-           **dict.fromkeys(("tune_apart", "apart"), APART_COPY)}
+           **dict.fromkeys(("tune_apart", "apart", "tune_wide", "wide"), APART_COPY)}
 CYCLES_S = [60, 80, 90, 110, 130, 150, 170]
 GRIDS = {"fixed_time": {"cycle_s": CYCLES_S}, "coordinated": {"cycle_s": CYCLES_S},
          "webster": {"saturation_flow": [1000, 1200, 1400, 1600, 1800], "max_cycle_s": [90, 120, 150]},
          "actuated": {"max_green_s": [30, 45, 60, 90, 120, 180], "gap_s": [3, 4, 5]},
          "max_pressure": {"interval_s": [5, 10, 15, 20, 30, 40, 60]}}
+# R3l adds these settings to the R3k ones, one or two steps beyond each edge.
+WIDER = {"fixed_time": {"cycle_s": [200, 240]},
+         "webster": {"saturation_flow": [1800, 2000, 2200], "max_cycle_s": [60, 75, 90]},
+         "actuated": {"max_green_s": [90, 120, 180, 240, 300], "gap_s": [5, 6, 8]}}
 VALID_ARMS = ("actuated", "max_pressure", "webster")
 
 
@@ -400,8 +405,15 @@ def tune(workers, budget, condition="tune"):
     cells = [(p, level, s) for p in study.patterns for level in (1500, 2500) for s in range(501, 507)]
     shares, code = batch.design_shares(study), (batch.harness_sha(), batch.runner_sha())
     routes, jobs = batch.prepare(study, cells, workers), []
-    grids = {f: st.expand(f, axes) for f, axes in GRIDS.items()}
-    for setting in [x for group in grids.values() for x in group]:
+    grids, known, ranges = {f: st.expand(f, axes) for f, axes in GRIDS.items()}, [], GRIDS
+    if condition == "tune_wide":  # R3k runs are reused, only new settings run
+        known = read(OUT / "runs_tune_apart.csv")
+        tried = {r["setting"] for r in known}
+        extra = {f: [x for x in st.expand(f, axes) if x.id not in tried] for f, axes in WIDER.items()}
+        grids = {f: [*group, *extra.get(f, [])] for f, group in grids.items()}
+        ranges = {f: {a: sorted({x[a] for x in group}) for a in GRIDS[f]} for f, group in grids.items()}
+    done_before = {r["setting"] for r in known}
+    for setting in [x for group in grids.values() for x in group if x.id not in done_before]:
         for c in cells:
             job = batch.make_job(study, setting, c, routes[batch.demand_id(*c)], shares, code)
             job.update(condition=condition, folder=str(CACHE / condition / setting.id / job["demand"]))
@@ -423,10 +435,10 @@ def tune(workers, budget, condition="tune"):
     batch.check_pairing(rows)
     picked = {}
     for f, settings in grids.items():
-        best = st.best(settings, rows)
-        picked[f] = {"setting": best.id, "values": dict(best.values), "edges": st.edges(best, GRIDS[f])}
+        best = st.best(settings, [*known, *rows])
+        picked[f] = {"setting": best.id, "values": dict(best.values), "edges": st.edges(best, ranges[f])}
     (OUT / f"runs_{condition}.csv").write_text(text(rows), encoding="utf-8", newline="\n")
-    (OUT / SETTINGS["apart" if condition == "tune_apart" else "retuned"]).write_text(json.dumps(picked, indent=1) + "\n", encoding="utf-8")
+    (OUT / SETTINGS[{"tune": "retuned"}.get(condition, condition[5:])]).write_text(json.dumps(picked, indent=1) + "\n", encoding="utf-8")
     print(json.dumps({f: (v["setting"], v["edges"]) for f, v in picked.items()}), "complete")
 
 
@@ -435,7 +447,7 @@ def main():
     parser.add_argument("step", choices=("discharge", "startup", "sublane", "detect10", "detect20", "step05",
                                          "detect40", "actuated10", "actuated20", "actuated40",
                                          "choose", "widths", "filtering", "tune", "capacity", "retuned",
-                                         "tune_apart", "apart"))
+                                         "tune_apart", "apart", "tune_wide", "wide"))
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--budget-s", type=float, default=1e9)
     args = parser.parse_args()

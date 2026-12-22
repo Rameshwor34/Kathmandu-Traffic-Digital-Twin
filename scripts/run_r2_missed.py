@@ -106,32 +106,52 @@ def table(tier, rate):
             cells[r["pattern"], int(r["level_veh_h"]), int(r["draw"]), r["arm"]].append(float(r["mean_delay_s"]))
     for r in read(OUT / f"runs_{rate}_{tier}.csv") if rate else []:
         cells[r["pattern"], int(r["level_veh_h"]), int(r["draw"]), r["arm"]].append(float(r["mean_delay_s"]))
+    return tabulate(cells, f"{tier} {rate}")
+
+
+def cells_to_table(rows, name):
+    """The same table from one file that holds all five arms."""
+    cells = defaultdict(list)
+    for r in rows:
+        cells[r["pattern"], int(r["level_veh_h"]), int(r["draw"]), r["arm"]].append(float(r["mean_delay_s"]))
+    return tabulate(cells, name)
+
+
+def tabulate(cells, name):
     if any(len(v) != 2 for v in cells.values()) or len(cells) != 9 * 32 * 5:
-        raise ValueError(f"incomplete runs for {tier} {rate}")
+        raise ValueError(f"incomplete runs for {name}")
     return {c: np.array([[np.mean(cells[(*c, d, a)]) for a in ARMS] for d in range(32)])
             for c in sorted({k[:2] for k in cells})}
 
 
-def analyse(rates=(0, *RATES)):
+def regret(tables, **label):
+    """Regret per case and the largest per tier. ``tables`` maps a tier to its delay table."""
     picks = np.random.default_rng(704).integers(32, size=(10000, 32))
     cases, summary = [], []
+    for tier in TIERS:
+        worst, leaders = dict.fromkeys(ARMS, 0.0), []
+        for (pattern, level), delay in tables(tier).items():
+            lost = delay - delay.min(axis=1, keepdims=True)
+            mean = lost.mean(axis=0)
+            gap = lost[:, 2] - lost[:, 3]
+            low, high = np.percentile(gap[picks].mean(axis=1), [2.5, 97.5])
+            leaders.append(ARMS[int(mean.argmin())])
+            worst = {a: max(worst[a], float(v)) for a, v in zip(ARMS, mean)}
+            cases.append(dict(**label, tier=tier, pattern=pattern, level_veh_h=level,
+                              **{f"regret_{a}_s": round(float(v), 3) for a, v in zip(ARMS, mean)},
+                              lowest_regret=leaders[-1], actuated_minus_max_pressure_s=round(float(gap.mean()), 3),
+                              low_s=round(float(low), 3), high_s=round(float(high), 3)))
+        summary.append(dict(**label, tier=tier, **{f"worst_{a}_s": round(v, 1) for a, v in worst.items()},
+                            smallest_worst=min(worst, key=worst.get),
+                            cases_actuated_lowest=leaders.count("actuated")))
+    return cases, summary
+
+
+def analyse(rates=(0, *RATES)):
+    cases, summary = [], []
     for rate in rates:
-        for tier in TIERS:
-            worst, leaders = dict.fromkeys(ARMS, 0.0), []
-            for (pattern, level), delay in table(tier, rate).items():
-                lost = delay - delay.min(axis=1, keepdims=True)
-                mean = lost.mean(axis=0)
-                gap = lost[:, 2] - lost[:, 3]
-                low, high = np.percentile(gap[picks].mean(axis=1), [2.5, 97.5])
-                leaders.append(ARMS[int(mean.argmin())])
-                worst = {a: max(worst[a], float(v)) for a, v in zip(ARMS, mean)}
-                cases.append(dict(missed_pct=rate, tier=tier, pattern=pattern, level_veh_h=level,
-                                  **{f"regret_{a}_s": round(float(v), 3) for a, v in zip(ARMS, mean)},
-                                  lowest_regret=leaders[-1], actuated_minus_max_pressure_s=round(float(gap.mean()), 3),
-                                  low_s=round(float(low), 3), high_s=round(float(high), 3)))
-            summary.append(dict(missed_pct=rate, tier=tier, **{f"worst_{a}_s": round(v, 1) for a, v in worst.items()},
-                                smallest_worst=min(worst, key=worst.get),
-                                cases_actuated_lowest=leaders.count("actuated")))
+        c, s = regret(lambda tier: table(tier, rate), missed_pct=rate)
+        cases, summary = cases + c, summary + s
     return cases, summary
 
 

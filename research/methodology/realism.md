@@ -161,6 +161,29 @@ Added 2026-12-22 before its runs, because R3j failed its collision bar and the c
   fails again there is no third repair without surveyed lanes.
 - Turning lanes of their own are an assumption. No lane marking was observed.
 
+## R3l. Wider ranges and uncertain demand on the repaired copy
+
+Added 2026-12-23 before its runs. R3k left two questions: three settings sat on the edge of their range, and the regret result of
+R2 was only ever tested on the mapped lanes.
+
+**Part 1, wider ranges.** 22 new settings on the R3k development runs (three patterns, 1,500 and 2,500 veh/h, seeds 501 to 506,
+792 runs): fixed cycles of 200 and 240 s, Webster at 1,800 to 2,200 veh/h with cycle caps of 60, 75 and 90 s, actuated with
+greens of 90 to 300 s and gaps of 5, 6 and 8 s. The best of old and new settings per family is used. There is one widening. An
+edge that remains is reported. The nine cases then run again (450 runs, seeds 511 to 520) with the R3k bar and reading rule. If the R3k
+verdict does not repeat, the paper reports both and draws no conclusion about lane counts.
+
+**Part 2, regret.** Every R2 draw and seed (3 tiers x 9 cases x 32 draws x 2 seeds) with five arms and the part 1 settings:
+8,640 runs. Webster plans on the nominal case. Regret is computed per draw against the best of the five arms, as in R2.
+
+- **Decision rule**, the same as in R3i: actuated control stays the low-regret choice if its largest mean regret over the nine
+  cases is the smallest of the five arms in **all three** tiers. Otherwise the paper limits that claim to the mapped lanes.
+- **Validity.** No signal violation, and at most 0.1% of runs with a collision. With 8,640 runs a bar of zero would fail on a
+  single event that cannot move a mean over 64 runs by much. No run is dropped.
+- Also reported: the arm with the lowest mean regret per case beside R2, and actuated minus max-pressure with a 95% interval
+  from 10,000 draw resamples (seed 704).
+- R3k makes the direction partly predictable: max-pressure led two of three nominal cases at 2,500 veh/h.
+- Many trips will not finish at high demand, so delays and regrets there are lower bounds.
+
 ## Amendments
 
 1. **2026-12-22, after the R3c runs. R3c is reported as a failed experiment.** The reading rule had no
