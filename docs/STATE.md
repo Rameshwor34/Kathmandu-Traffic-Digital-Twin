@@ -5,7 +5,7 @@ Traffic research status through the M18 overload experiments
 ## HEAD
 - R1: [results](../research/results/robustness/r1/). Actuated beat max-pressure in five of six
   preregistered tests after retuning, and toward centre at 2,500 veh/h is unresolved.
-  The leader changed in five of 15 conditions. 4,752 development, 216 plateau and
+  The leader changed in five of 15 conditions. 4,698 development, 216 plateau and
   3,540 confirmation runs, none failed. Settings frozen for R2: `selection.json`.
 - The in-process runner matched 75 published S8 runs. It needs `libsumo==1.29.0` and
   `sumo-data==1.29.0` (the 1.29.0.1 data wheel breaks libsumo on Linux).

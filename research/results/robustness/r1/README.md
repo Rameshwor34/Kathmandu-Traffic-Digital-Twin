@@ -72,7 +72,7 @@ with S8 settings, 0.74 retuned and 0.72 per cell (nine conditions for the last).
 
 ## Accounting
 
-- 4,752 development runs (2,862 planned, the rest from extensions), 216 plateau runs and 3,540
+- 4,698 development runs (2,862 planned, the rest from extensions), 216 plateau runs and 3,540
   confirmation runs. None failed or was dropped.
 - Confirmation: 0 signal violations, 0 collisions, 6,257 measured teleports, 131,804 unfinished
   and 65,226 never-inserted trips. Fixed and coordinated control at 2,500 veh/h and above
