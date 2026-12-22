@@ -1,0 +1,106 @@
+"""Render F14 (R1) and F15 (R2) from the published tables. All demand is synthetic."""
+import csv
+from collections import defaultdict
+from pathlib import Path
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+DATA, FIG = ROOT / "research/results/robustness", ROOT / "research/figures/out"
+PATTERNS = {"balanced": "Balanced", "north_south": "North–south", "to_centre": "To centre"}
+BLUE, GREEN, ORANGE, GREY = "#0072B2", "#008262", "#D55E00", "#6B6B6B"
+plt.rcParams.update({"font.size": 9, "axes.labelsize": 9, "axes.titlesize": 9, "xtick.labelsize": 7.5,
+                     "ytick.labelsize": 7.5, "legend.fontsize": 8, "axes.spines.top": False,
+                     "axes.spines.right": False, "axes.titlelocation": "left", "legend.frameon": False,
+                     "pdf.fonttype": 42})
+
+
+def read(path):
+    with path.open(encoding="utf-8", newline="") as stream:
+        return list(csv.DictReader(stream))
+
+
+def save(fig, name):
+    FIG.mkdir(parents=True, exist_ok=True)
+    fig.savefig(FIG / f"{name}.png", dpi=300)
+    fig.savefig(FIG / f"{name}.pdf", metadata={"CreationDate": None})
+    plt.close(fig)
+
+
+def retuning():
+    delay = defaultdict(dict)
+    for r in read(DATA / "r1/confirmation.csv"):
+        for rule in r["rules"].split("+"):
+            delay[rule, r["pattern"], int(r["level_veh_h"]), r["family"]][int(r["seed"])] = float(
+                r["mean_delay_s"])
+    picks = np.random.default_rng(511).integers(20, size=(10000, 20))
+    levels = [1000, 1500, 2000, 2500, 3000]
+    fig, axes = plt.subplots(1, 3, figsize=(7.0, 2.75), sharey=True)
+    fig.subplots_adjust(left=.115, right=.99, bottom=.18, top=.78, wspace=.08)
+    for ax, (pattern, title) in zip(axes, PATTERNS.items()):
+        ax.axhline(0, color=GREY, lw=.8)
+        for rule, label, color, marker, shift in (("s8", "Original settings", GREY, "o", -45),
+                                                  ("global", "Retuned settings", BLUE, "s", 45)):
+            gaps = [np.array([delay[rule, pattern, k, "actuated"][s] - delay[rule, pattern, k, "max_pressure"][s]
+                              for s in range(511, 531)]) for k in levels]
+            mean = np.array([g.mean() for g in gaps])
+            low, high = np.array([np.percentile(g[picks].mean(axis=1), [2.5, 97.5]) for g in gaps]).T
+            ax.errorbar(np.array(levels) + shift, mean, [mean - low, high - mean], color=color, marker=marker,
+                        ms=4.5, lw=1, capsize=2, mfc="white" if rule == "s8" else color, label=label)
+        ax.set_yscale("symlog", linthresh=10, linscale=1)
+        ax.set_yticks([-100, -30, -10, -5, 0, 5, 10, 30], ["−100", "−30", "−10", "−5", "0", "5", "10", "30"])
+        ax.minorticks_off()
+        ax.set_ylim(-190, 75)
+        ax.set_xticks(levels, ["1,000", "1,500", "2,000", "2,500", "3,000"])
+        ax.set_title(title)
+    axes[0].set_ylabel("Actuated − max-pressure\nmean delay (s)")
+    axes[1].set_xlabel("Demand (vehicles/h)")
+    axes[0].text(950, 38, "Max-pressure faster", fontsize=7.5, color=GREY)
+    axes[0].text(950, -150, "Actuated faster", fontsize=7.5, color=GREY)
+    fig.legend(*axes[0].get_legend_handles_labels(), loc="upper left", ncol=2, bbox_to_anchor=(.085, 1.0))
+    save(fig, "F14")
+
+
+def uncertainty():
+    tiers = {"low": 0.10, "medium": 0.20, "high": 0.30}
+    leaders = [r for r in read(DATA / "r2/leaders.csv") if r["choice_set"] == "primary"]
+    arms = [r for r in read(DATA / "r2/arms.csv") if r["choice_set"] == "primary"]
+    fig, (left, right) = plt.subplots(1, 2, figsize=(7.0, 3.0), width_ratios=(1, 1.35))
+    fig.subplots_adjust(left=.08, right=.99, bottom=.17, top=.84, wspace=.27)
+    marks = {"max_pressure": (GREEN, "^"), "actuated": (BLUE, "s")}
+    names = {"actuated": "Actuated", "max_pressure": "Max-pressure", "webster_nominal": "Webster (nominal)"}
+    for x, tier in enumerate(tiers):
+        rows = sorted((r for r in leaders if r["tier"] == tier), key=lambda r: float(r["wilson_low"]))
+        for i, r in enumerate(rows):
+            color, marker = marks[r["leader"]]
+            left.plot(x + (i - 4) * .075, float(r["wilson_low"]), marker, color=color, ms=5,
+                      mfc=color if r["robust"] == "yes" else "white")
+    left.axhline(.80, color=GREY, lw=.9, ls="--")
+    left.text(2.42, .815, "robust above this line", ha="right", fontsize=7.5, color=GREY)
+    left.set(ylim=(.25, .95), xlim=(-.45, 2.45), ylabel="Lower bound, probability of being best")
+    left.set_title("a   Leaders lose their certainty")
+    for x, tier in enumerate(tiers):
+        for k, (arm, color, marker) in enumerate((("actuated", BLUE, "s"), ("max_pressure", GREEN, "^"),
+                                                  ("webster_nominal", ORANGE, "D"))):
+            y = np.sort([float(r["regret_s"]) for r in arms if (r["tier"], r["arm"]) == (tier, arm)])
+            center = x + (k - 1) * .27
+            right.plot(center + np.linspace(-.08, .08, len(y)), y, marker, color=color, ms=4, mfc="white",
+                       label=names[arm] if not x else None)
+            right.plot([center - .11, center + .11], [np.median(y)] * 2, color=color, lw=2.2)
+    right.set_yscale("symlog", linthresh=1, linscale=.5)
+    right.set_yticks([0, 1, 3, 10, 30, 100], ["0", "1", "3", "10", "30", "100"])
+    right.minorticks_off()
+    right.set(ylim=(-.15, 420), xlim=(-.45, 2.45), ylabel="Mean regret (s)")
+    right.set_title("b   Actuated control keeps regret low")
+    right.legend(loc="upper left", ncol=3, handletextpad=0, columnspacing=.6, borderaxespad=0, fontsize=7.5)
+    for ax in (left, right):
+        ax.set_xticks(range(3), [f"{t.capitalize()}\nCV {v:.2f}" for t, v in tiers.items()])
+    save(fig, "F15")
+
+
+if __name__ == "__main__":
+    retuning()
+    uncertainty()

@@ -8,23 +8,26 @@
 \setlength{\parskip}{5pt}
 \raggedbottom
 \begin{document}
-{\LARGE\bfseries Signal control under uncertain demand\\on a Kathmandu corridor\par}
-{\large How SUMO's gridlock rule affects delay and controller rankings\par}
+{\LARGE\bfseries Choosing a signal controller under uncertain demand\par}
+{\large Rankings, retuning and regret on a simulated Kathmandu corridor\par}
 \medskip
 \textbf{Abstract.}
-A microscopic simulator can move a blocked vehicle past a junction after a long wait. When controllers differ in how often they trigger this rule, does the rule determine which controller appears best? We compared five signal plans across 900 runs on an OpenStreetMap-derived corridor with synthetic demand. Max-pressure produced the lowest mean delay through 2,000 vehicles per hour. At higher demand the leader varied with volume and direction. We reproduced 1,439 teleport starts and repeated all 360 high-demand runs with waiting-time teleportation disabled. The lowest-delay controller stayed the same in every high-demand condition. Yet for uncoordinated fixed time under balanced demand at 3,000 vehicles per hour, disabling the rule increased mean delay by 50.7 seconds per vehicle. The results describe a finite-horizon model with unverified signal operation and lane use. % C001 C007 C012 C016 C018 C022 C024 C032
+Simulation studies often name the best traffic-signal controller. That verdict can depend on controller settings and on demand that a data-poor city knows only roughly. We test both on an OpenStreetMap-derived corridor in SUMO with synthetic demand. A first comparison of five controllers over 900 runs selected four of its five settings on the edge of the range tried. We therefore preregistered two follow-up studies. After wider retuning, confirmed on 20 fresh seeds, actuated control still beat max-pressure in five of six high-demand tests, but the leading controller changed in five of 15 conditions. We then drew 32 demand scenarios around each of nine cases at three levels of assumed uncertainty. The leader met our robustness criterion in three cases at the lowest level and in none at the higher two. Choosing actuated control throughout still kept mean regret at or below 13.2 seconds per vehicle in every case, against up to 45.2 for max-pressure. Under uncertain demand, regret supports a decision that a ranking alone does not. All results are uncalibrated and describe one simulated corridor. % C012 C015 C037 C041 C042 C045 C046 C047 C050
 
 \section{Introduction}
 Signal planning in a data-sparse city involves two uncertainties. The movement mix at the next junction may be poorly measured, and a simulator may clear a blockage that would persist under a different modelling rule. Both can change a comparison of controllers. A plan that blocks traffic at the network boundary also changes which trips enter the sample if researchers count only completed journeys.
 
-We ask how the ordering of controllers changes with synthetic demand on the northern side of Narayanhiti, and how much of the high-demand ordering depends on the simulator's handling of blocked vehicles. We pair controllers on identical scheduled trips, retain delay accrued by incomplete trips and locate each measured teleport start in a replay. % C012 C013 C017 C018 C030
+We ask three questions. How does the ordering of controllers change with synthetic demand on the northern side of Narayanhiti, and how much of it depends on the simulator's handling of blocked vehicles? Does the ordering survive when every controller is retuned over a wider range? If planners know demand only approximately, how often is the leading controller the wrong choice, and what does that mistake cost? We pair controllers on identical scheduled trips and retain delay accrued by incomplete trips throughout. % C012 C013 C017 C018 C030
+
+The contribution is an evaluation, not a new controller. We separate three sources of ranking change (controller settings, demand uncertainty and simulation randomness), fix the retuning and uncertainty designs publicly before running them, and report regret next to rank. % C037 C045
 
 \section{Related work}
 Bajracharya and Dhungel [1] studied coordination and adaptive control at Keshar Mahal and Durbar Marg. Their study motivates a coordinated comparison on this corridor. We extend the comparison along the corridor and vary the direction of demand. Our offsets use an assumed travel speed. % C012 C015
 
 Ault and Sharon [2] provide shared traffic scenarios for benchmarking signal control. We use the same principle of common inputs for classical controllers. Varaiya [3] models queues by turning movement. Levin, Hu and Odell [4] examine pressure control with a cyclic constraint. Our implementation can change directly to a higher-pressure stage. Its finite detection range and scheduled decisions make its performance specific to this implementation. % C031
 
-\newpage
+Recent work motivates each follow-up. Aharoni [8] shows on a Tel Aviv network that changing maximum green alone can reverse a comparison between actuated and fixed-time control, and asks for replication in SUMO. That study has one demand pattern and no coordinated, Webster or max-pressure control. Riehl, Kouvelas and Makridis [9] argue for replicated runs and formal tests when comparing controllers in SUMO. Kwesiga et al.\ [10] show that a learned controller degrades on origin--destination patterns unlike its training demand. Tan, Hu and Wang [11] use regret inside max-pressure control to handle uncertain traffic states. We apply regret to the choice between controller families when demand is uncertain. Nandakumar, Banerjee and Vanajakshi [12] simulate laneless mixed traffic near Chennai, which our lane-based model does not represent.
+
 \section{Testbed and demand}
 We used SUMO 1.29.0 [5] with a subnetwork cut from the Kathmandu Valley road model. The conversion uses OpenStreetMap geometry, access restrictions and turn relations, with explicit changes to lane connections and signal grouping. The subnetwork preserves the parent network's controlled links at Keshar Mahal, Durbar Marg, Hattisar and Sama Marg. We treat the signals as a hypothetical operating arrangement pending field checks. Map data \copyright{} OpenStreetMap contributors, ODbL. % C012 C032 C034
 
@@ -39,7 +42,12 @@ Both fixed plans use a 70-second cycle and proportional green splits. The coordi
 
 \textbf{Inference.} We resample seed blocks 10,000 times for pointwise 95\% percentile intervals. Following the paired comparison rationale in [6], we use two-sided exact signed-rank tests, dropping zero differences and averaging tied ranks. Holm adjustment covers ten pairs across four outcomes within each pattern and volume. We test mean and 95th-percentile delay, throughput and queue. We compare mean-delay orders using Kendall's $\tau_b$. % C015 C033
 
-\newpage
+\textbf{Retuning study.} The first comparison fixed maximum green at 60 seconds and tried three candidates per family. The retuning study evaluated 53 settings on three patterns, three demand levels and six new seeds (501--506), extending a range by up to two steps when the best value lay on its edge. We kept the setting with the lowest mean delay per family and confirmed it on seeds 511--530, never used for selection. Six primary tests compared actuated control with max-pressure at 2,500 and 3,000 vehicles per hour, with Holm adjustment. % C036 C037
+
+\textbf{Demand uncertainty study.} Around each of nine cases (three patterns at 1,500, 2,000 and 2,500 vehicles per hour) we drew 32 joint perturbations of total volume, side-to-side origin--destination shares and class mix. Volume is lognormal with coefficient of variation 0.10, 0.20 or 0.30. Shares are Dirichlet around their nominal values. These priors are assumptions. Each draw has two simulation seeds and six arms: the retuned controllers, with Webster planned either on the nominal case or on the expected flows of the realised draw. Draws are the independent units. % C045 C046 C047
+
+For each draw, regret is a controller's mean delay minus the lowest among five arms, with Webster on its nominal plan. We call a leader robust if the lower end of the 95\% Wilson interval for its probability of being best is at least 0.80. In practice it must lead in at least 31 of 32 draws. The designs, seeds and decision rules were published in the repository before the runs, and two amendments are logged there. The second, on range edges, followed the development runs and preceded confirmation.
+
 \section{Results}
 \textbf{Controller rankings.} Max-pressure gave the lowest mean delay in all nine conditions through 2,000 vehicles per hour. Against actuated control, all nine adjusted $p$-values fell below 0.05. At 2,500 none of these three comparisons cleared that threshold. At 3,000 actuated control had lower mean delay than max-pressure in each pattern, with adjusted $p<0.05$ only for balanced demand. Median $\tau_b$ across 105 pairs of rankings was 0.8 (range 0.2 to 1). % C001 C002 C003 C004 C006
 \begin{center}
@@ -53,7 +61,6 @@ Under balanced demand at 3,000 vehicles per hour, Webster delivered 2,751 exits 
 
 For each wrong-lane event a different lane on that edge connected to the planned next edge. This check concerns connectivity only. In 30 cases the vehicle occupied lane \verb|1053862210_1|, whose only outgoing connection reverses direction, while its route continued straight. This identifies a location for a field audit. Both lane coding and difficulty changing lanes under congestion could contribute. % C021
 
-\newpage
 \textbf{High-demand sensitivity.} We repeated the 360 high-demand runs with the waiting threshold changed from 300 seconds to disabled throughout the hour. All 360 reruns recorded zero starts during measurement. We estimated pointwise intervals for paired mean changes by resampling the twelve seeds 10,000 times. We also omitted each shared seed in turn and recomputed the rankings. % C018 C029 C030
 
 {\small\textbf{Table 1.} Mean delay in seconds per scheduled vehicle for the lowest-delay controller under synthetic demand. The final columns count first-place finishes across twelve leave-one-seed-out comparisons under each rule. % C022
@@ -75,21 +82,48 @@ To centre & 3,000 & Actuated & 286.99 & 288.88 & 12 & 12\\
 
 The same controller led each condition under both rules. The fixed plans exchanged fourth and fifth places for centre-bound demand at 2,500 vehicles per hour. For balanced demand at 3,000, disabling the rule raised uncoordinated fixed-time delay by 50.72 seconds (paired 95\% interval 15.71 to 101.78) and reduced throughput by 74.5 vehicles per hour. Across the paired runs, incomplete trips rose from 49,610 to 52,357. % C022 C023 C024 C025
 
+\textbf{Retuning.} The wider search moved every family. It selected cycles of 170 and 130 seconds for the fixed and coordinated plans, Webster at 1,200 vehicles per hour per lane with a 90-second cap, 180-second maximum green with a five-second gap for actuated control, and a 30-second max-pressure interval. The fixed cycle and the maximum green stayed on the range edge after two extensions. We kept both and logged the decision before confirmation. A check beyond the edges on the development seeds gave higher delay at every value tried. % C037 C038
+
+After retuning, actuated control had lower delay than max-pressure in five of the six primary tests (Figure 2). Differences were $-14.2$ and $-91.6$ seconds for balanced demand at 2,500 and 3,000 vehicles per hour, and $-10.1$ and $-71.0$ for north--south. For centre-bound demand the difference at 2,500 was unresolved ($-1.9$, adjusted $p=0.062$) and at 3,000 was $-99.7$. % C039 C040 C041
+
+The leader nevertheless changed in five of 15 conditions, three of them at 2,000 vehicles per hour. There, retuning did not improve actuated control so much as handicap max-pressure: the interval that suits congestion added 7.2 to 8.3 seconds to its delay. One setting for all demand levels is itself a source of ranking change. % C042 C043 C044
+\begin{center}
+\includegraphics[width=\linewidth]{../figures/out/F14.pdf}
+\end{center}
+{\small\textbf{Figure 2.} Paired difference in mean delay between actuated control and max-pressure under original and retuned settings, on the same 20 seeds and synthetic demand. Negative values favour actuated control. Bars are 95\% seed-bootstrap intervals. The vertical scale is linear within 10 seconds of zero and logarithmic beyond.} % C039
+
+\textbf{Uncertain demand.} At a volume coefficient of variation of 0.10, a leader was robust in three of nine cases. At 0.20 and 0.30 none was (Figure 3a). Actuated control led most cases at 2,000 vehicles per hour and all at 2,500, and max-pressure led all at 1,500. % C045 C046 C047
+
+Regret separates the controllers more clearly than rank (Figure 3b). The largest mean regret across the nine cases was 5.9, 6.1 and 13.2 seconds for actuated control at the three levels, against 21.8, 39.3 and 45.2 for max-pressure and 107.9, 127.2 and 115.9 for Webster on its nominal plan. % C048 C049 C050
+
+The most frequent winner can be the worse choice. For centre-bound demand at 2,000 vehicles per hour and the highest uncertainty, max-pressure had the lowest delay in 62.5\% of draws. Its mean regret was still 21.3 seconds, against 4.3 for actuated control, and its 90th percentile was 95.0 against 11.0. It tended to win by little and sometimes lost by a lot. % C051 C052
+
+Planning Webster on the nominal case instead of the realised draw changed mean delay by $-2.0$ to 11.7 seconds at the lowest level, 1.1 to 28.5 at the middle and 8.9 to 45.2 at the highest. % C053 C054 C055
+\begin{center}
+\includegraphics[width=\linewidth]{../figures/out/F15.pdf}
+\end{center}
+{\small\textbf{Figure 3.} Nine synthetic demand cases per uncertainty level, 32 draws each. (a) Lower 95\% Wilson bound on the leader's probability of being best. Squares mark cases led by actuated control and triangles those led by max-pressure. Filled markers are robust. (b) Mean regret per case, with medians as bars. The scale is linear below one second.} % C045 C046 C047 C048 C049 C050
+
 \section{Discussion and limitations}
+A ranking answers which controller wins most often. A planner who must commit before demand is known also needs the cost of being wrong. On this corridor the two questions have different answers: no controller could be called reliably best once demand was uncertain by 20\%, yet actuated control was a low-regret commitment. The comparison excludes installation, detection and maintenance costs, and both actuated control and max-pressure were given perfect detection. % C046 C047 C050
+
+Regret against the best of several noisy means is biased upward. A version that picks the best arm on one seed and scores it on the other is published with the results. A label of ``not robust'' also reflects the limited number of draws, and does not show that the leader is wrong.
+
+SUMO's start-up lost time was not measured here. If it is close to zero, as reported for another simulator [8], frequent stage changes are cheaper than on a real road. That would affect the retuned settings.
+
 The fixed plans experienced most of the simulator interventions. This concentration helps explain why the leading controller could stay the same while delay changed appreciably for lower-ranked plans. Under balanced demand at 3,000 vehicles per hour, actuation averaged 6.24 seconds more delay than Webster (paired 95\% interval $-16.36$ to $30.94$, adjusted $p=0.85$). The data leave the order uncertain. Webster's lead was sensitive to individual seeds. The leave-one-out counts measure that sensitivity and do not give probabilities of winning. % C020 C022 C024 C035
 
 Load grew beyond the threshold in 341 baseline runs. At 3,000 vehicles per hour every controller and pattern triggered it on at least one seed under both rules. Incomplete journeys make the delay estimates horizon dependent. Across all baseline controller runs, 37,350 cohort trips were still travelling and 14,513 had never entered. The intervention spans warm-up and drain, so events counted in the measurement window alone cannot explain the entire paired effect. % C009 C010 C026 C029
 
-\newpage
 \section{Scope and reproducibility}
 The comparison conditions on a single corridor, fixed routes, assumed vehicle shares and lane-based motorcycle movement. Drivers cannot divert around queues. Max-pressure has access to intended turns, and Webster receives expected flows. Deployment would require evidence that local sensing can supply these inputs. Signal operation, turning counts and the lane movements identified above need observation before the model can support local timing decisions. % C012 C013 C014 C021 C031 C032
 
-The analysis uses a common set of tuning cases across families, so the intervals describe variation over evaluation seeds conditional on the selected settings. They omit uncertainty from choosing a tuning sample, changing the network or estimating real demand. The multiple-comparison adjustment applies within each condition. The follow-up sensitivity analysis is exploratory. % C015 C029 C033
+The first comparison uses a common set of tuning cases across families, so its intervals describe variation over evaluation seeds conditional on the selected settings. They omit uncertainty from choosing a tuning sample, changing the network or estimating real demand. The multiple-comparison adjustment applies within each condition. The follow-up sensitivity analysis is exploratory. % C015 C029 C033
 
-\textbf{Data and code.} The \href{https://github.com/Rameshwor34/Kathmandu-Traffic-Digital-Twin}{Kathmandu Traffic Digital Twin repository} contains the frozen controller configuration, provenance checks, seed-level sensitivity pairs and aggregate event tables. The S8 and S9 protocols in \texttt{research/methodology} describe the local network inputs and execution order. Reproduce the baseline at revision \texttt{008b67b} and the sensitivity analysis at \texttt{45fad15}. The accompanying \texttt{claims.csv} links statements to hashed outputs. % C018 C034
+\textbf{Data and code.} The \href{https://github.com/Rameshwor34/Kathmandu-Traffic-Digital-Twin}{Kathmandu Traffic Digital Twin repository} contains the frozen controller configuration, provenance checks, seed-level sensitivity pairs and aggregate event tables. The retuning and uncertainty designs were published at \texttt{1c0988e} and their results at \texttt{0cbc9ed}. The S8 and S9 protocols in \texttt{research/methodology} describe the local network inputs and execution order. Reproduce the baseline at revision \texttt{008b67b} and the sensitivity analysis at \texttt{45fad15}. The accompanying \texttt{claims.csv} links statements to hashed outputs. % C018 C034
 
 \section{Conclusion}
-Under synthetic demand, the lowest-delay controller depended on both volume and direction. Switching off the gridlock timeout preserved each high-demand leader, while changes in incomplete journeys and queue discharge affected the magnitude of delay. Controller comparisons under congestion benefit from reporting the intervention rule, unfinished trips and variation across seeds alongside the ranking. % C001 C022 C024 C025
+On one simulated corridor with synthetic demand, the identity of the best controller depended on demand volume, direction and tuning. Wider retuning preserved most high-demand comparisons but changed the leader in a third of conditions. Modest uncertainty in demand removed any robust leader, while the regret of choosing actuated control stayed low. Switching off the gridlock timeout preserved each high-demand leader and changed the magnitude of delay. Studies that compare controllers without observed demand should report settings searched, unfinished trips and regret alongside the ranking. Field counts are the next requirement, since they would replace the assumed demand priors used here. % C001 C022 C024 C025 C041 C042 C046 C047 C050
 
 \section*{References}
 \small
@@ -106,4 +140,14 @@ Under synthetic demand, the lowest-delay controller depended on both volume and 
 [6] J. Dem\v{s}ar (2006). \href{https://www.jmlr.org/papers/v7/demsar06a.html}{Statistical comparisons of classifiers over multiple data sets}. Journal of Machine Learning Research, 7, 1--30.
 
 [7] Eclipse SUMO. \href{https://sumo.dlr.de/docs/Simulation/Why_Vehicles_are_teleporting.html}{Why vehicles are teleporting}. Simulation documentation.
+
+[8] N. Aharoni (2026). \href{https://arxiv.org/abs/2609.38280}{Timing sensitivity in actuated traffic signal control: A simulation study on one urban network}. Preprint, arXiv:2609.38280.
+
+[9] K. Riehl, A. Kouvelas and M. A. Makridis (2026). \href{https://doi.org/10.52825/scp.v7i.3284}{sumoITScontrol: Traffic controller collection for SUMO traffic simulations}. SUMO Conference Proceedings, 7, 197--243.
+
+[10] D. Kwesiga, A. Guin, K. Abdelghany and M. Hunter (2026). \href{https://arxiv.org/abs/2603.15283}{Evaluating the robustness of reinforcement learning based adaptive traffic signal control}. Preprint, arXiv:2603.15283.
+
+[11] C. Tan, Q. Hu and M. Wang (2026). \href{https://arxiv.org/abs/2610.32290}{Regret-based max-pressure traffic signal control under uncertain traffic states}. Preprint, arXiv:2610.32290.
+
+[12] A. Nandakumar, C. Banerjee and L. D. Vanajakshi (2025). \href{https://arxiv.org/abs/2509.21745}{Reinforcement learning based traffic signal control for queue minimization: From lane-based to laneless traffic}. Preprint, arXiv:2509.21745v2.
 \end{document}

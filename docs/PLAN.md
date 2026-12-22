@@ -66,7 +66,7 @@ Design and decision rules: [robustness.md](../research/methodology/robustness.md
 | R3 | Discharge check, motorcycle filtering, imperfect detection | Ask first | Not started |
 | R4 | Turning counts to an observed-informed prior. Results only with real sessions | Owner, 2026-12-22 | Not started |
 | R5 | Independent max-pressure check with `sumoITScontrol`, outside the repository | Ask first | Not started |
-| R6 | Paper revision, claims from C036 | After R1 and R2 | Next |
+| R6 | Paper revision, claims from C036 | After R1 and R2 | Draft done 2026-12-22, [gaps before submission](../research/paper/README.md) |
 
 ### Product track (owner request, 2026-12-22, after R2)
 

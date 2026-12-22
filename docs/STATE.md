@@ -3,6 +3,8 @@
 Traffic research status through the M18 overload experiments
 
 ## HEAD
+- R6: the [draft](../research/paper/draft.pdf) now covers R1 and R2, with claims C036 to C055
+  recomputed by `scripts/review_robustness.py`. Field counts are the main gap.
 - R2: [results](../research/results/robustness/r2/). 10,368 runs, none failed. A leader is
   robust in 3 of 9 cases at volume CV 0.10, and in none at 0.20 or 0.30. Actuated's
   largest mean regret is 5.9, 6.1 and 13.2 s across the tiers.
@@ -177,7 +179,8 @@ Traffic research status through the M18 overload experiments
   shared camera, queue comparison and signal links.
 
 ## Next
-- R6: put R1 and R2 in the paper, with claims from C036.
+- R3 (approval needed): measure SUMO saturation headway and start-up lost time first, since a
+  bias there could change the R1 settings. Then filtering and imperfect detection.
 - R4 needs field sessions. Keshar Mahal and Durbar Marg come first.
 - Keep actuated as the demo default. Check downstream lane storage and turning
   behaviour against field measurements before interpreting the 3,000 veh/h stress cases.

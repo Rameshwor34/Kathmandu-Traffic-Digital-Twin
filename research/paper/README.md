@@ -1,9 +1,10 @@
 # Signal control under uncertain demand on a Kathmandu corridor
 
-[Read the five-page draft](draft.pdf) · [LaTeX source](draft.tex) · [Evidence ledger](claims.csv)
+[Read the seven-page draft](draft.pdf) · [LaTeX source](draft.tex) · [Evidence ledger](claims.csv)
 
-The draft uses [S8 controller comparisons](../results/s8/) and
-[S9 teleport replays and sensitivity estimates](../results/s9/). All demand is synthetic.
+The draft uses [S8 controller comparisons](../results/s8/),
+[S9 teleport replays and sensitivity estimates](../results/s9/), and the preregistered
+[R1 retuning](../results/robustness/r1/) and [R2 demand uncertainty](../results/robustness/r2/) studies. All demand is synthetic.
 The field survey and external peer review are pending. The sections below
 preserve the original planning notes.
 
@@ -24,6 +25,22 @@ To rebuild, generate F8 using the [S8 instructions](../methodology/s8.md) at
 `008b67b`, then return to this revision. From `research/paper` run
 `pdflatex -halt-on-error draft.tex`. The source comments identify the ledger
 rows. Numeric vectors follow CSV order, with full precision in the linked tables.
+
+For R1 and R2, `python scripts/review_robustness.py` recomputes claims C036 to C055 from the raw
+run tables without the analysis modules, then checks the ledger values and file hashes.
+`python scripts/plot_robustness.py` draws F14 and F15, which the draft also needs.
+
+## Before submission to a Q1 or A* venue
+
+| Gap | Why a reviewer would raise it | Status |
+|---|---|---|
+| No observed counts or signal timings | Priors and nominal demand are assumed | Needs field sessions (R4) |
+| One corridor | Rankings may not transfer | Second network not started. A change of study area needs approval |
+| Start-up lost time and saturation headway not measured | Could bias retuned settings | R3, ask first |
+| Lane-based motorcycles | 45% assumed share, filtering not modelled | R3, ask first |
+| Perfect detection | Favours actuated and max-pressure | R3, ask first |
+| Prior-work search is not systematic | Needed for any novelty claim | Not started |
+| No review by a domain expert | Current checks are automated | Owner |
 
 ## Framing
 
