@@ -9,6 +9,7 @@ tune       choose settings on the lane-count copy (needs scripts/build_capacity_
 capacity, retuned  the nine cases on the lane-count copy, with R1 and with new settings
 tune_apart, apart  the same with turns kept to their own side (build_capacity_copy.py --apart)
 tune_wide, wide  the same after widening every range whose best value sat on its edge
+tune_imagery, imagery  the network with lanes read from satellite imagery (build_capacity_copy.py --imagery)
 """
 import argparse
 import hashlib
@@ -41,11 +42,14 @@ SHARING = {"all_free": {"*": LATERAL}, "motorcycles_free": {"*": CENTRED, "motor
 COPY = CACHE / "widths/corridor_widths.net.xml"
 CAPACITY_COPY = CACHE / "capacity/corridor_capacity.net.xml"
 APART_COPY = CACHE / "apart/corridor_apart.net.xml"
-RECORDS = {COPY: "width_copy.json", CAPACITY_COPY: "capacity_copy.json", APART_COPY: "apart_copy.json"}
-SETTINGS = {"retuned": "capacity_settings.json", "apart": "apart_settings.json", "wide": "wide_settings.json"}
+IMAGERY_COPY = CACHE / "imagery/corridor_imagery.net.xml"
+RECORDS = {IMAGERY_COPY: "imagery_copy.json", COPY: "width_copy.json", CAPACITY_COPY: "capacity_copy.json", APART_COPY: "apart_copy.json"}
+SETTINGS = {"retuned": "capacity_settings.json", "apart": "apart_settings.json", "wide": "wide_settings.json",
+            "imagery": "imagery_settings.json"}
 ON_COPY = {**dict.fromkeys(("choose", "widths", "filtering"), COPY),
            **dict.fromkeys(("tune", "capacity", "retuned"), CAPACITY_COPY),
-           **dict.fromkeys(("tune_apart", "apart", "tune_wide", "wide"), APART_COPY)}
+           **dict.fromkeys(("tune_apart", "apart", "tune_wide", "wide"), APART_COPY),
+           **dict.fromkeys(("tune_imagery", "imagery"), IMAGERY_COPY)}
 CYCLES_S = [60, 80, 90, 110, 130, 150, 170]
 GRIDS = {"fixed_time": {"cycle_s": CYCLES_S}, "coordinated": {"cycle_s": CYCLES_S},
          "webster": {"saturation_flow": [1000, 1200, 1400, 1600, 1800], "max_cycle_s": [90, 120, 150]},
@@ -406,9 +410,10 @@ def tune(workers, budget, condition="tune"):
     shares, code = batch.design_shares(study), (batch.harness_sha(), batch.runner_sha())
     routes, jobs = batch.prepare(study, cells, workers), []
     grids, known, ranges = {f: st.expand(f, axes) for f, axes in GRIDS.items()}, [], GRIDS
-    if condition == "tune_wide":  # R3k runs are reused, only new settings run
-        known = read(OUT / "runs_tune_apart.csv")
-        tried = {r["setting"] for r in known}
+    if condition in ("tune_wide", "tune_imagery"):
+        if condition == "tune_wide":  # R3k runs are reused, only new settings run
+            known = read(OUT / "runs_tune_apart.csv")
+        tried = {x.id for group in grids.values() for x in group}
         extra = {f: [x for x in st.expand(f, axes) if x.id not in tried] for f, axes in WIDER.items()}
         grids = {f: [*group, *extra.get(f, [])] for f, group in grids.items()}
         ranges = {f: {a: sorted({x[a] for x in group}) for a in GRIDS[f]} for f, group in grids.items()}
@@ -447,7 +452,8 @@ def main():
     parser.add_argument("step", choices=("discharge", "startup", "sublane", "detect10", "detect20", "step05",
                                          "detect40", "actuated10", "actuated20", "actuated40",
                                          "choose", "widths", "filtering", "tune", "capacity", "retuned",
-                                         "tune_apart", "apart", "tune_wide", "wide"))
+                                         "tune_apart", "apart", "tune_wide", "wide",
+                                         "tune_imagery", "imagery"))
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--budget-s", type=float, default=1e9)
     args = parser.parse_args()

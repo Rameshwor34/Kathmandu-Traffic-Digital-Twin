@@ -167,3 +167,23 @@ def test_no_two_connections_of_an_approach_cross(scripts):
         pytest.skip("the lane-count copy with turns apart is not built")
     root = ET.parse(build.APART).getroot()
     assert build.crossings(root) <= build.crossings(ET.parse(build.NET).getroot())
+
+
+def test_imagery_network_only_uses_the_recorded_readings(scripts):
+    import csv
+    import xml.etree.ElementTree as ET
+
+    import build_capacity_copy as build
+    folder = build.run_r3.ROOT / "research/evidence"
+    seen, used = ({r["road"]: r for r in csv.DictReader((folder / name).open(encoding="utf-8", newline=""))}
+                  for name in ("corridor_lanes_imagery.csv", "imagery_network.csv"))
+    root = ET.parse(build.NET).getroot()
+    plan = build.imagery_plan(root)
+    assert {k for k, v in plan.items() if v[2]} == set(used)
+    for road, r in seen.items():
+        assert len(root.findall(f"edge[@id='{road}']/lane")) == int(r["map_lanes"])
+        if r["marked_lanes_seen"]:
+            assert int(used[road]["lanes"]) == int(r["marked_lanes_seen"])
+        if r["confidence"] == "none":
+            assert not r["width_seen_m"] and road not in used
+    assert all("assumed" in r["basis"] or "seen" in r["basis"] for r in used.values())

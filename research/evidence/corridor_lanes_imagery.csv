@@ -1,0 +1,15 @@
+junction,road,traffic_comes_from,map_lanes,map_width_m,marked_lanes_seen,width_seen_m,confidence,note
+Keshar Mahal,-4840283#0,east,2,4.5,2,7,medium,"Stop line at least 6.4 m, south end in shadow. Faint lane dashes and a solid centre line upstream, about 7 m on this side"
+Keshar Mahal,172387589#3,south,1,7.0,,7,low,No lane lines. Vehicles stand or move at least two abreast. About 7 m on this side
+Keshar Mahal,187167062#4,west,1,4.5,,,none,Tree and building shadow
+Keshar Mahal,224839048#2,north,1,7.0,,7,low,No lane lines. At least two vehicles abreast. Whole road about 15 m
+Durbar Marg,-165226102#1,east,1,4.5,,,none,Shadow
+Durbar Marg,169442477,south,4,9.0,2,10,high,"Stop line 9.9 m, one lane line, solid line on the median side. 4.7 and 5.6 m lanes 10 m upstream"
+Durbar Marg,4840283#1,west,2,4.5,2,7,high,"Stop line 7.0 m, one lane line and a centre line"
+Narayanhiti Path / Hattisar,-28598634,east,2,4.5,,,none,Tree cover
+Narayanhiti Path / Hattisar,-4840288#0,south,2,5.5,,7,low,"Centre line visible, no lane line. Kerb side unclear"
+Narayanhiti Path / Hattisar,753805280#3,west,1,4.5,,,none,Queue and shadow
+Sama Marg,-172385223#0,east,1,4.5,,,none,Shadow
+Sama Marg,-172385226#0,north,2,4.5,1,4,medium,"Stop line 4.1 m, no lane line. Whole road about 7 m"
+Sama Marg,174884532#2,south,1,3.5,,,none,Shadow
+Sama Marg,196281733#1,west,2,7.0,,,none,Shadow

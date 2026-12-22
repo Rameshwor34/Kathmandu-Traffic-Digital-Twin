@@ -1,4 +1,4 @@
-"""R3l: the R2 regret study on the repaired lane-count copy (research/methodology/realism.md).
+"""R3m: the R2 regret study on the network read from satellite imagery (research/methodology/realism.md).
 
 pack      gzip the R2 route files of one tier into a folder, to move them to another computer
 run       five arms on every draw of one tier, repeat until it prints "complete"
@@ -58,8 +58,8 @@ def one(job):
 
 
 def jobs_for(tier, folder):
-    study, copy = batch.load_study("r1"), run_r3.checked_copy(run_r3.APART_COPY)
-    chosen = json.loads((run_r3.OUT / run_r3.SETTINGS["wide"]).read_text(encoding="utf-8"))
+    study, copy = batch.load_study("r1"), run_r3.checked_copy(run_r3.IMAGERY_COPY)
+    chosen = json.loads((run_r3.OUT / run_r3.SETTINGS["imagery"]).read_text(encoding="utf-8"))
     shares, code, jobs = batch.design_shares(study), (batch.harness_sha(), batch.runner_sha()), []
     for r in published(tier):
         family, seed, level = r["arm"].removesuffix("_nominal"), int(r["seed"]), int(r["level_veh_h"])
@@ -67,7 +67,7 @@ def jobs_for(tier, folder):
         job = batch.make_job(study, st.make(family, chosen[family]["values"]), (r["pattern"], level, seed),
                              {"path": path, "sha256": r["routes_sha256"]}, shares, code)
         name = f"{tier}/{r['pattern']}_{level}_d{r['draw']}_{r['arm']}_{seed}"
-        job.update(condition="wide", source=str(path), demand=name,
+        job.update(condition="imagery", source=str(path), demand=name,
                    folder=str(batch.CACHE / "r3_regret" / name))
         job["fingerprint"] = hashlib.sha256(json.dumps([job["fingerprint"], copy]).encode()).hexdigest()
         jobs.append((job, {k: r[k] for k in missed.KEEP[:8]}))

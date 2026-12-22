@@ -6,7 +6,11 @@ read. The copy goes to the git-ignored cache, its hash and checks to results/rob
 
 With --apart (R3k) turns keep to their own side of a widened road, so no two turning paths of one approach
 cross. That copy is recorded in apart_copy.json.
+
+With --imagery (R3m) only the roads in research/evidence/imagery_network.csv change, to the lanes and widths read
+from satellite imagery, again with turns kept apart. That copy is recorded in imagery_copy.json.
 """
+import csv
 import json
 import subprocess
 import sys
@@ -88,6 +92,17 @@ def lane_plan(root, rate, lane_flow):
             plan[edge.get("id")] = (len(lanes), new, width / new)
         else:
             plan[edge.get("id")] = (len(lanes), len(lanes), None)
+    return plan
+
+
+def imagery_plan(root):
+    """Published lanes except for the roads read from imagery."""
+    lanes = {e.get("id"): len(e.findall("lane")) for e in root.findall("edge") if e.get("function") != "internal"}
+    plan = {k: (n, n, None) for k, n in lanes.items()}
+    with (run_r3.ROOT / "research/evidence/imagery_network.csv").open(encoding="utf-8", newline="") as stream:
+        for r in csv.DictReader(stream):
+            new = int(r["lanes"])
+            plan[r["road"]] = (lanes[r["road"]], new, float(r["width_m"]) / new)
     return plan
 
 
@@ -182,11 +197,13 @@ def summary(root):
 
 
 def main():
-    apart = "--apart" in sys.argv[1:]
-    copy = APART if apart else COPY
+    imagery = "--imagery" in sys.argv[1:]
+    apart = imagery or "--apart" in sys.argv[1:]
+    copy = run_r3.IMAGERY_COPY if imagery else APART if apart else COPY
     root, published = ET.parse(NET).getroot(), run_r3.batch.sha(NET)
     rate, _, _, lane_flow, _ = check_capacity.table()
-    plan, before = lane_plan(root, rate, lane_flow), summary(root)
+    plan = imagery_plan(root) if imagery else lane_plan(root, rate, lane_flow)
+    before = summary(root)
     keep = {k: (old, old, None) for k, (old, _, _) in plan.items()}
     targets = (("control", keep, copy.with_name("control.net.xml")), ("copy", plan, copy))
     for name, lanes, target in targets:
@@ -208,7 +225,11 @@ def main():
         record["crossing_paths"] = {"published": len(crossings(root)), "copy": len(crossings(after))}
         if record["crossing_paths"]["copy"] > record["crossing_paths"]["published"]:
             raise ValueError(f"crossing paths: {sorted(crossings(after))[:5]}")
-    (run_r3.OUT / f"{'apart' if apart else 'capacity'}_copy.json").write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8")
+    if imagery:
+        for key in ("measured_pcu_h_per_m", "model_pcu_h_per_lane"):
+            del record[key]
+        record["roads_set_from_imagery"] = sum(v[2] is not None for v in plan.values())
+    (run_r3.OUT / run_r3.RECORDS[copy]).write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8")
     print(json.dumps(record, indent=1))
 
 

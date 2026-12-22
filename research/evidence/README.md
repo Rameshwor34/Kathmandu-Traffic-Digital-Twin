@@ -34,6 +34,19 @@ Limits: the tagged widths are themselves unverified, JICA's figures are averages
 19 sites are other junctions, and the class mix behind the conversion is assumed. This is a plausibility
 check. It does not calibrate anything.
 
+## Lanes seen from above
+
+[Satellite imagery](https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer) of 15 December 2025 (Esri World
+Imagery, Vantor GeoEye-1, 0.46 m) was measured at all 14 stop lines. [Readings](corridor_lanes_imagery.csv). The images are not stored here.
+
+- Durbar Marg northbound: two marked lanes in about 10 m. The map says four in 9 m.
+- Durbar Marg eastbound and the road to Keshar Mahal: two lanes each way, about 7 m per direction. The map says two in 4.5 m.
+- Sama Marg from the north: a 4.1 m stop line, so one lane. The map says two in 4.5 m.
+- Keshar Mahal north and south: no lane lines, and at least two vehicles abreast in about 7 m. The map says one lane.
+- Seven stop lines are hidden by shadow, trees or vehicles.
+
+One reader, one image, widths to about 1 m. A site visit is still needed for the hidden approaches and for how traffic queues.
+
 ## What it means
 
 Controller rankings were computed on these capacities. On a [copy with matched lane counts](../results/robustness/r3/README.md#r3j-lane-counts-matched-to-measured-discharge)

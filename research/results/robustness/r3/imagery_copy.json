@@ -1,0 +1,24 @@
+{
+ "published_sha256": "4a08722f950a2f71a0f6aedc3f8de4260957cc717b03e6acf0607917973176bd",
+ "sha256": "6146fba2d511d1caf454fa28a87ed6379d50a8640006666580b6bb9c940d62ab",
+ "control_sha256": "a7b607a12c5544cb2b739cb23aac8cd7d4e2641e7ee0eb002acef3366741c999",
+ "roads": 813,
+ "roads_with_new_lane_count": 26,
+ "changes": {
+  "1 to 2": 14,
+  "2 to 1": 8,
+  "4 to 2": 4
+ },
+ "unchanged": [
+  "road ends",
+  "speeds",
+  "permissions",
+  "movements",
+  "signal stages and durations"
+ ],
+ "crossing_paths": {
+  "published": 0,
+  "copy": 0
+ },
+ "roads_set_from_imagery": 30
+}

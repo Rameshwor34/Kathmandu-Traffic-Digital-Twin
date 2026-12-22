@@ -184,6 +184,24 @@ verdict does not repeat, the paper reports both and draws no conclusion about la
 - R3k makes the direction partly predictable: max-pressure led two of three nominal cases at 2,500 veh/h.
 - Many trips will not finish at high demand, so delays and regrets there are lower bounds.
 
+## R3m. Lanes read from satellite imagery
+
+Added 2026-12-23 before any run on this network, while R3l part 1 was running and unread. Esri World Imagery (Vantor GeoEye-1,
+captured 15 December 2025, 0.46 m native) shows stop lines and lane lines at some approaches.
+[Readings](../evidence/corridor_lanes_imagery.csv): four of 14 stop lines have a readable lane count, three more only a width, and seven are hidden.
+
+- Durbar Marg northbound has **two** marked lanes in about 10 m. The map has four in 9 m.
+- The road between Keshar Mahal and Durbar Marg has two lanes each way of about 3.5 m. The map's count is right and its width is wrong. The R3j
+  and R3k copies cut this road to one lane, which is **wrong**.
+- **Network.** [30 roads](../evidence/imagery_network.csv) are set from these readings, each marked as seen or assumed. 26 change their lane
+  count. Every other road keeps the published lanes. Turns keep to their own side, as in R3k. Same structure checks.
+- **Settings.** All 76 settings of R3k and R3l, three patterns, 1,500 and 2,500 veh/h, seeds 501 to 506: 2,736 runs.
+  Gate as in R3k. Edges are reported, with no further widening.
+- **Main result.** Nine cases, five controllers, seeds 511 to 520, 450 runs against the R1 baseline. The bar and reading rule are those of R3k.
+- **Regret.** The study planned as R3l part 2 runs on this network, with its decision rule, validity bar and outputs unchanged.
+- One reader (an AI assistant) read the images once. Widths are good to about 1 m. Shadow, tree cover and unmarked roads
+  limit it. This is better evidence than a map tag and weaker than a site visit. It is not a calibration.
+
 ## Amendments
 
 1. **2026-12-22, after the R3c runs. R3c is reported as a failed experiment.** The reading rule had no
@@ -201,3 +219,6 @@ verdict does not repeat, the paper reports both and draws no conclusion about la
 5. **2026-12-23, after R3k. R3k passed its gate and its bar, and the reading rule says it changes the picture.**
    Fixed time, Webster and actuated settings sit on an edge of the range tried, which was not extended, as stated above.
    R3j and R3k disagree on five leaders. That comparison was not planned and is described only.
+6. **2026-12-23, before any R3l part 2 run and before reading part 1. The regret study moves to the R3m network.** The imagery shows that
+   the R3k copy is wrong on the road between the two main junctions, so 8,640 runs on it would test a layout known not to exist.
+   Part 1 finishes as planned, because it answers whether R3k depended on the setting ranges.
