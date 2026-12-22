@@ -239,4 +239,10 @@ and C: had 8.6 GB free on 2026-12-22. Store trip files gzipped (one sample shran
 
 ## Amendments
 
-None.
+1. **2026-12-22, before any R1 or R2 run. In-process execution.** Runs use libsumo inside
+   the worker instead of a TraCI socket, through `traffic_twin.robustness.backend`.
+   Controllers, demand, metrics code and signal checks still come from the frozen harness.
+   The runner repeated 75 published S8 runs (five controllers, three patterns, five levels,
+   seed 201) and matched all 15 compared fields in every run, route hashes included
+   ([record](../results/robustness/r1/equivalence.json)). The scripts refuse to run
+   if the runner code changes without a new check. Reason: speed. No result was known.

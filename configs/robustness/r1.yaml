@@ -1,0 +1,25 @@
+# R1 retuning study. Frozen by research/methodology/robustness.md. SYNTHETIC demand.
+id: r1
+base: configs/experiments/s8_sweep.yaml   # corridor, timeline, clearance, gateway weights
+subnet_sha256: 4a08722f950a2f71a0f6aedc3f8de4260957cc717b03e6acf0607917973176bd
+harness_sha256: a35ee00f47b5f4fec818291aa7ff3ec9577314d3134e607d3291af6e9b668839
+# The first axis varies slowest. Ties go to the first setting in this order.
+grids:
+  fixed_time: {cycle_s: [44, 60, 70, 80, 90, 110, 130]}
+  coordinated: {cycle_s: [44, 60, 70, 80, 90, 110, 130]}
+  webster: {saturation_flow: [1200, 1400, 1600, 1800, 2000], max_cycle_s: [90, 120, 150]}
+  actuated: {max_green_s: [15, 20, 30, 45, 60, 90], gap_s: [2, 3, 4]}
+  max_pressure: {interval_s: [5, 10, 15, 20, 30, 40]}
+# Values added one step at a time, nearest first. An empty list is a physical limit.
+extensions:
+  cycle_s: {lower: [], upper: [150, 170]}
+  saturation_flow: {lower: [1000, 800], upper: [2200, 2400]}
+  max_cycle_s: {lower: [75, 60], upper: [180, 210]}
+  max_green_s: {lower: [10, 8], upper: [120, 180]}
+  gap_s: {lower: [1], upper: [5, 6]}
+  interval_s: {lower: [3, 1], upper: [60, 90]}
+development: {levels_veh_h: [1500, 2500, 3000], seeds: [501, 502, 503, 504, 505, 506]}
+confirmation:
+  levels_veh_h: [1000, 1500, 2000, 2500, 3000]
+  seeds: [511, 512, 513, 514, 515, 516, 517, 518, 519, 520,
+          521, 522, 523, 524, 525, 526, 527, 528, 529, 530]

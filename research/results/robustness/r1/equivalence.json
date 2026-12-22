@@ -1,0 +1,25 @@
+{
+  "compared_runs": 75,
+  "metrics": [
+    "cohort",
+    "finished",
+    "unfinished",
+    "never_inserted",
+    "mean_delay_s",
+    "p95_delay_s",
+    "mean_travel_time_finished_s",
+    "throughput_veh_h",
+    "mean_queue_veh",
+    "load_growth",
+    "teleports",
+    "collisions",
+    "signal_violations",
+    "short_all_red",
+    "routes_sha256"
+  ],
+  "mismatches": 0,
+  "seed": 201,
+  "harness_sha256": "a35ee00f47b5f4fec818291aa7ff3ec9577314d3134e607d3291af6e9b668839",
+  "runner_sha256": "311e935190ed260c99a526d6c02ef1bb2b02f8bfac55513e6a8722aedb26af03",
+  "s8_runs_sha256": "7295803be8d3e89b16b0473213df64638077d148fb3b3a305b0ff9f0be46b73e"
+}
