@@ -665,3 +665,12 @@ this tuning sample and simulation horizon. See the [results](../research/results
   - Latin hypercube draws with NumPy only. SciPy is not a project dependency.
 - **Fallback study.** The [diagnosis](../research/results/movement/diagnosis/) found no
   setting that explains the fallback's replication result. No controller was changed.
+
+## ADR 2026-12-22 (R1): retuned settings, accepted range edges
+
+- Fixed 170 s and actuated 180 s stayed on the range edge after two extensions. The stop rule
+  asks for the owner, who had delegated the choice. Both were kept without more tuning, and the
+  amendment was public (3016644) before any confirmation run. Longer values were later
+  worse on the development seeds, so neither family looks under-tuned.
+- R1 runs used libsumo in process, after matching 75 published S8 runs in every compared field.
+- R2 uses the retuned-global settings, as preregistered.

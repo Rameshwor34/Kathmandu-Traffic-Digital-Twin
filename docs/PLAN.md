@@ -60,15 +60,21 @@ Design and decision rules: [robustness.md](../research/methodology/robustness.md
 
 | Unit | Content | Approval | Status |
 |---|---|---|---|
-| R0 | Recent literature, R1 and R2 preregistration | Owner, 2026-12-22 | Written 2026-12-22 |
-| R1 | Does the ranking survive retuning? Wider grids, fresh confirmation seeds | Owner, 2026-12-22 | Next, after R0 is public |
-| R2 | Does the ranking survive uncertain demand? 32 draws per case and tier, regret | Owner, 2026-12-22 | After R1 |
+| R0 | Recent literature, R1 and R2 preregistration | Owner, 2026-12-22 | Done, public at 1c0988e |
+| R1 | Does the ranking survive retuning? Wider grids, fresh confirmation seeds | Owner, 2026-12-22 | Done 2026-12-22, [results](../research/results/robustness/r1/) |
+| R2 | Does the ranking survive uncertain demand? 32 draws per case and tier, regret | Owner, 2026-12-22 | Next |
 | R3 | Discharge check, motorcycle filtering, imperfect detection | Ask first | Not started |
 | R4 | Turning counts to an observed-informed prior. Results only with real sessions | Owner, 2026-12-22 | Not started |
 | R5 | Independent max-pressure check with `sumoITScontrol`, outside the repository | Ask first | Not started |
 | R6 | Paper revision, claims from C036 | After R1 and R2 | Not started |
 
-R0 is complete only when its commit is on `origin/main`. No R1 or R2 run may start earlier.
+### Product track (owner request, 2026-12-22, after R2)
+
+One codebase for a website, an installable web app, then Android and iOS builds that wrap it.
+It extends `viewer/` and replays recorded runs. Every screen labels demand as synthetic.
+It must not suggest live or real Kathmandu traffic until observed data exist. Start with
+a design note covering users, data size limits, licences for each layer and hosting cost.
+Store accounts, signing keys and any fees are the owner's to create and approve.
 
 ## Manual turning-count protocol (owner collects; draft, refined in S6)
 - Choose 2–3 junctions from the S6 corridor, visually confirmed to have operating signals (not police-controlled at count time). Note this, since OSM signal tags are not proof of operation.

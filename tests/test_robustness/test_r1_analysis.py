@@ -74,3 +74,26 @@ def test_reversal_share_counts_setting_pairs_from_the_initial_grid_only():
     # a1 beats both, a2 loses to w1 and ties w2: (2 + 0 + 0.5) / 4.
     assert out == [dict(pattern="balanced", level_veh_h=1500, first="actuated", second="webster",
                         setting_pairs=4, first_lower_share=0.625, reversal_share=0.375)]
+
+
+def test_published_tables_rebuild_and_keep_every_planned_run(monkeypatch):
+    import json
+    import sys
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[2]
+    monkeypatch.setattr(sys, "path", [str(root / "scripts"), *sys.path])
+    import analyse_robustness as script
+
+    for name, content in script.tables().items():
+        assert (script.OUT / name).read_text(encoding="utf-8") == content
+    rows = script.read(script.OUT / "confirmation.csv")
+    assert len(rows) == 3540
+    counts = {rule: sum(rule in r["rules"].split("+") for r in rows)
+              for rule in ("s8", "global", "per_cell")}
+    assert counts == dict(s8=1500, per_cell=900, **{"global": 1500})
+    assert not any(int(r["signal_violations"]) or int(r["short_all_red"]) for r in rows)
+    # Values beyond the accepted edges were disclosed and never selected.
+    chosen = json.loads((script.OUT / "selection.json").read_text(encoding="utf-8"))["families"]
+    beyond = {r["setting"] for r in script.read(script.OUT / "plateau.csv")}
+    assert len(beyond) == 4 and not beyond & {x["global"]["setting"] for x in chosen.values()}
