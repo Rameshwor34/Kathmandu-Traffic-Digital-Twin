@@ -1,0 +1,20 @@
+lane_group,movement,width_m,gradient_pct,right_turn_radius_m,saturation_flow_pcu_h
+Hatiban to Koteshwor,right,7,0.5,27.3,3544
+Kalanki to Hatiban,right,7,-0.5,29.8,3546
+Kalanki to Koteshwor,through,11,0.5,,5696
+Lagankhel to Hatiban,through,6,-0.5,,3468
+Koteshwor to Lagankhel,right,4.5,0.5,19,2144
+Koteshwor to Kalanki,through,11,0.5,,5645
+Hatiban to Lagankhel,through,6,0.5,,3485
+Gaushala to Mitrapark,right,8,6,27,4060
+Mitrapark to Old Baneshwor,through,6,-2,,3255
+Old Baneshwor to Mitrapark,through,5,2,,2698
+Mitrapark to Gyaneshwor,right,4,-2,32,2117
+Airport to Gyaneshwor,through,5.5,6,,2947
+Gyaneshwor to Airport,through,6.5,8,,3220
+Dhumbarahi to Basundhara,through,10,0.5,,5238
+Basundhara to Dhumbarahi,through,12,4,,6208
+Gangalal to Lainchaur,through,7,0.5,,3693
+Lainchaur to Gangalal,through,6,-0.5,,3483
+Dhumbarahi to Gangalal,right,5,0.5,21,2597
+Gangalal to Basundhara,right,3.5,-0.5,23,1828

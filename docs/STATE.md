@@ -192,7 +192,7 @@ Traffic research status through the M18 overload experiments
 
 ## Next
 - R2 regret under imperfect detection, and settings retuned for missed vehicles. Preregister both first.
-- Yin (2008) and Zhang et al. (2010) are cited from their records only. Read them in full before submission.
+- Yin (2008) and Zhang et al. (2010) are cited from their abstracts. Read them in full before submission.
 - Sublane, third attempt: only with a collision tolerance justified and fixed in advance, on new seeds.
 - Unity: compile in 2022.3.62f3 and run `KTDT/Install and verify replays`.
 - R4 needs field sessions. Keshar Mahal and Durbar Marg come first.

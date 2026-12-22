@@ -122,6 +122,17 @@ Observer codes and free-text notes stay out of the JSON. Review the notes
 privately for unusual conditions before sharing any summary. These counts
 alone cannot establish daily traffic or calibrate a corridor demand matrix.
 
+## Do this first: lanes and widths
+
+The [capacity check](../research/evidence/README.md#capacity-check) shows that OpenStreetMap's lane counts and
+widths disagree at most approaches. For each approach at Keshar Mahal and Durbar Marg, write down:
+
+- number of marked lanes at the stop line, and how many queues actually form
+- kerb-to-kerb width at the stop line in metres (tape or a laser measure, from the footpath, never in traffic)
+- whether the road has a median, and the width on each side
+
+On Durbar Marg, check whether each direction has two lanes or four.
+
 ## 3. Lane lengths and queues
 
 The [blank sheet](corridor-lanes.csv) contains 12 model lanes at six sites.
