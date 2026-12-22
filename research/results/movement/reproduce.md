@@ -115,3 +115,29 @@ record requests. Split changes the two Durbar Marg protected minima from
 6 and 14 s to 8 and 12 s. A separate three-case diagnostic with a 45 s
 feeder request still produced three measured starts and was dropped
 before the full comparison.
+
+### Replay the two measured fallback events
+
+With the original S8 seed 201 routes and the additional seed 304 routes
+from the overload experiment in place, run from the repository root.
+
+```powershell
+$env:OPENBLAS_NUM_THREADS = "1"
+$env:SUMO_HOME = (Resolve-Path .venv/Lib/site-packages/sumo).Path
+.\.venv\Scripts\python.exe scripts/trace_fallback.py
+.\.venv\Scripts\python.exe -m pytest -q tests/test_movement_dqn.py
+```
+
+The script runs the full episodes in temporary directories. It checks
+the hashes, metrics and full warning records before writing the trace.
+For warning timestamp T the rows span T−299 through T, inclusive. Each
+sample is taken after the step and before the controller's next decision.
+The waiting counter runs from 1 through 300 s. SUMO reports the start
+on the following step with warning timestamp T.
+
+`link_24` is the Durbar Marg right-turn indication. It stays blank for
+seed 304. The two `short_*_halted` columns give SUMO halting counts on
+`1053862210_0` and `1053862210_1` only for seed 304. A blank means the
+quantity is outside the scope of that case. The two runs produced the
+same CSV on a second execution (SHA-256
+`da24e19777b70381dea72bc05efac186123eb3e515f486d739b64dd822d9ac56`).

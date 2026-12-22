@@ -86,3 +86,28 @@ relative to bounded DQN. Two measured events remain, both centre-bound.
 The other 35 fallback starts occurred outside the measurement window.
 The [run data](overload_runs.csv) and [event records](overload_events.csv)
 include those starts. None of these interventions eliminated spillback.
+
+### What happened during the two remaining waits
+
+We replayed both centre-bound cases under the same fallback controller
+and recorded [one sample per second](fallback_trace.csv) for each vehicle's
+last 300 seconds of waiting. Both runs reproduced the archived route hashes,
+metrics and warnings. These are synthetic SUMO observations from the same
+two cases, so they do not independently validate the policy.
+
+| Seed | Sample times (s) | Immediate receiving lane | Samples with a halted vehicle | Samples with every vehicle halted |
+|---|---|---|---:|---:|
+| 201 | 1758–2057 | `165226102#1_0` | 248/300 | 145/300 |
+| 304 | 1614–1913 | `171215516#1_1` | 300/300 | 259/300 |
+
+At Durbar Marg, right-turn link 24 had 24 protected green samples,
+29 permissive green, nine yellow and 238 red. The receiving lane had
+at least one halted vehicle in all 53 green samples. The turning vehicle
+remained within 0.14 m of the lane end. A green indication alone did
+not resolve this wait. A halted vehicle somewhere on the receiving lane
+does not establish whether its entrance was blocked.
+
+On seed 304, the immediate receiving lane held 12–14 vehicles throughout
+the wait. The 18.95 m link `1053862210` is farther downstream. The trace
+cannot identify where the queue started. The [field checks](../../../docs/corridor-field-check.md#3-lane-lengths-and-queues)
+therefore cover both the upstream queue and the short link.

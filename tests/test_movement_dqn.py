@@ -112,3 +112,28 @@ def test_scheduled_comparison(monkeypatch):
     assert sum(int(r["teleports"]) for r in rows) == int(summary["teleports"])
     assert sum(float(r["mean_delay_s"]) for r in rows) / 180 == pytest.approx(
         float(summary["mean_delay_s"]), abs=.00051)
+
+
+def test_fallback_trace_matches_measured_windows_and_downstream_counts():
+    events = [r for r in table("overload_events.csv")
+              if r["policy"] == "fallback" and r["measured"] == "1"]
+    trace = table("fallback_trace.csv")
+    assert len(trace) == 600
+    assert len(events) == 2
+    for event in events:
+        rows = [r for r in trace if r["demand"] == event["demand"]]
+        end = int(float(event["time_s"]))
+        assert [int(r["time_s"]) for r in rows] == list(range(end - 299, end + 1))
+        assert [float(r["waiting_s"]) for r in rows] == list(range(1, 301))
+        assert all(r["vehicle"] == event["vehicle"] and r["lane"] == event["lane"] for r in rows)
+        assert all(0 <= int(r["receiving_halted"]) <= int(r["receiving_vehicles"]) for r in rows)
+        if event["reason"] == "yield":
+            assert {r["receiving_lane"] for r in rows} == {"165226102#1_0"}
+            assert Counter(r["link_24"] for r in rows) == {"G": 24, "g": 29, "r": 238, "y": 9}
+            assert all(int(r["receiving_halted"]) for r in rows if r["link_24"] in ("g", "G"))
+            assert sum(int(r["receiving_halted"]) > 0 for r in rows) == 248
+        else:
+            assert event["reason"] == "jam"
+            assert {r["receiving_lane"] for r in rows} == {"171215516#1_1"}
+            assert all(r["link_24"] == "" and int(r["receiving_halted"]) > 0 for r in rows)
+            assert sum(r["receiving_halted"] == r["receiving_vehicles"] for r in rows) == 259

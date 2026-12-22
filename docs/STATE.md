@@ -31,6 +31,42 @@ Traffic research status through the M18 overload experiments
   `e87aef7`, `a4f0db5` (S1).
 
 ## Done
+- [Fallback replay](../research/results/movement/README.md#what-happened-during-the-two-remaining-waits)
+  reproduced both measured overload events and their archived metrics.
+  The receiving lanes had halted vehicles in 248 of 300 samples on seed
+  201 and all 300 on seed 304. Two executions produced identical CSVs.
+  The expanded test selection passed 394 checks. One file-provenance
+  test skipped because this Windows host disallowed symlink creation.
+- The [turning-count workflow](corridor-field-check.md#2-turning-counts)
+  prepares three visits per junction with `create-day`. Each visit has a
+  printable tally, CSV and five-cycle timing form. The [review command](corridor-field-check.md#review-the-three-visits)
+  checks the date, junction and approaches, then compares the four sampled
+  hours. Incomplete counts or police overrides prevent export. The turning-count,
+  lane survey, movement, valley, SUMO, explorer and storage tests passed all
+  325 checks. Only test fixtures and blank forms were used. Field counts and
+  calibration remain pending.
+- 2026-12-22: The [corridor field guide](corridor-field-check.md) and
+  [blank lane survey](corridor-lanes.csv) cover 12 lanes at six sites,
+  including both measured fallback event locations. The S8 geometry places
+  lane 0 on the left at these sites. Durbar Marg northbound lane 1 has
+  both left and straight connections. The survey checker verifies the
+  frozen network hash, model rows and field entries. No field observations
+  have been collected. The survey, movement, valley, SUMO, explorer and
+  storage tests passed all 299 checks.
+- 2026-12-22: [Valley build and M12](../README.md#valley-simulations) use the
+  S5b v2 network. The generator checks lane and turn permissions per vehicle
+  class. The 13 independent synthetic windows scheduled 3,650 vehicles,
+  recorded 3,586 completions by the cutoffs and wrote 293,276 vehicle-steps.
+  All 26 Parquet row counts matched the manifest. The 06:00-07:00 replay
+  with SUMO_HOME set matched both tables from the full run, where SUMO
+  warned that XML validation was disabled. This is a pipeline check only.
+- 2026-12-22: [Storage inventory](STORAGE_REPORT.md) passed with source and
+  licence entries for all 3,044 files. The 3,014 distinct hashes include
+  each asset once. The manifest records 25 matching Unity player assets and
+  five shared Mono profile copies separately. Unexpected duplicates still
+  fail the audit. The build refreshes the inventory after generating outputs.
+  The storage, valley pipeline, SUMO, valley stage and explorer suites passed
+  all 281 tests.
 - S1: audit (A1-A13 in `docs/PLAN.md`), setup files, plan.
 - S2: Documents copy reconciled (DECISIONS ADR S2); `_parse_*` fix + 71 tests (`4ae89c5`); storage target retired.
 - S3: study area pinned to the five-municipality valley, 117.948 km2 (EPSG:32645) + 500 m buffer
@@ -122,20 +158,27 @@ Traffic research status through the M18 overload experiments
 - Keep actuated as the demo default. Check downstream lane storage and turning
   behaviour against field measurements before interpreting the 3,000 veh/h stress cases.
 - External manuscript review and field validation.
-- Owner, on site: `docs/corridor-field-check.md`, now including which lanes turn where.
-- `run_m12_scenarios.py` and `ktdt.build_all` still point at the M11 net; switch when next touched.
+- On site, use the [lane survey](corridor-field-check.md#3-lane-lengths-and-queues)
+  to check the short receiving link, upstream queue and Durbar Marg right turn.
+- Confirm physical approaches at Keshar Mahal and Durbar Marg before preparing
+  [15-minute counts](corridor-field-check.md#2-turning-counts) for the two peaks
+  and an off-peak hour.
 
-## Blockers / open questions for owner
-- Push from the cloud sandbox worked on 2026-12-18 (the remote prints a "repository moved" notice
-  to the same URL).
-- GitHub reports the repo as PUBLIC, while the docs call it private. Owner to confirm. While it
-  is public, only the 8 openly licensed paper PDFs may be committed (owner chose on 2026-12-18 to
-  keep it public with 8).
-- Owner: run `research\literature_review\fetch_papers.ps1` after `git pull`, then commit the
-  licensed PDFs it downloads.
-- `src/ktdt/audit.py` and `build_all.py --target-gb` still refer to the retired 50-60 GB target;
-  clean up when those tools are next touched.
-- `assets/MANIFEST.csv` `osm_nepal_pbf` has an empty `source_url`; the owner should confirm where
-  the PBF was downloaded (Geofabrik is assumed in `data/provenance.json`, not verified).
-- Commits up to e1050df use `p.rameshwarpoudel20342074@gmail.com`; S1+ use the noreply address.
-- Keep the Documents copy (owner decides; nothing deleted).
+## Repository checks and remaining work
+
+- GitHub reports the canonical project as public. A fast-forward-only pull
+  found main current, and a push of `6219c5b` followed by fetch verified
+  the remote without the earlier relocation notice.
+- The [reference library](../research/literature_review/papers/README.md)
+  contains seven of eight approved PDFs in Git. The 32 personal-reading
+  copies remain local. Savithramma and Sumathi (2023) is still unavailable
+  through the journal PDF endpoint (HTTP 502).
+- The Nepal PBF URL is recorded in the asset manifest and dataset registry.
+  The pilot metadata, MD5 sidecar, SHA-256 pin and Geofabrik replication
+  header agree. The rolling URL now serves a different snapshot. The
+  original acquisition date remains unknown.
+- Noreply author and committer identity verified in the Desktop checkout.
+  Historical commits were preserved, including a later personal-email
+  exception at `42dba09`. Keep the Documents copy untouched.
+- [Licence review](LICENSE_REVIEW.md) remains open for any new data releases
+  and the choice of a repository licence. Vehicles Nepal remains excluded.
