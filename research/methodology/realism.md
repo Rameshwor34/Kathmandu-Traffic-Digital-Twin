@@ -175,3 +175,6 @@ Added 2026-12-22 before its runs, because R3j failed its collision bar and the c
 4. **2026-12-22, after the R3j runs. R3j failed its collision bar.** 8 of the 450 main runs had a collision, so
    the reading rule is not applied. The numbers are reported as description. Dropping the affected seeds for every
    arm was decided after seeing the results and is labelled as such.
+5. **2026-12-23, after R3k. R3k passed its gate and its bar, and the reading rule says it changes the picture.**
+   Fixed time, Webster and actuated settings sit on an edge of the range tried, which was not extended, as stated above.
+   R3j and R3k disagree on five leaders. That comparison was not planned and is described only.

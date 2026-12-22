@@ -5,6 +5,7 @@
 | R3a queue discharge | Start-up lost time is 1.66 s for the assumed mix, near the 2 s manual default | No sign that short greens were unfairly cheap. R3b was not needed |
 | R3d missed vehicles | Missing 10% or 20% of vehicles made max-pressure lose its lead in 2 and 3 of nine cases, all at 1,500 veh/h | Favoured actuated control by design. See R3h |
 | R3h both controllers miss the same vehicles | At 10% two leaders change, at 20% four, at 40% all nine | **Actuated's low regret depends on good detection** |
+| **R3k same lane counts, turns kept apart** | Passed its bar: no collision in 450 runs. Delays rise 1.6 to 8.3 times, five of nine leaders change, and max-pressure clearly overtakes actuated control in two of three cases at 2,500 veh/h | **Changes the picture.** The high-demand ranking depends on the network's lanes |
 | R3j lane counts matched to measured discharge | **Failed its collision bar** (8 of 450 runs). Delays rise 1.8 to 10.3 times and four of nine leaders change, all to max-pressure | No formal verdict. **Rankings are tied to the mapped lane counts** |
 | R3e step length | At 0.5 s steps delay falls by 9 to 47%, and one of nine leaders changes | Rankings hold by the preset rule. Absolute delays do not |
 | R3g lane widths | With lanes 3.0 to 3.5 m wide, two of nine leaders change, both toward the centre | Rankings hold by the preset rule |
@@ -92,6 +93,38 @@ Mean delay in seconds, retuned, ten seeds:
 
 **What to do with this.** Neither network is right until someone counts the lanes. Until then, the claim that
 actuated control wins at high demand holds on the mapped network only.
+
+## R3k. The same lane counts with turns kept apart
+
+R3j failed because of how its copy was built. Replayed collisions were all at Keshar Mahal: turns could leave from either
+new lane, or fan out over both, so vehicles cut across each other. The [repaired copy](apart_copy.json) keeps left turns
+in the kerb lane and right turns in the inner lane wherever a road gains lanes. Crossing paths fall from 83 to 0, as in the published network.
+The [protocol](../../../methodology/realism.md) was public at `0fdfddc` before any run.
+
+- **Bar passed.** No collision and no signal violation in 1,944 development and 450 main runs.
+- **Settings** ([values](apart_settings.json)): fixed time 170 s, coordinated 110 s, Webster s1800/m90, actuated g180/gap 5,
+  max-pressure 15 s. Fixed time, Webster and actuated sit on an edge of the range tried, so a wider range could lower their delay.
+
+Mean delay in seconds, retuned, ten seeds:
+
+| Demand | Volume | Actuated | Max-pressure | Leader before | Leader now | Actuated minus max-pressure (95%) |
+|---|---:|---:|---:|---|---|---:|
+| Balanced | 1,500 | 68 | 70 | max-pressure | **actuated** | −2 (−13 to 8) |
+| | 2,000 | 221 | 207 | actuated | **max-pressure** | 14 (−17 to 51) |
+| | 2,500 | 459 | 395 | actuated | **max-pressure** | 65 (23 to 108) |
+| North–south | 1,500 | 171 | 126 | max-pressure | max-pressure | 45 (25 to 63) |
+| | 2,000 | 373 | 401 | actuated | actuated | −27 (−67 to 8) |
+| | 2,500 | 665 | 604 | actuated | **max-pressure** | 61 (12 to 115) |
+| To centre | 1,500 | 199 | 109 | max-pressure | max-pressure | 90 (60 to 121) |
+| | 2,000 | 427 | 400 | actuated | **max-pressure** | 28 (−34 to 83) |
+| | 2,500 | 602 | 657 | actuated | actuated | −55 (−80 to −34) |
+
+- By the preset rule this **changes the picture**: at least three leaders change, and two gaps at 2,500 veh/h reverse with
+  intervals that exclude zero.
+- R3j and R3k have the same lane counts and disagree on the leader in five cases. Which turns each lane may take
+  therefore matters as well as how many lanes there are. R3j failed its bar, so this comparison is only descriptive.
+- At 2,500 veh/h about 14% of trips under actuated control and 16% under max-pressure do not finish. Those delays are lower bounds.
+- Seeds 511 to 520 were already used in R3j. The lane use is assumed. Neither network is calibrated.
 
 ## R3e. Simulation step length
 

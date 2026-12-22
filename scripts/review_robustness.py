@@ -265,6 +265,8 @@ def claims():
          ROOT / "research/evidence/capacity_check.csv", capacity(), "none"),
         ("Lane-count copy, retuned: new leaders, delay ratio range for actuated and max-pressure, runs with a collision",
          R1.parent / "r3/runs_retuned.csv", recount(), "511-520"),
+        ("Lane-count copy with turns apart: new leaders, delay ratio range for actuated and max-pressure, runs with a"
+         " collision", R1.parent / "r3/runs_apart.csv", recount("apart"), "511-520"),
     ]
     label = "simulated, synthetic demand"
     return [dict(claim_id=f"C{36 + i:03d}", claim=text, section=5,
