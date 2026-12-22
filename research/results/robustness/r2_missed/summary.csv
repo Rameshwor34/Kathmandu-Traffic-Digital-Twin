@@ -1,0 +1,10 @@
+missed_pct,tier,worst_fixed_time_s,worst_coordinated_s,worst_actuated_s,worst_max_pressure_s,worst_webster_nominal_s,smallest_worst,cases_actuated_lowest
+0,low,606.3,652.8,5.9,21.8,107.9,actuated,6
+0,medium,531.2,579.1,6.1,39.3,127.2,actuated,6
+0,high,469.8,507.4,13.2,45.2,115.9,actuated,7
+10,low,596.3,642.8,6.0,17.8,97.3,actuated,7
+10,medium,524.8,572.7,9.1,30.3,116.2,actuated,7
+10,high,463.2,500.8,10.0,38.3,111.5,actuated,7
+20,low,589.7,636.3,23.1,12.7,88.3,max_pressure,5
+20,medium,518.8,566.6,22.8,22.4,98.9,max_pressure,4
+20,high,454.1,491.7,18.6,29.2,102.9,actuated,5

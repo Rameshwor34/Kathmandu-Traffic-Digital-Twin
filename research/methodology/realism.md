@@ -124,3 +124,5 @@ control is still the low-regret choice under uncertain demand.
    trips finished at 1,500 veh/h).
 2. **2026-12-22, after the development runs. R3f is reported as failed.** All three settings had collisions,
    so none was chosen and its confirmation runs were not started. The zero-collision bar was kept.
+3. **2026-12-22, after R3i.** The rule passes at 10% and fails at 20%, so the paper's claim is limited to
+   about 10% missed. At 20% the medium tier fails by 0.4 s, which is within noise. The low tier fails by 10.4 s.

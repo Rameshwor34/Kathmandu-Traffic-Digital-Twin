@@ -52,7 +52,8 @@ check, which favours actuated by design. 180 runs, none failed. [Cases](cases.cs
 
 - Missed vehicles cost actuated control most at 2,500 veh/h: up to 39.6 s at 20% missed, against 14.2 s for max-pressure.
 - Actuated still beats max-pressure north–south at every level up to 20%.
-- **Not tested:** regret under imperfect detection, settings retuned for it, and clustered detector faults.
+- Regret under uncertain demand: see [R3i](../r2_missed/README.md).
+- **Not tested:** settings retuned for missed vehicles, and clustered detector faults.
 
 ## R3e. Simulation step length
 

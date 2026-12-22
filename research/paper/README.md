@@ -26,7 +26,7 @@ To rebuild, generate F8 using the [S8 instructions](../methodology/s8.md) at
 `pdflatex -halt-on-error draft.tex`. The source comments identify the ledger
 rows. Numeric vectors follow CSV order, with full precision in the linked tables.
 
-For R1 and R2, `python scripts/review_robustness.py` recomputes claims C036 to C065 from the raw
+For R1 and R2, `python scripts/review_robustness.py` recomputes claims C036 to C068 from the raw
 run tables without the analysis modules, then checks the ledger values and file hashes.
 `python scripts/plot_robustness.py` draws F14 and F15, which the draft also needs.
 
@@ -37,9 +37,9 @@ run tables without the analysis modules, then checks the ledger values and file 
 | No observed counts or signal timings | Priors and nominal demand are assumed | Needs field sessions (R4) |
 | One corridor | Rankings may not transfer | Second network not started. A change of study area needs approval |
 | Step length | Halving it cuts delay by 9 to 47% | Done: one of nine leaders changes ([R3e](../results/robustness/r3/)). Only one alternative step was tested |
-| Lane widths | OpenStreetMap width and lane tags conflict | Tested with 3.0 to 3.5 m lanes (R3g). Needs surveyed widths |
+| Lane counts and widths | Junction capacity is 0.49 to 1.53 times the [measured relation](../evidence/README.md) | Widths tested (R3g). Lane counts are the next check. Needs a site survey |
 | Lane-based motorcycles | 45% assumed share. Two attempts failed: gridlock (cause found), then a few collisions | A third needs a tolerance fixed in advance |
-| Imperfect detection | 20% missed changes four of nine leaders | Tested at nominal demand (R3h). Regret under missed detection and clustered faults not tested |
+| Imperfect detection | 20% missed changes four of nine leaders | Tested, including regret (R3h, R3i). The claim is limited to about 10% missed. Clustered faults and retuning not tested |
 | Prior-work search has one reader | Needed for any novelty claim | [Structured search](../literature_review/search_2026-12-22.md) done. No priority claimed. Scopus, Web of Science and TRID not searched |
 | No review by a domain expert | Current checks are automated | Owner |
 

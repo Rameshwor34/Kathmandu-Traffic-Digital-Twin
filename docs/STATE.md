@@ -7,7 +7,11 @@ Traffic research status through the M18 overload experiments
   Missed detections move max-pressure's low-demand leads to actuated. Rankings hold at 0.5 s steps
   (one of nine leaders changes, delay falls 9 to 47%) and with 3.0 to 3.5 m lanes (two change).
 - R3h: when both controllers miss the same vehicles, 10% leaves the ranking alone but 20% changes four of
-  nine leaders. Actuated's low regret is conditional on good detection.
+  nine leaders.
+- R3i: [regret with missed vehicles](../research/results/robustness/r2_missed/). Actuated stays the low-regret choice
+  at 10% missed in all three tiers, and not at 20%. 6,912 runs, none failed.
+- [Published evidence](../research/evidence/README.md): modelled junction capacity is 0.49 to 1.53 times what Kathmandu
+  measurements imply, because OSM lanes and widths disagree. Still no counts for our junctions.
 - Literature: [structured search](../research/literature_review/search_2026-12-22.md). Condition-dependent
   rankings are not new (Jayawardana 2022, Nilsson and Como 2020). The paper's claim is narrowed to match.
 - Sublane: the gridlock came from buses and trucks wider than tagged lanes, not from Durbar Marg's shape.
@@ -15,7 +19,7 @@ Traffic research status through the M18 overload experiments
   zero-collision check, so filtering is still untested. The published network is unchanged.
 - Unity: the [paper case](M20-M21.md#paper-case) replays one R2 draw under two controllers. Both
   recordings match their published metrics. Unity compilation is NOT VERIFIED.
-- R6: the [draft](../research/paper/draft.pdf) now covers R1 and R2, with claims C036 to C065
+- R6: the [draft](../research/paper/draft.pdf) now covers R1 and R2, with claims C036 to C068
   recomputed by `scripts/review_robustness.py`. Field counts are the main gap.
 - R2: [results](../research/results/robustness/r2/). 10,368 runs, none failed. A leader is
   robust in 3 of 9 cases at volume CV 0.10, and in none at 0.20 or 0.30. Actuated's
@@ -191,7 +195,8 @@ Traffic research status through the M18 overload experiments
   shared camera, queue comparison and signal links.
 
 ## Next
-- R2 regret under imperfect detection, and settings retuned for missed vehicles. Preregister both first.
+- Lane-count copy: match lanes to the measured 524 PCU/h per metre and retest rankings. Preregister first.
+- Settings retuned for missed vehicles, and clustered detector faults.
 - Yin (2008) and Zhang et al. (2010) are cited from their abstracts. Read them in full before submission.
 - Sublane, third attempt: only with a collision tolerance justified and fixed in advance, on new seeds.
 - Unity: compile in 2022.3.62f3 and run `KTDT/Install and verify replays`.

@@ -21,3 +21,14 @@ def test_zero_missed_reproduces_the_published_regret(monkeypatch):
         for arm in study.ARMS:
             assert row[f"regret_{arm}_s"] == pytest.approx(
                 published[row["tier"], row["pattern"], row["level_veh_h"], arm], abs=0.002)
+
+
+def test_published_tables_rebuild_from_the_runs(monkeypatch):
+    monkeypatch.setattr(sys, "path", [str(ROOT / "scripts"), *sys.path])
+    import run_r2_missed as study
+    cases, summary = study.analyse()
+    assert (study.OUT / "cases.csv").read_text(encoding="utf-8") == study.text(cases)
+    assert (study.OUT / "summary.csv").read_text(encoding="utf-8") == study.text(summary)
+    held = {rate: all(r["smallest_worst"] == "actuated" for r in summary if r["missed_pct"] == rate)
+            for rate in (0, 10, 20)}
+    assert held == {0: True, 10: True, 20: False}

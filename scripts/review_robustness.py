@@ -164,6 +164,35 @@ def r3():
             list(sharing.values()), cause, list(blind.values()))
 
 
+def capacity():
+    ratio = [float(r["model_pcu_h"]) / float(r["measured_law_pcu_h"])
+             for r in read(ROOT / "research/evidence/capacity_check.csv")]
+    return [round(min(ratio), 2), round(max(ratio), 2), sum(v > 1.5 for v in ratio), len(ratio)]
+
+
+def missed():
+    """Largest mean regret of actuated and max-pressure when both miss the same vehicles, by tier."""
+    out = {}
+    for rate in (10, 20):
+        worst = []
+        for tier in ("low", "medium", "high"):
+            table = defaultdict(list)
+            for path, keep in ((R2 / f"runs_{tier}.csv", ("fixed_time", "coordinated", "webster_nominal")),
+                               (R2.parent / f"r2_missed/runs_{rate}_{tier}.csv", ("actuated", "max_pressure"))):
+                for r in read(path):
+                    if r["arm"] in keep:
+                        table[r["pattern"], r["level_veh_h"], int(r["draw"]), r["arm"]].append(float(r["mean_delay_s"]))
+            lost = defaultdict(list)
+            for (p, level, d, arm), v in table.items():
+                best = min(np.mean(table[p, level, d, a]) for a in FIVE)
+                lost[arm, p, level].append(np.mean(v) - best)
+            top = {a: max(np.mean(v) for k, v in lost.items() if k[0] == a) for a in FIVE}
+            worst.append([round(float(top["actuated"]), 1), round(float(top["max_pressure"]), 1),
+                          min(top, key=top.get)])
+        out[rate] = worst
+    return out
+
+
 def claims():
     a, b = r1(), r2()
     (discharge, detection, whole, sharing, cause, blind), r3_folder = r3(), R1.parent / "r3"
@@ -210,6 +239,11 @@ def claims():
         *[(f"Both controllers miss the same {rate}%: leader changes of nine, and actuated minus max-pressure (s)"
            " to centre at 2500", r3_folder / f"runs_actuated{rate}.csv", v, "511-520")
           for rate, v in zip((10, 20, 40), blind)],
+        *[(f"Both controllers miss {rate}%: largest mean regret of actuated and max-pressure, and the arm with the"
+           " smallest, by tier", R2.parent / f"r2_missed/runs_{rate}_medium.csv", v, s2)
+          for rate, v in missed().items()],
+        ("Modelled over measured-law junction capacity: smallest, largest and number of approaches above 1.5",
+         ROOT / "research/evidence/capacity_check.csv", capacity(), "none"),
     ]
     label = "simulated, synthetic demand"
     return [dict(claim_id=f"C{36 + i:03d}", claim=text, section=5,
