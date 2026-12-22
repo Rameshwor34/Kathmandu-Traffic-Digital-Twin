@@ -4,7 +4,10 @@
 |---|---|---|
 | R3a queue discharge | Start-up lost time is 1.66 s for the assumed mix, near the 2 s manual default | No sign that short greens were unfairly cheap. R3b was not needed |
 | R3d missed vehicles | Missing 10% or 20% of vehicles made max-pressure lose its lead in 2 and 3 of nine cases, all at 1,500 veh/h | Strengthens the case for actuated control |
-| R3c motorcycle filtering | **Failed experiment.** The sublane model gridlocks this network | None. The question stays open |
+| R3e step length | At 0.5 s steps delay falls by 9 to 47%, and one of nine leaders changes | Rankings hold by the preset rule. Absolute delays do not |
+| R3g lane widths | With lanes 3.0 to 3.5 m wide, two of nine leaders change, both toward the centre | Rankings hold by the preset rule |
+| R3c motorcycle filtering | **Failed experiment.** Buses and trucks jam in lanes narrower than they are | None |
+| R3f second attempt | **Failed its validity check.** The gridlock is gone, but a few collisions remain | None. The question stays open |
 
 Exploratory, synthetic demand. [Protocol](../../../methodology/realism.md).
 
@@ -35,7 +38,55 @@ Every change is from max-pressure to actuated at 1,500 veh/h. So max-pressure's 
 low demand depends on detecting nearly all vehicles. Actuated detectors stayed perfect in this
 check, which favours actuated by design. 180 runs, none failed. [Cases](cases.csv).
 
-## R3c. Why the filtering result is not used
+## R3e. Simulation step length
+
+Validity check passed: no collisions, no signal violations, and every trip in the checked runs finished.
+450 runs at 0.5 s, same seeds and routes as the baseline.
+
+| Controller | Delay change over nine cases |
+|---|---:|
+| Fixed time | −9% to −42% |
+| Coordinated | −11% to −47% |
+| Webster | −13% to −42% |
+| Actuated | −12% to −26% |
+| Max-pressure | −13% to −27% |
+
+- The leader is the same in eight of nine cases. Toward the centre at 2,000 veh/h it moves from actuated
+  to max-pressure, 1.8 s apart (95% interval 0.2 to 3.3 s). Mean tau-b is 0.93.
+- Every delay in this study is tied to its one-second step. **Compare controllers, and do not read the delays as
+  predictions.** Which step is closer to Kathmandu is unknown without field data.
+
+## R3g. Lane widths
+
+OpenStreetMap width and lane tags disagree on this corridor. One road is tagged 9 m with four
+lanes (2.25 m each), another 14 m with two (7 m each). The [copy](width_copy.json) sets tagged lanes
+to between 3.0 and 3.5 m, an assumption and not a survey. Roads, movements and signals are unchanged.
+
+- Validity check passed. 450 runs, no collisions.
+- Two leaders change from actuated to max-pressure, both toward the centre: at 2,000 veh/h (0.4 s apart) and
+  2,500 veh/h (7.1 s apart). Both intervals include zero. Mean tau-b is 0.93.
+- Delay changes range from −7% to +63%. The largest is Webster north–south at 2,500 veh/h, 99 s more.
+- Leaving out seed 511, which was used in the diagnosis, gives the same leaders.
+
+R1 already left actuated against max-pressure unresolved toward the centre at 2,500 veh/h. This is
+the same weak spot, so surveyed lane widths matter most there.
+
+## R3f. Second attempt at filtering
+
+Development seeds 501 to 506 at 1,500 veh/h, 54 runs and 40,515 trips per setting, on the lane-width copy:
+
+| Setting | Collision involvements | Teleports | Unfinished trips |
+|---|---:|---:|---:|
+| All types free to move sideways | 14 | 22 | 0 |
+| Only motorcycles free | 8 | 30 | 0 |
+| All types keep to the lane centre | 40 | 31 | 0 |
+
+The check allowed no collisions, so no setting was accepted and the 450 confirmation runs were **not
+run**. Lanes at least as wide as the vehicles remove the gridlock (44 s against 1,223 s), which confirms the cause. A
+further attempt needs a tolerance justified and fixed in advance, and new development seeds.
+[Runs](runs_choose.csv).
+
+## R3c. Why the first filtering result is not used
 
 By the reading rule R3c "changes the picture", with seven of nine leaders different. **We do not
 accept that as evidence.** Mean delay rose from 41 to 56 s to more than 1,100 s for the better
@@ -47,11 +98,11 @@ baseline had no collisions. That is a broken simulation, not filtering traffic.
 - Turning on 0.8 m lateral resolution alone causes the gridlock. The Chennai values are not the
   cause, and limiting them to motorcycles does not help.
 - One seed at 0.5 s and at 0.25 s steps still gridlocked (1,178 and 1,171 s).
-- The first blocked vehicles were inside the Durbar Marg junction, about two minutes into the run.
-  Its merged geometry is the first place to look.
-
-In that probe the lane-based model gave 45.2, 37.9 and 36.0 s at 1.0, 0.5 and 0.25 s steps for one
-seed. Absolute delay therefore depends on the step length. Whether rankings do is untested.
+- The first vehicle to stop is a 2.5 m bus at the end of a 2.25 m turning lane at Durbar Marg, with a clear
+  road ahead. **Vehicles wider than their lane cause the gridlock.** Narrowing only buses and trucks to
+  2.2 m cut mean delay from 1,223 to 73 s over three seeds.
+- An earlier version of this page suspected the junction's merged geometry. That was wrong. Removing any
+  one of its turning movements did not clear the gridlock.
 
 The runs are kept: [`runs_sublane.csv`](runs_sublane.csv). `python scripts/analyse_r3.py` rebuilds
 the tables.

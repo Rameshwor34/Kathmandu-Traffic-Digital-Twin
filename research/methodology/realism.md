@@ -89,3 +89,5 @@ diagnosis with one arm, so results are also reported without it. Webster timings
    demand the baseline clears freely, so the rule's answer is recorded but not used. A new attempt
    needs a repaired junction and a stated validity check first (for example no collisions, and all
    trips finished at 1,500 veh/h).
+2. **2026-12-22, after the development runs. R3f is reported as failed.** All three settings had collisions,
+   so none was chosen and its confirmation runs were not started. The zero-collision bar was kept.

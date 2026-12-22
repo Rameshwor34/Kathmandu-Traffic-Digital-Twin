@@ -132,12 +132,30 @@ def r3():
             if min(means, key=means.get) != before:
                 lost.append(c[1])
         changed.append([len(lost), sorted(set(lost))])
-    return [float(mix["startup_lost_time_s"]), int(mix["saturation_flow_veh_h"])], changed
+    whole = []
+    for name in ("step05", "widths"):
+        new = defaultdict(list)
+        for r in read(folder / f"runs_{name}.csv"):
+            new[r["pattern"], int(r["level_veh_h"]), r["family"]].append(float(r["mean_delay_s"]))
+        lead = [[min((k for k in d if k[:2] == c), key=lambda k: np.mean(d[k]))[2] for c in cells] for d in (base, new)]
+        share = [100 * (np.mean(v) / np.mean(base[k]) - 1) for k, v in new.items()]
+        whole.append([[f"{c[0]} {c[1]}" for c, x, y in zip(cells, *lead) if x != y],
+                      [round(float(min(share)), 1), round(float(max(share)), 1)]])
+    sharing = defaultdict(lambda: [0, 0])
+    for r in read(folder / "runs_choose.csv"):
+        sharing[r["sharing"]][0] += int(r["collisions"])
+        sharing[r["sharing"]][1] += int(r["cohort"])
+    probe = defaultdict(list)
+    for r in read(folder / "sublane_diagnosis.csv"):
+        probe[r["variant"]].append(float(r["mean_delay_s"]))
+    cause = [round(float(np.mean(probe[k]))) for k in ("resolution_only", "narrow_bus_truck", "copy_resolution_only")]
+    return ([float(mix["startup_lost_time_s"]), int(mix["saturation_flow_veh_h"])], changed, whole,
+            list(sharing.values()), cause)
 
 
 def claims():
     a, b = r1(), r2()
-    (discharge, detection), r3_folder = r3(), R1.parent / "r3"
+    (discharge, detection, whole, sharing, cause), r3_folder = r3(), R1.parent / "r3"
     case = ("to_centre", 2000)
     high = b["high"]
     conf, dev, sel, plat = (R1 / n for n in ("confirmation.csv", "development.csv", "selection.json",
@@ -170,6 +188,14 @@ def claims():
          r3_folder / "runs_detect10.csv", detection[0], "511-520"),
         ("Leader changes of nine and their demand levels when max-pressure misses 20% of vehicles",
          r3_folder / "runs_detect20.csv", detection[1], "511-520"),
+        ("0.5 s steps: cases of nine with a new leader, and smallest and largest delay change (%) over arms and cases",
+         r3_folder / "runs_step05.csv", whole[0], "511-520"),
+        ("Lane widths of 3.0 to 3.5 m: cases with a new leader, and range of delay change (%)",
+         r3_folder / "runs_widths.csv", whole[1], "511-520"),
+        ("Lane sharing on the width copy at 1500 veh/h: collision count and trips, by setting from most to least free",
+         r3_folder / "runs_choose.csv", sharing, "501-506"),
+        ("Sublane mean delay (s): as built, with buses and trucks 2.2 m wide, and on the width copy",
+         r3_folder / "sublane_diagnosis.csv", cause, "511-513"),
     ]
     label = "simulated, synthetic demand"
     return [dict(claim_id=f"C{36 + i:03d}", claim=text, section=5,

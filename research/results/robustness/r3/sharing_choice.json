@@ -1,0 +1,19 @@
+{
+ "chosen": null,
+ "seeds": [
+  501,
+  506
+ ],
+ "candidates": {
+  "all_free": {
+   "*": "laneChangeModel=\"SL2015\" latAlignment=\"arbitrary\" minGapLat=\"0.5\""
+  },
+  "motorcycles_free": {
+   "*": "laneChangeModel=\"SL2015\" latAlignment=\"center\" minGapLat=\"0.5\"",
+   "motorcycle": "laneChangeModel=\"SL2015\" latAlignment=\"arbitrary\" minGapLat=\"0.5\""
+  },
+  "all_centred": {
+   "*": "laneChangeModel=\"SL2015\" latAlignment=\"center\" minGapLat=\"0.5\""
+  }
+ }
+}

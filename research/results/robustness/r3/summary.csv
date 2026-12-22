@@ -2,3 +2,5 @@ condition,cases,leaders_changed,gaps_flipped,mean_tau_b,validity,changes_the_pic
 sublane,9,7,3,-0.4889,not set,yes
 detect10,9,2,1,0.9556,not set,no
 detect20,9,3,1,0.8889,not set,yes
+step05,9,1,1,0.9333,pass,no
+widths,9,2,0,0.9333,pass,no

@@ -13,10 +13,10 @@ def test_ledger_matches_recomputation_and_every_new_claim_is_cited(monkeypatch):
 
     with (ROOT / "research/paper/claims.csv").open(encoding="utf-8", newline="") as stream:
         ledger = {r["claim_id"]: r for r in csv.DictReader(stream)}
-    assert len(ledger) == 58
+    assert len(ledger) == 62
     for row in review.claims():
         assert {k: str(v) for k, v in row.items()} == ledger[row["claim_id"]]
     draft = (ROOT / "research/paper/draft.tex").read_text(encoding="utf-8")
     cited = set(re.findall(r"C\d{3}", draft))
     assert cited <= set(ledger)
-    assert {f"C{i:03d}" for i in range(36, 59)} <= cited
+    assert {f"C{i:03d}" for i in range(36, 63)} <= cited

@@ -17,3 +17,12 @@ full_r3c,513,1148.19,525,223,0,75,36
 motorcycles_only,511,1168.961,388,380,9,79,56
 motorcycles_only,512,1358.02,442,311,0,134,42
 motorcycles_only,513,895.699,505,243,0,61,32
+narrow_bus_truck,511,49.154,777,0,0,4,8
+narrow_bus_truck,512,67.042,753,0,0,6,6
+narrow_bus_truck,513,101.806,748,0,0,13,6
+copy_resolution_only,511,43.066,777,0,0,0,0
+copy_resolution_only,512,44.173,753,0,0,1,2
+copy_resolution_only,513,44.37,748,0,0,3,6
+copy_full_r3c,511,82.058,777,0,0,3,0
+copy_full_r3c,512,46.974,753,0,0,0,0
+copy_full_r3c,513,44.871,748,0,0,0,0
