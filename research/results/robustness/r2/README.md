@@ -1,15 +1,22 @@
 # R2. Does the controller ranking survive uncertain demand?
 
-**Medium and high tiers. The low tier is part of the design and is still to come.**
-Sections describe the medium tier unless they say otherwise.
+**A robust leader disappears as demand uncertainty grows, but actuated control stays a
+low-regret choice.** All three tiers of the design are complete.
 
-**No controller is robustly best, but actuated control is a low-regret choice.** Under
-assumed demand uncertainty (volume CV 0.20), no leader met the preregistered bar in any of the
-nine cases. Actuated control still averaged at most 6.1 s of regret in every case.
+| Demand uncertainty | Volume CV | Cases with a robust leader | Largest mean regret, actuated | Largest, max-pressure | Largest, Webster (nominal plan) |
+|---|---:|---:|---:|---:|---:|
+| Low | 0.10 | 3 of 9 | 5.9 s | 21.8 s | 107.9 s |
+| Medium | 0.20 | 0 of 9 | 6.1 s | 39.3 s | 127.2 s |
+| High | 0.30 | 0 of 9 | 13.2 s | 45.2 s | 115.9 s |
+
+The three robust cases are max-pressure at 1,500 veh/h (balanced and toward centre) and actuated
+at 2,500 veh/h (north-south). Each was best in 31 of 32 draws. The largest regrets fall in
+different cases for different controllers.
 
 All demand and all priors are synthetic assumptions. No observed counts were used.
-[Protocol](../../../methodology/robustness.md). 3,456 runs: 9 cases, 32 demand draws, 2
-seeds, 6 arms. None failed or was dropped.
+[Protocol](../../../methodology/robustness.md). Each tier has 3,456 runs: 9 cases, 32 demand
+draws, 2 seeds, 6 arms. None of the 10,368 runs failed or was dropped. The tables below
+describe the medium tier unless they say otherwise.
 
 ## Leaders (Webster planned on the nominal case)
 
@@ -30,6 +37,28 @@ seeds, 6 arms. None failed or was dropped.
 Toward centre at 1,500 veh/h missed the bar narrowly, with 30 of 32 draws. The leader was the
 same in both halves of the draws in all nine cases. "Not robust" partly reflects 32 draws: it
 says the evidence is short of the bar, not that the leader is wrong.
+
+## Low tier (volume CV 0.10)
+
+| Pattern | Vehicles/h | Leader | Best in draws | Robust | Actuated regret (s) | Max-pressure regret (s) |
+|---|---:|---|---:|---|---:|---:|
+| Balanced | 1,500 | max-pressure | 97% | yes | 2.9 | 0.0 |
+| Balanced | 2,000 | actuated | 75% | no | 0.4 | 3.7 |
+| Balanced | 2,500 | actuated | 91% | no | 0.2 | 21.8 |
+| North-south | 1,500 | max-pressure | 63% | no | 1.0 | 0.7 |
+| North-south | 2,000 | actuated | 84% | no | 0.2 | 4.7 |
+| North-south | 2,500 | actuated | 97% | yes | 0.0 | 19.4 |
+| Toward centre | 1,500 | max-pressure | 97% | yes | 5.9 | 0.1 |
+| Toward centre | 2,000 | max-pressure | 59% | no | 2.6 | 2.6 |
+| Toward centre | 2,500 | actuated | 88% | no | 0.7 | 18.9 |
+
+Planning Webster on the nominal case cost at most 11.7 s on average, and four of nine intervals
+exclude zero. The tier had 2,864 measured teleports, 71,469 unfinished and 31,358 never-inserted
+trips, with no collisions or signal violations.
+
+One prepare step was interrupted and overlapped a second one. That partial folder was
+discarded. All 288 draws were then generated twice, and every route file and flow
+table matched before any low-tier run.
 
 ## High tier (volume CV 0.30)
 
@@ -101,7 +130,7 @@ nine exclude zero. Correct flows did not make Webster the leader in any case.
 
 ## Files
 
-Runs ([medium](runs_medium.csv), [high](runs_high.csv)) · draws ([medium](draws_medium.csv), [high](draws_high.csv)) · [leaders](leaders.csv) · [arms](arms.csv) ·
+Runs ([low](runs_low.csv), [medium](runs_medium.csv), [high](runs_high.csv)) · draws ([low](draws_low.csv), [medium](draws_medium.csv), [high](draws_high.csv)) · [leaders](leaders.csv) · [arms](arms.csv) ·
 [pairs](pairs.csv) · [information](information.csv) · [distance](distance.csv)
 
 `python scripts/analyse_r2.py` rebuilds every table without SUMO and compares it.
