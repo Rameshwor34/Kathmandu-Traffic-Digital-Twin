@@ -1,0 +1,190 @@
+tier,pattern,level_veh_h,quantity,draw_variance,seed_variance,draw_share
+medium,balanced,1500,fixed_time,4509.986,169.45,0.9638
+medium,balanced,1500,coordinated,8023.217,862.117,0.903
+medium,balanced,1500,actuated,20.637,2.617,0.8875
+medium,balanced,1500,max_pressure,39.566,8.158,0.8291
+medium,balanced,1500,webster_nominal,1196.857,106.916,0.918
+medium,balanced,1500,webster_informed,59.363,9.252,0.8652
+medium,balanced,1500,fixed_time - coordinated,944.597,802.274,0.5407
+medium,balanced,1500,fixed_time - actuated,4029.714,162.889,0.9611
+medium,balanced,1500,fixed_time - max_pressure,3810.818,179.855,0.9549
+medium,balanced,1500,fixed_time - webster_nominal,4483.408,334.643,0.9305
+medium,balanced,1500,fixed_time - webster_informed,3885.946,179.337,0.9559
+medium,balanced,1500,coordinated - actuated,7358.583,872.927,0.894
+medium,balanced,1500,coordinated - max_pressure,7051.451,900.509,0.8868
+medium,balanced,1500,coordinated - webster_nominal,7285.855,947.611,0.8849
+medium,balanced,1500,coordinated - webster_informed,7227.759,848.11,0.895
+medium,balanced,1500,actuated - max_pressure,4.821,6.605,0.4219
+medium,balanced,1500,actuated - webster_nominal,1016.225,105.509,0.9059
+medium,balanced,1500,actuated - webster_informed,14.658,12.029,0.5493
+medium,balanced,1500,max_pressure - webster_nominal,1023.84,108.59,0.9041
+medium,balanced,1500,max_pressure - webster_informed,4.403,15.292,0.2236
+medium,balanced,1500,webster_nominal - webster_informed,1013.634,110.222,0.9019
+medium,balanced,2000,fixed_time,26870.509,3094.705,0.8967
+medium,balanced,2000,coordinated,36340.214,3193.101,0.9192
+medium,balanced,2000,actuated,722.46,92.731,0.8862
+medium,balanced,2000,max_pressure,3569.489,301.153,0.9222
+medium,balanced,2000,webster_nominal,2368.6,345.513,0.8727
+medium,balanced,2000,webster_informed,3011.693,708.737,0.8095
+medium,balanced,2000,fixed_time - coordinated,428.225,1861.503,0.187
+medium,balanced,2000,fixed_time - actuated,20697.74,2713.808,0.8841
+medium,balanced,2000,fixed_time - max_pressure,16292.303,2642.129,0.8605
+medium,balanced,2000,fixed_time - webster_nominal,16347.475,2598.49,0.8628
+medium,balanced,2000,fixed_time - webster_informed,16600.344,2901.835,0.8512
+medium,balanced,2000,coordinated - actuated,29415.503,2709.101,0.9157
+medium,balanced,2000,coordinated - max_pressure,24256.215,2573.239,0.9041
+medium,balanced,2000,coordinated - webster_nominal,24541.527,2577.813,0.9049
+medium,balanced,2000,coordinated - webster_informed,24840.673,2646.037,0.9037
+medium,balanced,2000,actuated - max_pressure,1099.312,75.745,0.9355
+medium,balanced,2000,actuated - webster_nominal,565.276,111.7,0.835
+medium,balanced,2000,actuated - webster_informed,824.673,319.648,0.7207
+medium,balanced,2000,max_pressure - webster_nominal,400.294,72.071,0.8474
+medium,balanced,2000,max_pressure - webster_informed,53.596,116.178,0.3157
+medium,balanced,2000,webster_nominal - webster_informed,167.786,130.089,0.5633
+medium,balanced,2500,fixed_time,59428.218,3153.6,0.9496
+medium,balanced,2500,coordinated,56504.984,3683.759,0.9388
+medium,balanced,2500,actuated,19721.102,1549.957,0.9271
+medium,balanced,2500,max_pressure,26980.654,954.037,0.9658
+medium,balanced,2500,webster_nominal,27253.771,403.408,0.9854
+medium,balanced,2500,webster_informed,28393.392,596.017,0.9794
+medium,balanced,2500,fixed_time - coordinated,1375.891,1537.118,0.4723
+medium,balanced,2500,fixed_time - actuated,26273.761,4970.902,0.8409
+medium,balanced,2500,fixed_time - max_pressure,21482.75,3257.868,0.8683
+medium,balanced,2500,fixed_time - webster_nominal,19836.689,3231.661,0.8599
+medium,balanced,2500,fixed_time - webster_informed,20208.67,3461.025,0.8538
+medium,balanced,2500,coordinated - actuated,25698.871,5046.796,0.8359
+medium,balanced,2500,coordinated - max_pressure,21501.075,3170.574,0.8715
+medium,balanced,2500,coordinated - webster_nominal,20484.399,3893.873,0.8403
+medium,balanced,2500,coordinated - webster_informed,20975.219,4091.022,0.8368
+medium,balanced,2500,actuated - max_pressure,1789.773,1905.79,0.4843
+medium,balanced,2500,actuated - webster_nominal,2013.906,957.241,0.6778
+medium,balanced,2500,actuated - webster_informed,2375.059,759.567,0.7577
+medium,balanced,2500,max_pressure - webster_nominal,424.357,822.218,0.3404
+medium,balanced,2500,max_pressure - webster_informed,217.09,944.843,0.1868
+medium,balanced,2500,webster_nominal - webster_informed,419.385,240.192,0.6358
+medium,north_south,1500,fixed_time,11719.26,376.139,0.9689
+medium,north_south,1500,coordinated,17431.006,701.968,0.9613
+medium,north_south,1500,actuated,37.332,4.724,0.8877
+medium,north_south,1500,max_pressure,76.333,6.297,0.9238
+medium,north_south,1500,webster_nominal,1640.739,120.383,0.9316
+medium,north_south,1500,webster_informed,141.395,64.767,0.6858
+medium,north_south,1500,fixed_time - coordinated,595.775,446.439,0.5716
+medium,north_south,1500,fixed_time - actuated,10581.869,334.286,0.9694
+medium,north_south,1500,fixed_time - max_pressure,10222.803,363.479,0.9657
+medium,north_south,1500,fixed_time - webster_nominal,5219.93,398.193,0.9291
+medium,north_south,1500,fixed_time - webster_informed,9373.481,405.122,0.9586
+medium,north_south,1500,coordinated - actuated,16023.917,635.761,0.9618
+medium,north_south,1500,coordinated - max_pressure,15577.171,674.764,0.9585
+medium,north_south,1500,coordinated - webster_nominal,9670.186,498.25,0.951
+medium,north_south,1500,coordinated - webster_informed,14627.511,713.596,0.9535
+medium,north_south,1500,actuated - max_pressure,8.666,7.756,0.5277
+medium,north_south,1500,actuated - webster_nominal,1271.859,110.483,0.9201
+medium,north_south,1500,actuated - webster_informed,31.844,63.381,0.3344
+medium,north_south,1500,max_pressure - webster_nominal,1164.46,116.756,0.9089
+medium,north_south,1500,max_pressure - webster_informed,13.972,56.597,0.198
+medium,north_south,1500,webster_nominal - webster_informed,847.189,74.161,0.9195
+medium,north_south,2000,fixed_time,29927.004,3948.059,0.8835
+medium,north_south,2000,coordinated,35696.473,2830.994,0.9265
+medium,north_south,2000,actuated,211.897,86.384,0.7104
+medium,north_south,2000,max_pressure,538.182,469.301,0.5342
+medium,north_south,2000,webster_nominal,4026.673,360.833,0.9178
+medium,north_south,2000,webster_informed,3487.225,250.707,0.9329
+medium,north_south,2000,fixed_time - coordinated,601.028,1577.415,0.2759
+medium,north_south,2000,fixed_time - actuated,25580.221,3172.473,0.8897
+medium,north_south,2000,fixed_time - max_pressure,23269.158,2424.784,0.9056
+medium,north_south,2000,fixed_time - webster_nominal,17000.005,3950.882,0.8114
+medium,north_south,2000,fixed_time - webster_informed,19693.481,2843.399,0.8738
+medium,north_south,2000,coordinated - actuated,31073.646,2332.445,0.9302
+medium,north_south,2000,coordinated - max_pressure,28725.547,1933.983,0.9369
+medium,north_south,2000,coordinated - webster_nominal,22059.902,2796.273,0.8875
+medium,north_south,2000,coordinated - webster_informed,24846.696,2152.022,0.9203
+medium,north_south,2000,actuated - max_pressure,104.768,166.629,0.386
+medium,north_south,2000,actuated - webster_nominal,2399.211,390.869,0.8599
+medium,north_south,2000,actuated - webster_informed,2110.663,123.227,0.9448
+medium,north_south,2000,max_pressure - webster_nominal,1865.539,738.132,0.7165
+medium,north_south,2000,max_pressure - webster_informed,1796.664,186.055,0.9062
+medium,north_south,2000,webster_nominal - webster_informed,526.499,412.36,0.5608
+medium,north_south,2500,fixed_time,87144.653,5781.279,0.9378
+medium,north_south,2500,coordinated,79348.948,2702.885,0.9671
+medium,north_south,2500,actuated,20296.254,1666.482,0.9241
+medium,north_south,2500,max_pressure,28489.157,3481.08,0.8911
+medium,north_south,2500,webster_nominal,33879.554,1502.663,0.9575
+medium,north_south,2500,webster_informed,29000.876,2405.402,0.9234
+medium,north_south,2500,fixed_time - coordinated,294.785,4068.62,0.0676
+medium,north_south,2500,fixed_time - actuated,44682.321,7309.636,0.8594
+medium,north_south,2500,fixed_time - max_pressure,33248.182,8217.927,0.8018
+medium,north_south,2500,fixed_time - webster_nominal,22123.116,6922.453,0.7617
+medium,north_south,2500,fixed_time - webster_informed,23913.531,6804.806,0.7785
+medium,north_south,2500,coordinated - actuated,41186.176,3544.53,0.9208
+medium,north_south,2500,coordinated - max_pressure,30813.818,5703.706,0.8438
+medium,north_south,2500,coordinated - webster_nominal,23130.391,3213.093,0.878
+medium,north_south,2500,coordinated - webster_informed,24275.35,4238.311,0.8514
+medium,north_south,2500,actuated - max_pressure,5516.802,1882.274,0.7456
+medium,north_south,2500,actuated - webster_nominal,8341.655,2326.394,0.7819
+medium,north_south,2500,actuated - webster_informed,7305.118,1590.299,0.8212
+medium,north_south,2500,max_pressure - webster_nominal,6008.975,4204.106,0.5884
+medium,north_south,2500,max_pressure - webster_informed,5172.076,1579.877,0.766
+medium,north_south,2500,webster_nominal - webster_informed,332.821,2267.952,0.128
+medium,to_centre,1500,fixed_time,11952.928,900.33,0.93
+medium,to_centre,1500,coordinated,20260.832,1919.487,0.9135
+medium,to_centre,1500,actuated,25.17,3.786,0.8692
+medium,to_centre,1500,max_pressure,61.545,4.409,0.9332
+medium,to_centre,1500,webster_nominal,180.299,30.313,0.8561
+medium,to_centre,1500,webster_informed,31.427,8.013,0.7968
+medium,to_centre,1500,fixed_time - coordinated,2066.872,894.907,0.6978
+medium,to_centre,1500,fixed_time - actuated,10938.101,871.327,0.9262
+medium,to_centre,1500,fixed_time - max_pressure,10447.867,847.905,0.9249
+medium,to_centre,1500,fixed_time - webster_nominal,9240.586,635.114,0.9357
+medium,to_centre,1500,fixed_time - webster_informed,10976.961,778.724,0.9338
+medium,to_centre,1500,coordinated - actuated,18879.311,1874.881,0.9097
+medium,to_centre,1500,coordinated - max_pressure,18234.001,1848.199,0.908
+medium,to_centre,1500,coordinated - webster_nominal,16675.885,1667.667,0.9091
+medium,to_centre,1500,coordinated - webster_informed,18889.394,1793.592,0.9133
+medium,to_centre,1500,actuated - max_pressure,9.937,5.192,0.6568
+medium,to_centre,1500,actuated - webster_nominal,72.324,29.102,0.7131
+medium,to_centre,1500,actuated - webster_informed,3.251,7.188,0.3114
+medium,to_centre,1500,max_pressure - webster_nominal,41.892,27.318,0.6053
+medium,to_centre,1500,max_pressure - webster_informed,10.093,6.194,0.6197
+medium,to_centre,1500,webster_nominal - webster_informed,85.295,16.714,0.8362
+medium,to_centre,2000,fixed_time,54666.635,2266.406,0.9602
+medium,to_centre,2000,coordinated,58762.089,3381.454,0.9456
+medium,to_centre,2000,actuated,751.16,154.14,0.8297
+medium,to_centre,2000,max_pressure,2013.052,308.156,0.8672
+medium,to_centre,2000,webster_nominal,3281.976,436.98,0.8825
+medium,to_centre,2000,webster_informed,2186.629,228.907,0.9052
+medium,to_centre,2000,fixed_time - coordinated,2207.07,1127.575,0.6619
+medium,to_centre,2000,fixed_time - actuated,44828.733,2049.68,0.9563
+medium,to_centre,2000,fixed_time - max_pressure,39756.745,2035.058,0.9513
+medium,to_centre,2000,fixed_time - webster_nominal,36047.319,1823.904,0.9518
+medium,to_centre,2000,fixed_time - webster_informed,39792.708,2224.13,0.9471
+medium,to_centre,2000,coordinated - actuated,49598.567,3008.539,0.9428
+medium,to_centre,2000,coordinated - max_pressure,44970.314,2906.369,0.9393
+medium,to_centre,2000,coordinated - webster_nominal,41709.948,2711.664,0.939
+medium,to_centre,2000,coordinated - webster_informed,45072.581,3143.65,0.9348
+medium,to_centre,2000,actuated - max_pressure,257.897,176.541,0.5936
+medium,to_centre,2000,actuated - webster_nominal,1045.074,148.967,0.8752
+medium,to_centre,2000,actuated - webster_informed,243.005,315.501,0.4351
+medium,to_centre,2000,max_pressure - webster_nominal,533.924,208.299,0.7194
+medium,to_centre,2000,max_pressure - webster_informed,27.37,205.613,0.1175
+medium,to_centre,2000,webster_nominal - webster_informed,212.473,428.63,0.3314
+medium,to_centre,2500,fixed_time,74689.526,3646.789,0.9534
+medium,to_centre,2500,coordinated,58494.558,3365.882,0.9456
+medium,to_centre,2500,actuated,26953.26,1300.603,0.954
+medium,to_centre,2500,max_pressure,39499.574,735.875,0.9817
+medium,to_centre,2500,webster_nominal,25058.088,1085.16,0.9585
+medium,to_centre,2500,webster_informed,28701.744,600.684,0.9795
+medium,to_centre,2500,fixed_time - coordinated,1341.477,1468.542,0.4774
+medium,to_centre,2500,fixed_time - actuated,31620.687,2797.243,0.9187
+medium,to_centre,2500,fixed_time - max_pressure,27534.722,2599.773,0.9137
+medium,to_centre,2500,fixed_time - webster_nominal,26019.434,3540.398,0.8802
+medium,to_centre,2500,fixed_time - webster_informed,28057.483,2776.592,0.91
+medium,to_centre,2500,coordinated - actuated,25598.324,2449.72,0.9127
+medium,to_centre,2500,coordinated - max_pressure,23490.656,2582.252,0.901
+medium,to_centre,2500,coordinated - webster_nominal,19753.649,4249.59,0.823
+medium,to_centre,2500,coordinated - webster_informed,22387.871,3066.992,0.8795
+medium,to_centre,2500,actuated - max_pressure,3436.075,560.981,0.8597
+medium,to_centre,2500,actuated - webster_nominal,1330.13,1159.938,0.5342
+medium,to_centre,2500,actuated - webster_informed,438.412,559.297,0.4394
+medium,to_centre,2500,max_pressure - webster_nominal,2774.914,1004.292,0.7343
+medium,to_centre,2500,max_pressure - webster_informed,3331.381,256.411,0.9285
+medium,to_centre,2500,webster_nominal - webster_informed,1072.81,685.362,0.6102

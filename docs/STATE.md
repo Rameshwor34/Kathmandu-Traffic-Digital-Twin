@@ -3,6 +3,8 @@
 Traffic research status through the M18 overload experiments
 
 ## HEAD
+- R2 medium tier: [results](../research/results/robustness/r2/). 3,456 runs, none failed. No
+  leader is robust in any of nine cases. Actuated has at most 6.1 s mean regret in each.
 - R1: [results](../research/results/robustness/r1/). Actuated beat max-pressure in five of six
   preregistered tests after retuning, and toward centre at 2,500 veh/h is unresolved.
   The leader changed in five of 15 conditions. 4,698 development, 216 plateau and
@@ -11,7 +13,6 @@ Traffic research status through the M18 overload experiments
   `sumo-data==1.29.0` (the 1.29.0.1 data wheel breaks libsumo on Linux).
 - R0: [preregistration of R1 and R2](../research/methodology/robustness.md) and five
   recent papers in [excluded.md](../research/literature_review/excluded.md#recent-closest-work-2025-2026-cited-but-not-counted).
-  No R2 run has been made.
 - [Fallback diagnosis](../research/results/movement/diagnosis/) (exploratory, on
   the replication seeds). Two added arms separate the margin from the 150 s wait
   limit. None of the 20 effects has an interval excluding zero, and measured
@@ -175,9 +176,8 @@ Traffic research status through the M18 overload experiments
   shared camera, queue comparison and signal links.
 
 ## Next
-- R2: demand sampler (NumPy only), informed and nominal Webster flows, six arms with the R1
-  settings. Time a 20-run pilot, then the medium tier (3,456 runs).
-- C: had 6.6 GB free on 2026-12-22.
+- R2 high and low tiers: `scripts/run_r2.py prepare --tier high`, then `run --tier high` until
+  "complete", then `scripts/analyse_r2.py --export`. About 30 min per tier with four processes.
 - R4 needs field sessions. Keshar Mahal and Durbar Marg come first.
 - Keep actuated as the demo default. Check downstream lane storage and turning
   behaviour against field measurements before interpreting the 3,000 veh/h stress cases.

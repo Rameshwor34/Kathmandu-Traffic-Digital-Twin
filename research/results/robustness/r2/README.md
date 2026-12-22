@@ -1,0 +1,80 @@
+# R2. Does the controller ranking survive uncertain demand?
+
+**Medium tier only. The low and high tiers are part of the design and are still to come.**
+
+**No controller is robustly best, but actuated control is a low-regret choice.** Under
+assumed demand uncertainty (volume CV 0.20), no leader met the preregistered bar in any of the
+nine cases. Actuated control still averaged at most 6.1 s of regret in every case.
+
+All demand and all priors are synthetic assumptions. No observed counts were used.
+[Protocol](../../../methodology/robustness.md). 3,456 runs: 9 cases, 32 demand draws, 2
+seeds, 6 arms. None failed or was dropped.
+
+## Leaders (Webster planned on the nominal case)
+
+"Robust" needs a Wilson lower bound of at least 0.80 on the probability of being best.
+
+| Pattern | Vehicles/h | Leader | Best in draws | Wilson lower | Robust | Leader's mean regret (s) |
+|---|---:|---|---:|---:|---|---:|
+| Balanced | 1,500 | max-pressure | 81% | 0.65 | no | 0.4 |
+| Balanced | 2,000 | actuated | 56% | 0.39 | no | 1.6 |
+| Balanced | 2,500 | actuated | 75% | 0.58 | no | 3.1 |
+| North-south | 1,500 | max-pressure | 59% | 0.42 | no | 1.2 |
+| North-south | 2,000 | actuated | 81% | 0.65 | no | 0.5 |
+| North-south | 2,500 | actuated | 88% | 0.72 | no | 4.9 |
+| Toward centre | 1,500 | max-pressure | 94% | 0.7985 | no | 0.1 |
+| Toward centre | 2,000 | actuated | 50% | 0.34 | no | 2.4 |
+| Toward centre | 2,500 | actuated | 72% | 0.55 | no | 5.5 |
+
+Toward centre at 1,500 veh/h missed the bar narrowly, with 30 of 32 draws. The leader was the
+same in both halves of the draws in all nine cases. "Not robust" partly reflects 32 draws: it
+says the evidence is short of the bar, not that the leader is wrong.
+
+## Cost of the wrong choice
+
+Mean regret in seconds against the best of the five arms in each draw:
+
+| Always choose | 1,500 veh/h | 2,000 veh/h | 2,500 veh/h |
+|---|---:|---:|---:|
+| Actuated | 1.7 to 6.1 | 0.5 to 2.4 | 3.1 to 5.5 |
+| Max-pressure | 0.1 to 1.2 | 7.5 to 9.8 | 28.8 to 39.3 |
+| Webster, nominal plan | 13.7 to 26.8 | 22.1 to 46.4 | 32.8 to 127.2 |
+
+Ranges span the three patterns. Max-pressure's risk is in the tail: its 90th-percentile regret
+at 2,500 veh/h was 82 to 171 s, against 0.3 to 8.4 s for actuated. The best of several noisy
+means is biased low, so these regrets are inflated. The split-seed version for actuated is
+between −3.9 and 5.9 s ([all arms](arms.csv)).
+
+## Planning on the wrong demand
+
+Webster planned on the nominal case, minus Webster given the realised draw's expected flows:
+
+| Pattern | 1,500 veh/h | 2,000 veh/h | 2,500 veh/h |
+|---|---:|---:|---:|
+| Balanced | 14.5 (5.0 to 27.0) | 3.0 (−2.6 to 7.9) | 1.1 (−7.2 to 8.5) |
+| North-south | 13.0 (4.8 to 24.8) | 14.7 (6.2 to 24.6) | 28.5 (15.3 to 41.8) |
+| Toward centre | 3.1 (0.2 to 6.8) | 6.6 (1.0 to 14.9) | 2.7 (−11.2 to 14.1) |
+
+Mean seconds with 95% intervals from resampling whole draws, not adjusted across cases. Six of
+nine exclude zero. Correct flows did not make Webster the leader in any case.
+
+## What drives it
+
+- Total volume matters more than the O-D pattern for max-pressure. The rank correlation of its
+  regret with the volume ratio was 0.42 to 0.79. With O-D divergence it was −0.36 to 0.30.
+- Demand draws explained 39% to 94% of the variance in actuated minus max-pressure. The rest
+  came from simulation seeds ([variance split](variance.csv)).
+
+## Accounting and limits
+
+- 0 signal violations and 0 collisions. 4,109 measured teleports, 90,976 unfinished and 54,212
+  never-inserted trips. Load grew above 1.25 in 970 runs, where delay depends on the horizon.
+- The priors are judgements, not measurements. R4 would replace them with field counts.
+- Detection is perfect for actuated and max-pressure, and motorcycles keep to lanes.
+
+## Files
+
+[Runs](runs_medium.csv) · [draws](draws_medium.csv) · [leaders](leaders.csv) · [arms](arms.csv) ·
+[pairs](pairs.csv) · [information](information.csv) · [distance](distance.csv)
+
+`python scripts/analyse_r2.py` rebuilds every table without SUMO and compares it.

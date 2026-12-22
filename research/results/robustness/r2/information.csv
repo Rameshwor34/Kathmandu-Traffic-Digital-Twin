@@ -1,0 +1,10 @@
+tier,pattern,level_veh_h,misinformation_cost_s,misinformation_cost_s_low,misinformation_cost_s_high,informed_better_draws,draws
+medium,balanced,1500,14.5186,4.9887,27.0099,24,32
+medium,balanced,2000,2.977,-2.558,7.9068,21,32
+medium,balanced,2500,1.1428,-7.1762,8.4569,18,32
+medium,north_south,1500,12.953,4.832,24.843,31,32
+medium,north_south,2000,14.7086,6.1677,24.5787,24,32
+medium,north_south,2500,28.493,15.3306,41.8481,25,32
+medium,to_centre,1500,3.0965,0.2454,6.7923,17,32
+medium,to_centre,2000,6.6256,0.9565,14.9398,18,32
+medium,to_centre,2500,2.6721,-11.2164,14.0802,16,32

@@ -142,3 +142,12 @@ def test_informed_flows_equal_the_frozen_function_and_nominal_webster_is_blind(t
             scale = 1500 * (3.0 if head["arm"] == "webster_informed" else 1.0)
             assert job["flow"] == {s: {m: pytest.approx(v * scale) for m, v in x.items()}
                                    for s, x in frozen.items()}
+
+
+def test_published_r2_tables_rebuild(monkeypatch):
+    import sys
+    from pathlib import Path
+    monkeypatch.setattr(sys, "path", [str(Path(__file__).resolve().parents[2] / "scripts"), *sys.path])
+    import analyse_r2
+    for name, content in analyse_r2.tables().items():
+        assert (analyse_r2.OUT / name).read_text(encoding="utf-8") == content
