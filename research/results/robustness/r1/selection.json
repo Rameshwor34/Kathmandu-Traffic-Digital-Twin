@@ -1,0 +1,713 @@
+{
+  "label": "simulated; SYNTHETIC uncalibrated demand; development seeds only",
+  "development_sha256": "1a1943b788ece2b18095f8e2588546615640ceff4d43c674a00a912ade857ea6",
+  "runs": 4698,
+  "harness_sha256": "a35ee00f47b5f4fec818291aa7ff3ec9577314d3134e607d3291af6e9b668839",
+  "runner_sha256": "311e935190ed260c99a526d6c02ef1bb2b02f8bfac55513e6a8722aedb26af03",
+  "families": {
+    "fixed_time": {
+      "global": {
+        "setting": "fixed_time_c170",
+        "values": {
+          "cycle_s": 170
+        }
+      },
+      "status": {
+        "cycle_s": "unresolved"
+      },
+      "per_cell": {
+        "balanced_01500": {
+          "setting": "fixed_time_c80",
+          "values": {
+            "cycle_s": 80
+          },
+          "edges": {}
+        },
+        "balanced_02500": {
+          "setting": "fixed_time_c150",
+          "values": {
+            "cycle_s": 150
+          },
+          "edges": {}
+        },
+        "balanced_03000": {
+          "setting": "fixed_time_c170",
+          "values": {
+            "cycle_s": 170
+          },
+          "edges": {
+            "cycle_s": "upper"
+          }
+        },
+        "north_south_01500": {
+          "setting": "fixed_time_c80",
+          "values": {
+            "cycle_s": 80
+          },
+          "edges": {}
+        },
+        "north_south_02500": {
+          "setting": "fixed_time_c150",
+          "values": {
+            "cycle_s": 150
+          },
+          "edges": {}
+        },
+        "north_south_03000": {
+          "setting": "fixed_time_c170",
+          "values": {
+            "cycle_s": 170
+          },
+          "edges": {
+            "cycle_s": "upper"
+          }
+        },
+        "to_centre_01500": {
+          "setting": "fixed_time_c110",
+          "values": {
+            "cycle_s": 110
+          },
+          "edges": {}
+        },
+        "to_centre_02500": {
+          "setting": "fixed_time_c170",
+          "values": {
+            "cycle_s": 170
+          },
+          "edges": {
+            "cycle_s": "upper"
+          }
+        },
+        "to_centre_03000": {
+          "setting": "fixed_time_c170",
+          "values": {
+            "cycle_s": 170
+          },
+          "edges": {
+            "cycle_s": "upper"
+          }
+        }
+      },
+      "history": [
+        {
+          "axes": {
+            "cycle_s": [
+              44,
+              60,
+              70,
+              80,
+              90,
+              110,
+              130
+            ]
+          },
+          "selected": "fixed_time_c130",
+          "status": {
+            "cycle_s": "extend"
+          }
+        },
+        {
+          "axes": {
+            "cycle_s": [
+              44,
+              60,
+              70,
+              80,
+              90,
+              110,
+              130,
+              150
+            ]
+          },
+          "selected": "fixed_time_c150",
+          "status": {
+            "cycle_s": "extend"
+          }
+        },
+        {
+          "axes": {
+            "cycle_s": [
+              44,
+              60,
+              70,
+              80,
+              90,
+              110,
+              130,
+              150,
+              170
+            ]
+          },
+          "selected": "fixed_time_c170",
+          "status": {
+            "cycle_s": "unresolved"
+          }
+        }
+      ]
+    },
+    "coordinated": {
+      "global": {
+        "setting": "coordinated_c130",
+        "values": {
+          "cycle_s": 130
+        }
+      },
+      "status": {
+        "cycle_s": "interior"
+      },
+      "per_cell": {
+        "balanced_01500": {
+          "setting": "coordinated_c80",
+          "values": {
+            "cycle_s": 80
+          },
+          "edges": {}
+        },
+        "balanced_02500": {
+          "setting": "coordinated_c150",
+          "values": {
+            "cycle_s": 150
+          },
+          "edges": {
+            "cycle_s": "upper"
+          }
+        },
+        "balanced_03000": {
+          "setting": "coordinated_c150",
+          "values": {
+            "cycle_s": 150
+          },
+          "edges": {
+            "cycle_s": "upper"
+          }
+        },
+        "north_south_01500": {
+          "setting": "coordinated_c70",
+          "values": {
+            "cycle_s": 70
+          },
+          "edges": {}
+        },
+        "north_south_02500": {
+          "setting": "coordinated_c130",
+          "values": {
+            "cycle_s": 130
+          },
+          "edges": {}
+        },
+        "north_south_03000": {
+          "setting": "coordinated_c150",
+          "values": {
+            "cycle_s": 150
+          },
+          "edges": {
+            "cycle_s": "upper"
+          }
+        },
+        "to_centre_01500": {
+          "setting": "coordinated_c80",
+          "values": {
+            "cycle_s": 80
+          },
+          "edges": {}
+        },
+        "to_centre_02500": {
+          "setting": "coordinated_c70",
+          "values": {
+            "cycle_s": 70
+          },
+          "edges": {}
+        },
+        "to_centre_03000": {
+          "setting": "coordinated_c130",
+          "values": {
+            "cycle_s": 130
+          },
+          "edges": {}
+        }
+      },
+      "history": [
+        {
+          "axes": {
+            "cycle_s": [
+              44,
+              60,
+              70,
+              80,
+              90,
+              110,
+              130
+            ]
+          },
+          "selected": "coordinated_c130",
+          "status": {
+            "cycle_s": "extend"
+          }
+        },
+        {
+          "axes": {
+            "cycle_s": [
+              44,
+              60,
+              70,
+              80,
+              90,
+              110,
+              130,
+              150
+            ]
+          },
+          "selected": "coordinated_c130",
+          "status": {
+            "cycle_s": "interior"
+          }
+        }
+      ]
+    },
+    "webster": {
+      "global": {
+        "setting": "webster_s1200_m90",
+        "values": {
+          "saturation_flow": 1200,
+          "max_cycle_s": 90
+        }
+      },
+      "status": {
+        "saturation_flow": "interior",
+        "max_cycle_s": "interior"
+      },
+      "per_cell": {
+        "balanced_01500": {
+          "setting": "webster_s1000_m75",
+          "values": {
+            "saturation_flow": 1000,
+            "max_cycle_s": 75
+          },
+          "edges": {
+            "saturation_flow": "lower",
+            "max_cycle_s": "lower"
+          }
+        },
+        "balanced_02500": {
+          "setting": "webster_s1200_m90",
+          "values": {
+            "saturation_flow": 1200,
+            "max_cycle_s": 90
+          },
+          "edges": {}
+        },
+        "balanced_03000": {
+          "setting": "webster_s1400_m150",
+          "values": {
+            "saturation_flow": 1400,
+            "max_cycle_s": 150
+          },
+          "edges": {
+            "max_cycle_s": "upper"
+          }
+        },
+        "north_south_01500": {
+          "setting": "webster_s1000_m75",
+          "values": {
+            "saturation_flow": 1000,
+            "max_cycle_s": 75
+          },
+          "edges": {
+            "saturation_flow": "lower",
+            "max_cycle_s": "lower"
+          }
+        },
+        "north_south_02500": {
+          "setting": "webster_s1600_m90",
+          "values": {
+            "saturation_flow": 1600,
+            "max_cycle_s": 90
+          },
+          "edges": {}
+        },
+        "north_south_03000": {
+          "setting": "webster_s1200_m90",
+          "values": {
+            "saturation_flow": 1200,
+            "max_cycle_s": 90
+          },
+          "edges": {}
+        },
+        "to_centre_01500": {
+          "setting": "webster_s1000_m75",
+          "values": {
+            "saturation_flow": 1000,
+            "max_cycle_s": 75
+          },
+          "edges": {
+            "saturation_flow": "lower",
+            "max_cycle_s": "lower"
+          }
+        },
+        "to_centre_02500": {
+          "setting": "webster_s1000_m120",
+          "values": {
+            "saturation_flow": 1000,
+            "max_cycle_s": 120
+          },
+          "edges": {
+            "saturation_flow": "lower"
+          }
+        },
+        "to_centre_03000": {
+          "setting": "webster_s1000_m120",
+          "values": {
+            "saturation_flow": 1000,
+            "max_cycle_s": 120
+          },
+          "edges": {
+            "saturation_flow": "lower"
+          }
+        }
+      },
+      "history": [
+        {
+          "axes": {
+            "saturation_flow": [
+              1200,
+              1400,
+              1600,
+              1800,
+              2000
+            ],
+            "max_cycle_s": [
+              90,
+              120,
+              150
+            ]
+          },
+          "selected": "webster_s1200_m90",
+          "status": {
+            "saturation_flow": "extend",
+            "max_cycle_s": "extend"
+          }
+        },
+        {
+          "axes": {
+            "saturation_flow": [
+              1000,
+              1200,
+              1400,
+              1600,
+              1800,
+              2000
+            ],
+            "max_cycle_s": [
+              75,
+              90,
+              120,
+              150
+            ]
+          },
+          "selected": "webster_s1200_m90",
+          "status": {
+            "saturation_flow": "interior",
+            "max_cycle_s": "interior"
+          }
+        }
+      ]
+    },
+    "actuated": {
+      "global": {
+        "setting": "actuated_g180_p5",
+        "values": {
+          "max_green_s": 180,
+          "gap_s": 5
+        }
+      },
+      "status": {
+        "max_green_s": "unresolved",
+        "gap_s": "interior"
+      },
+      "per_cell": {
+        "balanced_01500": {
+          "setting": "actuated_g60_p3",
+          "values": {
+            "max_green_s": 60,
+            "gap_s": 3
+          },
+          "edges": {}
+        },
+        "balanced_02500": {
+          "setting": "actuated_g180_p4",
+          "values": {
+            "max_green_s": 180,
+            "gap_s": 4
+          },
+          "edges": {
+            "max_green_s": "upper"
+          }
+        },
+        "balanced_03000": {
+          "setting": "actuated_g180_p5",
+          "values": {
+            "max_green_s": 180,
+            "gap_s": 5
+          },
+          "edges": {
+            "max_green_s": "upper"
+          }
+        },
+        "north_south_01500": {
+          "setting": "actuated_g60_p5",
+          "values": {
+            "max_green_s": 60,
+            "gap_s": 5
+          },
+          "edges": {}
+        },
+        "north_south_02500": {
+          "setting": "actuated_g180_p3",
+          "values": {
+            "max_green_s": 180,
+            "gap_s": 3
+          },
+          "edges": {
+            "max_green_s": "upper"
+          }
+        },
+        "north_south_03000": {
+          "setting": "actuated_g180_p4",
+          "values": {
+            "max_green_s": 180,
+            "gap_s": 4
+          },
+          "edges": {
+            "max_green_s": "upper"
+          }
+        },
+        "to_centre_01500": {
+          "setting": "actuated_g90_p5",
+          "values": {
+            "max_green_s": 90,
+            "gap_s": 5
+          },
+          "edges": {}
+        },
+        "to_centre_02500": {
+          "setting": "actuated_g180_p3",
+          "values": {
+            "max_green_s": 180,
+            "gap_s": 3
+          },
+          "edges": {
+            "max_green_s": "upper"
+          }
+        },
+        "to_centre_03000": {
+          "setting": "actuated_g180_p5",
+          "values": {
+            "max_green_s": 180,
+            "gap_s": 5
+          },
+          "edges": {
+            "max_green_s": "upper"
+          }
+        }
+      },
+      "history": [
+        {
+          "axes": {
+            "max_green_s": [
+              15,
+              20,
+              30,
+              45,
+              60,
+              90
+            ],
+            "gap_s": [
+              2,
+              3,
+              4
+            ]
+          },
+          "selected": "actuated_g90_p3",
+          "status": {
+            "max_green_s": "extend",
+            "gap_s": "interior"
+          }
+        },
+        {
+          "axes": {
+            "max_green_s": [
+              15,
+              20,
+              30,
+              45,
+              60,
+              90,
+              120
+            ],
+            "gap_s": [
+              2,
+              3,
+              4
+            ]
+          },
+          "selected": "actuated_g120_p4",
+          "status": {
+            "max_green_s": "extend",
+            "gap_s": "extend"
+          }
+        },
+        {
+          "axes": {
+            "max_green_s": [
+              15,
+              20,
+              30,
+              45,
+              60,
+              90,
+              120,
+              180
+            ],
+            "gap_s": [
+              2,
+              3,
+              4,
+              5
+            ]
+          },
+          "selected": "actuated_g180_p5",
+          "status": {
+            "max_green_s": "unresolved",
+            "gap_s": "extend"
+          }
+        },
+        {
+          "axes": {
+            "max_green_s": [
+              15,
+              20,
+              30,
+              45,
+              60,
+              90,
+              120,
+              180
+            ],
+            "gap_s": [
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "selected": "actuated_g180_p5",
+          "status": {
+            "max_green_s": "unresolved",
+            "gap_s": "interior"
+          }
+        }
+      ]
+    },
+    "max_pressure": {
+      "global": {
+        "setting": "max_pressure_i30",
+        "values": {
+          "interval_s": 30
+        }
+      },
+      "status": {
+        "interval_s": "interior"
+      },
+      "per_cell": {
+        "balanced_01500": {
+          "setting": "max_pressure_i5",
+          "values": {
+            "interval_s": 5
+          },
+          "edges": {
+            "interval_s": "lower"
+          }
+        },
+        "balanced_02500": {
+          "setting": "max_pressure_i20",
+          "values": {
+            "interval_s": 20
+          },
+          "edges": {}
+        },
+        "balanced_03000": {
+          "setting": "max_pressure_i40",
+          "values": {
+            "interval_s": 40
+          },
+          "edges": {
+            "interval_s": "upper"
+          }
+        },
+        "north_south_01500": {
+          "setting": "max_pressure_i10",
+          "values": {
+            "interval_s": 10
+          },
+          "edges": {}
+        },
+        "north_south_02500": {
+          "setting": "max_pressure_i20",
+          "values": {
+            "interval_s": 20
+          },
+          "edges": {}
+        },
+        "north_south_03000": {
+          "setting": "max_pressure_i30",
+          "values": {
+            "interval_s": 30
+          },
+          "edges": {}
+        },
+        "to_centre_01500": {
+          "setting": "max_pressure_i5",
+          "values": {
+            "interval_s": 5
+          },
+          "edges": {
+            "interval_s": "lower"
+          }
+        },
+        "to_centre_02500": {
+          "setting": "max_pressure_i20",
+          "values": {
+            "interval_s": 20
+          },
+          "edges": {}
+        },
+        "to_centre_03000": {
+          "setting": "max_pressure_i20",
+          "values": {
+            "interval_s": 20
+          },
+          "edges": {}
+        }
+      },
+      "history": [
+        {
+          "axes": {
+            "interval_s": [
+              5,
+              10,
+              15,
+              20,
+              30,
+              40
+            ]
+          },
+          "selected": "max_pressure_i30",
+          "status": {
+            "interval_s": "interior"
+          }
+        }
+      ]
+    }
+  }
+}

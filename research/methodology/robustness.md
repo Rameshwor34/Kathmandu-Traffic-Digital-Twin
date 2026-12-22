@@ -246,3 +246,17 @@ and C: had 8.6 GB free on 2026-12-22. Store trip files gzipped (one sample shran
    seed 201) and matched all 15 compared fields in every run, route hashes included
    ([record](../results/robustness/r1/equivalence.json)). The scripts refuse to run
    if the runner code changes without a new check. Reason: speed. No result was known.
+2. **2026-12-22, after R1 development and before any confirmation run. Two settings stay on
+   a range edge.** After two extensions the selected fixed-time cycle (170 s) and actuated
+   maximum green (180 s) were still the largest tried, which triggered the stop rule. The
+   owner had delegated such decisions, and this one was taken with the development results
+   known. Both settings are kept exactly as selected, without more tuning. The last step
+   improved the development mean from 504.5 to 502.1 s (fixed, 0.5%) and from 106.0 to
+   104.6 s (actuated, 1.3%). Further extension would favour cycles above three minutes,
+   which we judge impractical (ASSUMED, no local guidance checked).
+   - `plateau.csv` records development delay at 200 and 240 s cycles, and at 240 and 300 s
+     maximum green with gap 5 s. No setting is selected from it.
+   - If longer values are better there, both families are under-tuned in R1, and their
+     confirmed delay is an upper bound for the family. Any claim that max-pressure beats
+     actuated must then say so.
+   - The primary tests, seeds, rules and alpha are unchanged.

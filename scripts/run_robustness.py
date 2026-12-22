@@ -3,6 +3,7 @@
 check         repeat published S8 runs with the in-process runner and require equal metrics
 pilot         time 20 development runs and print the projected total
 development   run the grids, extend range edges and write the selection
+plateau       run values beyond two accepted range edges, for disclosure only
 confirmation  run the selected settings on the fresh seeds
 
 Repeat a command until it prints "complete". Finished runs are reused.
@@ -152,6 +153,18 @@ def development(study, args):
         print(family, item["global"]["setting"], item["status"])
 
 
+def plateau(study, args):
+    """Development delay beyond the accepted edges. Nothing is selected from it."""
+    require_equivalence()
+    pairs = [(st.make(f, v), c) for f, values in study.config["plateau"].items() for v in values
+             for c in cells(study, "development")]
+    rows, errors = run_batch(jobs_for(study, pairs, args.workers), args.workers, args.budget_s)
+    if finish(rows, errors, "plateau"):
+        check_pairing(rows)
+        write("plateau.csv", text(rows))
+        print("complete: plateau written")
+
+
 def confirmation_pairs(study, selection):
     """Unique (setting, cell) pairs over the three rules, and which rules use each."""
     levels = study.config["development"]["levels_veh_h"]
@@ -173,8 +186,9 @@ def confirmation(study, args):
     selection = json.loads((OUT / "selection.json").read_text(encoding="utf-8"))
     if selection["development_sha256"] != sha(OUT / "development.csv"):
         raise ValueError("the selection does not belong to the development table")
+    accepted = study.config["accepted_edges"]
     stuck = {f: x["status"] for f, x in selection["families"].items()
-             if "unresolved" in x["status"].values()}
+             if {a for a, v in x["status"].items() if v == "unresolved"} - set(accepted.get(f, []))}
     if stuck:
         raise ValueError(f"stop: best value still on a range edge after two extensions: {stuck}")
     uses = confirmation_pairs(study, selection)
@@ -187,7 +201,8 @@ def confirmation(study, args):
 
 
 def main():
-    steps = dict(check=check, pilot=pilot, development=development, confirmation=confirmation)
+    steps = dict(check=check, pilot=pilot, development=development, plateau=plateau,
+                 confirmation=confirmation)
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("step", choices=steps)

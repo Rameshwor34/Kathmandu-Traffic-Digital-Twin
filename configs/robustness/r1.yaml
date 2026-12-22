@@ -18,6 +18,12 @@ extensions:
   max_green_s: {lower: [10, 8], upper: [120, 180]}
   gap_s: {lower: [1], upper: [5, 6]}
   interval_s: {lower: [3, 1], upper: [60, 90]}
+# Amendment 2: axes accepted on a range edge, and the values that show what lies beyond.
+# The plateau values are never selected.
+accepted_edges: {fixed_time: [cycle_s], actuated: [max_green_s]}
+plateau:
+  fixed_time: [{cycle_s: 200}, {cycle_s: 240}]
+  actuated: [{max_green_s: 240, gap_s: 5}, {max_green_s: 300, gap_s: 5}]
 development: {levels_veh_h: [1500, 2500, 3000], seeds: [501, 502, 503, 504, 505, 506]}
 confirmation:
   levels_veh_h: [1000, 1500, 2000, 2500, 3000]
