@@ -44,6 +44,11 @@ bounds, and the controller assumes known demand and turn information.
 
 ## Overload fallback
 
+**Update from the [prospective replication](replication/).** Across 36
+fresh pairs, the fallback produced 13 measured teleport starts versus
+nine for bounded DQN. The paired interval includes zero. The earlier
+reduction below did not generalize reliably to the new seeds.
+
 The [scheduled policy](scheduled.csv) uses the bounded hybrid through
 2,500 vehicles/h and a deterministic rule at 3,000. The rule uses a fixed
 pressure margin of 10 and gives an overdue competing stage priority at
@@ -56,7 +61,7 @@ Mean delay was 73.74 s across the original 180 cases, with 711 incomplete
 trips and one measured teleport. It beat actuated in 173 paired cases and
 max-pressure in 177. The estimated 2.36 s improvement over bounded DQN has
 a paired 95% interval from −0.18 to 5.06 s. The fallback was selected after
-reviewing these cases, so these estimates require independent replication.
+reviewing these cases. The new runs test only the 3,000 vehicles/h setting.
 
 The [overload comparisons](overload.csv) keep the original 36 cases and
 additional 12 separate. The following totals cover all 48 at 3,000 vehicles/h.

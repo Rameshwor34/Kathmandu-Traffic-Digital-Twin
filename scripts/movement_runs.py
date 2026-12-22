@@ -8,6 +8,7 @@ from traffic_twin.experiments.controllers import ActuatedController
 from traffic_twin.experiments.runner import cohort_metrics, load_growth, read_routes, SafetyMonitor
 
 WORK = ROOT / ".ktdt_cache/movement"
+REPLICATION_SEEDS = range(401, 413)
 sys.path.insert(0, str(ROOT / ".ktdt_cache/simlib"))
 
 
@@ -55,7 +56,7 @@ def prepare(seeds=(103, 104, 105), levels=(1500, 2500, 3000)):
 
 def route(demand):
     seed = int(demand[-4:])
-    if seed in (103, 104, 105, 301, 302, 303, 304):
+    if seed in (103, 104, 105, 301, 302, 303, 304) or seed in REPLICATION_SEEDS:
         return WORK / "demand" / demand / "routes.rou.xml"
     plan, rows, *_ = inputs(SWEEP)
     path = ROOT / ".ktdt_cache/experiments" / plan.id / "demand" / demand / "routes.rou.xml"

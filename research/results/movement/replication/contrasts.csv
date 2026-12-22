@@ -1,0 +1,9 @@
+group,metric,fallback_minus_bounded,low,high,lower,tied,higher,reduction_supported
+all,teleports,0.111111,-0.222222,0.5,2,31,3,no
+all,mean_delay_s,-0.363528,-15.696133,16.197782,17,0,19,
+balanced,teleports,0.0,0.0,0.0,0,12,0,
+balanced,mean_delay_s,-17.738583,-41.695108,5.41489,8,0,4,
+north_south,teleports,0.083333,0.0,0.25,0,11,1,
+north_south,mean_delay_s,12.438083,-3.993342,31.2449,3,0,9,
+to_centre,teleports,0.25,-0.75,1.416667,2,8,2,
+to_centre,mean_delay_s,4.209917,-29.952075,41.47484,6,0,6,

@@ -3,6 +3,11 @@
 Traffic research status through the M18 overload experiments
 
 ## HEAD
+- [Fresh-seed replication](../research/results/movement/replication/) under
+  the plan frozen at fb3b0c5. In 36 new synthetic overload pairs the fallback
+  had 13 measured starts and bounded DQN had nine. The paired difference
+  was +0.111 per episode (95% interval −0.222 to +0.500). The reduction
+  was not confirmed. A second execution matched all 72 runs and 83 warnings.
 - [Turn-aware control and overload results](../research/results/movement/) at
   07b6978 and 08f501a. The bounded hybrid averaged 76.09 s across 180 cases,
   versus 95.44 s for actuated and 106.06 s for max-pressure. The fixed-margin
@@ -12,8 +17,8 @@ Traffic research status through the M18 overload experiments
   It averaged 73.74 s across the original matrix. Across all 48 overload runs,
   the fallback reduced measured teleport starts from 16 to two. Both were
   centre-bound, a yield at Durbar Marg on seed 201 and an upstream jam on
-  seed 304. Another 35 starts occurred outside measurement. The fallback
-  needs independent replication because its selection used these results.
+  seed 304. Another 35 starts occurred outside measurement. These 48 cases
+  informed policy selection and remain separate from the new comparison.
 - [DQN audit and comparison](../research/results/dqn/) after f3e1a2e and 35cc75c.
   The hybrid cleared all 12 original cases without teleportation. The 180-case
   comparison favours actuated. Stress cases still show queue spillback.
