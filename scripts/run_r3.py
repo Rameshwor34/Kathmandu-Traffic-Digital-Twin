@@ -1,0 +1,226 @@
+"""R3 realism ablations (research/methodology/realism.md). Repeat a step until "complete".
+
+discharge  measure saturation headway and start-up lost time on an isolated approach
+startup, sublane, detect10, detect20  rerun the nine nominal cases under one change
+"""
+import argparse
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+
+import numpy as np
+
+sys.path[:0] = [str(Path(__file__).resolve().parents[1] / "src"), str(Path(__file__).resolve().parent)]
+from analyse_robustness import read, text  # noqa: E402
+from traffic_twin.experiments.controllers import MaxPressureController  # noqa: E402
+from traffic_twin.robustness import backend, batch, settings as st  # noqa: E402
+from traffic_twin.sumo.demand_scenarios import DEFAULT_MIX, DEFAULT_VEHICLE_TYPES  # noqa: E402
+
+ROOT = batch.ROOT
+OUT, CACHE = ROOT / "research/results/robustness/r3", batch.CACHE / "r3"
+SEEDS, LEVELS = range(511, 521), (1500, 2000, 2500)
+CYCLE, GREEN, CYCLES, TARGET = 90, 30, 20, 2.0
+EXTRA = {"sublane": ["--lateral-resolution", "0.8"]}
+LATERAL = 'laneChangeModel="SL2015" latAlignment="arbitrary" minGapLat="0.5"'
+
+
+def sumo_tool(name):
+    return str(Path(os.environ["SUMO_HOME"]) / "bin" / (name + (".exe" if os.name == "nt" else "")))
+
+
+def approach_network():
+    folder = CACHE / "approach"
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "a.nod.xml").write_text(
+        '<nodes><node id="w" x="0" y="0"/><node id="s" x="1000" y="0" type="traffic_light"/>'
+        '<node id="e" x="1500" y="0"/><node id="n" x="1000" y="200"/></nodes>')
+    (folder / "a.edg.xml").write_text(
+        '<edges><edge id="in" from="w" to="s" numLanes="1" speed="13.89"/>'
+        '<edge id="out" from="s" to="e" numLanes="1" speed="13.89"/>'
+        '<edge id="side" from="n" to="s" numLanes="1" speed="13.89"/></edges>')
+    net = folder / "a.net.xml"
+    subprocess.run([sumo_tool("netconvert"), "-n", str(folder / "a.nod.xml"), "-e", str(folder / "a.edg.xml"),
+                    "-o", str(net), "--no-turnarounds", "true"], check=True, capture_output=True)
+    return net
+
+
+def discharge_run(job):
+    """Headways by queue position for one fleet and seed. Position 1 starts at green onset."""
+    net, fleet, seed, delay = job
+    sim = backend.load_libsumo()
+    folder = CACHE / "approach" / f"{fleet}_{seed}_{delay:g}"
+    folder.mkdir(parents=True, exist_ok=True)
+    rng = np.random.default_rng(seed)
+    names = [t.id for t in DEFAULT_VEHICLE_TYPES]
+    chosen = (rng.choice(names, 900, p=[DEFAULT_MIX[n] for n in names]) if fleet == "mix" else [fleet] * 900)
+    types = "".join(
+        f'<vType id="{t.id}" vClass="{t.vclass}" length="{t.length}" maxSpeed="{t.max_speed}" accel="{t.accel}" '
+        f'decel="{t.decel}" sigma="{t.sigma}" startupDelay="{delay:g}"/>' for t in DEFAULT_VEHICLE_TYPES)
+    (folder / "r.rou.xml").write_text("<routes>" + types + '<route id="r" edges="in out"/>' + "".join(
+        f'<vehicle id="v{i}" type="{k}" route="r" depart="{i}"/>' for i, k in enumerate(chosen)) + "</routes>")
+    log = folder / "det.xml"
+    (folder / "d.add.xml").write_text(
+        f'<additional><instantInductionLoop id="d" lane="in_0" pos="-0.1" file="{log.as_posix()}"/></additional>')
+    sim.start(["sumo", "-n", str(net), "-r", str(folder / "r.rou.xml"), "-a", str(folder / "d.add.xml"),
+               "--seed", str(seed), "--step-length", "1", "--no-step-log", "true", "--no-warnings", "true",
+               "--time-to-teleport", "-1"])
+    try:
+        links = [k[0][0] for k in sim.trafficlight.getControlledLinks("s")]
+        ours = [lane.startswith("in_") for lane in links]
+        for now in range((CYCLES + 5) * CYCLE):
+            green = now % CYCLE < GREEN
+            sim.trafficlight.setRedYellowGreenState("s", "".join("G" if o and green else "r" for o in ours))
+            sim.simulationStep()
+    finally:
+        sim.close()
+    times = [float(m) for m in re.findall(r'time="([\d.]+)" state="enter"', log.read_text())]
+    rows = []
+    for c in range(5, CYCLES + 5):  # the first five cycles build the queue
+        start = c * CYCLE
+        crossing = [t - start for t in times if start <= t < start + GREEN]
+        rows.append(np.diff([0.0, *crossing]).tolist())
+    return rows
+
+
+def measure(net, fleet, delay, workers=4):
+    with ProcessPoolExecutor(workers) as pool:
+        cycles = [c for run in pool.map(discharge_run, [(net, fleet, s, delay) for s in range(701, 706)])
+                  for c in run]
+    saturated = [h for c in cycles for h in c[4:]]
+    headway = float(np.mean(saturated))
+    lost = [sum(c[:4]) - 4 * headway for c in cycles]
+    return dict(fleet=fleet, startup_delay_s=round(delay, 3), cycles=len(cycles),
+                vehicles_per_green=round(float(np.mean([len(c) for c in cycles])), 2),
+                saturation_headway_s=round(headway, 3), saturation_flow_veh_h=round(3600 / headway),
+                startup_lost_time_s=round(float(np.mean(lost)), 3))
+
+
+def discharge():
+    net = approach_network()
+    rows = [measure(net, f, 0.0) for f in (*[t.id for t in DEFAULT_VEHICLE_TYPES], "mix")]
+    if rows[-1]["startup_lost_time_s"] < 1:
+        low, high = 0.0, 3.0
+        for _ in range(12):
+            delay = (low + high) / 2
+            row = measure(net, "mix", delay)
+            if abs(row["startup_lost_time_s"] - TARGET) <= 0.25:
+                break
+            low, high = (delay, high) if row["startup_lost_time_s"] < TARGET else (low, delay)
+        rows.append(row)
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / "discharge.csv").write_text(text(rows), encoding="utf-8", newline="\n")
+    print(text(rows) + "complete")
+
+
+class PartialDetection(MaxPressureController):
+    """Max-pressure that never sees a fixed random subset of vehicles."""
+
+    def missed(self, vehicle):
+        digest = hashlib.sha256(f"{self.parameters['seed']}|{vehicle}".encode()).digest()
+        return int.from_bytes(digest[:8], "big") / 2 ** 64 < self.parameters["miss"]
+
+    def queues(self, conn):
+        from types import SimpleNamespace
+        edge = SimpleNamespace(getLastStepVehicleIDs=lambda e: [
+            v for v in conn.edge.getLastStepVehicleIDs(e) if not self.missed(v)])
+        return super().queues(SimpleNamespace(edge=edge, vehicle=conn.vehicle))
+
+
+def altered_execute(job):
+    """batch.execute with extra SUMO options or a changed controller. The runner stays frozen."""
+    options, original_load, original_make = EXTRA.get(job["condition"], []), backend.load_libsumo, batch.make_controller
+
+    class Proxy:
+        def __init__(self, sim):
+            self._sim = sim
+
+        def __getattr__(self, name):
+            return getattr(self._sim, name)
+
+        def start(self, command):
+            return self._sim.start([*command, *options])
+
+    backend.load_libsumo = lambda: Proxy(original_load())
+    if "miss" in job["parameters"]:
+        batch.make_controller = lambda kind, parameters, context: PartialDetection(parameters, context)
+    try:
+        return batch.execute(job)
+    finally:
+        backend.load_libsumo, batch.make_controller = original_load, original_make
+
+
+def ablation(condition, workers, budget):
+    import time
+    record = json.loads((OUT.parent / "r1/equivalence.json").read_text(encoding="utf-8"))
+    if record["runner_sha256"] != batch.runner_sha():
+        raise ValueError("the runner changed since its equivalence check")
+    study = batch.load_study("r1")
+    chosen = json.loads((OUT.parent / "r1/selection.json").read_text(encoding="utf-8"))["families"]
+    cells = [(p, level, s) for p in study.patterns for level in LEVELS for s in SEEDS]
+    published = {r["demand"]: r["routes_sha256"] for r in read(OUT.parent / "r1/confirmation.csv")}
+    shares, code, routes = batch.design_shares(study), (batch.harness_sha(), batch.runner_sha()), {}
+    attribute = {"sublane": LATERAL}.get(condition)
+    if condition == "startup":
+        calibrated = read(OUT / "discharge.csv")[-1]
+        if float(calibrated["startup_delay_s"]) == 0:
+            raise ValueError("R3a found enough lost time, so R3b is not run")
+        attribute = f'startupDelay="{calibrated["startup_delay_s"]}"'
+    for name, item in batch.prepare(study, cells, workers).items():
+        if item["sha256"] != published[name]:
+            raise ValueError(f"routes differ from R1 for {name}")
+        if attribute:
+            path = CACHE / condition / "routes" / name / "routes.rou.xml"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(re.sub(r"(<vType [^>]*?)/>", rf"\1 {attribute}/>",
+                                   item["path"].read_text(encoding="utf-8")), encoding="utf-8", newline="\n")
+            item = {"path": path, "sha256": batch.sha(path)}
+        routes[name] = item
+    families = ("max_pressure",) if condition.startswith("detect") else st.FAMILIES
+    jobs = []
+    for f in families:
+        setting = st.make(f, chosen[f]["global"]["values"])
+        for c in cells:
+            job = batch.make_job(study, setting, c, routes[batch.demand_id(*c)], shares, code)
+            if condition.startswith("detect"):
+                job["parameters"] = {**job["parameters"], "miss": int(condition[-2:]) / 100, "seed": c[2]}
+            job.update(condition=condition, folder=str(CACHE / condition / setting.id / job["demand"]))
+            job["fingerprint"] = hashlib.sha256(json.dumps(
+                [job["fingerprint"], condition, EXTRA.get(condition), job["parameters"]]).encode()).hexdigest()
+            jobs.append(job)
+    rows, started = [batch.stored(j) for j in jobs], time.monotonic()
+    todo = [i for i, r in enumerate(rows) if r is None]
+    with ProcessPoolExecutor(workers) as pool:
+        for k in range(0, len(todo), workers * 3):
+            if time.monotonic() - started > budget:
+                break
+            part = todo[k:k + workers * 3]
+            for i, r in zip(part, pool.map(altered_execute, [jobs[i] for i in part])):
+                rows[i] = r
+    done = sum(r is not None for r in rows)
+    print(f"{condition}: {done}/{len(rows)} runs")
+    if done == len(rows):
+        batch.check_pairing(rows)
+        (OUT / f"runs_{condition}.csv").write_text(
+            text([dict(condition=condition, **r) for r in rows]), encoding="utf-8", newline="\n")
+        print("complete")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("step", choices=("discharge", "startup", "sublane", "detect10", "detect20"))
+    parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument("--budget-s", type=float, default=1e9)
+    args = parser.parse_args()
+    if args.step == "discharge":
+        discharge()
+    else:
+        ablation(args.step, args.workers, args.budget_s)
+
+
+if __name__ == "__main__":
+    main()
