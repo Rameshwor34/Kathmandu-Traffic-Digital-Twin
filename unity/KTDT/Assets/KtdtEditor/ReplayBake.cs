@@ -29,6 +29,23 @@ namespace Ktdt.Editor
                 }
                 Debug.Log($"KTDT replay {name} {total} vehicle samples on terrain");
             }
+            // The paper pair must cover the same seconds, or switching controllers would mislead.
+            if (ValleyReplay.Recorded("paper_actuated") || ValleyReplay.Recorded("paper_max_pressure"))
+            {
+                double first=0;
+                foreach (string name in new[]{"paper_actuated","paper_max_pressure"})
+                {
+                    replay.controller=name;
+                    replay.Load();
+                    if (replay.FrameCount!=181 || !replay.Description.StartsWith("SYNTHETIC"))
+                        throw new InvalidOperationException("Invalid paper replay");
+                    if (name=="paper_actuated") first=replay.Timestamp;
+                    else if (replay.Timestamp!=first) throw new InvalidOperationException("Unsynchronized pair");
+                    Debug.Log($"KTDT replay {name} {replay.Description}");
+                }
+                replay.controller="actuated";
+                replay.Load();
+            }
             EditorSceneManager.SaveScene(scene);
         }
     }

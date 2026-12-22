@@ -173,8 +173,28 @@ namespace TrafficTwin.Client
             clock=0;
         }
 
+        public bool PaperCase => replay && replay.controller.StartsWith("paper_");
+
+        // Same synthetic traffic under two controllers. Keep the clock so both show the same second.
+        public void TogglePaperCase()
+        {
+            if (!regional || !replay || !replay.enabled || !ValleyReplay.Recorded("paper_actuated") ||
+                !ValleyReplay.Recorded("paper_max_pressure")) return;
+            if(Traffic) Traffic.Release();
+            float moment=PaperCase ? clock : 0;
+            replay.controller=replay.controller=="paper_max_pressure" ? "paper_actuated" : "paper_max_pressure";
+            SelectedSignal=-1;
+            replay.rate=1;
+            queues=false;
+            paintedFrame=-1;
+            replay.Load();
+            clock=Mathf.Min(moment,replay.FrameCount-1);
+            replay.Sample(clock);
+        }
+
         void Update()
         {
+            if (Input.GetKeyDown(KeyCode.Tab)) TogglePaperCase();
             if (regional && Input.GetKeyDown(KeyCode.M)) { hud=true; ToggleMap(); }
             if (Input.GetKeyDown(KeyCode.H)) { MapOpen=false; hud=!hud; }
             if (MapOpen && Input.GetKeyDown(KeyCode.Escape)) MapOpen=false;
@@ -322,6 +342,8 @@ namespace TrafficTwin.Client
                 if (regional && GUI.Button(new Rect(1201,37,149,27),
                     replay.controller=="regional" ? "T   Use corridor" : "T   Use regional", button)) ToggleTraffic();
             }
+            if (PaperCase)
+                GUI.Label(new Rect(18,82,w-36,26),$"{replay.Description}    Tab  Switch controller    T  Regional traffic",caption);
             if (nature)
                 GUI.Label(new Rect(16,h-28,w-24,25),
                     $"{nature.Status}   L +3h  C Cycle  V Weather   |   F1 Boudhanath  F2 Dharahara  F3 Bagmati  F4 Ridges  F5 Forest  F6 Balconies  F7 Sidewalk  F8 Patan lane  F9 Terraces   |   M Map  G {(walking ? "Fly" : "Walk")}  F Follow  B Bus  H HUD");

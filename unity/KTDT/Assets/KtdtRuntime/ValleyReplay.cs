@@ -17,6 +17,10 @@ namespace TrafficTwin.Client
         public bool manual;
         public int FrameCount => frames.Count;
         string[] signalNames;
+        // Recorded case and its published metrics. Shown so that synthetic demand is always labelled.
+        public string Description { get; private set; } = "";
+        public static bool Recorded(string name) =>
+            File.Exists(Path.Combine(Application.streamingAssetsPath,name+".ktdt"));
         public int SignalCount => signalNames?.Length ?? 0;
         public string SignalName(int i) => signalNames[i];
         public double Timestamp => frames[Current].time;
@@ -80,7 +84,7 @@ namespace TrafficTwin.Client
 
         public void Load()
         {
-            if (!new[]{"actuated","webster","fixed_time","coordinated","max_pressure","regional"}.Contains(controller))
+            if (!new[]{"actuated","webster","fixed_time","coordinated","max_pressure","regional","paper_actuated","paper_max_pressure"}.Contains(controller))
                 throw new InvalidDataException("Unknown controller");
             layer = GetComponent<ValleyVehicles>();
             var raw = File.ReadAllBytes(Path.Combine(Application.streamingAssetsPath,controller+".ktdt"));
@@ -94,6 +98,7 @@ namespace TrafficTwin.Client
             signalNames=meta["signals"].ToObject<string[]>();
             if ((string)meta["controller"]!=controller || (double)meta["origin"][0]!=334488.94 ||
                 (double)meta["origin"][1]!=3066643.29) throw new InvalidDataException("Wrong frame of reference");
+            Description=(string)meta["demand"] ?? "";
             prepared = -1;
             tours.Clear();
             paths.Clear();
