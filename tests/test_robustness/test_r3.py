@@ -139,3 +139,31 @@ def test_lane_remap_keeps_movements_in_kerb_order(scripts):
                 out = build.remap(pairs, 2, new_from, 2, new_to)
                 assert out and out == sorted(out)
                 assert all(a[1] <= b[1] for a, b in zip(out, out[1:]))
+
+
+def test_split_lanes_keep_turning_paths_apart(scripts):
+    """A lane split in two gives left turns to the kerb lane and right turns to the inner lane."""
+    import build_capacity_copy as build
+    moves = {"left": ("l", [(0, 0)]), "ahead": ("s", [(0, 0)]), "right": ("r", [(0, 0)]), "back": ("T", [(0, 0)])}
+    lanes = {"left": (1, 1), "ahead": (1, 2), "right": (1, 1), "back": (1, 2)}
+    out = build.approach(moves, (1, 2), lanes)
+    assert out == {"left": [(0, 0)], "ahead": [(0, 0), (1, 1)], "right": [(1, 0)], "back": [(1, 1)]}
+    # Without a movement straight on, every lane still leads somewhere.
+    del moves["ahead"], moves["back"]
+    assert build.approach(moves, (1, 2), lanes) == {"left": [(0, 0)], "right": [(1, 0)]}
+    assert build.approach({"left": moves["left"]}, (1, 2), {"left": (1, 2)}) == {"left": [(0, 0), (1, 1)]}
+    # Roads that keep or lose lanes are left to the plain remap.
+    assert build.approach({"left": ("l", [(0, 0), (1, 1)])}, (2, 1), {"left": (2, 2)}) == {"left": [(0, 0), (0, 1)]}
+    # A one-lane turn into a road that gains lanes enters on its own side and does not fan out.
+    into = {"left": moves["left"], "right": moves["right"]}
+    assert build.approach(into, (1, 1), dict.fromkeys(into, (1, 2))) == {"left": [(0, 0)], "right": [(0, 1)]}
+
+
+def test_no_two_connections_of_an_approach_cross(scripts):
+    import xml.etree.ElementTree as ET
+
+    import build_capacity_copy as build
+    if not build.APART.is_file():
+        pytest.skip("the lane-count copy with turns apart is not built")
+    root = ET.parse(build.APART).getroot()
+    assert build.crossings(root) <= build.crossings(ET.parse(build.NET).getroot())

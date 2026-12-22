@@ -1,0 +1,26 @@
+{
+ "published_sha256": "4a08722f950a2f71a0f6aedc3f8de4260957cc717b03e6acf0607917973176bd",
+ "sha256": "9f6e11cd2fec4958ad03f15e9ac81d0345eba70a728e1f888f0425930c0acde0",
+ "control_sha256": "a7b607a12c5544cb2b739cb23aac8cd7d4e2641e7ee0eb002acef3366741c999",
+ "measured_pcu_h_per_m": 523.6,
+ "model_pcu_h_per_lane": 1805,
+ "roads": 813,
+ "roads_with_new_lane_count": 96,
+ "changes": {
+  "1 to 2": 39,
+  "2 to 1": 52,
+  "2 to 3": 1,
+  "4 to 3": 4
+ },
+ "unchanged": [
+  "road ends",
+  "speeds",
+  "permissions",
+  "movements",
+  "signal stages and durations"
+ ],
+ "crossing_paths": {
+  "published": 0,
+  "copy": 0
+ }
+}

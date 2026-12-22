@@ -7,6 +7,7 @@ choose     pick the lane-sharing setting on development seeds (needs scripts/bui
 widths, filtering  the nine cases on the lane-width copy, without and with lane sharing
 tune       choose settings on the lane-count copy (needs scripts/build_capacity_copy.py)
 capacity, retuned  the nine cases on the lane-count copy, with R1 and with new settings
+tune_apart, apart  the same with turns kept to their own side (build_capacity_copy.py --apart)
 """
 import argparse
 import hashlib
@@ -38,8 +39,12 @@ SHARING = {"all_free": {"*": LATERAL}, "motorcycles_free": {"*": CENTRED, "motor
            "all_centred": {"*": CENTRED}}
 COPY = CACHE / "widths/corridor_widths.net.xml"
 CAPACITY_COPY = CACHE / "capacity/corridor_capacity.net.xml"
+APART_COPY = CACHE / "apart/corridor_apart.net.xml"
+RECORDS = {COPY: "width_copy.json", CAPACITY_COPY: "capacity_copy.json", APART_COPY: "apart_copy.json"}
+SETTINGS = {"retuned": "capacity_settings.json", "apart": "apart_settings.json"}
 ON_COPY = {**dict.fromkeys(("choose", "widths", "filtering"), COPY),
-           **dict.fromkeys(("tune", "capacity", "retuned"), CAPACITY_COPY)}
+           **dict.fromkeys(("tune", "capacity", "retuned"), CAPACITY_COPY),
+           **dict.fromkeys(("tune_apart", "apart"), APART_COPY)}
 CYCLES_S = [60, 80, 90, 110, 130, 150, 170]
 GRIDS = {"fixed_time": {"cycle_s": CYCLES_S}, "coordinated": {"cycle_s": CYCLES_S},
          "webster": {"saturation_flow": [1000, 1200, 1400, 1600, 1800], "max_cycle_s": [90, 120, 150]},
@@ -55,7 +60,7 @@ def copy_sha(path=COPY):
 
 
 def checked_copy(path=COPY):
-    name = "width_copy.json" if path == COPY else "capacity_copy.json"
+    name = RECORDS[path]
     expected = json.loads((OUT / name).read_text(encoding="utf-8"))["sha256"]
     if copy_sha(path) != expected:
         raise ValueError(f"the network copy differs from {name}")
@@ -320,7 +325,7 @@ def ablation(condition, workers, budget):
     families = (("max_pressure",) if condition.startswith("detect") else
                 ("actuated",) if condition.startswith("actuated") else st.FAMILIES)
     jobs = []
-    tuned = json.loads((OUT / "capacity_settings.json").read_text(encoding="utf-8")) if condition == "retuned" else None
+    tuned = json.loads((OUT / SETTINGS[condition]).read_text(encoding="utf-8")) if condition in SETTINGS else None
     for f in families:
         setting = st.make(f, tuned[f]["values"] if tuned else chosen[f]["global"]["values"])
         for c in cells:
@@ -388,10 +393,10 @@ def choose(workers):
     print("chosen:", pick)
 
 
-def tune(workers, budget):
-    """R3j: lowest mean delay per family on the lane-count copy, development seeds only."""
+def tune(workers, budget, condition="tune"):
+    """R3j and R3k: lowest mean delay per family on the lane-count copy, development seeds only."""
     import time
-    study, copy, started = batch.load_study("r1"), checked_copy(CAPACITY_COPY), time.monotonic()
+    study, copy, started = batch.load_study("r1"), checked_copy(ON_COPY[condition]), time.monotonic()
     cells = [(p, level, s) for p in study.patterns for level in (1500, 2500) for s in range(501, 507)]
     shares, code = batch.design_shares(study), (batch.harness_sha(), batch.runner_sha())
     routes, jobs = batch.prepare(study, cells, workers), []
@@ -399,7 +404,7 @@ def tune(workers, budget):
     for setting in [x for group in grids.values() for x in group]:
         for c in cells:
             job = batch.make_job(study, setting, c, routes[batch.demand_id(*c)], shares, code)
-            job.update(condition="tune", folder=str(CACHE / "tune" / setting.id / job["demand"]))
+            job.update(condition=condition, folder=str(CACHE / condition / setting.id / job["demand"]))
             job["fingerprint"] = hashlib.sha256(json.dumps([job["fingerprint"], copy]).encode()).hexdigest()
             jobs.append(job)
     rows = [batch.stored(j) for j in jobs]
@@ -412,7 +417,7 @@ def tune(workers, budget):
             for i, r in zip(part, pool.map(altered_execute, [jobs[i] for i in part])):
                 rows[i] = r
     done = sum(r is not None for r in rows)
-    print(f"tune: {done}/{len(rows)} runs")
+    print(f"{condition}: {done}/{len(rows)} runs")
     if done < len(rows):
         return
     batch.check_pairing(rows)
@@ -420,8 +425,8 @@ def tune(workers, budget):
     for f, settings in grids.items():
         best = st.best(settings, rows)
         picked[f] = {"setting": best.id, "values": dict(best.values), "edges": st.edges(best, GRIDS[f])}
-    (OUT / "runs_tune.csv").write_text(text(rows), encoding="utf-8", newline="\n")
-    (OUT / "capacity_settings.json").write_text(json.dumps(picked, indent=1) + "\n", encoding="utf-8")
+    (OUT / f"runs_{condition}.csv").write_text(text(rows), encoding="utf-8", newline="\n")
+    (OUT / SETTINGS["apart" if condition == "tune_apart" else "retuned"]).write_text(json.dumps(picked, indent=1) + "\n", encoding="utf-8")
     print(json.dumps({f: (v["setting"], v["edges"]) for f, v in picked.items()}), "complete")
 
 
@@ -429,7 +434,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("step", choices=("discharge", "startup", "sublane", "detect10", "detect20", "step05",
                                          "detect40", "actuated10", "actuated20", "actuated40",
-                                         "choose", "widths", "filtering", "tune", "capacity", "retuned"))
+                                         "choose", "widths", "filtering", "tune", "capacity", "retuned",
+                                         "tune_apart", "apart"))
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--budget-s", type=float, default=1e9)
     args = parser.parse_args()
@@ -437,8 +443,8 @@ def main():
         discharge()
     elif args.step == "choose":
         choose(args.workers)
-    elif args.step == "tune":
-        tune(args.workers, args.budget_s)
+    elif args.step.startswith("tune"):
+        tune(args.workers, args.budget_s, args.step)
     else:
         ablation(args.step, args.workers, args.budget_s)
 

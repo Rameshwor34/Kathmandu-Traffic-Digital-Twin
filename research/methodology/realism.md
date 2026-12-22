@@ -139,6 +139,28 @@ junction capacity was 0.49 to 1.53 times what Kathmandu measurements imply for t
 A road of 4.5 m becomes one lane, so a waiting right-turner blocks everyone behind. Real drivers would filter past. The
 copy is therefore pessimistic where the published network is optimistic, and neither is a calibrated model.
 
+## R3k. The same lane counts with turns kept apart
+
+Added 2026-12-22 before its runs, because R3j failed its collision bar and the cause was found in how the copy was built.
+
+- **Cause.** Seven R3j runs with the R1 settings were replayed and each vehicle followed. All their collisions
+  are at Keshar Mahal, on the 80 m road that went from one lane to two. (a) The copy let both new lanes turn
+  left, so vehicles swapped lanes at the stop line into the car beside them. (b) A one-lane right turn fanned out
+  over both new lanes and cut across through traffic. The published network has no such crossing. The R3j copy has 83 pairs of
+  crossing movements on one approach.
+- **Repair.** `scripts/build_capacity_copy.py --apart` uses the same lane counts. On a road that gains lanes, left turns
+  leave from the kerb lane and right turns and U-turns from the inner lane. A one-lane turn into such a road enters on
+  its own side. The copy then has no crossing pair. All R3j structure checks still apply, and the R3j copy rebuilds unchanged.
+- **Retuning.** As in R3j: 54 settings, three patterns, 1,500 and 2,500 veh/h, seeds 501 to 506, 1,944 runs.
+- **Gate.** The five chosen settings must have no collision on those development runs (180 runs). If one does, R3k stops
+  there and is reported as failed.
+- **Main result.** The nine cases, five controllers, seeds 511 to 520, retuned settings: 450 runs against the R1 baseline,
+  with the outcomes and reading rule above. These seeds were already used for R3j, so the direction of the result is
+  partly known. They are kept because the comparison with R1 is paired.
+- **Bar.** Collisions and signal violations must be zero in all 450 runs, as in R3j. No affected seed is dropped. If the bar
+  fails again there is no third repair without surveyed lanes.
+- Turning lanes of their own are an assumption. No lane marking was observed.
+
 ## Amendments
 
 1. **2026-12-22, after the R3c runs. R3c is reported as a failed experiment.** The reading rule had no

@@ -3,6 +3,9 @@
 Each road with a tagged width W gets round(W x 523.6 / 1805) lanes, at least one, of equal width. Roads,
 turning movements, permissions, speeds and signal stages stay as published. The published network is only
 read. The copy goes to the git-ignored cache, its hash and checks to results/robustness/r3/capacity_copy.json.
+
+With --apart (R3k) turns keep to their own side of a widened road, so no two turning paths of one approach
+cross. That copy is recorded in apart_copy.json.
 """
 import json
 import subprocess
@@ -15,8 +18,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_capacity  # noqa: E402
 import run_r3  # noqa: E402
 
-NET, COPY = run_r3.batch.NET, run_r3.CAPACITY_COPY
+NET, COPY, APART = run_r3.batch.NET, run_r3.CAPACITY_COPY, run_r3.APART_COPY
 DEFAULT = check_capacity.DEFAULT_WIDTH
+# Kerb side, straight on, centre side, for traffic that keeps left.
+SIDE = {"l": 0, "L": 0, "s": 1, "r": 2, "R": 2, "t": 2, "T": 2}
 
 
 def spread(old, new, lane):
@@ -32,6 +37,42 @@ def remap(pairs, old_from, new_from, old_to, new_to):
     b = sorted({x for _, t in pairs for x in spread(old_to, new_to, t)})
     size = max(len(a), len(b))
     return sorted({(a[i * len(a) // size], b[i * len(b) // size]) for i in range(size)})
+
+
+def approach(moves, plan, targets):
+    """New lane pairs of every movement leaving one road: {name: pairs}.
+
+    moves: {name: (direction, old pairs)}; plan: (old, new) lanes of the road; targets: {name: (old, new)}.
+    Lanes count from the kerb, which is the left-turn side here. Where a road gains lanes, a turn keeps
+    only the new lane on its own side, so two turning paths of one approach never cross. A turn from one lane
+    into a road that gains lanes enters the lane on its own side instead of fanning out.
+    """
+    plain = {k: remap(pairs, *plan, *targets[k]) for k, (_, pairs) in moves.items()}
+    for k, (direction, _) in moves.items():
+        if SIDE[direction] != 1 and targets[k][1] > targets[k][0] and len({f for f, _ in plain[k]}) == 1:
+            plain[k] = [(min if SIDE[direction] == 0 else max)(plain[k])]
+    ranks = {SIDE[d] for d, _ in moves.values()}
+    if plan[1] <= plan[0] or len(ranks) < 2:
+        return plain
+    out = {}
+    for k, (direction, pairs) in moves.items():
+        if SIDE[direction] == 1:
+            out[k] = plain[k]
+            continue
+        end = min if SIDE[direction] == 0 else max
+        lane = end(x for f, _ in pairs for x in spread(*plan, f))
+        out[k] = [(lane, end(x for _, t in pairs for x in spread(*targets[k], t)))]
+    return out
+
+
+def crossings(root):
+    """Pairs of movements of one approach whose paths cross: {(road, leftmost target, rightmost target)}."""
+    rows = defaultdict(list)
+    for c in root.findall("connection"):
+        if c.get("from")[0] != ":":
+            rows[c.get("from")].append((SIDE[c.get("dir")], int(c.get("fromLane")), int(c.get("toLane")), c.get("to")))
+    return {(road, a[3], b[3]) for road, items in rows.items() for a in items for b in items
+            if a[1] > b[1] and (a[0] < b[0] or (a[3] == b[3] and a[2] < b[2]))}
 
 
 def lane_plan(root, rate, lane_flow):
@@ -73,7 +114,7 @@ def stage_letters(root):
     return out
 
 
-def build(root, plan, folder, target):
+def build(root, plan, folder, target, apart=False):
     folder.mkdir(parents=True, exist_ok=True)
     netconvert = run_r3.sumo_tool("netconvert")
     subprocess.run([netconvert, "-s", str(NET), "--plain-output-prefix", str(folder / "p"), "--lefthand", "true"],
@@ -95,8 +136,15 @@ def build(root, plan, folder, target):
     signal_of = {m: s for s, rows in letters.items() for m in rows}
     connections, controlled, index = ET.Element("connections"), ET.Element("tlLogics"), Counter()
     order = defaultdict(list)
-    for (a, b), pairs in moves.items():
-        for f, t in remap(pairs, plan[a][0], plan[a][1], plan[b][0], plan[b][1]):
+    new_pairs = {(a, b): remap(pairs, *plan[a][:2], *plan[b][:2]) for (a, b), pairs in moves.items()}
+    if apart:
+        direction = {(c.get("from"), c.get("to")): c.get("dir") for c in root.findall("connection")}
+        for road in {a for a, _ in moves}:
+            leaving = {b: (direction[a, b], pairs) for (a, b), pairs in moves.items() if a == road}
+            for b, pairs in approach(leaving, plan[road][:2], {b: plan[b][:2] for b in leaving}).items():
+                new_pairs[road, b] = pairs
+    for a, b in moves:
+        for f, t in new_pairs[a, b]:
             row = {"from": a, "to": b, "fromLane": str(f), "toLane": str(t)}
             ET.SubElement(connections, "connection", row)
             if (a, b) in signal_of:
@@ -134,13 +182,15 @@ def summary(root):
 
 
 def main():
+    apart = "--apart" in sys.argv[1:]
+    copy = APART if apart else COPY
     root, published = ET.parse(NET).getroot(), run_r3.batch.sha(NET)
     rate, _, _, lane_flow, _ = check_capacity.table()
     plan, before = lane_plan(root, rate, lane_flow), summary(root)
     keep = {k: (old, old, None) for k, (old, _, _) in plan.items()}
-    targets = (("control", keep, COPY.with_name("control.net.xml")), ("copy", plan, COPY))
+    targets = (("control", keep, copy.with_name("control.net.xml")), ("copy", plan, copy))
     for name, lanes, target in targets:
-        after = build(root, lanes, COPY.parent / name, target)
+        after = build(root, lanes, copy.parent / name, target, apart)
         new = summary(after)
         wrong = [k for k in before if before[k] != new[k]]
         counts = {e.get("id"): len(e.findall("lane")) for e in after.findall("edge") if e.get("function") != "internal"}
@@ -149,12 +199,16 @@ def main():
     if run_r3.batch.sha(NET) != published:
         raise ValueError("the published network changed")
     changed = Counter(f"{old} to {new}" for old, new, _ in plan.values() if old != new)
-    record = dict(published_sha256=published, sha256=run_r3.copy_sha(COPY),
-                  control_sha256=run_r3.copy_sha(COPY.with_name("control.net.xml")),
+    record = dict(published_sha256=published, sha256=run_r3.copy_sha(copy),
+                  control_sha256=run_r3.copy_sha(copy.with_name("control.net.xml")),
                   measured_pcu_h_per_m=round(rate, 1), model_pcu_h_per_lane=round(lane_flow),
                   roads=len(plan), roads_with_new_lane_count=sum(changed.values()), changes=dict(sorted(changed.items())),
                   unchanged=["road ends", "speeds", "permissions", "movements", "signal stages and durations"])
-    (run_r3.OUT / "capacity_copy.json").write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8")
+    if apart:
+        record["crossing_paths"] = {"published": len(crossings(root)), "copy": len(crossings(after))}
+        if record["crossing_paths"]["copy"] > record["crossing_paths"]["published"]:
+            raise ValueError(f"crossing paths: {sorted(crossings(after))[:5]}")
+    (run_r3.OUT / f"{'apart' if apart else 'capacity'}_copy.json").write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8")
     print(json.dumps(record, indent=1))
 
 
