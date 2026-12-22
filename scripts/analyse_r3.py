@@ -54,7 +54,7 @@ def verdict(cases):
 
 
 def safe(rows):
-    """R3j bar: no collision and no signal violation in any run."""
+    """R3j and R3k bar: no collision and no signal violation in any run."""
     return not any(int(r[k]) for r in rows for k in ("collisions", "signal_violations"))
 
 
@@ -82,13 +82,13 @@ def tables():
     base = collect(r for r in read(OUT.parent / "r1/confirmation.csv") if "global" in r["rules"].split("+"))
     cases, arms, summary = [], [], []
     for name in ("startup", "sublane", "detect10", "detect20", "step05", "widths", "filtering",
-                 "detect40", "actuated10", "actuated20", "actuated40", "capacity", "retuned"):
+                 "detect40", "actuated10", "actuated20", "actuated40", "capacity", "retuned", "apart"):
         path = OUT / f"runs_{name}.csv"
         if path.is_file():
             rows = read(path)
             # Lane sharing is judged against the lane-based runs on the same lane-width copy.
             against = collect(read(OUT / "runs_widths.csv")) if name == "filtering" else base
-            passed = valid(rows) if name in CHECKED else safe(rows) if name in ("capacity", "retuned") else None
+            passed = valid(rows) if name in CHECKED else safe(rows) if name in ("capacity", "retuned", "apart") else None
             c, a = compare(against, collect(rows), name)
             cases, arms = cases + c, arms + a
             summary.append(summarise(name, c, passed))

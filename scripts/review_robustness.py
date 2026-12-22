@@ -164,13 +164,13 @@ def r3():
             list(sharing.values()), cause, list(blind.values()))
 
 
-def recount():
+def recount(source="retuned"):
     """Lane-count copy with retuned settings against R1: new leaders, delay ratio range, runs with a collision."""
     old, new = defaultdict(list), defaultdict(list)
     for r in read(R1 / "confirmation.csv"):
         if "global" in r["rules"].split("+") and int(r["seed"]) <= 520 and r["level_veh_h"] in ("1500", "2000", "2500"):
             old[r["pattern"], r["level_veh_h"], r["family"]].append(float(r["mean_delay_s"]))
-    rows = read(R1.parent / "r3/runs_retuned.csv")
+    rows = read(R1.parent / f"r3/runs_{source}.csv")
     for r in rows:
         new[r["pattern"], r["level_veh_h"], r["family"]].append(float(r["mean_delay_s"]))
     cases, changed = sorted({k[:2] for k in new}), []
