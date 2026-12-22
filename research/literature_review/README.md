@@ -9,6 +9,7 @@ plus a short synthesis of what each group of papers means for this project.
 | [`papers.csv`](papers.csv) | The 40 papers: theme, authors, venue, rank, rank evidence link, DOI, PDF link, PDF version, licence, and whether the PDF may be committed |
 | [`rank_evidence.md`](rank_evidence.md) | How each venue's Q1 or A* rank was checked on 2026-12-18, with the source for each |
 | [`excluded.md`](excluded.md) | Papers that were considered and left out, with the reason, plus local Kathmandu studies that are cited but do not count toward the 40 |
+| [`search_2026-12-22.md`](search_2026-12-22.md) | Structured search behind the paper's novelty statement: queries, counts and closest work |
 | [`fetch_papers.ps1`](fetch_papers.ps1) | Downloads all 40 PDFs into `papers/` on your machine and writes a SHA-256 manifest |
 | [`papers/`](papers/) | The PDFs. Seven tracked PDFs out of eight approved for redistribution |
 

@@ -46,6 +46,5 @@ online on 2026-12-22. Re-read a paper in full before citing a detail not listed 
 | Tan, C., Hu, Q. and Wang, M. (2026). Regret-Based Max-Pressure Traffic Signal Control under Uncertain Traffic States. [arXiv:2610.32290](https://arxiv.org/abs/2610.32290) | Preprint | Scores uncertainty by phase-selection regret. 28-intersection SUMO network with detector undercount and failure | Uncertainty in the measured state inside one controller family. R2 studies uncertainty in demand across families. It challenges our perfect-detection assumption |
 | Nandakumar, A., Banerjee, C. and Vanajakshi, L. D. (2025, v2 2026). Reinforcement Learning based Traffic Signal Control for Queue Minimization: From Lane-based to Laneless Traffic. [arXiv:2509.21745](https://arxiv.org/abs/2509.21745) | Preprint | Laneless mixed traffic (64% two-wheelers) at a junction near Chennai airport. SL2015 with 0.8 m lateral resolution and 0.5 m lateral gap, left-hand traffic. Tests +35% and random +10 to 60% demand | Single junction, RL focus. Queues barely changed under the surges, and the authors draw no robustness conclusion from them. Its parameters would be labelled `published, Chennai` in any ablation. Do not copy code: its licence has not been checked |
 
-One web search for further work on controller rankings under uncertain demand (2026-12-22)
-found nothing closer. That is not a systematic search, so the paper must not say "first" or
-"novel" on this basis.
+A [structured search](search_2026-12-22.md) followed on 2026-12-22. It found closer precedents, listed
+there. The paper must still not say "first" or "novel".
