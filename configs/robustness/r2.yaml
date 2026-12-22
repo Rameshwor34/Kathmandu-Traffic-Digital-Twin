@@ -1,0 +1,10 @@
+# R2 uncertain demand. Frozen by research/methodology/robustness.md. All priors ASSUMED.
+id: r2
+levels_veh_h: [1500, 2000, 2500]
+draws: 32
+design_seed: 602
+first_seed: 601
+tiers:   # volume CV, Dirichlet concentration of O-D shares and of class mix
+  medium: {volume_cv: 0.20, od: 55.25, mix: 224}
+  low: {volume_cv: 0.10, od: 224, mix: 899}
+  high: {volume_cv: 0.30, od: 24, mix: 99}
