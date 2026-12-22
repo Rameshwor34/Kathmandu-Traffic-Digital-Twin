@@ -5,6 +5,8 @@ startup, sublane, detect10, detect20, step05  rerun the nine nominal cases under
 detect40, actuated10, actuated20, actuated40  missed vehicles for one controller
 choose     pick the lane-sharing setting on development seeds (needs scripts/build_width_copy.py)
 widths, filtering  the nine cases on the lane-width copy, without and with lane sharing
+tune       choose settings on the lane-count copy (needs scripts/build_capacity_copy.py)
+capacity, retuned  the nine cases on the lane-count copy, with R1 and with new settings
 """
 import argparse
 import hashlib
@@ -35,7 +37,14 @@ CENTRED = LATERAL.replace("arbitrary", "center")
 SHARING = {"all_free": {"*": LATERAL}, "motorcycles_free": {"*": CENTRED, "motorcycle": LATERAL},
            "all_centred": {"*": CENTRED}}
 COPY = CACHE / "widths/corridor_widths.net.xml"
-ON_COPY = ("choose", "widths", "filtering")
+CAPACITY_COPY = CACHE / "capacity/corridor_capacity.net.xml"
+ON_COPY = {**dict.fromkeys(("choose", "widths", "filtering"), COPY),
+           **dict.fromkeys(("tune", "capacity", "retuned"), CAPACITY_COPY)}
+CYCLES_S = [60, 80, 90, 110, 130, 150, 170]
+GRIDS = {"fixed_time": {"cycle_s": CYCLES_S}, "coordinated": {"cycle_s": CYCLES_S},
+         "webster": {"saturation_flow": [1000, 1200, 1400, 1600, 1800], "max_cycle_s": [90, 120, 150]},
+         "actuated": {"max_green_s": [30, 45, 60, 90, 120, 180], "gap_s": [3, 4, 5]},
+         "max_pressure": {"interval_s": [5, 10, 15, 20, 30, 40, 60]}}
 VALID_ARMS = ("actuated", "max_pressure", "webster")
 
 
@@ -45,10 +54,11 @@ def copy_sha(path=COPY):
     return hashlib.sha256(body.replace(b"\r\n", b"\n")).hexdigest()
 
 
-def checked_copy():
-    expected = json.loads((OUT / "width_copy.json").read_text(encoding="utf-8"))["sha256"]
-    if copy_sha() != expected:
-        raise ValueError("the lane-width copy differs from width_copy.json")
+def checked_copy(path=COPY):
+    name = "width_copy.json" if path == COPY else "capacity_copy.json"
+    expected = json.loads((OUT / name).read_text(encoding="utf-8"))["sha256"]
+    if copy_sha(path) != expected:
+        raise ValueError(f"the network copy differs from {name}")
     return expected
 
 
@@ -254,7 +264,7 @@ def altered_execute(job):
 
     original_net = batch.NET
     if job["condition"] in ON_COPY:
-        batch.NET = COPY
+        batch.NET = ON_COPY[job["condition"]]
         batch.network.cache_clear()
     if job["condition"] in ("choose", "filtering"):
         options = EXTRA["sublane"]
@@ -283,7 +293,7 @@ def ablation(condition, workers, budget):
     published = {r["demand"]: r["routes_sha256"] for r in read(OUT.parent / "r1/confirmation.csv")}
     shares, code, routes = batch.design_shares(study), (batch.harness_sha(), batch.runner_sha()), {}
     attribute = {"*": LATERAL} if condition == "sublane" else None
-    copy = checked_copy() if condition in ON_COPY else None
+    copy = checked_copy(ON_COPY[condition]) if condition in ON_COPY else None
     if condition == "filtering":
         attribute = SHARING[json.loads((OUT / "sharing_choice.json").read_text(encoding="utf-8"))["chosen"]]
     if condition == "startup":
@@ -310,8 +320,9 @@ def ablation(condition, workers, budget):
     families = (("max_pressure",) if condition.startswith("detect") else
                 ("actuated",) if condition.startswith("actuated") else st.FAMILIES)
     jobs = []
+    tuned = json.loads((OUT / "capacity_settings.json").read_text(encoding="utf-8")) if condition == "retuned" else None
     for f in families:
-        setting = st.make(f, chosen[f]["global"]["values"])
+        setting = st.make(f, tuned[f]["values"] if tuned else chosen[f]["global"]["values"])
         for c in cells:
             job = batch.make_job(study, setting, c, routes[batch.demand_id(*c)], shares, code)
             if condition.startswith(("detect", "actuated")):
@@ -377,11 +388,48 @@ def choose(workers):
     print("chosen:", pick)
 
 
+def tune(workers, budget):
+    """R3j: lowest mean delay per family on the lane-count copy, development seeds only."""
+    import time
+    study, copy, started = batch.load_study("r1"), checked_copy(CAPACITY_COPY), time.monotonic()
+    cells = [(p, level, s) for p in study.patterns for level in (1500, 2500) for s in range(501, 507)]
+    shares, code = batch.design_shares(study), (batch.harness_sha(), batch.runner_sha())
+    routes, jobs = batch.prepare(study, cells, workers), []
+    grids = {f: st.expand(f, axes) for f, axes in GRIDS.items()}
+    for setting in [x for group in grids.values() for x in group]:
+        for c in cells:
+            job = batch.make_job(study, setting, c, routes[batch.demand_id(*c)], shares, code)
+            job.update(condition="tune", folder=str(CACHE / "tune" / setting.id / job["demand"]))
+            job["fingerprint"] = hashlib.sha256(json.dumps([job["fingerprint"], copy]).encode()).hexdigest()
+            jobs.append(job)
+    rows = [batch.stored(j) for j in jobs]
+    todo = [i for i, r in enumerate(rows) if r is None]
+    with ProcessPoolExecutor(workers) as pool:
+        for k in range(0, len(todo), workers * 6):
+            if time.monotonic() - started > budget:
+                break
+            part = todo[k:k + workers * 6]
+            for i, r in zip(part, pool.map(altered_execute, [jobs[i] for i in part])):
+                rows[i] = r
+    done = sum(r is not None for r in rows)
+    print(f"tune: {done}/{len(rows)} runs")
+    if done < len(rows):
+        return
+    batch.check_pairing(rows)
+    picked = {}
+    for f, settings in grids.items():
+        best = st.best(settings, rows)
+        picked[f] = {"setting": best.id, "values": dict(best.values), "edges": st.edges(best, GRIDS[f])}
+    (OUT / "runs_tune.csv").write_text(text(rows), encoding="utf-8", newline="\n")
+    (OUT / "capacity_settings.json").write_text(json.dumps(picked, indent=1) + "\n", encoding="utf-8")
+    print(json.dumps({f: (v["setting"], v["edges"]) for f, v in picked.items()}), "complete")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("step", choices=("discharge", "startup", "sublane", "detect10", "detect20", "step05",
                                          "detect40", "actuated10", "actuated20", "actuated40",
-                                         "choose", "widths", "filtering"))
+                                         "choose", "widths", "filtering", "tune", "capacity", "retuned"))
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--budget-s", type=float, default=1e9)
     args = parser.parse_args()
@@ -389,6 +437,8 @@ def main():
         discharge()
     elif args.step == "choose":
         choose(args.workers)
+    elif args.step == "tune":
+        tune(args.workers, args.budget_s)
     else:
         ablation(args.step, args.workers, args.budget_s)
 

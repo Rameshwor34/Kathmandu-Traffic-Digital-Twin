@@ -125,3 +125,17 @@ def test_partial_actuated_passes_the_seen_types_to_sumo(scripts, monkeypatch):
     scripts.run.PartialActuated({}, SimpleNamespace()).start(SimpleNamespace(trafficlight=light), ["s"])
     assert made[0][4]["max-gap"] == "5" and "motorcycle" in made[0][4]["vTypes"]
     assert "unseen" not in made[0][4]["vTypes"]
+
+
+def test_lane_remap_keeps_movements_in_kerb_order(scripts):
+    import build_capacity_copy as build
+    assert [build.spread(4, 3, i) for i in range(4)] == [[0], [0], [1], [2]]
+    assert [build.spread(1, 2, 0), build.spread(2, 3, 0), build.spread(2, 3, 1)] == [[0, 1], [0, 1], [2]]
+    assert build.remap([(0, 0), (1, 1)], 2, 1, 2, 2) == [(0, 0), (0, 1)]
+    assert build.remap([(0, 0), (0, 1), (0, 2), (0, 3)], 1, 1, 4, 3) == [(0, 0), (0, 1), (0, 2)]
+    for pairs in ([(0, 0)], [(0, 0), (1, 1)], [(1, 0)]):
+        for new_from in (1, 2, 3):
+            for new_to in (1, 2, 3):
+                out = build.remap(pairs, 2, new_from, 2, new_to)
+                assert out and out == sorted(out)
+                assert all(a[1] <= b[1] for a, b in zip(out, out[1:]))

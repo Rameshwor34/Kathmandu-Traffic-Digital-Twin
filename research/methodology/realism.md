@@ -115,6 +115,30 @@ control is still the low-regret choice under uncertain demand.
 - Settings are not retuned for missed vehicles, and misses are independent, as in R3h.
 - One run per controller was made to test the script (medium tier, first draw, 20%) before this was written.
 
+## R3j. Lane counts that match measured discharge
+
+Added 2026-12-22 before its runs, after the [capacity check](../evidence/README.md#capacity-check). Modelled
+junction capacity was 0.49 to 1.53 times what Kathmandu measurements imply for the tagged widths.
+
+- **Lane-count copy.** `scripts/build_capacity_copy.py` gives each road with a tagged width W round(W x 523.6 / 1,805)
+  lanes, at least one, of equal width. 96 of 813 roads change. Roads, movements, permissions, speeds and
+  signal stages stay as published. Approach capacity then lies between 0.77 and 1.25 of the measured relation.
+- **Control.** The same rebuild without lane changes gave exactly the published network's delays in 8 probe
+  runs (seed 501, four controllers, two volumes).
+- Known before writing this: on seed 501 the copy is much more congested (actuated 44.5 to 69.1 s at 1,500 veh/h and
+  65.8 to 445.2 s at 2,500, balanced). Settings tuned on the old network may therefore be unfair.
+- **Retuning.** 54 settings from the range R1 ended with, three patterns at 1,500 and 2,500 veh/h, seeds 501 to
+  506: 1,944 runs. Lowest mean delay per family, as in R1. No range extension. Settings on an edge are reported.
+- **Main result.** The nine cases, five controllers, seeds 511 to 520, retuned settings: 450 runs against the R1 baseline,
+  with the outcomes and reading rule above.
+- **Secondary.** The same 450 runs with the R1 settings.
+- No unfinished-trip check applies, because congestion is the expected effect. Collisions and signal violations
+  must be zero.
+- Webster still plans with the expected flows of the published network, since demand and routes are unchanged.
+
+A road of 4.5 m becomes one lane, so a waiting right-turner blocks everyone behind. Real drivers would filter past. The
+copy is therefore pessimistic where the published network is optimistic, and neither is a calibrated model.
+
 ## Amendments
 
 1. **2026-12-22, after the R3c runs. R3c is reported as a failed experiment.** The reading rule had no
