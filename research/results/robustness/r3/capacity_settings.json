@@ -1,0 +1,44 @@
+{
+ "fixed_time": {
+  "setting": "fixed_time_c110",
+  "values": {
+   "cycle_s": 110
+  },
+  "edges": {}
+ },
+ "coordinated": {
+  "setting": "coordinated_c130",
+  "values": {
+   "cycle_s": 130
+  },
+  "edges": {}
+ },
+ "webster": {
+  "setting": "webster_s1600_m90",
+  "values": {
+   "saturation_flow": 1600,
+   "max_cycle_s": 90
+  },
+  "edges": {
+   "max_cycle_s": "lower"
+  }
+ },
+ "actuated": {
+  "setting": "actuated_g180_p5",
+  "values": {
+   "max_green_s": 180,
+   "gap_s": 5
+  },
+  "edges": {
+   "max_green_s": "upper",
+   "gap_s": "upper"
+  }
+ },
+ "max_pressure": {
+  "setting": "max_pressure_i10",
+  "values": {
+   "interval_s": 10
+  },
+  "edges": {}
+ }
+}

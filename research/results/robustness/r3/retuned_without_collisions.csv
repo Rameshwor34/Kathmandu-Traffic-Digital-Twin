@@ -1,0 +1,10 @@
+pattern,level_veh_h,seeds_kept,baseline_leader,leader,leader_changed
+balanced,1500,9,max_pressure,max_pressure,0
+balanced,2000,8,actuated,max_pressure,1
+balanced,2500,8,actuated,actuated,0
+north_south,1500,9,max_pressure,max_pressure,0
+north_south,2000,10,actuated,max_pressure,1
+north_south,2500,10,actuated,actuated,0
+to_centre,1500,9,max_pressure,max_pressure,0
+to_centre,2000,9,actuated,max_pressure,1
+to_centre,2500,10,actuated,max_pressure,1

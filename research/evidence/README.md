@@ -33,6 +33,6 @@ check. It does not calibrate anything.
 
 ## What it means
 
-Controller rankings were computed on these capacities. A test copy with lane counts that match the measured
-law is the next network check. On site, **count the marked lanes and measure the stop-line width of every
+Controller rankings were computed on these capacities. On a [copy with matched lane counts](../results/robustness/r3/README.md#r3j-lane-counts-matched-to-measured-discharge)
+delays rise sharply and four of nine leaders change. On site, **count the marked lanes and measure the stop-line width of every
 approach** before anything else: it takes minutes and settles the largest known error in the network.

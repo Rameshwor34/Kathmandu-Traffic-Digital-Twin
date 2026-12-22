@@ -164,6 +164,25 @@ def r3():
             list(sharing.values()), cause, list(blind.values()))
 
 
+def recount():
+    """Lane-count copy with retuned settings against R1: new leaders, delay ratio range, runs with a collision."""
+    old, new = defaultdict(list), defaultdict(list)
+    for r in read(R1 / "confirmation.csv"):
+        if "global" in r["rules"].split("+") and int(r["seed"]) <= 520 and r["level_veh_h"] in ("1500", "2000", "2500"):
+            old[r["pattern"], r["level_veh_h"], r["family"]].append(float(r["mean_delay_s"]))
+    rows = read(R1.parent / "r3/runs_retuned.csv")
+    for r in rows:
+        new[r["pattern"], r["level_veh_h"], r["family"]].append(float(r["mean_delay_s"]))
+    cases, changed = sorted({k[:2] for k in new}), []
+    for c in cases:
+        lead = [min((k for k in d if k[:2] == c), key=lambda k: np.mean(d[k]))[2] for d in (old, new)]
+        if lead[0] != lead[1]:
+            changed.append(f"{c[0]} {c[1]} {lead[1]}")
+    ratio = [np.mean(new[k]) / np.mean(old[k]) for k in new if k[2] in ("actuated", "max_pressure")]
+    return [changed, [round(float(min(ratio)), 1), round(float(max(ratio)), 1)],
+            sum(int(r["collisions"]) > 0 for r in rows)]
+
+
 def capacity():
     ratio = [float(r["model_pcu_h"]) / float(r["measured_law_pcu_h"])
              for r in read(ROOT / "research/evidence/capacity_check.csv")]
@@ -244,6 +263,8 @@ def claims():
           for rate, v in missed().items()],
         ("Modelled over measured-law junction capacity: smallest, largest and number of approaches above 1.5",
          ROOT / "research/evidence/capacity_check.csv", capacity(), "none"),
+        ("Lane-count copy, retuned: new leaders, delay ratio range for actuated and max-pressure, runs with a collision",
+         R1.parent / "r3/runs_retuned.csv", recount(), "511-520"),
     ]
     label = "simulated, synthetic demand"
     return [dict(claim_id=f"C{36 + i:03d}", claim=text, section=5,

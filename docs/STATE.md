@@ -10,6 +10,8 @@ Traffic research status through the M18 overload experiments
   nine leaders.
 - R3i: [regret with missed vehicles](../research/results/robustness/r2_missed/). Actuated stays the low-regret choice
   at 10% missed in all three tiers, and not at 20%. 6,912 runs, none failed.
+- R3j: on a copy with lane counts matched to measured discharge, delays rise 1.8 to 10.3 times and max-pressure takes four of
+  nine leads. It failed its zero-collision bar (8 of 450 runs), so no verdict. Rankings are tied to the mapped lane counts.
 - [Published evidence](../research/evidence/README.md): modelled junction capacity is 0.49 to 1.53 times what Kathmandu
   measurements imply, because OSM lanes and widths disagree. Still no counts for our junctions.
 - Literature: [structured search](../research/literature_review/search_2026-12-22.md). Condition-dependent
@@ -19,7 +21,7 @@ Traffic research status through the M18 overload experiments
   zero-collision check, so filtering is still untested. The published network is unchanged.
 - Unity: the [paper case](M20-M21.md#paper-case) replays one R2 draw under two controllers. Both
   recordings match their published metrics. Unity compilation is NOT VERIFIED.
-- R6: the [draft](../research/paper/draft.pdf) now covers R1 and R2, with claims C036 to C068
+- R6: the [draft](../research/paper/draft.pdf) now covers R1 and R2, with claims C036 to C069
   recomputed by `scripts/review_robustness.py`. Field counts are the main gap.
 - R2: [results](../research/results/robustness/r2/). 10,368 runs, none failed. A leader is
   robust in 3 of 9 cases at volume CV 0.10, and in none at 0.20 or 0.30. Actuated's
@@ -195,7 +197,8 @@ Traffic research status through the M18 overload experiments
   shared camera, queue comparison and signal links.
 
 ## Next
-- Lane-count copy: match lanes to the measured 524 PCU/h per metre and retest rankings. Preregister first.
+- **Site survey of lane counts and widths** at Keshar Mahal and Durbar Marg. It decides which network is closer to reality.
+- Then rerun R1 and R2 on the surveyed network. The single-road collisions on `224839048#2` need fixing first.
 - Settings retuned for missed vehicles, and clustered detector faults.
 - Yin (2008) and Zhang et al. (2010) are cited from their abstracts. Read them in full before submission.
 - Sublane, third attempt: only with a collision tolerance justified and fixed in advance, on new seeds.

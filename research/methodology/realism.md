@@ -150,3 +150,6 @@ copy is therefore pessimistic where the published network is optimistic, and nei
    so none was chosen and its confirmation runs were not started. The zero-collision bar was kept.
 3. **2026-12-22, after R3i.** The rule passes at 10% and fails at 20%, so the paper's claim is limited to
    about 10% missed. At 20% the medium tier fails by 0.4 s, which is within noise. The low tier fails by 10.4 s.
+4. **2026-12-22, after the R3j runs. R3j failed its collision bar.** 8 of the 450 main runs had a collision, so
+   the reading rule is not applied. The numbers are reported as description. Dropping the affected seeds for every
+   arm was decided after seeing the results and is labelled as such.

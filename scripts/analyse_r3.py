@@ -53,6 +53,23 @@ def verdict(cases):
                 or any(c["gap_flipped"] and c["level_veh_h"] == 2500 for c in cases))
 
 
+def safe(rows):
+    """R3j bar: no collision and no signal violation in any run."""
+    return not any(int(r[k]) for r in rows for k in ("collisions", "signal_violations"))
+
+
+def without_collisions(base, rows):
+    """Post hoc: leaders by case after dropping, for every arm, each seed with a collision in that case."""
+    bad = {(r["pattern"], int(r["level_veh_h"]), int(r["seed"])) for r in rows if int(r["collisions"])}
+    new, out = collect(rows), []
+    for case in sorted({k[:2] for k in new}):
+        seeds = [s for s in SEEDS if (*case, s) not in bad]
+        lead = [min(ARMS, key=lambda a: np.mean([d[(*case, a)][s] for s in seeds])) for d in (base, new)]
+        out.append(dict(pattern=case[0], level_veh_h=case[1], seeds_kept=len(seeds), baseline_leader=lead[0],
+                        leader=lead[1], leader_changed=int(lead[0] != lead[1])))
+    return out
+
+
 def summarise(name, cases, passed):
     return dict(condition=name, cases=len(cases), leaders_changed=sum(x["leader_changed"] for x in cases),
                 gaps_flipped=sum(x["gap_flipped"] for x in cases),
@@ -71,7 +88,7 @@ def tables():
             rows = read(path)
             # Lane sharing is judged against the lane-based runs on the same lane-width copy.
             against = collect(read(OUT / "runs_widths.csv")) if name == "filtering" else base
-            passed = valid(rows) if name in CHECKED else None
+            passed = valid(rows) if name in CHECKED else safe(rows) if name in ("capacity", "retuned") else None
             c, a = compare(against, collect(rows), name)
             cases, arms = cases + c, arms + a
             summary.append(summarise(name, c, passed))
@@ -81,7 +98,10 @@ def tables():
             c, a = compare(base, collect(r for p in paths for r in read(p)), f"both{rate}")
             cases, arms = cases + c, arms + a
             summary.append(summarise(f"both{rate}", c, None))
-    return {"cases.csv": text(cases), "arms.csv": text(arms), "summary.csv": text(summary)}
+    extra = {}
+    if (OUT / "runs_retuned.csv").is_file():
+        extra["retuned_without_collisions.csv"] = text(without_collisions(base, read(OUT / "runs_retuned.csv")))
+    return {**extra, "cases.csv": text(cases), "arms.csv": text(arms), "summary.csv": text(summary)}
 
 
 def main():

@@ -5,6 +5,7 @@
 | R3a queue discharge | Start-up lost time is 1.66 s for the assumed mix, near the 2 s manual default | No sign that short greens were unfairly cheap. R3b was not needed |
 | R3d missed vehicles | Missing 10% or 20% of vehicles made max-pressure lose its lead in 2 and 3 of nine cases, all at 1,500 veh/h | Favoured actuated control by design. See R3h |
 | R3h both controllers miss the same vehicles | At 10% two leaders change, at 20% four, at 40% all nine | **Actuated's low regret depends on good detection** |
+| R3j lane counts matched to measured discharge | **Failed its collision bar** (8 of 450 runs). Delays rise 1.8 to 10.3 times and four of nine leaders change, all to max-pressure | No formal verdict. **Rankings are tied to the mapped lane counts** |
 | R3e step length | At 0.5 s steps delay falls by 9 to 47%, and one of nine leaders changes | Rankings hold by the preset rule. Absolute delays do not |
 | R3g lane widths | With lanes 3.0 to 3.5 m wide, two of nine leaders change, both toward the centre | Rankings hold by the preset rule |
 | R3c motorcycle filtering | **Failed experiment.** Buses and trucks jam in lanes narrower than they are | None |
@@ -54,6 +55,43 @@ check, which favours actuated by design. 180 runs, none failed. [Cases](cases.cs
 - Actuated still beats max-pressure north–south at every level up to 20%.
 - Regret under uncertain demand: see [R3i](../r2_missed/README.md).
 - **Not tested:** settings retuned for missed vehicles, and clustered detector faults.
+
+## R3j. Lane counts matched to measured discharge
+
+OpenStreetMap gives junction approaches 0.49 to 1.53 times the capacity that Kathmandu measurements imply
+([check](../../../evidence/README.md#capacity-check)). The [lane-count copy](capacity_copy.json) changes 96 of 813 roads and brings that to
+0.77 to 1.25. The same rebuild without lane changes reproduced the published delays exactly.
+
+**Settings changed.** Retuned on development seeds ([values](capacity_settings.json), 1,944 runs): fixed time 110 s,
+coordinated 130 s (unchanged), Webster s1600/m90, actuated g180/gap 5 (unchanged, on the edge of both ranges),
+max-pressure 10 s instead of 30 s.
+
+Mean delay in seconds, retuned, ten seeds:
+
+| Demand | Volume | Actuated | Max-pressure | Leader before | Leader now | Actuated minus max-pressure (95%) |
+|---|---:|---:|---:|---|---|---:|
+| Balanced | 1,500 | 79 | 77 | max-pressure | max-pressure | 3 (−18 to 31) |
+| | 2,000 | 285 | 239 | actuated | **max-pressure** | 46 (−21 to 116) |
+| | 2,500 | 561 | 702 | actuated | actuated | −141 (−222 to −62) |
+| North–south | 1,500 | 232 | 120 | max-pressure | max-pressure | 112 (69 to 158) |
+| | 2,000 | 547 | 423 | actuated | **max-pressure** | 123 (18 to 211) |
+| | 2,500 | 833 | 907 | actuated | actuated | −75 (−252 to 103) |
+| To centre | 1,500 | 220 | 111 | max-pressure | max-pressure | 108 (82 to 140) |
+| | 2,000 | 461 | 427 | actuated | **max-pressure** | 34 (−29 to 112) |
+| | 2,500 | 812 | 772 | actuated | **max-pressure** | 41 (−84 to 163) |
+
+- **The validity bar failed.** It allowed no collisions. 8 of 450 runs had one, nearly all on one 80 m road that gained a
+  lane. The reading rule is therefore not applied.
+- Leaving out every affected seed gives the [same leaders](retuned_without_collisions.csv). That check was chosen after
+  seeing the results.
+- With the R1 settings, four leaders also change, but not the same four ([cases](cases.csv), condition `capacity`).
+- At 2,500 veh/h, 18% of trips under actuated control and 25% under max-pressure do not finish, so
+  those delays are lower bounds.
+- A 4.5 m road becomes one lane, and a waiting right-turner blocks it. Real traffic would filter past, so this copy is
+  pessimistic where the published network is optimistic.
+
+**What to do with this.** Neither network is right until someone counts the lanes. Until then, the claim that
+actuated control wins at high demand holds on the mapped network only.
 
 ## R3e. Simulation step length
 
