@@ -194,7 +194,7 @@ namespace TrafficTwin.Client
 
         void Update()
         {
-            if (Input.GetKeyDown(KeyCode.Tab)) TogglePaperCase();
+            if (Input.GetKeyDown(KeyCode.Backslash)) TogglePaperCase();
             if (regional && Input.GetKeyDown(KeyCode.M)) { hud=true; ToggleMap(); }
             if (Input.GetKeyDown(KeyCode.H)) { MapOpen=false; hud=!hud; }
             if (MapOpen && Input.GetKeyDown(KeyCode.Escape)) MapOpen=false;
@@ -343,7 +343,7 @@ namespace TrafficTwin.Client
                     replay.controller=="regional" ? "T   Use corridor" : "T   Use regional", button)) ToggleTraffic();
             }
             if (PaperCase)
-                GUI.Label(new Rect(18,82,w-36,26),$"{replay.Description}    Tab  Switch controller    T  Regional traffic",caption);
+                GUI.Label(new Rect(18,82,w-36,26),$"{replay.Description}    \\  Switch controller    T  Regional traffic",caption);
             if (nature)
                 GUI.Label(new Rect(16,h-28,w-24,25),
                     $"{nature.Status}   L +3h  C Cycle  V Weather   |   F1 Boudhanath  F2 Dharahara  F3 Bagmati  F4 Ridges  F5 Forest  F6 Balconies  F7 Sidewalk  F8 Patan lane  F9 Terraces   |   M Map  G {(walking ? "Fly" : "Walk")}  F Follow  B Bus  H HUD");
