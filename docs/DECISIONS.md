@@ -641,3 +641,27 @@ precedes evaluation. Commit d979ceb freezes the selection, including the
 20 s max-pressure interval and matching 70 s fixed cycles. Retain every paired
 run, report load growth and teleports, and treat inference as conditional on
 this tuning sample and simulation horizon. See the [results](../research/results/s8/).
+
+## ADR 2026-12-22 (R0): test S8 for retuning and uncertain demand
+
+- **Why.** Four of the five S8 settings lie on the edge of their tuned range, and actuated
+  maximum green was never tuned. S8 is also a set of scenarios, so it cannot say how likely
+  a ranking change is. The published S8 and S9 results stay as reported.
+- **Decision.** Two preregistered studies, R1 (retuning) and R2 (demand draws), in
+  [robustness.md](../research/methodology/robustness.md). The owner approved both designs.
+- **Harness.** `traffic_twin.experiments` stays unchanged. The hash to pin is the S9 one
+  (`a35ee00f...`). It already differs from the S8 manifest (`ca2e34ad...`) because S9 enabled
+  warning logs. The current harness reproduced 20 of 20 S8 runs exactly.
+- **Choices made while writing the design:**
+  - Per-cell settings are confirmed at 1,500, 2,500 and 3,000 veh/h only, since the other two
+    levels are not developed.
+  - The shortest common cycle is 44 s, set by the two four-stage junctions.
+  - The informed Webster arm needs its own flow function, because the frozen one cannot take
+    a class mix.
+  - The primary choice set counts Webster once, as nominal. Six arms would let a planner
+    hold two versions of it.
+  - "Robust" uses a Wilson lower bound, since a bootstrap interval collapses when one arm
+    wins every draw.
+  - Latin hypercube draws with NumPy only. SciPy is not a project dependency.
+- **Fallback study.** The [diagnosis](../research/results/movement/diagnosis/) found no
+  setting that explains the fallback's replication result. No controller was changed.

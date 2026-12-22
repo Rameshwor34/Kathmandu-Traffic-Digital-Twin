@@ -3,6 +3,10 @@
 Traffic research status through the M18 overload experiments
 
 ## HEAD
+- R0: [preregistration of R1 and R2](../research/methodology/robustness.md) and five
+  recent papers in [excluded.md](../research/literature_review/excluded.md#recent-closest-work-2025-2026-cited-but-not-counted).
+  No R1 or R2 run has been made. Pilot check on Linux: 20 of 20 S8 runs reproduced
+  exactly in 48 s with four processes.
 - [Fallback diagnosis](../research/results/movement/diagnosis/) (exploratory, on
   the replication seeds). Two added arms separate the margin from the 150 s wait
   limit. None of the 20 effects has an interval excluding zero, and measured
@@ -166,6 +170,10 @@ Traffic research status through the M18 overload experiments
   shared camera, queue comparison and signal links.
 
 ## Next
+- R1, once the R0 commit is on `origin/main`: build `src/traffic_twin/robustness/`, time a
+  20-run pilot, then run development. C: had 8.6 GB free on 2026-12-22, so store trip
+  files gzipped.
+- R4 needs field sessions. Keshar Mahal and Durbar Marg come first.
 - Keep actuated as the demo default. Check downstream lane storage and turning
   behaviour against field measurements before interpreting the 3,000 veh/h stress cases.
 - External manuscript review and field validation.

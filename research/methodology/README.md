@@ -2,6 +2,7 @@
 
 The [S8 protocol](s8.md) and [results](../results/s8/) extend the S1–S7 methods below.
 The S7 settings describe the pilot. Use the frozen S8 config for evaluation.
+The [robustness extension](robustness.md) preregisters R1 (retuning) and R2 (uncertain demand).
 
 Sources inside this repository: `docs/PLAN.md`, `docs/DECISIONS.md` (ADR S3 to S7),
 `configs/sumo/kathmandu_net.yaml`, `configs/experiments/s6_corridor.yaml`,

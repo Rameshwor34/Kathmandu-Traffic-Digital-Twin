@@ -54,6 +54,22 @@ S8 completed on 2026-12-19. See [protocol](../research/methodology/s8.md) and [r
 
 **S10+: Visuals.** First a deck.gl/Three.js dashboard (dark theme, flows, signals, queues, controller A/B replay from recorded runs). Then Unity: terrain, buildings, instanced vehicles. Proposed render pipeline: URP. On an RTX 5060 8 GB / 16 GB RAM machine, URP with GPU instancing and LOD handles thousands of vehicles. HDRP adds cost the demo doesn't need. HDRP would need specific features to justify it (volumetrics, physically based sky).
 
+## Robustness extension after S9 (R0-R6)
+
+Design and decision rules: [robustness.md](../research/methodology/robustness.md).
+
+| Unit | Content | Approval | Status |
+|---|---|---|---|
+| R0 | Recent literature, R1 and R2 preregistration | Owner, 2026-12-22 | Written 2026-12-22 |
+| R1 | Does the ranking survive retuning? Wider grids, fresh confirmation seeds | Owner, 2026-12-22 | Next, after R0 is public |
+| R2 | Does the ranking survive uncertain demand? 32 draws per case and tier, regret | Owner, 2026-12-22 | After R1 |
+| R3 | Discharge check, motorcycle filtering, imperfect detection | Ask first | Not started |
+| R4 | Turning counts to an observed-informed prior. Results only with real sessions | Owner, 2026-12-22 | Not started |
+| R5 | Independent max-pressure check with `sumoITScontrol`, outside the repository | Ask first | Not started |
+| R6 | Paper revision, claims from C036 | After R1 and R2 | Not started |
+
+R0 is complete only when its commit is on `origin/main`. No R1 or R2 run may start earlier.
+
 ## Manual turning-count protocol (owner collects; draft, refined in S6)
 - Choose 2–3 junctions from the S6 corridor, visually confirmed to have operating signals (not police-controlled at count time). Note this, since OSM signal tags are not proof of operation.
 - Per junction: 2 weekday peaks (08:30–10:00 and 16:30–18:00) plus 1 off-peak hour, counted in 15-min bins.
