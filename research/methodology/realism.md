@@ -99,6 +99,22 @@ design. Here both controllers miss the **same vehicles**.
   effect of missed vehicles. Collisions and signal violations are still reported.
 - Misses are independent and random. Real detectors fail in clusters, by lane or by site, which this does not cover.
 
+## R3i. Regret when both controllers miss vehicles
+
+Added 2026-12-22 before its runs. R3h used nominal demand only, so it could not say whether actuated
+control is still the low-regret choice under uncertain demand.
+
+- Every R2 draw and seed (3 tiers x 9 cases x 32 draws x 2 seeds), actuated and max-pressure, with 10% and
+  20% of vehicles missed as in R3h: 6,912 runs. Routes, settings and the other three arms are those of R2.
+- Regret is computed per draw against the lowest of the same five arms, as in R2.
+- **Decision rule.** At a given rate, actuated control stays the low-regret choice if its largest mean
+  regret over the nine cases is the smallest of the five arms in **all three** tiers. Otherwise the paper's claim
+  is limited to better detection than that rate.
+- Also reported: the largest mean regret per arm, cases where each arm has the lowest mean regret, and
+  actuated minus max-pressure regret with a 95% interval from 10,000 draw resamples (seed 704).
+- Settings are not retuned for missed vehicles, and misses are independent, as in R3h.
+- One run per controller was made to test the script (medium tier, first draw, 20%) before this was written.
+
 ## Amendments
 
 1. **2026-12-22, after the R3c runs. R3c is reported as a failed experiment.** The reading rule had no
