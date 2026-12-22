@@ -23,6 +23,9 @@ Its lower mean delay and fewer incomplete trips make it a useful benchmark.
 
 ## High demand
 
+A later [replication](replication/) on fresh seeds did not confirm the fallback's
+advantage. The [diagnosis](diagnosis/) found no setting that explains the difference.
+
 At 3,000 vehicles/h the hybrid averaged 214.87 s on the original 36 cases,
 against 251.01 s for actuated and 331.57 s for max-pressure. The ten
 measured teleports were jams in three runs. Nine vehicles followed the

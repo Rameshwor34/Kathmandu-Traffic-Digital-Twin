@@ -3,6 +3,12 @@
 Traffic research status through the M18 overload experiments
 
 ## HEAD
+- [Fallback diagnosis](../research/results/movement/diagnosis/) (exploratory, on
+  the replication seeds). Two added arms separate the margin from the 150 s wait
+  limit. None of the 20 effects has an interval excluding zero, and measured
+  starts came from at most four of 36 runs per policy. No controller was changed.
+  Of 233 full-run starts, 131 were on four lanes shared by all four policies.
+  Windows and Linux gave identical metrics for all 72 new runs.
 - [Fresh-seed replication](../research/results/movement/replication/) under
   the plan frozen at fb3b0c5. In 36 new synthetic overload pairs the fallback
   had 13 measured starts and bounded DQN had nine. The paired difference

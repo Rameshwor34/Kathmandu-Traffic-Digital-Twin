@@ -35,6 +35,7 @@ class Movement(_StageController):
     def __init__(self, ctx, bias, mode, seed, level):
         super().__init__({}, ctx)
         self.bias, self.mode, self.level = bias, mode, level
+        self.priority_limit = PRIORITY_LIMITS.get(mode)
         self.rng = np.random.default_rng(seed)
         self.memory = []
         self.last = {}
@@ -140,10 +141,10 @@ class Movement(_StageController):
                       *np.eye(4)[self.ids.index(s)]])
         fixed = action_mask(x)
         prior = int(score[other] > score[current] + 10*min(1, near[current]) + .1)
-        if self.mode in PRIORITY_LIMITS:
+        if self.priority_limit is not None:
             # A busy through stage must not repeatedly outrank an old protected turn.
             urgent = max(range(len(stages)), key=oldest.__getitem__)
-            limit = PRIORITY_LIMITS[self.mode]
+            limit = self.priority_limit
             if oldest[urgent] >= limit and urgent != current and oldest[urgent] > oldest[current]:
                 other, fixed = urgent, 1
                 self.counts["priority"] += 1

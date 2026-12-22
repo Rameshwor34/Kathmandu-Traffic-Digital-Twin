@@ -1,0 +1,17 @@
+group,policy,margin,limit_s,cases,measured_starts,affected_runs,full_starts,incomplete,mean_delay_s
+all,bounded,learned,60,36,9,3,29,1078,225.96
+all,bounded150,learned,150,36,20,4,68,1073,222.673
+all,deadline,fixed,60,36,36,3,82,1332,228.913
+all,fallback,fixed,150,36,13,4,54,1171,225.596
+balanced,bounded,learned,60,12,0,0,0,177,200.501
+balanced,bounded150,learned,150,12,11,1,30,225,208.01
+balanced,deadline,fixed,60,12,0,0,0,229,187.878
+balanced,fallback,fixed,150,12,0,0,0,142,182.762
+north_south,bounded,learned,60,12,0,0,2,73,158.491
+north_south,bounded150,learned,150,12,0,0,10,21,150.314
+north_south,deadline,fixed,60,12,0,0,14,29,161.329
+north_south,fallback,fixed,150,12,1,1,2,96,170.929
+to_centre,bounded,learned,60,12,9,3,27,828,318.887
+to_centre,bounded150,learned,150,12,9,3,28,827,309.695
+to_centre,deadline,fixed,60,12,36,3,68,1074,337.534
+to_centre,fallback,fixed,150,12,12,3,52,933,323.097
