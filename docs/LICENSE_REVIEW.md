@@ -1,10 +1,11 @@
 # LICENSE_REVIEW
 
-Owner: Rameshwor Poudel. The GitHub repository is PRIVATE and must stay so.
-Public release is BLOCKED until the owner completes this review (dataset
-licences + privacy). No asset with unknown or non-redistributable licence may
-be committed or pushed; such assets are listed in `assets/MANIFEST.csv` with
-`redistribution_allowed=no`.
+The repository is public. GitHub visibility and the canonical remote were
+verified on 2026-12-22. Keep raw observations, Vehicles Nepal material and
+unapproved PDFs out of Git. Only the eight reference IDs marked
+`commit_pdf=yes` in [papers.csv](../research/literature_review/papers.csv)
+are approved for inclusion. Retain the original files and attribution.
+Visibility does not grant redistribution rights to third-party assets.
 
 ## Per-dataset status
 
@@ -32,20 +33,10 @@ be committed or pushed; such assets are listed in `assets/MANIFEST.csv` with
       artifacts derived from OSM.
 - [ ] Decide the repository's own licence and add it (`LICENSE` file) -
       currently none declared.
-- [ ] Only then consider making the repository public. Visibility changes
-      are the owner's action, never the agent's.
 
-## GitHub account checks (owner-verified, agent reports only)
+## Repository and attribution
 
-- `git config user.name` = `Rameshwor Poudel`;
-  `git config user.email` = `p.rameshwarpoudel20342074@gmail.com` (verified
-  in this checkout, 2026-12-10). The agent cannot verify that this address is
-  linked/verified on GitHub; the owner should confirm, or switch to the
-  account noreply address (`<id>+<username>@users.noreply.github.com`).
-- Commits land on `main`, the default branch of the single remote `origin`
-  (`https://github.com/Rameshwor34/Kathmandu-Traffic-Digital-Twin.git`).
-  `https://github.com/Rameshwor34` is a profile, not a remote; never add it
-  as one.
-- Because the repo is private, commits appear on the profile contribution
-  graph only if the owner enables "Private contributions" in GitHub profile
-  settings (they then show without repo details).
+- The default branch is `main` on the [public project](https://github.com/Rameshwor34/Kathmandu-Traffic-Digital-Twin).
+- Desktop commits use the GitHub noreply identity. Some older commits also
+  contain a personal email, including a later exception at `42dba09`.
+  Existing Git objects have been preserved.

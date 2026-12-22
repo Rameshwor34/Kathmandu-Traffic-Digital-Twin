@@ -59,3 +59,16 @@ def test_sha256_and_size_are_well_formed() -> None:
         assert record["size_bytes"].isdigit(), record["asset_id"]
         digest = record["sha256"]
         assert len(digest) == 64 and all(c in "0123456789abcdef" for c in digest), record["asset_id"]
+
+
+def test_nepal_snapshot_matches_registry_and_extractor():
+    import yaml
+
+    registry = yaml.safe_load((ROOT / "data/registry.yaml").read_text(encoding="utf-8"))
+    pin = next(r for r in registry["datasets"] if r["id"] == "osm_nepal_pbf")
+    with MANIFEST.open(encoding="utf-8", newline="") as stream:
+        asset = next(r for r in csv.DictReader(stream) if r["asset_id"] == pin["id"])
+    assert asset["source_url"] == pin["url"] == "https://download.geofabrik.de/asia/nepal/nepal-latest.osm.pbf"
+    assert asset["relative_path"] == pin["path"]
+    assert int(asset["size_bytes"]) == pin["size_bytes"]
+    assert asset["sha256"] == pin["sha256"]

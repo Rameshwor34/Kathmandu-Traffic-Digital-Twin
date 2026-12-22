@@ -46,7 +46,7 @@ next milestone. Unit-level history stays in `docs/PROGRESS.md`.
   135,562,051,584 B. Details: `docs/STORAGE_BUDGET.md`.
 - Performance measurements: none this milestone (no simulation/rendering run).
 - Publication: single remote `origin` (Rameshwor34/Kathmandu-Traffic-Digital-Twin),
-  branch `main`, repo PRIVATE. Origin hash after this milestone = end commit
+  branch `main`, private at this checkpoint (now public, see LICENSE_REVIEW.md). Origin hash after this milestone = end commit
   above (verified via `git ls-remote` equality at push time).
 - Known issues: (1) Two local copies of the repo (Desktop - canonical dev
   copy with `.venv` + external data; Documents - this workspace, now with its

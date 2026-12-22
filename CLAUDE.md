@@ -17,7 +17,7 @@ Filling a storage budget is not a goal. Never generate or download data to fill 
 - Write complete files, not fragments. Commands for the owner are PowerShell.
 
 ## Git
-- Work on `main` of github.com/Rameshwor34/Kathmandu-Traffic-Digital-Twin (private). Never squash, rewrite history or force-push.
+- Work on `main` of github.com/Rameshwor34/Kathmandu-Traffic-Digital-Twin (public). Only the eight paper IDs approved in research/literature_review/papers.csv may have reference PDFs tracked. Never squash, rewrite history or force-push.
 - Make one commit per coherent, tested change and push right after. No padding, no empty or backdated commits.
 - Use conventional messages: `feat|fix|test|docs|exp: what and why`.
 - Before each commit: `git status`, `git diff --cached`; stage files by name. Never stage secrets, raw data, large binaries or unlicensed assets.

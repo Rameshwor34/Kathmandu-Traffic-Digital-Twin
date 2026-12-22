@@ -80,9 +80,10 @@ the durable decisions behind it.
   faces) pending. See `docs/LICENSE_REVIEW.md`. Privacy rule for the whole
   project: no face or number-plate recognition; observation data is aggregate
   counts only.
-- The GitHub repository stays PRIVATE. Public release is blocked until the
-  owner completes the dataset licence and privacy review tracked in
-  `docs/LICENSE_REVIEW.md`.
+- The original private-repository decision was superseded on 2026-12-18.
+  The owner chose to keep the repository public with an eight-paper
+  allowlist. GitHub visibility was rechecked on 2026-12-22. The dataset
+  restrictions in [the licence review](LICENSE_REVIEW.md) remain in force.
 
 ## Storage decisions
 

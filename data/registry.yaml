@@ -16,7 +16,7 @@ datasets:
     name: Nepal OSM PBF snapshot (nepal-latest)
     role: source_pbf
     path: datasets/external/osm/kathmandu-metropolitan-pilot/nepal-latest.osm.pbf
-    url: not_available
+    url: https://download.geofabrik.de/asia/nepal/nepal-latest.osm.pbf
     retrieved_at: not_available
     size_bytes: 415262907
     sha256: 0e55f240fc4efb092639398af56930a077b4134d30e48967fc4376f8b3835fa1
@@ -30,10 +30,12 @@ datasets:
     area_km2: not_available
     osm_relation_id: not_available
     notes: >
-      Whole-Nepal extract used as the extraction source. SHA-256 and MD5
-      verified against the file on 2026-12-07; they match the pins recorded
-      in README.md and docs/PROGRESS.md. Hashed only, never parsed or
-      scanned, so node/way counts and bbox are unavailable.
+      Rolling source URL from the pilot metadata.json road_network.snapshot_url.
+      Its snapshot_md5 and the local .md5 sidecar match the pinned file.
+      SHA-256 and MD5 rechecked on 2026-12-22. The PBF header identifies
+      https://download.geofabrik.de/asia/nepal/updates, sequence 4506,
+      timestamp 2026-11-27T21:21:21Z. The original download date is unknown.
+      Verify the pinned hash before use because the latest URL changes.
 
   - id: bagmati_boundary_geojson
     name: Bagmati LocalBoundaries GeoJSON
