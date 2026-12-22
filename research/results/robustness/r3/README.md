@@ -3,7 +3,8 @@
 | Check | Finding | Effect on R1 and R2 |
 |---|---|---|
 | R3a queue discharge | Start-up lost time is 1.66 s for the assumed mix, near the 2 s manual default | No sign that short greens were unfairly cheap. R3b was not needed |
-| R3d missed vehicles | Missing 10% or 20% of vehicles made max-pressure lose its lead in 2 and 3 of nine cases, all at 1,500 veh/h | Strengthens the case for actuated control |
+| R3d missed vehicles | Missing 10% or 20% of vehicles made max-pressure lose its lead in 2 and 3 of nine cases, all at 1,500 veh/h | Favoured actuated control by design. See R3h |
+| R3h both controllers miss the same vehicles | At 10% two leaders change, at 20% four, at 40% all nine | **Actuated's low regret depends on good detection** |
 | R3e step length | At 0.5 s steps delay falls by 9 to 47%, and one of nine leaders changes | Rankings hold by the preset rule. Absolute delays do not |
 | R3g lane widths | With lanes 3.0 to 3.5 m wide, two of nine leaders change, both toward the centre | Rankings hold by the preset rule |
 | R3c motorcycle filtering | **Failed experiment.** Buses and trucks jam in lanes narrower than they are | None |
@@ -37,6 +38,21 @@ motorcycle queue is single file, which likely understates real motorcycle discha
 Every change is from max-pressure to actuated at 1,500 veh/h. So max-pressure's advantage at
 low demand depends on detecting nearly all vehicles. Actuated detectors stayed perfect in this
 check, which favours actuated by design. 180 runs, none failed. [Cases](cases.csv).
+
+## R3h. Both controllers miss the same vehicles
+
+360 new runs, none failed, no collisions. The other three controllers use no detectors.
+
+| Missed by both | Leaders changed (of 9) | New leaders | To centre, 2,500 veh/h: actuated minus max-pressure | Reading rule |
+|---|---:|---|---:|---|
+| 0% (baseline) | – | – | −0.7 s | – |
+| 10% | 2 | one each to actuated and max-pressure | +1.4 s (−8.8 to 16.9) | does not change the picture |
+| 20% | 4 | two to Webster, one each to actuated and max-pressure | +35.6 s (18.1 to 54.5) | changes the picture |
+| 40% (stress) | 9 | four to Webster, three to max-pressure, two to actuated ([cases](cases.csv)) | +132.1 s (90.8 to 175.2) | changes the picture |
+
+- Missed vehicles cost actuated control most at 2,500 veh/h: up to 39.6 s at 20% missed, against 14.2 s for max-pressure.
+- Actuated still beats max-pressure north–south at every level up to 20%.
+- **Not tested:** regret under imperfect detection, settings retuned for it, and clustered detector faults.
 
 ## R3e. Simulation step length
 

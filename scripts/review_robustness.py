@@ -148,14 +148,25 @@ def r3():
     probe = defaultdict(list)
     for r in read(folder / "sublane_diagnosis.csv"):
         probe[r["variant"]].append(float(r["mean_delay_s"]))
+    blind = {}
+    for rate in (10, 20, 40):
+        new = {k: [v] for k, v in ((k, np.mean(v)) for k, v in base.items())}
+        for kind in ("detect", "actuated"):
+            runs = defaultdict(list)
+            for r in read(folder / f"runs_{kind}{rate}.csv"):
+                runs[r["pattern"], int(r["level_veh_h"]), r["family"]].append(float(r["mean_delay_s"]))
+            new.update({k: [np.mean(v)] for k, v in runs.items()})
+        lead = [[min((k for k in d if k[:2] == c), key=lambda k: np.mean(d[k]))[2] for c in cells] for d in (base, new)]
+        blind[rate] = [sum(x != y for x, y in zip(*lead)), round(float(
+            new["to_centre", 2500, "actuated"][0] - new["to_centre", 2500, "max_pressure"][0]), 1)]
     cause = [round(float(np.mean(probe[k]))) for k in ("resolution_only", "narrow_bus_truck", "copy_resolution_only")]
     return ([float(mix["startup_lost_time_s"]), int(mix["saturation_flow_veh_h"])], changed, whole,
-            list(sharing.values()), cause)
+            list(sharing.values()), cause, list(blind.values()))
 
 
 def claims():
     a, b = r1(), r2()
-    (discharge, detection, whole, sharing, cause), r3_folder = r3(), R1.parent / "r3"
+    (discharge, detection, whole, sharing, cause, blind), r3_folder = r3(), R1.parent / "r3"
     case = ("to_centre", 2000)
     high = b["high"]
     conf, dev, sel, plat = (R1 / n for n in ("confirmation.csv", "development.csv", "selection.json",
@@ -196,6 +207,9 @@ def claims():
          r3_folder / "runs_choose.csv", sharing, "501-506"),
         ("Sublane mean delay (s): as built, with buses and trucks 2.2 m wide, and on the width copy",
          r3_folder / "sublane_diagnosis.csv", cause, "511-513"),
+        *[(f"Both controllers miss the same {rate}%: leader changes of nine, and actuated minus max-pressure (s)"
+           " to centre at 2500", r3_folder / f"runs_actuated{rate}.csv", v, "511-520")
+          for rate, v in zip((10, 20, 40), blind)],
     ]
     label = "simulated, synthetic demand"
     return [dict(claim_id=f"C{36 + i:03d}", claim=text, section=5,

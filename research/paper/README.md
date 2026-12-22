@@ -26,7 +26,7 @@ To rebuild, generate F8 using the [S8 instructions](../methodology/s8.md) at
 `pdflatex -halt-on-error draft.tex`. The source comments identify the ledger
 rows. Numeric vectors follow CSV order, with full precision in the linked tables.
 
-For R1 and R2, `python scripts/review_robustness.py` recomputes claims C036 to C062 from the raw
+For R1 and R2, `python scripts/review_robustness.py` recomputes claims C036 to C065 from the raw
 run tables without the analysis modules, then checks the ledger values and file hashes.
 `python scripts/plot_robustness.py` draws F14 and F15, which the draft also needs.
 
@@ -39,8 +39,8 @@ run tables without the analysis modules, then checks the ledger values and file 
 | Step length | Halving it cuts delay by 9 to 47% | Done: one of nine leaders changes ([R3e](../results/robustness/r3/)). Only one alternative step was tested |
 | Lane widths | OpenStreetMap width and lane tags conflict | Tested with 3.0 to 3.5 m lanes (R3g). Needs surveyed widths |
 | Lane-based motorcycles | 45% assumed share. Two attempts failed: gridlock (cause found), then a few collisions | A third needs a tolerance fixed in advance |
-| Perfect detection | Tested for max-pressure only. Actuated detectors are still perfect | Partly done ([R3](../results/robustness/r3/)) |
-| Prior-work search is not systematic | Needed for any novelty claim | Not started |
+| Imperfect detection | 20% missed changes four of nine leaders | Tested at nominal demand (R3h). Regret under missed detection and clustered faults not tested |
+| Prior-work search has one reader | Needed for any novelty claim | [Structured search](../literature_review/search_2026-12-22.md) done. No priority claimed. Scopus, Web of Science and TRID not searched |
 | No review by a domain expert | Current checks are automated | Owner |
 
 ## Framing

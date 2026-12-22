@@ -63,7 +63,7 @@ Design and decision rules: [robustness.md](../research/methodology/robustness.md
 | R0 | Recent literature, R1 and R2 preregistration | Owner, 2026-12-22 | Done, public at 1c0988e |
 | R1 | Does the ranking survive retuning? Wider grids, fresh confirmation seeds | Owner, 2026-12-22 | Done 2026-12-22, [results](../research/results/robustness/r1/) |
 | R2 | Does the ranking survive uncertain demand? 32 draws per case and tier, regret | Owner, 2026-12-22 | Done 2026-12-22, [results](../research/results/robustness/r2/) |
-| R3 | Discharge, detection, step length, lane widths, motorcycle filtering | Owner, 2026-12-22 | All done except filtering, which failed twice, [results](../research/results/robustness/r3/) |
+| R3 | Discharge, detection (both controllers), step length, lane widths, motorcycle filtering | Owner, 2026-12-22 | All done except filtering, which failed twice, [results](../research/results/robustness/r3/) |
 | R4 | Turning counts to an observed-informed prior. Results only with real sessions | Owner, 2026-12-22 | Not started |
 | R5 | Independent max-pressure check with `sumoITScontrol`, outside the repository | Ask first | Not started |
 | R6 | Paper revision, claims from C036 | After R1 and R2 | Draft done 2026-12-22, [gaps before submission](../research/paper/README.md) |

@@ -6,12 +6,16 @@ Traffic research status through the M18 overload experiments
 - R3: [results](../research/results/robustness/r3/). Start-up lost time 1.66 s, so R3b was skipped.
   Missed detections move max-pressure's low-demand leads to actuated. Rankings hold at 0.5 s steps
   (one of nine leaders changes, delay falls 9 to 47%) and with 3.0 to 3.5 m lanes (two change).
+- R3h: when both controllers miss the same vehicles, 10% leaves the ranking alone but 20% changes four of
+  nine leaders. Actuated's low regret is conditional on good detection.
+- Literature: [structured search](../research/literature_review/search_2026-12-22.md). Condition-dependent
+  rankings are not new (Jayawardana 2022, Nilsson and Como 2020). The paper's claim is narrowed to match.
 - Sublane: the gridlock came from buses and trucks wider than tagged lanes, not from Durbar Marg's shape.
   A lane-width copy (`scripts/build_width_copy.py`) removes it, but all three settings failed the
   zero-collision check, so filtering is still untested. The published network is unchanged.
 - Unity: the [paper case](M20-M21.md#paper-case) replays one R2 draw under two controllers. Both
   recordings match their published metrics. Unity compilation is NOT VERIFIED.
-- R6: the [draft](../research/paper/draft.pdf) now covers R1 and R2, with claims C036 to C062
+- R6: the [draft](../research/paper/draft.pdf) now covers R1 and R2, with claims C036 to C065
   recomputed by `scripts/review_robustness.py`. Field counts are the main gap.
 - R2: [results](../research/results/robustness/r2/). 10,368 runs, none failed. A leader is
   robust in 3 of 9 cases at volume CV 0.10, and in none at 0.20 or 0.30. Actuated's
@@ -187,8 +191,8 @@ Traffic research status through the M18 overload experiments
   shared camera, queue comparison and signal links.
 
 ## Next
-- Actuated detection errors: R3d covered max-pressure only. Preregister it first.
-- Systematic literature search for the novelty claim.
+- R2 regret under imperfect detection, and settings retuned for missed vehicles. Preregister both first.
+- Yin (2008) and Zhang et al. (2010) are cited from their records only. Read them in full before submission.
 - Sublane, third attempt: only with a collision tolerance justified and fixed in advance, on new seeds.
 - Unity: compile in 2022.3.62f3 and run `KTDT/Install and verify replays`.
 - R4 needs field sessions. Keshar Mahal and Durbar Marg come first.
