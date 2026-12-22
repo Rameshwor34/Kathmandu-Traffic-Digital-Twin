@@ -45,7 +45,9 @@ def _hash_inputs(paths: list[Path]) -> str:
     for path in paths:
         digest.update(path.as_posix().encode("utf-8"))
         if path.is_file():
-            digest.update(path.read_bytes())
+            with path.open("rb") as handle:
+                for chunk in iter(lambda: handle.read(1 << 20), b""):
+                    digest.update(chunk)
         else:
             digest.update(b"<missing>")
     return digest.hexdigest()
@@ -70,7 +72,7 @@ def _load_script(name: str):
 
 def stage_storage_report() -> None:
     module = _load_script("storage_report")
-    rc = module.main([])
+    rc = module.main(["--check"])
     if rc != 0:
         raise RuntimeError(f"storage_report exited {rc}")
 
@@ -90,8 +92,8 @@ def stage_protocol_goldens() -> None:
 
 
 VALLEY_EXTRACTION_DIR = ROOT / "data" / "derived" / "valley_network"
-VALLEY_SUMONET_DIR = ROOT / "data" / "derived" / "valley_sumonet"
-VALLEY_NET_PATH = VALLEY_SUMONET_DIR / "valley.net.xml"
+VALLEY_SUMONET_DIR = ROOT / "data" / "derived" / "valley_sumonet_v2"
+VALLEY_NET_PATH = VALLEY_SUMONET_DIR / "valley_v2.net.xml"
 M12_SIM_OUT_DIR = ROOT / "data" / "sim_out"
 TERRAIN_IMAGERY_DIR = ROOT / "data" / "derived" / "s4_geodata"  # S4 rebake; M13R outputs (province boundary) superseded
 TERRAIN_DEM_DIR = TERRAIN_IMAGERY_DIR / "dem"
@@ -104,15 +106,7 @@ NEPA_LATEST_PBF = ROOT / "datasets" / "external" / "osm" / "kathmandu-metropolit
 
 
 def stage_valley_network() -> None:
-    """M11: five-municipality valley extraction + left-hand SUMO net.
-
-    Re-runnable command (directive §5a):
-      .venv python scripts/extract_osm_pilot.py --aoi valley \
-          --output-dir data/derived/valley_network
-    followed by netconvert (traffic_twin.sumo.netconvert.run_netconvert,
-    --proj.utm --lefthand) on pilot.policy.osm.xml. Existing outputs are
-    verified, never overwritten (extractor refuses existing output dirs).
-    """
+    """Extract the valley and build or verify the canonical S5 v2 network."""
     metadata_path = VALLEY_EXTRACTION_DIR / "metadata.json"
     if not metadata_path.is_file():
         command = [
@@ -135,64 +129,62 @@ def stage_valley_network() -> None:
             f"valley extraction metadata mismatch: aoi={metadata.get('aoi')!r} "
             f"scope_is_full_valley={metadata.get('scope_is_full_valley')!r}"
         )
+    restrictions = VALLEY_SUMONET_DIR / "turn_restrictions.json"
+    manifest = VALLEY_SUMONET_DIR / "build_manifest.json"
     if not VALLEY_NET_PATH.is_file():
-        from traffic_twin.sumo.netconvert import (
-            find_netconvert,
-            parse_net_summary,
-            run_netconvert,
-        )
+        for script in ("extract_turn_restrictions.py", "build_valley_net_v2.py"):
+            subprocess.run([sys.executable, str(ROOT / "scripts" / script)], cwd=ROOT, check=True)
 
-        executable = find_netconvert()
-        if executable is None:
-            raise RuntimeError("netconvert not found (install eclipse-sumo into .venv)")
-        policy_xml = VALLEY_EXTRACTION_DIR / "pilot.policy.osm.xml"
-        run = run_netconvert(policy_xml, VALLEY_NET_PATH, lefthand=True, timeout_s=3600)
-        summary = parse_net_summary(VALLEY_NET_PATH)
-        manifest = {
-            "netconvert": str(executable),
-            "source_osm_xml": str(policy_xml),
-            "command": run["command"],
-            "lefthand": True,
-            "net_xml": str(VALLEY_NET_PATH),
-            "size_bytes": VALLEY_NET_PATH.stat().st_size,
-            "extraction_metadata": str(metadata_path),
-            **summary,
-        }
-        VALLEY_SUMONET_DIR.mkdir(parents=True, exist_ok=True)
-        (VALLEY_SUMONET_DIR / "valley_conversion_manifest.json").write_text(
-            json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
-        )
-        print(
-            f"valley net: junctions={summary['junctions']} edges={summary['edges']} "
-            f"connections={summary['connections']} tl_logics={summary['tl_logics']} "
-            f"lefthand={summary['lefthand']} net_offset={summary['net_offset_xy']}"
-        )
-    print(f"valley network ready: {VALLEY_EXTRACTION_DIR}, {VALLEY_NET_PATH}")
+    # Never overwrite an existing network with a mismatched or incomplete build.
+    record = json.loads(manifest.read_text(encoding="utf-8"))
+    turns = json.loads(restrictions.read_text(encoding="utf-8"))
+    checks = {
+        "source_osm_xml_sha256": VALLEY_POLICY_OSM_XML,
+        "policy_sha256": ROOT / "configs" / "sumo" / "kathmandu_net.yaml",
+        "restrictions_sha256": restrictions,
+        "net_sha256": VALLEY_NET_PATH,
+    }
+    for key, path in checks.items():
+        if record.get(key) != _sha256_file(path):
+            raise RuntimeError(f"v2 manifest mismatch for {path}. Check inputs and rebuild v2.")
+    if turns.get("osm_xml_sha256") != record["source_osm_xml_sha256"]:
+        raise RuntimeError("v2 restrictions reference a different OSM extraction")
+    if NEPA_LATEST_PBF.is_file() and turns.get("pbf_sha256") != _sha256_file(NEPA_LATEST_PBF):
+        raise RuntimeError("v2 restrictions reference a different PBF")
+    print(f"verified valley network: {VALLEY_NET_PATH}")
 
 
-def stage_demand_and_sims() -> None:
-    """M12: synthetic OD/demand, 24h runs on valley net, FCD + tripinfo -> Parquet.
+def _complete_day(path: Path, net_sha: str) -> bool:
+    import pyarrow.parquet as pq
 
-    Re-runnable command (directive §5a):
-      .venv python scripts/run_m12_scenarios.py \
-          --valley-net data/derived/valley_sumonet/valley.net.xml \
-          --output-dir data/sim_out
+    from traffic_twin.sumo.demand_m12 import DEFAULT_INTERVAL_COUNTS
 
-    Runs TOD scenarios (morning/evening peaks, off-peak) with seeded
-    synthetic demand, generates tripinfo.xml and fcd.xml, converts both
-    to zstd Parquet via ktdt.sim_out_to_parquet. All outputs synthetic.
-    """
-    # Check if any M12 output already exists (cache by valley net + script)
-    manifest_glob = list(M12_SIM_OUT_DIR.glob("m12_valley_*/m12_manifest.json"))
-    if manifest_glob:
-        # Verify the latest manifest matches current valley net + script
-        latest = max(manifest_glob, key=lambda p: p.stat().st_mtime)
-        manifest = json.loads(latest.read_text(encoding="utf-8"))
-        valley_net_sha = manifest.get("valley_net_sha256", "")
-        if valley_net_sha and valley_net_sha == _sha256_file(VALLEY_NET_PATH):
-            print(f"M12 outputs exist and match valley net: {latest.parent}")
-            return
+    try:
+        manifest = json.loads(path.read_text(encoding="utf-8"))
+        if manifest["valley_net_sha256"] != net_sha or manifest["seed"] != 42:
+            return False
+        for offset, (interval, count) in enumerate(DEFAULT_INTERVAL_COUNTS.items()):
+            label = interval.replace(":", "").replace("-", "to")
+            entry = manifest["scenarios"][label]
+            if entry["status"] != "COMPLETED" or entry["n_vehicles"] != count:
+                return False
+            if entry["seed"] != manifest["seed"] + offset:
+                return False
+            rows = {"tripinfo": entry["tripinfo_metrics"]["vehicle_count"], "fcd": entry["fcd_rows"]}
+            for kind, count_rows in rows.items():
+                expected = Path(label) / f"{kind}.parquet"
+                if Path(entry[f"{kind}_parquet"]) != expected:
+                    return False
+                if pq.read_metadata(path.parent / expected).num_rows != count_rows:
+                    return False
+        return True
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
 
+
+def stage_demand_and_sims() -> Path:
+    """Run the full synthetic M12 day against the verified v2 network."""
+    previous = set(M12_SIM_OUT_DIR.glob("m12_valley_*/m12_manifest.json"))
     # Run M12 scenarios
     command = [
         sys.executable,
@@ -207,11 +199,12 @@ def stage_demand_and_sims() -> None:
     if completed.returncode != 0:
         raise RuntimeError(f"M12 scenarios failed rc={completed.returncode}")
 
-    # Verify at least one scenario produced Parquet
-    parquet_count = sum(1 for _ in M12_SIM_OUT_DIR.rglob("*.parquet"))
-    if parquet_count == 0:
-        raise RuntimeError("M12 ran but produced no Parquet outputs")
-    print(f"M12 demand and sims done: {parquet_count} Parquet files under {M12_SIM_OUT_DIR}")
+    created = set(M12_SIM_OUT_DIR.glob("m12_valley_*/m12_manifest.json")) - previous
+    net_sha = _sha256_file(VALLEY_NET_PATH)
+    for path in created:
+        if _complete_day(path, net_sha):
+            return path
+    raise RuntimeError("M12 did not produce a complete day of tripinfo and FCD Parquet")
 
 
 def stage_terrain_imagery_buildings() -> None:
@@ -319,13 +312,7 @@ def stage_terrain_imagery_buildings() -> None:
     print(f"Terrain/imagery/buildings ready: {TERRAIN_IMAGERY_DIR}")
 
 
-STAGES: list[tuple[str, Callable[[], None], list[Path], str]] = [
-    (
-        "storage_report",
-        stage_storage_report,
-        [ROOT / "scripts" / "storage_report.py", ROOT / "data" / "provenance.json"],
-        "M10",
-    ),
+STAGES: list[tuple[str, Callable[[], Path | None], list[Path], str]] = [
     (
         "sumo_verify",
         stage_sumo_verify,
@@ -347,6 +334,8 @@ STAGES: list[tuple[str, Callable[[], None], list[Path], str]] = [
         stage_valley_network,
         [
             ROOT / "scripts" / "extract_osm_pilot.py",
+            ROOT / "scripts" / "extract_turn_restrictions.py",
+            ROOT / "scripts" / "build_valley_net_v2.py",
             ROOT / "datasets" / "external" / "boundaries" / "bagmati.geojson",
             ROOT / "configs" / "network" / "network.yaml",
         ],
@@ -358,6 +347,9 @@ STAGES: list[tuple[str, Callable[[], None], list[Path], str]] = [
         [
             ROOT / "scripts" / "run_m12_scenarios.py",
             ROOT / "src" / "traffic_twin" / "sumo" / "demand_m12.py",
+            ROOT / "src" / "traffic_twin" / "sumo" / "demand.py",
+            ROOT / "src" / "traffic_twin" / "sumo" / "demand_scenarios.py",
+            ROOT / "src" / "traffic_twin" / "sumo" / "net_audit.py",
             ROOT / "src" / "ktdt" / "sim_out_to_parquet.py",
             VALLEY_NET_PATH,
         ],
@@ -380,22 +372,39 @@ STAGES: list[tuple[str, Callable[[], None], list[Path], str]] = [
         ],
         "S4",
     ),
+    # Inventory the outputs produced by all preceding stages.
+    (
+        "storage_report",
+        stage_storage_report,
+        [ROOT / "scripts" / "storage_report.py", ROOT / "data" / "provenance.json"],
+        "M10",
+    ),
 ]
 
-def run_stage(name: str, fn: Callable[[], None], inputs: list[Path], force: bool) -> str:
+
+def run_stage(name: str, fn: Callable[[], Path | None], inputs: list[Path], force: bool) -> str:
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     marker = CACHE_DIR / f"{name}.json"
+    if name == "demand_and_sims":
+        stage_valley_network()
     key = _hash_inputs(inputs)
-    if not force and marker.is_file():
+    if name not in {"valley_network", "storage_report"} and not force and marker.is_file():
         try:
             cached = json.loads(marker.read_text(encoding="utf-8"))
             if cached.get("input_sha256") == key and cached.get("status") == "ok":
-                return "cached"
-        except (ValueError, OSError):
+                if name != "demand_and_sims":
+                    return "cached"
+                net_sha = _sha256_file(VALLEY_NET_PATH)
+                if _complete_day(Path(cached.get("manifest", "")), net_sha):
+                    return "cached"
+        except (ValueError, OSError, TypeError):
             pass
-    fn()
+    manifest = fn()
+    record = {"stage": name, "input_sha256": key, "status": "ok"}
+    if manifest is not None:
+        record["manifest"] = str(manifest)
     marker.write_text(
-        json.dumps({"stage": name, "input_sha256": key, "status": "ok"}, indent=2) + "\n",
+        json.dumps(record, indent=2) + "\n",
         encoding="utf-8",
     )
     return "ran"
@@ -403,7 +412,6 @@ def run_stage(name: str, fn: Callable[[], None], inputs: list[Path], force: bool
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--target-gb", type=float, help=argparse.SUPPRESS)
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--only", default=None, help="run only the named stage")
     parser.add_argument("--allow-synthetic", action="store_true", help="allow synthetic fallbacks for geodata stages")

@@ -52,6 +52,7 @@ DEFAULT_VEHICLE_TYPES: tuple[VehicleType, ...] = (
 )
 
 MAX_WALK_ATTEMPTS = 50
+ClassGraphs = Mapping[str, Mapping[str, Sequence[str]]]
 
 
 def _random_walk(
@@ -87,6 +88,7 @@ def generate_scenario(
     min_path_edges: int = 4,
     max_path_edges: int = 12,
     depart_window_fraction: float = 0.7,
+    class_graphs: ClassGraphs | None = None,
 ) -> DemandScenario:
     """Generate a seeded synthetic scenario on a converted net's edge graph.
 
@@ -114,10 +116,14 @@ def generate_scenario(
     if abs(sum(shares.values()) - 1.0) > 1e-6:
         raise DemandScenarioError(f"mix shares must sum to 1, got {sum(shares.values())}")
 
-    adjacency = passenger_adjacency(net_path)
-    edge_ids = sorted(adjacency)
-    if len(edge_ids) < 2:
-        raise DemandScenarioError(f"net has fewer than 2 passenger edges: {net_path}")
+    if class_graphs is None:
+        # Retain the M6 passenger graph and random draw order for historical runs.
+        adjacency = passenger_adjacency(net_path)
+        edge_ids = sorted(adjacency)
+        if len(edge_ids) < 2:
+            raise DemandScenarioError(f"net has fewer than 2 passenger edges: {net_path}")
+    else:
+        starts = {key: sorted(graph) for key, graph in class_graphs.items()}
 
     ordered_types = [t for t in vehicle_types]
     weights = [shares[t.id] for t in ordered_types]
@@ -125,6 +131,12 @@ def generate_scenario(
     duration = end - begin
     routes: list[VehicleRoute] = []
     for index in range(n_vehicles):
+        if class_graphs is not None:
+            vehicle_type = rng.choices(ordered_types, weights=weights, k=1)[0]
+            adjacency = class_graphs[vehicle_type.vclass]
+            edge_ids = starts[vehicle_type.vclass]
+            if not edge_ids:
+                raise DemandScenarioError(f"no allowed edges for {vehicle_type.vclass}")
         target = rng.randint(min_path_edges, max_path_edges)
         path = _random_walk(adjacency, edge_ids, rng, target_edges=target, min_edges=min_path_edges)
         if path is None:
@@ -133,7 +145,8 @@ def generate_scenario(
                 f"for vehicle {index} in {net_path}"
             )
         depart = begin + rng.random() * depart_window_fraction * duration
-        vehicle_type = rng.choices(ordered_types, weights=weights, k=1)[0]
+        if class_graphs is None:
+            vehicle_type = rng.choices(ordered_types, weights=weights, k=1)[0]
         routes.append(
             VehicleRoute(
                 id=f"veh_{index:04d}",

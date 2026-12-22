@@ -6,7 +6,7 @@ Usage:
       [--max-parallel N] [--only-tripinfo] [--only-fcd]
 
 Runs SYNTHETIC TOD scenarios (seeded, assumed mix, random walks) on the
-M11 valley SUMO net. Generates tripinfo and/or FCD outputs, converts to
+v2 valley SUMO net. Generates tripinfo and/or FCD outputs, converts to
 zstd Parquet via ktdt.sim_out_to_parquet. All outputs explicitly synthetic.
 
 Outputs under data/sim_out/m12_valley_<timestamp>/:
@@ -57,7 +57,7 @@ def _sumo_version(executable: Path) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     from traffic_twin.sumo.demand import write_routes
-    from traffic_twin.sumo.demand_m12 import generate_24h_scenario_set
+    from traffic_twin.sumo.demand_m12 import DEFAULT_INTERVAL_COUNTS, generate_24h_scenario_set
     from traffic_twin.sumo.runner import ingest_tripinfo
     from traffic_twin.sumo.simulation_config import SimulationConfig
     from traffic_twin.sumo.smoke import SmokeError, find_sumo_executable, run_sumo_timed
@@ -66,24 +66,21 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--valley-net",
-        default="data/derived/valley_sumonet/valley.net.xml",
+        default="data/derived/valley_sumonet_v2/valley_v2.net.xml",
     )
     parser.add_argument("--output-dir", default="data/sim_out")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument(
         "--intervals",
         nargs="+",
-        default=[
-            "00:00-06:00", "06:00-07:00", "07:00-08:00", "08:00-09:00",
-            "09:00-11:00", "11:00-13:00", "13:00-15:00", "15:00-16:00",
-            "16:00-17:00", "17:00-18:00", "18:00-19:00", "19:00-22:00",
-            "22:00-24:00",
-        ],
+        choices=list(DEFAULT_INTERVAL_COUNTS),
+        default=list(DEFAULT_INTERVAL_COUNTS),
     )
     parser.add_argument("--timeout", type=float, default=1800.0)
     parser.add_argument("--max-parallel", type=int, default=1)
-    parser.add_argument("--only-tripinfo", action="store_true")
-    parser.add_argument("--only-fcd", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--only-tripinfo", action="store_true")
+    mode.add_argument("--only-fcd", action="store_true")
     args = parser.parse_args(argv)
 
     def resolve(value: str) -> Path:
@@ -110,16 +107,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"intervals: {args.intervals}")
     print(f"seed: {args.seed}")
 
-    # Generate all 24h scenarios
-    all_scenarios = generate_24h_scenario_set(valley_net, base_seed=args.seed)
-    scenario_map = {s.scenario_id: s for s in all_scenarios}
-
-    # Filter to requested intervals
-    requested_ids = [f"m12_valley_{i.replace(':', '').replace('-', 'to')}" for i in args.intervals]
-    scenarios = [scenario_map[sid] for sid in requested_ids if sid in scenario_map]
-    if not scenarios:
-        print("no matching scenarios for requested intervals", file=sys.stderr)
-        return 1
+    scenarios = generate_24h_scenario_set(valley_net, base_seed=args.seed, intervals=args.intervals)
 
     run_tripinfo = not args.only_fcd
     run_fcd = not args.only_tripinfo
@@ -139,7 +127,7 @@ def main(argv: list[str] | None = None) -> int:
         "provenance": {
             "demand": "SYNTHETIC TOD (M12) - seeded random walks, assumed mix, NOT observed Kathmandu traffic",
             "mix_shares_assumed_not_measured": True,
-            "od_matrix": "synthetic zone fractions (DEFAULT_OD_FRACTIONS), not calibrated",
+            "od_matrix": "unused, synthetic random walks only",
         },
         "scenarios": {},
     }
@@ -211,7 +199,7 @@ def main(argv: list[str] | None = None) -> int:
                         print(f"  tripinfo conversion failed: {exc}")
 
         # FCD -> Parquet
-        if run_fcd:
+        if ran_ok and run_fcd:
             fcd_path = run_dir / "fcd.xml"
             if fcd_path.is_file():
                 try:
@@ -225,6 +213,9 @@ def main(argv: list[str] | None = None) -> int:
                 except Exception as exc:
                     print(f"  fcd conversion failed: {exc}")
 
+        ran_ok = ran_ok and (not run_tripinfo or tripinfo_parquet is not None) and (
+            not run_fcd or fcd_parquet is not None
+        )
         entry = {
             "scenario_id": scenario.scenario_id,
             "tod_label": label,
@@ -253,6 +244,7 @@ def main(argv: list[str] | None = None) -> int:
             if fcd_rows:
                 print(f"  fcd: rows={fcd_rows}")
         else:
+            print(timed["stderr_tail"], file=sys.stderr)
             print(f"  status={entry['status']} wall={timed['wall_seconds']:.1f}s rc={timed['returncode']}")
 
     # Write aggregated manifest

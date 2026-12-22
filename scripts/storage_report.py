@@ -29,7 +29,7 @@ The 50-60 GB storage target is retired (DECISIONS ADR S2) and is not reported.
 Usage:
   python scripts/storage_report.py [--root REPO] [--manifest PATH]
       [--report PATH] [--check]   # --check: fail if provenance <100% or
-      # duplicates exist
+      # unexpected duplicates exist
 """
 
 from __future__ import annotations
@@ -120,6 +120,7 @@ class FileRow:
     licence: str = ""
     command: str = ""
     duplicate_of: str = ""
+    packaged_copy: bool = False
     label: str = "derived"
 
 
@@ -129,7 +130,8 @@ class Report:
     rows: list[FileRow] = field(default_factory=list)
     counted_bytes: int = 0
     total_bytes_all: int = 0
-    duplicate_files: int = 0
+    duplicate_files: int = 0  # unexpected duplicates only
+    packaged_files: int = 0
     provenance_ok: int = 0
     target_gb: float = 56.0
     run_date: str = ""
@@ -218,6 +220,25 @@ def classify(rel: str, name: str, root_rel: str, provenance_row: dict, sibling_s
     return ROOT_LABELS.get(root_rel, "derived")
 
 
+def _packaged_copy(rel: str, original: str) -> bool:
+    """Called only for identical SHA-256s. Match the Unity player layout exactly."""
+    assets = "builds/Valley/Kathmandu_Data/StreamingAssets/"
+    if rel.startswith(assets):
+        return original == "unity/KTDT/Assets/StreamingAssets/" + rel.removeprefix(assets)
+
+    mono = "builds/Valley/MonoBleedingEdge/etc/mono/"
+    if not rel.startswith(mono) or not original.startswith(mono):
+        return False
+    version, _, name = rel.removeprefix(mono).partition("/")
+    other, _, source = original.removeprefix(mono).partition("/")
+    profiles = {"2.0", "4.0", "4.5"}
+    return (
+        version != other and {version, other} <= profiles
+        and name == source
+        and name in {"Browsers/Compat.browser", "DefaultWsdlHelpGenerator.aspx", "settings.map"}
+    )
+
+
 def collect(repo_root: Path, target_gb: float = 56.0) -> Report:
     provenance = load_provenance(repo_root)
     report = Report(root=repo_root, target_gb=target_gb, run_date=date.today().isoformat())
@@ -249,7 +270,11 @@ def collect(repo_root: Path, target_gb: float = 56.0) -> Report:
             )
             if sha in seen_sha:
                 row.duplicate_of = seen_sha[sha]
-                report.duplicate_files += 1
+                row.packaged_copy = _packaged_copy(rel, row.duplicate_of)
+                if row.packaged_copy:
+                    report.packaged_files += 1
+                else:
+                    report.duplicate_files += 1
             else:
                 seen_sha[sha] = rel
                 report.counted_bytes += size
@@ -269,8 +294,10 @@ def render_markdown(report: Report) -> str:
         "",
         f"- Generated: {report.run_date} by `python scripts/storage_report.py`",
         f"- **Counted: {report.counted_bytes} B ({report.counted_bytes / GB:.3f} GB)** "
-        f"in {len(report.rows) - report.duplicate_files} unique files "
-        f"({report.duplicate_files} duplicate files excluded)",
+        f"in {len(report.rows) - report.duplicate_files - report.packaged_files} unique files "
+        f"({report.duplicate_files} unexpected duplicates, {report.packaged_files} packaged copies)",
+        "- Packaged copies match the source SHA-256 and relative asset path in the Unity player "
+        "or a shared Mono profile file. All copies remain in the manifest and gross bytes.",
         f"- Provenance coverage: {report.provenance_pct:.1f}% "
         f"({report.provenance_ok}/{len(report.rows)} rows with source+licence)",
         f"- Gross bytes under counted roots (before dedupe): {report.total_bytes_all} B",
@@ -321,6 +348,8 @@ def render_manifest(report: Report) -> str:
     ]
     for row in report.rows:
         dup = f" duplicate_of={row.duplicate_of}" if row.duplicate_of else ""
+        if row.packaged_copy:
+            dup = f" packaged_copy_of={row.duplicate_of}"
         lines.append("\t".join([
             row.sha256, str(row.bytes), row.path, row.category, row.label,
             row.source, row.licence, row.command + dup, report.run_date,
@@ -336,7 +365,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--manifest", default=None)
     parser.add_argument("--report", default=None)
     parser.add_argument("--check", action="store_true",
-                        help="exit 1 if provenance < 100%% or duplicates exist")
+                        help="exit 1 if provenance < 100%% or unexpected duplicates exist")
     args = parser.parse_args(argv)
     repo_root = Path(args.root).resolve()
     report = collect(repo_root, target_gb=args.target_gb)
@@ -349,7 +378,7 @@ def main(argv: list[str] | None = None) -> int:
     label_summary = ", ".join(f"{k}={v['files']}" for k, v in report.by_label().items() if v["files"])
     print(
         f"counted={report.counted_bytes} B ({report.counted_bytes / GB:.3f} GB) "
-        f"files={len(report.rows)} dup={report.duplicate_files} "
+        f"files={len(report.rows)} dup={report.duplicate_files} packaged={report.packaged_files} "
         f"provenance={report.provenance_pct:.1f}% labels: {label_summary}"
     )
     print(f"manifest: {manifest_path}")
@@ -359,7 +388,7 @@ def main(argv: list[str] | None = None) -> int:
         if report.provenance_pct < 100.0:
             problems.append(f"provenance {report.provenance_pct:.1f}% < 100%")
         if report.duplicate_files:
-            problems.append(f"{report.duplicate_files} duplicate file(s)")
+            problems.append(f"{report.duplicate_files} unexpected duplicate file(s)")
         if problems:
             print("CHECK FAIL: " + "; ".join(problems))
             return 1

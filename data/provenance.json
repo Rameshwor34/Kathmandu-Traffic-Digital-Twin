@@ -24,10 +24,41 @@
     "data/sim_out": {
       "source": "M12 synthetic TOD scenarios on valley net (seeded random walks, assumed vehicle mix, NOT observed traffic)",
       "licence": "Synthetic model outputs, project-generated",
-      "command": ".venv\\Scripts\\python.exe scripts/run_m12_scenarios.py --valley-net data/derived/valley_sumonet/valley.net.xml --output-dir data/sim_out"
+      "command": ".venv\\Scripts\\python.exe scripts/run_m12_scenarios.py --valley-net data/derived/valley_sumonet_v2/valley_v2.net.xml --output-dir data/sim_out"
     }
   },
   "defaults_by_prefix": {
+    "builds/Valley/": {
+      "source": "KTDT Valley Windows player, Unity 2022.3.62f3, bundled Mono runtime and project assets",
+      "licence": "Unity and bundled third-party component terms apply. Project and geodata credits in docs/M20-M21.md",
+      "command": "Unity -batchmode -quit -projectPath unity/KTDT -executeMethod Ktdt.Editor.ExplorerCheck.Windows",
+      "label": "project"
+    },
+    "builds/Valley/Kathmandu_Data/StreamingAssets/": {
+      "source": "Unity player copies of KTDT StreamingAssets, including synthetic SUMO replay clips",
+      "licence": "Project-generated simulations on OpenStreetMap data, ODbL 1.0",
+      "label": "simulated"
+    },
+    "builds/Valley/Kathmandu_Data/StreamingAssets/Valley/": {
+      "source": "Unity player copies of the regional explorer terrain, streets, buildings and scenery",
+      "licence": "KTDT assets, OSM contributors ODbL, Open Knowledge Nepal CC BY 4.0, Copernicus DEM and Sentinel notices in docs/M20-M21.md",
+      "label": "derived"
+    },
+    "unity/KTDT/Assets/StreamingAssets/Valley/": {
+      "source": "Regional explorer terrain, streets, buildings and scenery from the M20-M55 asset pipeline",
+      "licence": "KTDT assets, OSM contributors ODbL, Open Knowledge Nepal CC BY 4.0, Copernicus DEM and Sentinel notices in docs/M20-M21.md",
+      "command": "Regional asset bake commands in docs/M20-M21.md",
+      "label": "derived"
+    },
+    "renders/Valley-": {
+      "source": "KTDT regional explorer Unity editor captures with synthetic traffic and scenery",
+      "licence": "KTDT renders, OSM contributors ODbL, Open Knowledge Nepal CC BY 4.0, Copernicus DEM and Sentinel notices in docs/M20-M21.md",
+      "command": "Unity -batchmode -projectPath unity/KTDT -executeMethod Ktdt.Editor.ExplorerCheck.Run",
+      "label": "simulated"
+    },
+    "data/sim_out/m12_valley_20261211_203226/": {
+      "command": ".venv\\Scripts\\python.exe scripts/run_m12_scenarios.py --valley-net data/derived/valley_sumonet/valley.net.xml --output-dir data/sim_out"
+    },
     "unity/KTDT/Assets/GeneratedWorld/": {
       "source": "S4 GLO-30 surface, Sentinel-2 RGB, OSM buildings and corridor geometry baked in Unity URP",
       "licence": "Copernicus DEM and Sentinel notices in docs/M14-M19.md, OSM contributors ODbL 1.0, boundary CC BY 4.0 Open Knowledge Nepal",
@@ -71,7 +102,7 @@
       "label": "derived"
     },
     "data/derived/s4_geodata/buildings/": {
-      "source": "OpenStreetMap building areas from the Nepal PBF (Geofabrik per M11 records; download URL not recorded; replication timestamp 2026-11-27T21:21:21Z, sha256 0e55f240...), libosmium area assembly, clipped to the pinned valley boundary (S4); heights mostly estimated",
+      "source": "OpenStreetMap building areas from the Nepal PBF (Geofabrik Nepal extract, pilot snapshot URL recorded in data/registry.yaml; replication timestamp 2026-11-27T21:21:21Z, sha256 0e55f240...), libosmium area assembly, clipped to the pinned valley boundary (S4); heights mostly estimated",
       "licence": "ODbL 1.0 (OpenStreetMap contributors)",
       "command": ".venv\\Scripts\\python.exe scripts/bake_buildings_real.py --boundary configs/boundaries/kathmandu_valley_5mun.geojson --output-dir data/derived/s4_geodata/buildings",
       "label": "derived"

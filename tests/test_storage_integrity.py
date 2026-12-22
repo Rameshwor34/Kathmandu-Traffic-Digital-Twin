@@ -1,8 +1,8 @@
 """Storage integrity tests: provenance, duplicates, orphans and data labels.
 
 Every file under a counted root must have a manifest row with non-empty
-source+licence (100% provenance), no two counted files may share a
-SHA-256 (duplicates never count twice), the rendered report totals
+source+licence (100% provenance), each SHA-256 contributes once to totals,
+and only verified player copies may repeat. The rendered report totals
 must match the collected rows, and every file must carry a data label
 (observed / derived / simulated / synthetic / superseded / project / cache)
 so synthetic or superseded data can never be reported as observed (S4, A4).
@@ -31,7 +31,7 @@ def test_counted_corpus_provenance_and_no_duplicates():
     storage = _load_storage()
     report = storage.collect(REPO)
     assert report.duplicate_files == 0, [
-        f"{r.path} duplicates {r.duplicate_of}" for r in report.rows if r.duplicate_of
+        f"{r.path} duplicates {r.duplicate_of}" for r in report.rows if r.duplicate_of and not r.packaged_copy
     ]
     assert report.provenance_pct == 100.0, [
         f"{r.path}: source={r.source!r} licence={r.licence!r}"
@@ -56,7 +56,7 @@ def test_report_rendering_matches_collection():
         assert row.path in manifest
         assert row.sha256 in manifest
     labels = report.by_label()
-    assert sum(v["files"] for v in labels.values()) == len(report.rows) - report.duplicate_files
+    assert sum(v["files"] for v in labels.values()) == len({row.sha256 for row in report.rows})
 
 
 def test_real_corpus_labels_are_honest():
@@ -176,3 +176,50 @@ def test_check_mode_no_longer_enforces_the_retired_size_target(tmp_path):
     rc = storage.main(["--root", str(root), "--manifest", str(tmp_path / "m.tsv"),
                        "--report", str(tmp_path / "r.md"), "--check"])
     assert rc == 0
+
+
+def test_packaged_copies_require_matching_paths_and_content(tmp_path):
+    storage = _load_storage()
+    assets = "unity/KTDT/Assets/StreamingAssets/"
+    player = "builds/Valley/Kathmandu_Data/StreamingAssets/"
+    mono = "builds/Valley/MonoBleedingEdge/etc/mono/"
+    for prefix in (assets, player):
+        _write(tmp_path / prefix / "Valley/streets.bin", b"roads")
+    for version in ("2.0", "4.0", "4.5"):
+        _write(tmp_path / mono / version / "Browsers/Compat.browser", b"profile")
+    report = storage.collect(tmp_path)
+    assert report.packaged_files == 3
+    assert report.duplicate_files == 0
+    assert report.counted_bytes == len(b"roadsprofile")
+    assert report.total_bytes_all == 2 * len(b"roads") + 3 * len(b"profile")
+    assert report.provenance_pct == 0  # Packaging cannot supply missing provenance.
+    assert storage.render_manifest(report).count("packaged_copy_of=") == 3
+
+    _write(tmp_path / player / "Valley/streets.bin", b"changed")
+    _write(tmp_path / player / "Valley/wrong.bin", b"roads")
+    _write(tmp_path / mono / "4.5/other.browser", b"profile")
+    _write(tmp_path / "builds/Valley/backup.bin", b"roads")
+    report = storage.collect(tmp_path)
+    assert report.packaged_files == 2
+    assert report.duplicate_files == 3
+    assert report.counted_bytes == len(b"roadsprofilechanged")
+
+
+def test_inventory_runs_after_outputs_and_rechecks_new_duplicates(tmp_path, monkeypatch):
+    from ktdt import build_all
+
+    assert build_all.STAGES[-1][0] == "storage_report"
+    monkeypatch.setattr(build_all, "CACHE_DIR", tmp_path / "cache")
+    storage = _load_storage()
+    _write(tmp_path / "data/raw/one", b"original")
+    (tmp_path / "data/provenance.json").write_text(json.dumps({
+        "defaults_by_root": {"data/raw": {"source": "fixture", "licence": "test"}}
+    }), encoding="utf-8")
+    original_main = storage.main
+    monkeypatch.setattr(storage, "main", lambda args: original_main(["--root", str(tmp_path), *args]))
+    monkeypatch.setattr(build_all, "_load_script", lambda name: storage)
+    stage = ("storage_report", build_all.stage_storage_report, [], False)
+    assert build_all.run_stage(*stage) == "ran"
+    _write(tmp_path / "data/raw/two", b"original")
+    with pytest.raises(RuntimeError, match="storage_report exited 1"):
+        build_all.run_stage(*stage)

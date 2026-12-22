@@ -4,7 +4,7 @@ Prints PASS/FAIL per acceptance item with evidence, exit 1 while any item
 fails. Each item flips to PASS only when its evidence exists on disk —
 this script never fabricates results (precedence §14: honesty first).
 
-Usage: python -m ktdt.audit [--root REPO] [--target-gb 56]
+Usage: python -m ktdt.audit [--root REPO]
 """
 
 from __future__ import annotations
@@ -43,7 +43,7 @@ def _check_git_clean_and_pushed(repo: Path) -> tuple[bool, str]:
     return ok, f"clean={not dirty} HEAD={head[:7]} origin/main={origin[:7]}"
 
 
-def audit(repo: Path, target_gb: float) -> list[tuple[str, bool, str]]:
+def audit(repo: Path) -> list[tuple[str, bool, str]]:
     import importlib.util
 
     spec = importlib.util.spec_from_file_location(
@@ -52,9 +52,9 @@ def audit(repo: Path, target_gb: float) -> list[tuple[str, bool, str]]:
     storage = importlib.util.module_from_spec(spec)
     sys.modules["_storage_report"] = storage
     spec.loader.exec_module(storage)
-    report = storage.collect(repo, target_gb=target_gb)
+    report = storage.collect(repo)
     counted_ok = (
-        50 * GB <= report.counted_bytes <= 60 * GB
+        report.counted_bytes > 0
         and report.provenance_pct >= 100.0
         and report.duplicate_files == 0
     )
@@ -82,10 +82,10 @@ def audit(repo: Path, target_gb: float) -> list[tuple[str, bool, str]]:
 
     return [
         (
-            "1 corpus 50-60GB, provenance 100%, no duplicates",
+            "1 nonempty corpus, provenance 100%, no unexpected duplicates",
             counted_ok,
             f"{report.counted_bytes / GB:.3f} GB, provenance {report.provenance_pct:.1f}%, "
-            f"duplicates {report.duplicate_files}",
+            f"unexpected duplicates {report.duplicate_files}, packaged copies {report.packaged_files}",
         ),
         (
             "2 Unity headless compile + EditMode/PlayMode + Windows build smoke",
@@ -129,9 +129,9 @@ def audit(repo: Path, target_gb: float) -> list[tuple[str, bool, str]]:
             "docs core present=" + str(docs_ok) + "; screenshots pending real builds (M19/M20)",
         ),
         (
-            "9 pushed to origin/main, clean history, private repo",
+            "9 clean working tree and HEAD matches local origin/main",
             git_ok,
-            git_evidence + "; privacy set server-side (private repo, M0)",
+            git_evidence,
         ),
     ]
 
@@ -139,15 +139,14 @@ def audit(repo: Path, target_gb: float) -> list[tuple[str, bool, str]]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", default=str(ROOT))
-    parser.add_argument("--target-gb", type=float, default=56.0)
     args = parser.parse_args(argv)
     repo = Path(args.root).resolve()
-    results = audit(repo, args.target_gb)
+    results = audit(repo)
     passed = 0
     for label, ok, evidence in results:
         print(f"{'PASS' if ok else 'FAIL'}  {label}  — {evidence}")
         passed += 1 if ok else 0
-    print(f"audit: {passed}/{len(results)} PASS (target {args.target_gb:.0f} GB)")
+    print(f"audit: {passed}/{len(results)} PASS")
     return 0 if passed == len(results) else 1
 
 

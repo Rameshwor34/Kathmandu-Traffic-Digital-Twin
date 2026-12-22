@@ -9,7 +9,7 @@ A research-oriented, data-driven urban traffic digital twin for Kathmandu Valley
 ## Project Goals
 
 - Build a geospatially grounded Kathmandu Valley road network (✅ M11: 5-municipality valley network extracted)
-- Estimate heterogeneous urban traffic demand (✅ M12: demand & simulation configs)
+- Simulate heterogeneous synthetic traffic demand (✅ M12: demand & simulation configs)
 - Develop computer-vision-based traffic observation (planned)
 - Benchmark traffic forecasting (M18 queue prediction pilot)
 - Compare classical controllers on shared traffic scenarios (S7–S8)
@@ -58,7 +58,7 @@ Compare any two of five controllers on the same synthetic traffic. The
 |-------|-----------|--------|-------------|
 | **I** | M10: Config & Preflight | ✅ Done | YAML config system, OSM preflight, road-graph QA, storage manifest |
 | | M11: Valley Network | ✅ Done | 5-municipality AOI (Kathmandu, Lalitpur, Bhaktapur, Madhyapur Thimi, Kirtipur), SUMO net, GraphML |
-| | M12: Demand & Sims | ✅ Done | OD matrices, SUMO route/simulation configs, scenario matrix |
+| | M12: Demand & Sims | ✅ Done | Class-aware synthetic routes, SUMO configs, trip and trajectory data |
 | | **M13: Terrain/Imagery/Buildings** | ✅ Done, revised in S4 | GLO-30, Sentinel-2 L2A, 233,825 retained OSM buildings |
 | | M14: Unity World | Verified | Real S4 elevation, Sentinel imagery and 233,825 OSM buildings in URP |
 | | M15: Unity Vehicle Layer | Verified | Instanced traffic and loopback SUMO client |
@@ -126,8 +126,8 @@ $env:PYTHONDONTWRITEBYTECODE = '1'
 ### Reproduce the corridor study
 
 From the repository root with the v2 network and SUMO 1.29.0 available, follow the
-[S8 instructions](research/methodology/s8.md#reproduction). The original M11 and
-M13 build targets below do not produce the study network.
+[S8 instructions](research/methodology/s8.md#reproduction). The valley_network stage builds the v2
+network used to extract the corridor. M12 uses separate synthetic demand.
 
 ## Repository Layout
 
@@ -146,12 +146,13 @@ M13 build targets below do not produce the study network.
 │   └── osm_preflight.py        # Preflight checks
 ├── data/
 │   ├── derived/
-│   │   ├── valley_network/     # M11: boundary.geojson, graph.graphml, SUMO net
+│   │   ├── valley_network/     # Valley extraction and policy OSM XML
 │   │   ├── terrain_imagery_buildings/
 │   │   │   ├── dem/            # dem_utm.tif (REAL, 30m, EPSG:32645)
 │   │   │   ├── sentinel/       # sentinel_utm.tif (REAL, 10m, 4 bands)
 │   │   │   └── buildings/      # buildings.parquet (REAL, 22,912 features)
-│   │   └── demand_and_sims/    # M12: OD matrices, SUMO routes
+│   │   └── valley_sumonet_v2/  # SUMO net and turn restrictions
+│   ├── sim_out/m12_valley_*/ # M12: synthetic routes and Parquet
 │   └── MANIFEST.sha256         # Provenance manifest (all artifacts)
 ├── datasets/external/osm/.../nepal-latest.osm.pbf  # 415 MB (gitignored)
 ├── docs/
@@ -237,13 +238,13 @@ Key test categories:
 
 ## Build pipeline (`python -m ktdt.build_all`)
 
-M10–M13 are legacy build stages. Run M14–M19 explicitly with `--only`.
+The default build includes M10 through M13. Run M14–M19 explicitly with `--only`.
 
 | Stage | Target | Key Outputs |
 |-------|--------|-------------|
 | M10 | storage_report, sumo_verify, protocol_goldens | `data/MANIFEST.sha256`, `docs/STORAGE_REPORT.md` |
-| M11 | valley_network | `data/derived/valley_network/` (boundary, GraphML, SUMO net) |
-| M12 | demand_and_sims | `data/derived/demand_and_sims/` (OD, routes, scenarios) |
+| M11 | valley_network | `data/derived/valley_network/` and `data/derived/valley_sumonet_v2/valley_v2.net.xml` |
+| M12 | demand_and_sims | `data/sim_out/m12_valley_<timestamp>/` (routes, tripinfo, FCD, manifest) |
 | **M13** | **terrain_imagery_buildings** | **dem_utm.tif, sentinel_utm.tif, buildings.parquet** |
 | M14 | unity_world | GeneratedWorld/Kathmandu.unity and renders/world.png |
 | M15 | unity_vehicle_layer | Instanced rendering and live client |
@@ -253,6 +254,34 @@ M10–M13 are legacy build stages. Run M14–M19 explicitly with `--only`.
 | M19 | cinematic_renders | renders/corridor.mp4 |
 
 Follow the [stage instructions](docs/M14-M19.md) for the required inputs and command order.
+
+### Valley simulations
+
+Run these commands from the repository root. With the SUMO wheel installed in
+`.venv`, set `SUMO_HOME` for this PowerShell session so SUMO can find its XML schemas.
+
+```powershell
+$env:SUMO_HOME = (Resolve-Path .venv\Lib\site-packages\sumo).Path
+.\.venv\Scripts\python.exe -m ktdt.build_all --only valley_network
+.\.venv\Scripts\python.exe -m ktdt.build_all --only demand_and_sims
+```
+
+The first stage checks the v2 network against its build manifest. If the network
+is missing, it extracts turn restrictions from the local Nepal PBF and runs the
+v2 builder. An inconsistent existing network fails verification. Check the source
+files before rebuilding with `scripts/extract_turn_restrictions.py` followed by
+`scripts/build_valley_net_v2.py`.
+
+M12 runs 13 independent time windows covering one day. Each starts with an
+empty network. The vehicle mix and demand are synthetic and uncalibrated.
+Routes follow seeded random walks over the lanes and turns allowed for each
+vehicle class. Tripinfo counts vehicles that finish before each cutoff.
+Floating car data (FCD) records individual vehicle positions at each step.
+
+To replay a single window with its full-day demand seed, run
+`.\.venv\Scripts\python.exe scripts\run_m12_scenarios.py --intervals 06:00-07:00`.
+The full-day build checks both Parquet files for each window before reusing
+its cached run. Add `--force` to the full-day build to generate a new run.
 
 ## Documentation Index
 
@@ -296,7 +325,7 @@ PDFs: running `research\literature_review\fetch_papers.ps1` downloads all 40 int
 5. Ault, J.; Sharon, G. (2021). [Reinforcement Learning Benchmarks for Traffic Signal Control](https://people.engr.tamu.edu/guni/papers/NeurIPS-signals.pdf). *NeurIPS 2021, Datasets and Benchmarks Track*. A*.
 6. Boeing, G. (2017). [OSMnx: New methods for acquiring, constructing, analyzing, and visualizing complex street networks](https://escholarship.org/content/qt4720r36p/qt4720r36p_noSplash_3396ae446fd0030547eac4f6d8ac8198.pdf). *Computers, Environment and Urban Systems 65, 126-139*. Q1. DOI: [10.1016/j.compenvurbsys.2017.05.004](https://doi.org/10.1016/j.compenvurbsys.2017.05.004).
 7. Barrington-Leigh, C.; Millard-Ball, A. (2017). [The world's user-generated road map is more than 80% complete](https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0180698&type=printable). *PLOS ONE 12(8), e0180698*. Q1. DOI: [10.1371/journal.pone.0180698](https://doi.org/10.1371/journal.pone.0180698).
-8. Osorio, C. (2019). [High-dimensional offline origin-destination (OD) demand calibration for stochastic traffic simulators of large-scale road networks](https://dspace.mit.edu/bitstreams/0303fcad-6b19-4da3-b469-f4774b654a3f/download). *Transportation Research Part B 124, 18-43*. Q1. DOI: [10.1016/j.trb.2019.01.005](https://doi.org/10.1016/j.trb.2019.01.005).
+8. Osorio, C. (2019). [High-dimensional offline origin-destination (OD) demand calibration for stochastic traffic simulators of large-scale road networks](https://web.mit.edu/osorioc/www/papers/osoODCalib.pdf). *Transportation Research Part B 124, 18-43*. Q1. DOI: [10.1016/j.trb.2019.01.005](https://doi.org/10.1016/j.trb.2019.01.005).
 9. Krishnakumari, P.; van Lint, H.; Djukic, T.; Cats, O. (2020). [A data driven method for OD matrix estimation](https://repository.tudelft.nl/file/File_03387f12-db1f-41b9-96fa-901f9ca0adde). *Transportation Research Part C 113, 38-56*. Q1. DOI: [10.1016/j.trc.2019.05.014](https://doi.org/10.1016/j.trc.2019.05.014).
 10. Wang, P.; Hunter, T.; Bayen, A. M.; Schechtner, K.; González, M. C. (2012). [Understanding Road Usage Patterns in Urban Areas](https://bayen.berkeley.edu/sites/default/files/srep01001.pdf). *Scientific Reports 2, 1001*. Q1. DOI: [10.1038/srep01001](https://doi.org/10.1038/srep01001).
 11. Çolak, S.; Lima, A.; González, M. C. (2016). [Understanding congested travel in urban areas](https://escholarship.org/content/qt906783m4/qt906783m4.pdf). *Nature Communications 7, 10793*. Q1. DOI: [10.1038/ncomms10793](https://doi.org/10.1038/ncomms10793).

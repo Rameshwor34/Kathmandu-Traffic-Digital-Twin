@@ -22,7 +22,7 @@ from traffic_twin.sumo.demand_scenarios import (
     DEFAULT_VEHICLE_TYPES,
     DemandScenarioError,
     generate_scenario,
-    passenger_adjacency,
+    ClassGraphs,
 )
 
 # Valley municipalities as synthetic OD zones (M11 five-municipality union)
@@ -147,10 +147,23 @@ def _tod_profile_to_depart_weights(
     return weights
 
 
+def _class_graphs(net_path: str | Path, vehicle_types: Sequence[VehicleType]) -> ClassGraphs:
+    from traffic_twin.sumo.net_audit import parse_sumo_net, usable_edge_graph
+
+    net = parse_sumo_net(net_path)
+    graphs = {}
+    for vclass in sorted({vehicle.vclass for vehicle in vehicle_types}):
+        graph = usable_edge_graph(net, vclass)
+        graphs[vclass] = {edge: tuple(sorted(graph.successors(edge))) for edge in graph}
+    return graphs
+
+
 def generate_tod_scenario(
     net_path: str | Path,
     config: TODScenarioConfig,
     vehicle_types: Sequence[VehicleType] = DEFAULT_VEHICLE_TYPES,
+    *,
+    class_graphs: ClassGraphs | None = None,
 ) -> DemandScenario:
     """Generate a single time-of-day scenario slice.
 
@@ -177,6 +190,7 @@ def generate_tod_scenario(
         min_path_edges=config.min_path_edges,
         max_path_edges=config.max_path_edges,
         vehicle_types=vehicle_types,
+        class_graphs=class_graphs if class_graphs is not None else _class_graphs(net_path, vehicle_types),
     )
 
     # Re-sample departures according to TOD profile within this slice
@@ -232,38 +246,49 @@ def generate_tod_scenario(
     )
 
 
+DEFAULT_INTERVAL_COUNTS = {
+    "00:00-06:00": 200,
+    "06:00-07:00": 150,
+    "07:00-08:00": 400,
+    "08:00-09:00": 400,
+    "09:00-11:00": 300,
+    "11:00-13:00": 300,
+    "13:00-15:00": 300,
+    "15:00-16:00": 200,
+    "16:00-17:00": 200,
+    "17:00-18:00": 400,
+    "18:00-19:00": 400,
+    "19:00-22:00": 200,
+    "22:00-24:00": 200,
+}
+
+
 def generate_24h_scenario_set(
     net_path: str | Path,
     base_seed: int = 42,
     vehicles_per_interval: Mapping[str, int] | None = None,
     vehicle_types: Sequence[VehicleType] = DEFAULT_VEHICLE_TYPES,
+    *,
+    intervals: Sequence[str] | None = None,
 ) -> list[DemandScenario]:
     """Generate a set of scenarios covering 24h for valley net.
 
     Returns list of DemandScenario objects, one per TOD interval with vehicles.
     """
     if vehicles_per_interval is None:
-        # Default: scale to valley net (larger than pilot)
-        vehicles_per_interval = {
-            "00:00-06:00": 200,
-            "06:00-07:00": 150,
-            "07:00-08:00": 400,
-            "08:00-09:00": 400,
-            "09:00-11:00": 300,
-            "11:00-13:00": 300,
-            "13:00-15:00": 300,
-            "15:00-16:00": 200,
-            "16:00-17:00": 200,
-            "17:00-18:00": 400,
-            "18:00-19:00": 400,
-            "19:00-22:00": 200,
-            "22:00-24:00": 200,
-        }
+        vehicles_per_interval = DEFAULT_INTERVAL_COUNTS
 
     scenarios = []
+    graphs = _class_graphs(net_path, vehicle_types)
+    offset = 0
     for interval, n_veh in vehicles_per_interval.items():
         begin_s, end_s = _interval_to_seconds(interval)
         if n_veh <= 0:
+            continue
+        # Keep the same demand seed when replaying only part of the day.
+        seed = base_seed + offset
+        offset += 1
+        if intervals is not None and interval not in intervals:
             continue
         cfg = TODScenarioConfig(
             scenario_id=f"m12_valley_{interval.replace(':', '').replace('-', 'to')}",
@@ -271,9 +296,9 @@ def generate_24h_scenario_set(
             begin_seconds=begin_s,
             end_seconds=end_s,
             n_vehicles=n_veh,
-            seed=base_seed + len(scenarios),
+            seed=seed,
         )
-        scenario = generate_tod_scenario(net_path, cfg, vehicle_types)
+        scenario = generate_tod_scenario(net_path, cfg, vehicle_types, class_graphs=graphs)
         scenarios.append(scenario)
 
     return scenarios
