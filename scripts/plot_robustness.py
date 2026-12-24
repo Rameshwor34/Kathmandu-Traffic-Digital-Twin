@@ -1,4 +1,4 @@
-"""Render F14 (R1) and F15 (R2) from the published tables. All demand is synthetic."""
+"""Render F14 (R1), F15 (R2) and F16 (R3m) from the published tables. All demand is synthetic."""
 import csv
 from collections import defaultdict
 from pathlib import Path
@@ -101,6 +101,34 @@ def uncertainty():
     save(fig, "F15")
 
 
+def imagery():
+    """Nominal cases on the mapped lanes (R1) and on the lanes read from imagery (R3m), ten shared seeds."""
+    rows = [r for r in read(DATA / "r3/arms.csv") if r["condition"] == "imagery"]
+    levels = [1500, 2000, 2500]
+    fig, axes = plt.subplots(1, 3, figsize=(7.0, 2.75), sharey=True)
+    fig.subplots_adjust(left=.085, right=.99, bottom=.18, top=.78, wspace=.08)
+    for ax, (pattern, title) in zip(axes, PATTERNS.items()):
+        for arm, name, color, marker in (("max_pressure", "Max-pressure", GREEN, "^"), ("actuated", "Actuated", BLUE, "s")):
+            picked = {int(r["level_veh_h"]): r for r in rows if (r["pattern"], r["arm"]) == (pattern, arm)}
+            for key, source, style, fill in (("baseline_s", "mapped lanes", "--", "white"),
+                                             ("delay_s", "lanes from imagery", "-", color)):
+                ax.plot(levels, [float(picked[k][key]) for k in levels], style, color=color, marker=marker, ms=5, lw=1.2,
+                        mfc=fill, label=f"{name}, {source}")
+        ax.set_yscale("log")
+        ax.set_yticks([40, 60, 100, 200], ["40", "60", "100", "200"])
+        ax.minorticks_off()
+        ax.set_ylim(36, 230)
+        ax.set_xlim(1400, 2600)
+        ax.set_xticks(levels, ["1,500", "2,000", "2,500"])
+        ax.set_title(title)
+    axes[0].set_ylabel("Mean delay (s)")
+    axes[1].set_xlabel("Demand (vehicles/h)")
+    fig.legend(*axes[0].get_legend_handles_labels(), loc="upper left", ncol=2, bbox_to_anchor=(.07, 1.02),
+               columnspacing=1.5, labelspacing=.25)
+    save(fig, "F16")
+
+
 if __name__ == "__main__":
     retuning()
     uncertainty()
+    imagery()
