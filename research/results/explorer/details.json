@@ -1,18 +1,18 @@
 {
   "counts": {
-    "bench": 19756,
-    "tree": 166548,
-    "lamp": 85361,
-    "frontage": 71258,
-    "tank": 153734,
+    "bench": 19952,
+    "tree": 166035,
+    "lamp": 84306,
+    "frontage": 71130,
+    "tank": 171454,
     "crossing": 103
   },
-  "cells": 17012,
+  "cells": 16995,
   "seed": 222,
   "sha256": {
-    "details.bin": "8555d9e006a9b72de6f5ca6e01ac3edcd4ca11035b8a94d279d699248cf72e43",
+    "details.bin": "fa2586d6dd573017f85e8580fab9cb91d37ba6a22e5220acf3ebfca84e8e6268",
     "heads.json": "37d0c0901349d548cafcd46ed0a2206beb74536d73a4709afb0d0342c55e6412",
     "streets.bin": "0507f6eaa361fd7917a90fae4fe70893c3a70058cf126a3973af3c94a8dd5016",
-    "buildings.bin": "20f41fb25fb089b3f63b802232e9deeeba3dd30d31ef05c900250c25b825c39b"
+    "buildings.bin": "a80f75896396cfdc4d8bb2c0078670dddb8e1c29cc42ea2282f073b481ce6e75"
   }
 }

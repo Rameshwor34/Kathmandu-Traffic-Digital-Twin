@@ -333,7 +333,7 @@ def test_all_regional_buildings():
             data = np.frombuffer(f.read((a+b)*32), dtype="<f4").reshape(a+b, 8)
             assert np.isfinite(data).all()
             assert (data[:a, 6] > np.maximum(data[:a, 4], data[:a, 5])).all()
-            assert data[:, 7].min() >= 0 and data[:a, 7].max() <= 7
+            assert data[:, 7].min() >= 0 and data[:a, 7].max() <= 31  # 16 finishes and the road-front flag
             assert data[a:, 7].max() < 12 * 8
             assert (data[:, 7] == np.floor(data[:, 7])).all()
             mapped += np.count_nonzero(data[a:, 7] >= 8)

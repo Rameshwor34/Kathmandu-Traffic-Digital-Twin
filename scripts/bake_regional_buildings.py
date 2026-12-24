@@ -6,6 +6,8 @@ from greenhouses import Greenhouses
 import json
 import struct
 
+import house_styles as houses
+
 from bake_buildings_real import _parse_height, _parse_levels, _estimate_height
 from bake_explorer import CACHE, OUT, WEST, NORTH, NX, NZ, ORIGIN, PROJ, X0, Z0, np, shp, digest
 
@@ -42,7 +44,48 @@ def finishes(tags, fallback):
     return (fallback if wall is None else wall, roof, wall is not None, bool(colour))
 
 
+def survey():
+    """Centres, areas, kinds and mapped storeys of every candidate, then the donor table."""
+    centres, areas, kinds, levels = [], [], [], []
+    with (CACHE/"areas.jsonl").open(encoding="utf8") as f:
+        while rows := list(map(json.loads, islice(f, 20000))):
+            geo = shp.transform(shp.from_wkb([r[4] for r in rows]), PROJ.transform, interleaved=False)
+            centres.append(shp.get_coordinates(shp.centroid(geo))-ORIGIN)
+            areas.append(shp.area(geo))
+            kinds += [r[1] for r in rows]
+            levels += [_parse_levels(r[3]) or 0 for r in rows]
+    return houses.Storeys(np.concatenate(centres), np.concatenate(areas), kinds, np.array(levels, float))
+
+
+def carriageways():
+    """Points every few metres along the drawn carriageways."""
+    points = []
+    with (OUT/"streets.bin").open("rb") as f:
+        for _ in range(struct.unpack("<4si", f.read(8))[1]):
+            _, kind, n = struct.unpack("<3i", f.read(12))
+            if kind:
+                f.seek(n*32, 1)
+                continue
+            q = np.fromfile(f, "<f4", n*8).reshape(-1, 4, 2)
+            a, b = (q[:, 0]+q[:, 2])/2, (q[:, 1]+q[:, 3])/2
+            steps = np.maximum(1, np.ceil(np.linalg.norm(b-a, axis=1)/6)).astype(int)
+            part = np.repeat(np.arange(n), steps)
+            t = (np.arange(len(part))-np.repeat(np.cumsum(steps)-steps, steps)+.5)/steps[part]
+            points.append(a[part]+(b-a)[part]*t[:, None])
+    return shp.STRtree(shp.points(np.concatenate(points)))
+
+
+def edges(poly):
+    """Wall segments of polygons and the polygon each belongs to."""
+    rings, parent = shp.get_rings(poly, return_index=True)
+    xy, ring = shp.get_coordinates(rings, return_index=True)
+    k = np.flatnonzero(ring[:-1] == ring[1:])
+    return xy[k], xy[k+1], parent[ring[k]]
+
+
 def main():
+    table, roads = survey(), carriageways()
+    imputed = []
     school_edges = []
     campuses = Counter()
     gables = Gables()
@@ -79,8 +122,18 @@ def main():
             stats["features"] += len(unique)
             stats["polygon_parts"] += len(poly)
             h, source = zip(*(height(rows[i]) for i in unique))
-            sources.update(source)
-            stats["height_clamped"] += int(((np.array(h)<1) | (np.array(h)>120)).sum())
+            h = np.array(h, float)
+            ids_ = np.array([rows[i][0] for i in unique])
+            house = np.array([rows[i][1] in houses.HOUSES for i in unique])
+            middle, size = shp.get_coordinates(shp.centroid(geo[unique]))-ORIGIN, shp.area(geo[unique])
+            density = table.density(middle)
+            blank = house & np.isin(source, ("class_default", "global_default"))
+            storeys = np.minimum(6, table.pick(ids_, size, density))
+            h[blank] = storeys[blank]*houses.STOREY
+            source = np.where(blank, "levels_from_similar_houses", source)
+            imputed.append(storeys[blank])
+            sources.update(source.tolist())
+            stats["height_clamped"] += int(((h<1) | (h>120)).sum())
             heights = np.clip(h, 1, 120)[inv]
             attrs = np.array([finishes(mapped.get(str(rows[i][0]), {}),
                                       (rows[i][0]*2654435761 >> 15) % 8) for i in unique])
@@ -109,6 +162,50 @@ def main():
             corners = shp.get_coordinates(triangles).reshape(-1,4,2)[:,:3]-ORIGIN
             reverse = shp.is_ccw(shp.get_exterior_ring(triangles))
             corners[reverse] = corners[reverse,::-1]
+            # Fronts, bare sides and rooftop rooms of houses with no mapped finish.
+            tagged = np.array([str(i) in mapped for i in ids_])
+            free = (house & (attrs[:, 2] == 0))[inv]
+            flat = (house & ~tagged & (h >= 2*houses.STOREY))[inv]
+            face, flank = houses.paint(ids_[inv], density[inv])
+            step = walls[:, 2:4]-walls[:, :2]
+            length = np.linalg.norm(step, axis=1)
+            outward = step[:, ::-1]*[1, -1]/np.maximum(length, .01)[:, None]
+            half = (walls[:, :2]+walls[:, 2:4])/2
+            # Some old brick houses keep a tiled pitched roof.
+            tiled = free & ~tagged[inv] & (face == houses.OLD) & (houses.draw(ids_[inv], 10) < .45)
+            finish = np.where(tiled, 3, finish)
+            flat &= ~tiled
+            b_ = building[k]
+            front = houses.fronts(half, outward, length, b_, roads)
+            walls[:, 7] = np.where(free[b_], np.where(front, face[b_], flank[b_]), walls[:, 7])
+            walls[front & house[inv][b_], 7] += houses.FRONT
+            # Plain houses rarely have blue sheet roofs. Keep the grey and earthen finishes.
+            style = np.where(free, np.array([4, 6, 1, 7, 3, 0, 4, 5])[(houses.draw(ids_[inv], 9)*8).astype(int)], style)
+            extra = np.flatnonzero(flat)
+            if len(extra):
+                away = np.zeros((len(poly), 2))
+                np.add.at(away, b_[front], -outward[front]*length[front, None])
+                away[np.linalg.norm(away, axis=1) < .1] = (0, 1)
+                near = shp.transform(poly[extra], lambda c: c-ORIGIN)
+                owner, shape, tall, base_ = houses.on_top(near, ids_[inv][extra], away[extra])
+                owner = extra[owner]
+                stats["rooms_on_roofs"] += len(owner)
+                shape = shp.orient_polygons(shape)
+                p, q, part_ = edges(shape)
+                floor = top[owner]+base_
+                own = owner[part_]
+                more = np.column_stack((p, q, floor[part_]-.45, floor[part_]-.45, (floor+tall)[part_],
+                                        np.where(free[own], flank[own], attrs[inv, 0][own]))).astype("<f4")
+                lids, whose = shp.get_parts(shp.constrained_delaunay_triangles(shape), return_index=True)
+                spots = shp.get_coordinates(lids).reshape(-1, 4, 2)[:, :3].copy()
+                turn = shp.is_ccw(shp.get_exterior_ring(lids))
+                spots[turn] = spots[turn, ::-1]
+                lid = np.column_stack((spots.reshape(-1, 6), (floor+tall)[whose], style[owner[whose]])).astype("<f4")
+                for values, keys, kind in ((more, codes[own], 0), (lid, codes[owner[whose]], 1)):
+                    for key in np.unique(keys):
+                        tiles[int(key), kind].append(values[keys == key].tobytes())
+                stats["walls"] += len(more)
+                stats["roof_triangles"] += len(lid)
             roofs = np.column_stack((corners.reshape(-1,6),top[roof],style[roof]+8*finish[roof])).astype("<f4")
             for part, row in enumerate(orig):
                 tags = mapped.get(str(rows[row][0]))
@@ -117,6 +214,10 @@ def main():
                     campuses[tuple(np.floor(centres[part] / 80).astype(int))] += 1
                 if rows[row][1] in ("greenhouse", "greenhouse_horticulture") and not (tags or {}).get("roof:shape"):
                     greenhouses.add(codes[part], roofs[roof == part], walls[building[k] == part])
+                    continue
+                if tiled[part]:
+                    gables.add(codes[part], roofs[roof == part], walls[building[k] == part], {})
+                    stats["tiled_old_houses"] += 1
                     continue
                 if not tags or tags.get("roof:shape") not in ("gabled", "double_pitch"):
                     continue
@@ -162,7 +263,8 @@ def main():
     stats["education_edges"] = sum(map(len, school_edges))
     print("Education clusters", campuses.most_common(5))
     print("Gable clusters", Counter(gables.locations).most_common(5))
-    report = dict(stats, height_sources=sources, tiles=len(codes), tile_size_m=480,
+    report = dict(stats, height_sources=sources, storey_donors=table.donors,
+                  storeys_from_similar_houses=houses.summary(np.concatenate(imputed)), tiles=len(codes), tile_size_m=480,
                   gables_sha256=digest(OUT/"gables.bin"),
                   greenhouses_sha256=digest(OUT/"greenhouses.bin"),
                   education_sha256=digest(OUT/"education.bin"),

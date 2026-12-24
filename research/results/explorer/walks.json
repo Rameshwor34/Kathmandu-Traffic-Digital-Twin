@@ -1,10 +1,10 @@
 {
-  "paths": 533,
-  "metres": 29201.21,
+  "paths": 559,
+  "metres": 28958.71,
   "sha256": {
-    "walks.bin": "0b1c9d25d82c90c32270e122011656dec3da329a6af8472bfd561eee5aeac3da",
-    "details.bin": "8555d9e006a9b72de6f5ca6e01ac3edcd4ca11035b8a94d279d699248cf72e43",
+    "walks.bin": "e761e81f6f278c4892ba943e0f25973e500ffbc6774a9c6331305c436b30c220",
+    "details.bin": "fa2586d6dd573017f85e8580fab9cb91d37ba6a22e5220acf3ebfca84e8e6268",
     "streets.bin": "0507f6eaa361fd7917a90fae4fe70893c3a70058cf126a3973af3c94a8dd5016",
-    "buildings.bin": "20f41fb25fb089b3f63b802232e9deeeba3dd30d31ef05c900250c25b825c39b"
+    "buildings.bin": "a80f75896396cfdc4d8bb2c0078670dddb8e1c29cc42ea2282f073b481ce6e75"
   }
 }
