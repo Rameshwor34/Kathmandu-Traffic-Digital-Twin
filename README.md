@@ -4,7 +4,19 @@
 
 A research-oriented, data-driven urban traffic digital twin for Kathmandu Valley, Nepal.
 
-> **Current study — S9.** Five signal controllers on the four-junction Narayanhiti North corridor. SUMO uses synthetic, uncalibrated demand. The lowest-delay controller in each high-demand scenario stayed the same when waiting-time teleportation was disabled. See the [paper draft](research/paper/draft.pdf), [S8 results](research/results/s8/), [S9 sensitivity analysis](research/results/s9/) and [current state](docs/STATE.md).
+> **Current study.** How far does the best signal controller on the four-junction Narayanhiti North corridor depend on assumed demand, driver behaviour, simulator rules and lane counts? All demand is synthetic and uncalibrated. See the [paper draft](research/paper/draft.pdf), [robustness results](research/results/robustness/) and [current state](docs/STATE.md).
+
+## Live traffic simulation
+
+[**Watch it**](https://rameshwor34.github.io/Kathmandu-Traffic-Digital-Twin/live/): up to 10,000 simulated vehicles move on the valley's
+main roads at the current time in Kathmandu, in the browser. Drag the daily curve to see another hour, zoom in to
+follow single vehicles, or select a road to read its speed.
+
+It is **simulated, not measured**. The project found no open live traffic feed for Kathmandu, so the page
+takes the time from the clock and the amount of traffic from a daily curve fitted to a 2011 survey (JICA 2012). The
+vehicle total, hourly detail, trip lengths and signal timings are assumed. A small car-following model runs it, not
+SUMO, and no research result uses it. Observed counts can replace the curve in one file:
+see the [viewer guide](viewer/README.md#live-traffic-simulation).
 
 The [overload replication](research/results/movement/replication/) tested
 two additional controllers on 36 fresh pairs of synthetic routes. It did

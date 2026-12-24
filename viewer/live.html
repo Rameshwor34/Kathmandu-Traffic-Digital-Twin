@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kathmandu traffic now, simulated</title>
+<meta name="description" content="A running simulation of traffic on Kathmandu Valley's main roads, set to the current time in Kathmandu. Simulated, not measured.">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700&family=Work+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="live.css">
+</head>
+<body>
+<canvas id="map" tabindex="0" aria-label="Map of simulated vehicles on Kathmandu Valley's main roads. Arrow keys move it, plus and minus zoom."></canvas>
+
+<section id="panel" aria-label="Traffic now">
+  <h1>Kathmandu traffic</h1>
+  <p id="clock"><strong id="time">--:--</strong> <span id="when"></span></p>
+  <p id="notice"><b>Simulated, not measured.</b> <span id="basis"></span></p>
+  <dl>
+    <div><dt>Vehicles on the main roads</dt><dd id="count">–</dd></div>
+    <div><dt>Average speed</dt><dd id="speed">–</dd></div>
+    <div><dt>Nearly stopped</dt><dd id="crawl">–</dd></div>
+  </dl>
+  <p id="road" aria-live="polite">Select a road to see its speed.</p>
+  <details>
+    <summary>How this works</summary>
+    <p>Each dot is a simulated vehicle that follows the one ahead, stops at signals and turns at random. Larger roads get more traffic. Roads come from OpenStreetMap; lane counts on the Narayanhiti corridor come from satellite imagery.</p>
+    <p>Kathmandu has no open live traffic feed that this project could find, so the page takes the time of day from the clock and the amount of traffic from a daily curve.</p>
+    <p>Taken from a survey: <span id="sources"></span></p>
+    <p>Assumed:</p><ul id="assumed"></ul>
+    <p>Signal timings are assumed too. The model leaves out pedestrians, parking, bus stops, side streets and crossing traffic at junctions without signals, so its speeds are probably too high. Don't use this page to plan a trip. The project's research results come from SUMO, not from this page.</p>
+    <p><a href="https://github.com/Rameshwor34/Kathmandu-Traffic-Digital-Twin">Code and research</a></p>
+  </details>
+</section>
+
+<div id="zoom">
+  <button id="in" aria-label="Zoom in">+</button>
+  <button id="out" aria-label="Zoom out">−</button>
+  <button id="fit" aria-label="Show the whole valley">All</button>
+</div>
+
+<section id="day" aria-label="Time of day">
+  <div id="tools">
+    <button id="play">Pause</button>
+    <button id="fast" aria-pressed="false">20× speed</button>
+    <button id="now" hidden>Back to now</button>
+    <ul id="key"><li><i style="--k:var(--free)"></i>Moving freely</li><li><i style="--k:var(--slow)"></i>Slow</li><li><i style="--k:var(--stop)"></i>Queue</li></ul>
+  </div>
+  <div id="strip">
+    <svg viewBox="0 0 240 40" preserveAspectRatio="none" aria-hidden="true"><path id="curve"/></svg>
+    <i id="mark"></i>
+    <input id="hour" type="range" min="0" max="1439" step="1" aria-label="Time of day in Kathmandu">
+  </div>
+  <div id="hours" aria-hidden="true"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>
+</section>
+<a id="credit" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors, ODbL</a>
+<p id="error" role="alert" hidden></p>
+<script type="module" src="live.mjs"></script>
+</body>
+</html>

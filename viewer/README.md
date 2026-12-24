@@ -1,3 +1,37 @@
+# Live traffic simulation
+
+`live.html` runs a traffic model in the browser at the current Kathmandu time (UTC+5:45). Serve the folder and
+open [the page](http://127.0.0.1:8766/live.html):
+
+```powershell
+.\.venv\Scripts\python.exe -m http.server 8766 --directory viewer --bind 127.0.0.1
+```
+
+| File | Holds |
+|---|---|
+| `live_model.mjs` | The model, without any page code: car following (Intelligent Driver Model), lanes, signals, yielding, random turns |
+| `live.mjs`, `live.html`, `live.css` | The page |
+| `data/live_network.json.gz` | 11,158 motorway-to-tertiary edges of the v2 SUMO network, merged into 2,377 roads. OpenStreetMap, ODbL. Rebuild with `scripts/export_live_network.py` |
+| `data/live_demand.json` | Daily curve, vehicle mix, total, sources and assumptions |
+
+**What is known.** Road shapes and most lane counts come from OpenStreetMap; the Narayanhiti corridor uses lane counts
+read from imagery. The daily curve meets the JICA (2012) ratios for urban roads (24 h/12 h = 1.18, 24 h/16 h = 1.04) and
+its peak hours. The vehicle mix comes from the same survey, which counted no buses in that table.
+
+**What is assumed.** The shape of the curve between those anchors, 10,000 vehicles in the busiest hour, a Saturday
+factor of 0.7, trip starts and lengths, turn choices, driver settings, and 80-second signals. Whether each mapped
+signal works is unknown. Pedestrians, parking, bus stops, side streets and crossing conflicts at junctions without
+signals are left out, so speeds are probably too high. Vehicles stuck for 180 s are removed. Nothing here is
+calibrated or used in the research results.
+
+**Using real counts.** Replace the values in `data/live_demand.json`, set `basis` to `observed`, name the source in
+`sources` and change `label`, which the page shows. The page refuses observed demand without a source, 24 shares
+that do not add up to 100, or unknown vehicle types. A job that rewrites this file from a licensed feed would
+make the amount of traffic live. No such feed is connected.
+
+**Publishing.** GitHub Pages serves the `codex/project-site` branch. Copy the four page files and the two data files
+to `live/` there.
+
 # Narayanhiti North replay (S10)
 
 Serve the checked-in comparison from the repository root.
