@@ -20,9 +20,9 @@ Traffic research status through the M18 overload experiments
   low-regret choice in all three tiers (worst 1.2, 9.1 and 8.2 s) and has the lowest mean regret in all 27 cases.
 - Website: a [live page](https://rameshwor34.github.io/Kathmandu-Traffic-Digital-Twin/live/) simulates valley traffic at the Kathmandu clock.
   Simulated demand, no feed. Pages serves `codex/project-site`, so copy changed `viewer/live*` files there.
-- **Unity direction changed 2026-12-24 (owner):** Unity computes vehicle physics on top of SUMO. See the Unity track in PLAN. Next is U1,
-  a compile on the owner's computer. It is blocked: Unity Hub's session expired and only the owner can sign in (2026-12-24).
-  Use editor 2022.3.62f3. Version 6000.7 is installed too and would convert the project. No physics code exists yet.
+- **Unity direction changed 2026-12-24 (owner):** Unity computes vehicle physics on top of SUMO. See the Unity track in PLAN. U1 is done and
+  [vehicle physics](M20-M21.md#vehicle-physics) runs on the recorded regional traffic. Tracking still fails its limit at Narayanhiti, partly because
+  SUMO's corners need more grip than tyres have. Use editor 2022.3.62f3. Version 6000.7 is installed too and would convert the project.
 - `scripts/approach_survey.py` turns a filled [approach sheet](corridor-approaches.csv) into a rebuilt network. No survey data yet.
 - [Published evidence](../research/evidence/README.md): modelled junction capacity is 0.49 to 1.53 times what Kathmandu
   measurements imply, because OSM lanes and widths disagree. Still no counts for our junctions.

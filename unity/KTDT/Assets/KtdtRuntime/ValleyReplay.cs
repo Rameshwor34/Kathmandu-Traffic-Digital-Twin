@@ -103,6 +103,8 @@ namespace TrafficTwin.Client
             tours.Clear();
             paths.Clear();
             frames.Clear();
+            lookup.Clear();
+            Moment=-1;
             Current = -1;
             for(int i=0;i<(int)meta["frames"];i++)
             {
@@ -132,9 +134,81 @@ namespace TrafficTwin.Client
             layer.SetVehicles(frame.vehicles);
         }
 
+        // Clock of the last drawn sample, in frames, and the vehicles drawn for it.
+        public float Moment { get; private set; } = -1;
+        public List<VehicleState> Shown => prepared==Current ? blended : frames[Current].vehicles;
+        public static Vector3 Local(VehicleState v) =>
+            new((float)(v.EastingM-334488.94),0,(float)(v.NorthingM-3066643.29));
+
+        // The point on a vehicle's recorded route this far from where it is now, up to eight seconds ahead.
+        // A vehicle that stops sooner gives its last position. Null when it is about to leave the recording.
+        public Vector3? Ahead(VehicleState now,Vector3 from,float distance)
+        {
+            Vector3 a=Local(now);
+            Vector3? last=null;
+            float Far(Vector3 p) => new Vector2(p.x-from.x,p.z-from.z).magnitude;
+            int start=Mathf.FloorToInt(Moment)+1;
+            for(int i=start;i<Mathf.Min(start+8,frames.Count);i++)
+            {
+                var v=Find(i,now.Id);
+                if(v==null) break;
+                var b=Local(v);
+                if(Far(b)>=distance)
+                {
+                    float near=0, far=1;
+                    for(int k=0;k<8;k++)
+                    {
+                        float half=(near+far)/2;
+                        if(Far(Vector3.Lerp(a,b,half))<distance) near=half; else far=half;
+                    }
+                    return Vector3.Lerp(a,b,far);
+                }
+                last=a=b;
+            }
+            return last;
+        }
+
+        // Road covered and speed reached some seconds from now, measured along the recorded route.
+        // False when the recording does not hold them.
+        public bool Later(VehicleState now,float seconds,out float distance,out float speed)
+        {
+            float time=Moment+seconds;
+            int i=Mathf.FloorToInt(time);
+            distance=speed=0;
+            if(i+1>=frames.Count) return false;
+            var a=Find(i,now.Id);
+            var b=Find(i+1,now.Id);
+            if(a==null || b==null) return false;
+            var p=Local(now);
+            for(int k=Mathf.FloorToInt(Moment)+1;k<=i;k++)
+            {
+                var v=Find(k,now.Id);
+                if(v==null) return false;
+                distance+=Vector3.Distance(p,Local(v));
+                p=Local(v);
+            }
+            distance+=Vector3.Distance(p,Vector3.Lerp(Local(a),Local(b),time-i));
+            speed=Mathf.Lerp((float)a.SpeedMps,(float)b.SpeedMps,time-i);
+            return true;
+        }
+
+        readonly Dictionary<int,Dictionary<string,VehicleState>> lookup=new();
+        VehicleState Find(int frame,string id)
+        {
+            if(!lookup.TryGetValue(frame,out var index))
+            {
+                if(lookup.Count>16) lookup.Clear();
+                index=new Dictionary<string,VehicleState>();
+                foreach(var v in frames[frame].vehicles) index[v.Id]=v;
+                lookup.Add(frame,index);
+            }
+            return index.TryGetValue(id,out var found) ? found : null;
+        }
+
         // Display only. Do not interpolate IDs across departures, removals or loop boundaries.
         public void Sample(float clock)
         {
+            Moment=clock;
             int index = (int)clock;
             if (index+1 >= frames.Count)
             {

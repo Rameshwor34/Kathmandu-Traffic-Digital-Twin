@@ -684,7 +684,8 @@ this tuning sample and simulation horizon. See the [results](../research/results
   SUMO places the vehicle there (`vehicle.moveToXY`), so the rest of its traffic reacts.
 - **Research stays separate.** Every experiment, table and claim uses SUMO alone, without Unity. Output of the
   interactive mode is not evidence and must not enter `research/results/`.
-- **Replays stay exact.** Recorded clips and the paper case keep drawing SUMO's own positions.
+- **The paper case stays exact.** It always draws SUMO's own positions. In the regional demonstration Tab switches physics on or off.
 - **Risks.** Physics results depend on frame rate and hardware, so a run cannot be repeated exactly. A fixed physics step
   reduces this and does not remove it. Handovers can lose or duplicate vehicles, which U4 must test.
-- **Not started.** No physics code exists yet, and the current project has not been compiled since the paper case was added.
+- **Status 2026-12-25.** Unity moves vehicles within 180 m of the camera along SUMO's recorded routes. Nothing is sent back to
+  SUMO yet, so the rest of the traffic does not react to them.

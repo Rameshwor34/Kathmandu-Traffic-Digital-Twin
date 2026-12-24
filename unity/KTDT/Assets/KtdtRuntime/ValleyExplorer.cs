@@ -25,6 +25,7 @@ namespace TrafficTwin.Client
         Camera view;
         float pitch, yaw, clock, clearance;
         bool hud = true, paused;
+        public bool ShowsHud => hud && !MapOpen;
         public bool Paused => paused;
         bool walking;
         StreetTraffic Traffic => nature ? nature.models : null;

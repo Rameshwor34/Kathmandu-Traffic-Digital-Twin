@@ -84,9 +84,9 @@ Goal: Unity computes the traffic physics and looks as real as possible, built on
 
 | Unit | Content | Done when |
 |---|---|---|
-| U1 | Compile and open the current explorer on the owner's computer | No compile errors, frame rate recorded |
+| U1 | Compile and open the current explorer on the owner's computer | Done 2026-12-25. No errors, 299 frames/s over the valley and 154 at street level (2560 × 1440, editor) |
 | U2 | Live SUMO traffic with the detailed street vehicles and signal lamps. Today it is drawn as boxes on one corridor | Live and recorded views match for the same second |
-| U3 | Physics vehicles: one car, motorcycle and bus that steer, brake and lean along a SUMO route | Braking distance, turning radius and speed stay inside stated limits |
+| U3 | Physics vehicles: one car, motorcycle and bus that steer, brake and lean along a SUMO route | First pass done 2026-12-25 on the recorded regional traffic, [results](M20-M21.md#vehicle-physics). Tracking misses its limit at Narayanhiti |
 | U4 | Two-way link: Unity's positions go back to SUMO, near vehicles use physics, far ones follow SUMO | No vehicle is lost or doubled at a handover, and queues at a red light agree with a SUMO-only run within a bar set beforehand |
 | U5 | Filtering motorcycles, which SUMO's lanes and our failed sublane tests do not give | Described as a visual model until field video exists |
 | U6 | Whole valley at the Kathmandu clock, with day, night and weather | Frame rate held on the owner's computer |

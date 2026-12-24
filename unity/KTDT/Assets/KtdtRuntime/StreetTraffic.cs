@@ -37,6 +37,7 @@ namespace TrafficTwin.Client
         }
         public void Release() { Tracking=null; acquire=false; OnBoard=false; TourMetres=0; }
         Head[] heads;
+        PhysicsTraffic physics;
         public bool SignalLocation(int id,out Vector3 p)
         {
             p=Vector3.zero;
@@ -61,6 +62,8 @@ namespace TrafficTwin.Client
         void Awake()
         {
             ReadCalls();
+            physics=gameObject.AddComponent<PhysicsTraffic>();
+            physics.street=this;
             var wheel=cylinder.bounds.size;
             var round=sphere.bounds.size;
             cylinderScale=new Vector3(1/wheel.x,2/wheel.y,1/wheel.z);
@@ -254,6 +257,9 @@ namespace TrafficTwin.Client
                 var p=new Vector3((float)(v.EastingM-334488.94),0,(float)(v.NorthingM-3066643.29))
                       -f*(bike ? 1.05f : bus ? 4.3f : 2.2f);
                 p.y=world.Height(p.x,p.z)+.23f;
+                // Near the camera the vehicle is where Unity's physics has put it.
+                bool simulated=physics.Pose(v.Id,out var place,out var turn);
+                if(simulated) { p=place; f=turn*Vector3.forward; yaw=turn; }
                 float distance=(camera-p).sqrMagnitude;
                 if ((acquire && (!busOnly || bus)) || Tracking==v.Id)
                 {
@@ -265,7 +271,7 @@ namespace TrafficTwin.Client
                         TrackingBus=bus;
                         TrackingBike=bike;
                         TrackedPosition=p;
-                        TrackedHeading=(float)v.HeadingDeg;
+                        TrackedHeading=simulated ? turn.eulerAngles.y : (float)v.HeadingDeg;
                         Speed=(float)v.SpeedMps*3.6f;
                         found=true;
                     }
@@ -279,8 +285,12 @@ namespace TrafficTwin.Client
                          bike ? new Vector3(.65f,1.25f,2.1f) : bus ? new Vector3(2.35f,3,8.6f) : new Vector3(1.8f,1.4f,4.4f));
                     continue;
                 }
-                f.y=(world.Height(p.x+f.x,p.z+f.z)-world.Height(p.x-f.x,p.z-f.z))*.5f;
-                var pose=Matrix4x4.TRS(p,Quaternion.LookRotation(f),Vector3.one);
+                if(!simulated)
+                {
+                    f.y=(world.Height(p.x+f.x,p.z+f.z)-world.Height(p.x-f.x,p.z-f.z))*.5f;
+                    turn=Quaternion.LookRotation(f);
+                }
+                var pose=Matrix4x4.TRS(p,turn,Vector3.one);
                 if (bus) Bus(pose,id,v.SpeedMps<.1,dwell.ContainsKey((replay.Current,v.Id)));
                 else if (bike) Bike(pose,color);
                 else Car(pose,color,v.SpeedMps<.1);
