@@ -116,6 +116,10 @@ namespace TrafficTwin.Client
                 mid=(roadPoints[i+2]+roadPoints[i+1]+roadPoints[i+3])/3;
                 if(mid.y<Height(mid.x,mid.z)) BuriedBefore++;
 #endif
+                // The strip that the map runs along the ground below its own bridge.
+                var middle=(roadPoints[i]+roadPoints[i+1]+roadPoints[i+2]+roadPoints[i+3])*.25f;
+                var course=roadPoints[i+1]+roadPoints[i+3]-roadPoints[i]-roadPoints[i+2];
+                if(Raised(middle.x,middle.z,3,new Vector2(course.x,course.z))) continue;
                 Drape(i,i+1,i+2,lift);
                 Drape(i+2,i+1,i+3,lift);
             }

@@ -256,7 +256,7 @@ namespace TrafficTwin.Client
                 var f=yaw*Vector3.forward;
                 var p=new Vector3((float)(v.EastingM-334488.94),0,(float)(v.NorthingM-3066643.29))
                       -f*(bike ? 1.05f : bus ? 4.3f : 2.2f);
-                p.y=world.Height(p.x,p.z)+.23f;
+                p.y=world.Road(p.x,p.z,(float)v.HeadingDeg);
                 // Near the camera the vehicle is where Unity's physics has put it.
                 bool simulated=physics.Pose(v.Id,out var place,out var turn);
                 if(simulated) { p=place; f=turn*Vector3.forward; yaw=turn; }
@@ -287,7 +287,7 @@ namespace TrafficTwin.Client
                 }
                 if(!simulated)
                 {
-                    f.y=(world.Height(p.x+f.x,p.z+f.z)-world.Height(p.x-f.x,p.z-f.z))*.5f;
+                    f.y=(world.Road(p.x+f.x,p.z+f.z,(float)v.HeadingDeg)-world.Road(p.x-f.x,p.z-f.z,(float)v.HeadingDeg))*.5f;
                     turn=Quaternion.LookRotation(f);
                 }
                 var pose=Matrix4x4.TRS(p,turn,Vector3.one);

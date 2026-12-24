@@ -3,15 +3,16 @@ using UnityEngine;
 
 namespace TrafficTwin.Client
 {
-    // Local centres of the two mapped structures in the pinned building inventory.
+    // Local centres of the mapped structures in the pinned building inventory.
     public sealed class ValleyLandmarks : MonoBehaviour
     {
-        public static readonly Vector2 Stupa=new(4031.2f,780.6f), Tower=new(-911.1f,-1472.5f);
+        public static readonly Vector2 Stupa=new(4031.2f,780.6f), Tower=new(-911.1f,-1472.5f), Swayambhu=new(-3036.6f,150.9f);
         public static bool Replaced(float x,float z)
         {
             float dx=x-Stupa.x,dz=z-Stupa.y;
             return Mathf.Abs(dx)<43.7f && Mathf.Abs(dz)<43.1f && dx*dx+dz*dz<49*49
-                || (x-Tower.x)*(x-Tower.x)+(z-Tower.y)*(z-Tower.y)<8*8;
+                || (x-Tower.x)*(x-Tower.x)+(z-Tower.y)*(z-Tower.y)<8*8
+                || (x-Swayambhu.x)*(x-Swayambhu.x)+(z-Swayambhu.y)*(z-Swayambhu.y)<14*14;
         }
 
         readonly List<Material> palette=new();
@@ -19,6 +20,7 @@ namespace TrafficTwin.Client
         Mesh box, cylinder, ball;
         Vector3 origin;
         Quaternion angle;
+        float scale=1;
         const int White=0,Gold=1,Ink=2,Red=3,Blue=4,Green=5,Stone=6;
 
         public void Build(ValleyNature nature)
@@ -37,6 +39,10 @@ namespace TrafficTwin.Client
             Boudhanath();
             origin=new Vector3(Tower.x,nature.world.Height(Tower.x,Tower.y),Tower.y);
             Dharahara();
+            // The dome is 26.7 m across in the map. The profile is Boudhanath's, scaled to it.
+            scale=26.7f/42;
+            origin=new Vector3(Swayambhu.x,nature.world.Height(Swayambhu.x,Swayambhu.y)-5.5f*scale,Swayambhu.y);
+            Dome(false);
         }
 
         void Part(Mesh mesh,int color,Vector3 p,Vector3 size,float roll=0)
@@ -44,8 +50,8 @@ namespace TrafficTwin.Client
             var key=(mesh,color);
             if(!parts.TryGetValue(key,out var group)) parts.Add(key,group=new());
             var bounds=mesh.bounds.size;
-            var scale=new Vector3(size.x/bounds.x,size.y/bounds.y,size.z/bounds.z);
-            group.Add(Matrix4x4.TRS(origin+angle*p,angle*Quaternion.Euler(0,0,roll),scale));
+            var stretch=new Vector3(size.x/bounds.x,size.y/bounds.y,size.z/bounds.z)*scale;
+            group.Add(Matrix4x4.TRS(origin+angle*p*scale,angle*Quaternion.Euler(0,0,roll),stretch));
         }
 
         void Drum(int color,float y,float diameter,float height) =>
@@ -66,6 +72,12 @@ namespace TrafficTwin.Client
                     Part(box,Stone,new(0,y+.65f,w/2+8.55f),new(23-i*3,.22f,.18f));
                 }
             }
+            Dome(true);
+        }
+
+        void Dome(bool flags)
+        {
+            angle=Quaternion.identity;
             Drum(Stone,6,46,1);
             Drum(White,7,45,1.4f);
             Part(ball,White,new(0,7,0),new(42,30,42));
@@ -94,6 +106,7 @@ namespace TrafficTwin.Client
             Drum(Gold,38.6f,5,.58f);
             Part(ball,Gold,new(0,39.3f,0),new(2,2,2));
             Drum(Gold,40.7f,.35f,2);
+            if(!flags) return;
             for(int j=0;j<20;j++)
             {
                 angle=Quaternion.Euler(0,j*18,0);

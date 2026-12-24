@@ -23,6 +23,8 @@ Traffic research status through the M18 overload experiments
 - **Unity direction changed 2026-12-24 (owner):** Unity computes vehicle physics on top of SUMO. See the Unity track in PLAN. U1 is done and
   [vehicle physics](M20-M21.md#vehicle-physics) runs on the recorded regional traffic. Tracking still fails its limit at Narayanhiti, partly because
   SUMO's corners need more grip than tyres have. Use editor 2022.3.62f3. Version 6000.7 is installed too and would convert the project.
+- Unity draws [20,570 mapped objects and 888 bridge decks](M20-M21.md#mapped-objects-and-bridges), and traffic drives on the decks.
+  [Houses](M20-M21.md#kathmandu-houses) take missing storeys from 12,087 similar mapped houses. Finishes are illustrative, for the picture only.
 - `scripts/approach_survey.py` turns a filled [approach sheet](corridor-approaches.csv) into a rebuilt network. No survey data yet.
 - [Published evidence](../research/evidence/README.md): modelled junction capacity is 0.49 to 1.53 times what Kathmandu
   measurements imply, because OSM lanes and widths disagree. Still no counts for our junctions.

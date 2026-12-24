@@ -57,7 +57,8 @@ namespace TrafficTwin.Client
             }
             finishes.Add(new Material(finishes[Cream]));
             finishes[23].EnableKeyword("_EMISSION");
-            foreach(string hex in new[]{"AC6149","C7AC87","9BA89C","BD8861","B4A797","8D5140","D6C5A4","AE8C79"})
+            foreach(string hex in new[]{"AC6149","C7AC87","9BA89C","BD8861","B4A797","8D5140","D6C5A4","AE8C79",
+                "A2583F","D9A79C","A9BE9E","E0C46C","9DB7C6","E6E2D6","9C978E","DDA57C"})
             {
                 ColorUtility.TryParseHtmlString("#"+hex,out var tint);
                 finishes.Add(new Material(finishes[Wood]){color=tint});
@@ -108,7 +109,7 @@ namespace TrafficTwin.Client
 
         void Part(Matrix4x4 pose,int color,Vector3 position,Vector3 size,int mesh=0,float pitch=0)
         {
-            int key=mesh*32+color;
+            int key=mesh*64+color;
             if (!groups.TryGetValue(key,out var list)) groups[key]=list=new List<Matrix4x4>();
             list.Add(pose*Matrix4x4.TRS(position,Quaternion.Euler(pitch,0,0),size));
         }
@@ -150,7 +151,7 @@ namespace TrafficTwin.Client
             }
         }
 
-        Vector2 Frontage(Matrix4x4 wall,float width,int style,float roof,bool close,bool education)
+        Vector2 Frontage(Matrix4x4 wall,float width,int style,float roof,bool close,bool education,bool terraced)
         {
             // Baked wall bases extend below the terrain. Sample the full landing
             // including the outer corners and allow for the raised sidewalk.
@@ -167,7 +168,7 @@ namespace TrafficTwin.Client
             float lift=high+.29f-wall.m13;
             float clearance=roof-high-.29f-.17f;
             if(clearance<2.42f) return default;
-            bool upper=!education && clearance>=5.12f;
+            bool upper=!education && !terraced && clearance>=5.12f;
             Landings++;
             MaxThresholdLift=Mathf.Max(MaxThresholdLift,lift);
             var landing=wall*Matrix4x4.Translate(Vector3.up*lift);
@@ -233,7 +234,7 @@ namespace TrafficTwin.Client
                     for(int side=-1;side<=1;side+=2)
                         Part(pose,Iron,new(side*(width*.5f-.13f),1.68f,.56f),
                              new(.045f,.045f,1.04f),0,-34);
-                Part(pose,Sign,new(0,2.60f,.20f),new(width,.68f,1),3+style);
+                Part(pose,Sign,terraced ? new(0,3.32f,1.02f) : new(0,2.60f,.20f),new(width,.68f,1),3+style);
                 for(int i=0;i<11;i++)
                     Part(pose,i%2==0 ? Red+style : Cream,new((i-5)*width/11,2.15f,.64f),
                          new(width/11+.005f,.07f,1.04f),0,12);
@@ -277,6 +278,7 @@ namespace TrafficTwin.Client
                 float limit=kind switch {0=>630,1=>340,2=>165,3=>175,4=>420,_=>450};
                 if (ValleyLandmarks.Replaced(x,z)) continue;
                 if (d>limit*limit || ((kind==3 || kind==4) ? !buildings : !roads)) continue;
+                if((kind<3 || kind==5) && world.Raised(x,z,3)) continue;
                 if(kind==4 && inventory.Pitched(new Vector2(x,z))) continue;
                 if (kind!=3 && kind!=4) y=world.Height(x,z);
                 var pose=Matrix4x4.TRS(new Vector3(x,y,z),Quaternion.LookRotation(new Vector3(dx,0,dz)),Vector3.one);
@@ -360,7 +362,7 @@ namespace TrafficTwin.Client
                 {
                     int count=Math.Min(batch.Length,pair.Value.Count-i);
                     pair.Value.CopyTo(i,batch,0,count);
-                    Graphics.DrawMeshInstanced(shapes[pair.Key/32],0,finishes[pair.Key%32],batch,count);
+                    Graphics.DrawMeshInstanced(shapes[pair.Key/64],0,finishes[pair.Key%64],batch,count);
                 }
         }
 

@@ -45,6 +45,7 @@ namespace TrafficTwin.Client
                 heights = new float[(nx+1)*(nz+1)];
                 for (int i=0; i<heights.Length; i++) heights[i] = input.ReadSingle();
             }
+            ReadDecks();
             explorer.bounds = new Rect(west, north-nz*Step, nx*Step, nz*Step);
             explorer.overviewHeight = 34000;
             satellite = new Texture2D(2,2,TextureFormat.RGB24,true);
@@ -196,7 +197,7 @@ namespace TrafficTwin.Client
                 float x=reader.ReadSingle(), z=reader.ReadSingle();
                 points[i]=new Vector3(x,Height(x,z)+.34f,z);
             }
-            var filter=Spawn(explorer.roads.transform,SidewalkMesh.Build(points),roadMaterials[1]);
+            var filter=Spawn(explorer.roads.transform,SidewalkMesh.Build(points,(p,along)=>Raised(p.x,p.z,3,new Vector2(along.x,along.z))),roadMaterials[1]);
             filter.GetComponent<MeshRenderer>().sharedMaterials=sidewalkMaterials;
             return filter;
         }

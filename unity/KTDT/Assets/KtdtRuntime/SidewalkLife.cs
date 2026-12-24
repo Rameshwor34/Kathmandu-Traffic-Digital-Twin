@@ -118,7 +118,7 @@ namespace TrafficTwin.Client
                     int j=1;
                     while(j<d.Length-1 && d[j]<along) j++;
                     var pos=Vector3.Lerp(p[j-1],p[j],Mathf.InverseLerp(d[j-1],d[j],along));
-                    if((pos-cam).sqrMagnitude>160*160) continue;
+                    if((pos-cam).sqrMagnitude>160*160 || world.Raised(pos.x,pos.z,3)) continue;
                     var f=p[j]-p[j-1];
                     f.y=0;
                     f=f.normalized*(progress<length ? 1 : -1);

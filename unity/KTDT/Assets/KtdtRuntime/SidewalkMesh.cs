@@ -7,7 +7,7 @@ namespace TrafficTwin.Client
     // The first two vertices are the carriageway edge of each 1.4 m sidewalk ribbon.
     internal static class SidewalkMesh
     {
-        public static Mesh Build(Vector3[] ribbon)
+        public static Mesh Build(Vector3[] ribbon,System.Func<Vector3,Vector3,bool> skip)
         {
             var v=new List<Vector3>();
             var normals=new List<Vector3>();
@@ -39,6 +39,7 @@ namespace TrafficTwin.Client
             {
                 var a=ribbon[i]; var b=ribbon[i+1];
                 var c=ribbon[i+2]; var d=ribbon[i+3];
+                if(skip((a+d)*.5f,b-a)) continue;
                 if(i==0 || (a-ribbon[i-3]).sqrMagnitude>.001f || (c-ribbon[i-1]).sqrMagnitude>.001f)
                     phase=0;
                 var outward=Vector3.ProjectOnPlane(c-a,up).normalized;

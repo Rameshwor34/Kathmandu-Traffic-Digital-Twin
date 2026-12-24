@@ -40,7 +40,7 @@ namespace TrafficTwin.Client
                         var normal=new Vector3(v-z,0,x-u);
                         float length=normal.magnitude;
                         if(length<.18f) continue;
-                        details.Facade(mid,normal,length,top-Mathf.Max(a,b)-.45f,style,d,
+                        details.Facade(mid,normal,length,top-Mathf.Max(a,b)-.45f,style&15,Terraced(x,z,style,length,top-Mathf.Max(a,b)-.45f),d,
                             pitchedEdges.Contains(new Vector2(mid.x,mid.z)),
                             educationEdges.Contains(new Vector4(x,z,u,v)));
                     }
@@ -64,7 +64,7 @@ namespace TrafficTwin.Client
         public int SchoolBays {get;private set;}
         readonly Dictionary<Vector2,(Matrix4x4 wall,float width,int style,bool close)> entries=new();
 
-        public void Facade(Vector3 top,Vector3 normal,float width,float height,int style,float distance2,bool pitched,bool education)
+        public void Facade(Vector3 top,Vector3 normal,float width,float height,int style,bool terraced,float distance2,bool pitched,bool education)
         {
             Vector2 entry=default;
             var key=new Vector2(top.x,top.z);
@@ -72,12 +72,12 @@ namespace TrafficTwin.Client
             {
                 entries.Remove(key);
                 entry=Frontage(front.wall,education ? -Mathf.Abs(front.width) : front.width,
-                    front.style,top.y,front.close,education);
+                    front.style,top.y,front.close,education,terraced);
             }
             if(distance2>148*148) return;
             TrimmedWalls++;
             var pose=Matrix4x4.TRS(top,Quaternion.LookRotation(normal),Vector3.one);
-            int trim=style switch {0 or 5=>Wood, 2=>Iron, 7=>21, _=>22};
+            int trim=style switch {0 or 5=>Wood, 2 or 8 or 14=>Iron, 7=>21, _=>22};
             int wall=24+style;
             // Parapets sit inside the footprint. Stepped coping casts a separate shadow.
             float parapet=height<4 ? .32f : .54f+style%3*.09f;
@@ -98,6 +98,15 @@ namespace TrafficTwin.Client
             {
                 float y=-pitch*level;
                 if(level>0) Part(pose,trim,new(0,y,.043f),new(width+.09f,.13f,.175f));
+                if(terraced && level<floors-1)
+                {
+                    // Handrail and, close by, balusters above the solid parapet.
+                    Part(pose,Dark,new(0,y-pitch+1.12f,.93f),new(width-.1f,.06f,.06f));
+                    if(distance2<45*45)
+                        for(float rail=-width*.5f+.2f;rail<width*.5f-.1f;rail+=.45f)
+                            Part(pose,Dark,new(rail,y-pitch+.92f,.93f),new(.035f,.4f,.035f));
+                }
+                if(style==8) continue;  // bare party wall
                 if(distance2>60*60 || bay>6) continue;
                 for(int i=0;i<bays;i++)
                 {
@@ -127,7 +136,8 @@ namespace TrafficTwin.Client
                             new(.09f,pitch*.59f,.115f));
                     if(timber)
                     {
-                        Part(pose,Red,new(x,y-.125f*pitch,.24f),new(span+.45f,.085f,.59f),0,14);
+                        if(style==0) Part(pose,Red,new(x,y-.125f*pitch,.24f),new(span+.45f,.085f,.59f),0,14);
+                        else Part(pose,Wood,new(x,y-.47f*pitch,.10f),new(span*.9f,.07f,.09f));
                         for(int bar=-2;bar<=2;bar++)
                             Part(pose,Wood,new(x+bar*span*.16f,y-.47f*pitch,.055f),new(.046f,pitch*.56f,.074f));
                     }

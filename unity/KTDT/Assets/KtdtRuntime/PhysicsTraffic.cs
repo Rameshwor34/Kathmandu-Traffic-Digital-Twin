@@ -16,7 +16,7 @@ namespace TrafficTwin.Client
 
         public StreetTraffic street;
         public bool on=true;
-        const float Take=180, Leave=220, Lost=8, Foresight=1.2f, RoadTop=.23f;
+        const float Take=180, Leave=220, Lost=8, Foresight=1.2f;
         const int Most=250, Layer=31;
         readonly Dictionary<string,(RoadBody body,GameObject holder)> near=new();
         readonly List<string> drop=new();
@@ -31,8 +31,6 @@ namespace TrafficTwin.Client
         {
             for(int i=0;i<32;i++) Physics.IgnoreLayerCollision(Layer,i,i!=Layer);
         }
-
-        float Road(float x,float z) => street.world.Height(x,z)+RoadTop;
 
         public bool Pose(string id,out Vector3 position,out Quaternion rotation)
         {
@@ -67,9 +65,10 @@ namespace TrafficTwin.Client
         {
             var spec=RoadBody.For(v.TypeId);
             var centre=nose-Quaternion.Euler(0,(float)v.HeadingDeg,0)*Vector3.forward*spec.front;
-            centre.y=Road(centre.x,centre.z);
+            centre.y=street.world.Road(centre.x,centre.z,(float)v.HeadingDeg);
             var holder=new GameObject("physics "+v.Id) { layer=Layer };
-            var body=new RoadBody(spec,holder,centre,(float)v.HeadingDeg,(float)v.SpeedMps,Road);
+            var body=new RoadBody(spec,holder,centre,(float)v.HeadingDeg,(float)v.SpeedMps,
+                (x,z)=>street.world.Road(x,z,holder.transform.eulerAngles.y));
             holder.AddComponent<Entry>().road=body;
             near.Add(v.Id,(body,holder));
             taken++;
@@ -110,7 +109,7 @@ namespace TrafficTwin.Client
                 var gap=new Vector3(nose.x-at.x,0,nose.z-at.z);
                 float error=gap.magnitude;
                 errors.Add(error);
-                if(error>Lost || body.body.position.y<Road(at.x,at.z)-3)
+                if(error>Lost || body.body.position.y<street.world.Height(at.x,at.z)-3)
                 {
                     resets++;
                     Remove(v.Id);

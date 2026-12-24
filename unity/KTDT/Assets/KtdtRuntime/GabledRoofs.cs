@@ -16,8 +16,8 @@ namespace TrafficTwin.Client
         {
             int swatch=(code>>3)-1;
             if(code<0 || swatch>=11) throw new InvalidDataException("Unknown roof finish");
-            return swatch<0 ? new Vector2((code+.90625f)/8,.5f) :
-                new Vector2((swatch/2+.96875f)/8,swatch%2==0 ? .25f : .75f);
+            return swatch<0 ? new Vector2((code+.90625f)/Styles,.5f) :
+                new Vector2((swatch/2+.96875f)/Styles,swatch%2==0 ? .25f : .75f);
         }
 
         void ReadGables()

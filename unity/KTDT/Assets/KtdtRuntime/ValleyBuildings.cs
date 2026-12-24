@@ -25,7 +25,7 @@ namespace TrafficTwin.Client
             if (finish) finish.SetColor("_EmissionColor",new Color(1,.74f,.42f)*darkness);
         }
         BinaryReader reader;
-        const int Columns=84, Rows=76, Size=480;
+        const int Columns=84, Rows=76, Size=480, Styles=16, Front=16;
 
         void Awake()
         {
@@ -54,14 +54,27 @@ namespace TrafficTwin.Client
             finish.EnableKeyword("_EMISSION");
         }
 
-        // Eight illustrative finishes. Last column holds flat roof samples.
+        // Fronts of some painted houses carry balconies along every upper floor.
+        static bool Terraced(float x,float z,int style,float length,float height)
+        {
+            if((style & Front)==0 || length<3.2f || length>16 || height<5) return false;
+            style&=15;
+            if(style is 0 or 2 or 5 or 8) return false;
+            int seed=unchecked(Mathf.RoundToInt(x*10)*73856093 ^ Mathf.RoundToInt(z*10)*19349663)&int.MaxValue;
+            return seed%100<55;
+        }
+
+        // Illustrative finishes. The last column of the first eight holds flat roof samples.
+        // 0 brick, 1-7 plasters, 5 old brick, 8 bare brick between concrete floors, 9-15 painted plaster and cement.
         Texture2D MakeAtlas()
         {
             Color32[] palette={
                 new(180,104,78,255),new(213,184,147,255),new(173,183,170,255),new(202,148,106,255),
-                new(194,179,163,255),new(151,89,67,255),new(224,209,175,255),new(188,151,133,255)
+                new(194,179,163,255),new(151,89,67,255),new(224,209,175,255),new(188,151,133,255),
+                new(172,96,70,255),new(222,172,161,255),new(173,196,162,255),new(232,204,118,255),
+                new(162,189,205,255),new(238,234,222,255),new(158,153,145,255),new(228,172,132,255)
             };
-            const int width=8192, height=128;
+            const int width=16384, height=128;
             Color32[] mapped={
                 new(154,150,140,255),new(129,150,161,255),new(175,88,60,255),
                 new(168,56,43,255),new(109,72,52,255),new(110,41,45,255),
@@ -77,16 +90,17 @@ namespace TrafficTwin.Client
                     int x=col/2,y=row/2;
                     int style=x/512, u=x%64;
                     Color c=palette[style];
+                    bool blank=style==8 && x/64%3!=1;
                     if (x%512>=448)
                     {
                         c=Color.Lerp(c,new Color(.43f,.43f,.42f),.58f);
                         if (style==2) c=new Color(.35f,.48f,.54f);
                         int swatch=style*2+y/32;
-                        if(u>=32 && swatch<mapped.Length) c=mapped[swatch];
+                        if(style<8 && u>=32 && swatch<mapped.Length) c=mapped[swatch];
                     }
                     else
                     {
-                        if (style==0 || style==5)
+                        if (style==0 || style==5 || style==8)
                         {
                             int bond=col+(row/4%2)*5;
                             float kiln=Mathf.PerlinNoise(bond/10*2.7f,row/4*1.3f);
@@ -101,10 +115,12 @@ namespace TrafficTwin.Client
                             c*=(.82f+.26f*stain)*(1-.23f*runoff);
                             if (style==2 && u%16==0) c*=.84f;
                         }
-                        if (y<4 || y>60) c*=.71f;
+                        if (style==8 && (y<5 || y>58 || u<3 && x/64%2==0))
+                            c=new Color(.58f,.57f,.54f)*(.85f+.25f*Mathf.PerlinNoise(col*.13f,row*.09f));  // floor slab and columns
+                        else if (y<4 || y>60) c*=.71f;
                         if (y==4 || y==60) c*=1.15f;
                         if (u>=10 && u<54 && y<14) c*=1-.3f*Mathf.Pow(y/14f,4);
-                        if (u>=13 && u<51 && y>14 && y<52)
+                        if (!blank && u>=13 && u<51 && y>14 && y<52)
                         {
                             c=new Color(.19f,.16f,.15f);
                             if (u>15 && u<48 && y>17 && y<49 && u!=31 && u!=32 && y!=39)
@@ -114,11 +130,11 @@ namespace TrafficTwin.Client
                                 if((col+row/3)%71<4) c*=1.19f;
                                 if ((x/64+style)%3==0 && (u<23 || u>40))
                                     c=new Color(.66f,.57f,.48f)*(.73f+.18f*Mathf.Sin(u*2));
-                                if (style==1 || style==4 || style==6)
+                                if (style==1 || style==4 || style==6 || style>=9)
                                     if (u%7==0 || y==26) c*=.43f;
                             }
                         }
-                        if (u>=10 && u<54 && (y==14 || y==52 || y==53)) c=new Color(.83f,.79f,.69f);
+                        if (!blank && u>=10 && u<54 && (y==14 || y==52 || y==53)) c=new Color(.83f,.79f,.69f);
                     }
                     pixels[col+row*width]=c*(.92f+.16f*(float)rng.NextDouble());
                 }
@@ -128,7 +144,7 @@ namespace TrafficTwin.Client
             for(int i=0;i<pixels.Length;i++)
             {
                 int x=i%width/2, y=i/width/2, u=x%64;
-                bool lit=x%512<448 && (x/64*7%13)<5 && u>15 && u<48 && y>17 && y<49 && u!=31 && u!=32 && y!=39;
+                bool lit=x%512<448 && (x/512!=8 || x/64%3==1) && (x/64*7%13)<5 && u>15 && u<48 && y>17 && y<49 && u!=31 && u!=32 && y!=39;
                 pixels[i]=lit ? Color.white : Color.black;
             }
             lights.SetPixels32(pixels);
@@ -148,10 +164,11 @@ namespace TrafficTwin.Client
             var uv=new Vector2[vertices.Length];
             var triangles=new int[entry.walls*6+entry.roofs*3+extra+frames];
             int v=0,t=0,mapped=0;
+            balconies.Clear();
             for(int j=0;j<entry.walls;j++)
             {
                 float x=reader.ReadSingle(),z=reader.ReadSingle(),x2=reader.ReadSingle(),z2=reader.ReadSingle();
-                float a=reader.ReadSingle(),b=reader.ReadSingle(),top=reader.ReadSingle(),style=reader.ReadSingle();
+                float a=reader.ReadSingle(),b=reader.ReadSingle(),top=reader.ReadSingle(),code=reader.ReadSingle();
                 if(farms && greenhouseEdges.Contains(new Vector4(x,z,x2,z2))) continue;
                 if (ValleyLandmarks.Replaced(x,z) && ValleyLandmarks.Replaced(x2,z2)) continue;
                 vertices[v]=new Vector3(x,a,z);
@@ -159,7 +176,8 @@ namespace TrafficTwin.Client
                 vertices[v+2]=new Vector3(x2,b,z2);
                 vertices[v+3]=new Vector3(x2,top,z2);
                 float length=Vector3.Distance(vertices[v+1],vertices[v+3]);
-                float left=style/8f, right=left+Mathf.Clamp(Mathf.Round(length/3),1,7)/64;
+                int kind=(int)code;
+                float left=(kind&15)/(float)Styles, right=left+Mathf.Clamp(Mathf.Round(length/3),1,7)/(8*Styles);
                 float storeys=Mathf.Max(1,Mathf.Round((top-Mathf.Max(a,b)-.45f)/3));
                 float floorHeight=(top-Mathf.Max(a,b)-.45f)/storeys;
                 floorHeight=Mathf.Max(1,floorHeight);
@@ -170,6 +188,7 @@ namespace TrafficTwin.Client
                 triangles[t++]=v; triangles[t++]=v+1; triangles[t++]=v+2;
                 triangles[t++]=v+2; triangles[t++]=v+1; triangles[t++]=v+3;
                 v+=4;
+                if(Terraced(x,z,kind,length,top-Mathf.Max(a,b)-.45f)) balconies.Add((new(x,top,z),new(x2,top,z2),kind&15,(int)storeys,floorHeight));
             }
             for(int j=0;j<entry.roofs;j++)
             {
@@ -193,6 +212,12 @@ namespace TrafficTwin.Client
                     triangles[t++]=v++;
                 }
             }
+            int shelf=0;
+            foreach(var item in balconies) shelf+=(item.floors-1)*24;
+            Array.Resize(ref vertices,vertices.Length+shelf);
+            Array.Resize(ref uv,vertices.Length);
+            Array.Resize(ref triangles,triangles.Length+shelf/4*6);
+            Shelves(vertices,uv,triangles,ref v,ref t);
             for(int j=0;j<extra;j++)
             {
                 vertices[v]=gables.points[j];
@@ -230,6 +255,46 @@ namespace TrafficTwin.Client
             mappedCounts[cell]=mapped;
             MappedTriangles+=mapped;
             return filter;
+        }
+
+        readonly List<(Vector3 a,Vector3 b,int style,int floors,float pitch)> balconies=new();
+
+        // Concrete slab with a solid parapet: front, inside, underside, floor and two ends.
+        void Shelves(Vector3[] vertices,Vector2[] uv,int[] triangles,ref int v,ref int t)
+        {
+            foreach(var (a,b,style,floors,pitch) in balconies)
+            {
+                var along=(b-a).normalized;
+                var outward=new Vector3(b.z-a.z,0,a.x-b.x).normalized*.95f;
+                var inset=along*.12f;
+                // Plain plaster between two windows, in the front's own colour.
+                var paint=new Vector2((style*8+.08f)/(8*Styles),.5f);
+                var grey=new Vector2((4+.90625f)/Styles,.5f);
+                for(int level=1;level<floors;level++)
+                {
+                    var p=a+inset+Vector3.down*(level*pitch+.14f);
+                    var q=b-inset+Vector3.down*(level*pitch+.14f);
+                    var up=Vector3.up*.9f;
+                    var floor=Vector3.up*.16f;
+                    var thin=outward*.9f;
+                    Quad(p+outward,p+outward+up,q+outward,q+outward+up,paint,vertices,uv,triangles,ref v,ref t);
+                    Quad(q+thin,q+thin+up,p+thin,p+thin+up,paint,vertices,uv,triangles,ref v,ref t);
+                    Quad(p,p+outward,q,q+outward,grey,vertices,uv,triangles,ref v,ref t);
+                    Quad(q+floor,q+outward+floor,p+floor,p+outward+floor,grey,vertices,uv,triangles,ref v,ref t);
+                    Quad(p,p+up,p+outward,p+outward+up,paint,vertices,uv,triangles,ref v,ref t);
+                    Quad(q+outward,q+outward+up,q,q+up,paint,vertices,uv,triangles,ref v,ref t);
+                }
+            }
+        }
+
+        static void Quad(Vector3 a,Vector3 b,Vector3 c,Vector3 d,Vector2 sample,
+                         Vector3[] vertices,Vector2[] uv,int[] triangles,ref int v,ref int t)
+        {
+            vertices[v]=a; vertices[v+1]=b; vertices[v+2]=c; vertices[v+3]=d;
+            for(int k=0;k<4;k++) uv[v+k]=sample;
+            triangles[t++]=v; triangles[t++]=v+1; triangles[t++]=v+2;
+            triangles[t++]=v+2; triangles[t++]=v+1; triangles[t++]=v+3;
+            v+=4;
         }
 
         void LateUpdate()
