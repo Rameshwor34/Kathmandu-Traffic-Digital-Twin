@@ -1,0 +1,4 @@
+tier,worst_fixed_time_s,worst_coordinated_s,worst_actuated_s,worst_max_pressure_s,worst_webster_nominal_s,smallest_worst,cases_actuated_lowest
+low,581.8,630.1,1.2,125.1,81.6,actuated,9
+medium,510.2,551.9,9.1,131.9,98.1,actuated,9
+high,443.1,465.8,8.2,116.0,98.3,actuated,9

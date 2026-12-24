@@ -225,6 +225,26 @@ def missed():
     return out
 
 
+def imagery_regret():
+    """Per tier on the imagery network: runs, runs with a collision, worst mean regret of three arms, the arm with the
+    smallest, and cases of nine led by actuated control in at least 31 of 32 draws (the robustness criterion)."""
+    out = []
+    for tier in TIERS:
+        rows, table, lost = read(R2.parent / f"r3_regret/runs_{tier}.csv"), defaultdict(list), defaultdict(list)
+        for r in rows:
+            table[r["pattern"], r["level_veh_h"], r["draw"], r["arm"]].append(float(r["mean_delay_s"]))
+        for (p, level, d, arm), v in table.items():
+            if len(v) != 2:
+                raise ValueError(f"{tier} {p} {level} draw {d} {arm} has {len(v)} runs")
+            lost[arm, p, level].append(np.mean(v) - min(np.mean(table[p, level, d, a]) for a in FIVE))
+        top = {a: max(np.mean(v) for k, v in lost.items() if k[0] == a) for a in FIVE}
+        firm = sum(int(sum(x < 1e-9 for x in v)) >= 31 for k, v in lost.items() if k[0] == "actuated")
+        out.append([len(rows), sum(int(r["collisions"]) > 0 for r in rows),
+                    *(round(float(top[a]), 1) for a in ("actuated", "max_pressure", "webster_nominal")),
+                    min(top, key=top.get), firm])
+    return out
+
+
 def claims():
     a, b = r1(), r2()
     (discharge, detection, whole, sharing, cause, blind), r3_folder = r3(), R1.parent / "r3"
@@ -284,6 +304,8 @@ def claims():
          R1.parent / "r3/runs_wide.csv", recount("wide"), "511-520"),
         ("Network read from satellite imagery: new leaders, delay ratio range, runs with a collision, cases with a clear"
          " gap to the runner-up", R1.parent / "r3/runs_imagery.csv", [*recount("imagery"), behind("imagery")], "511-520"),
+        ("Regret on the imagery network, by tier: runs, runs with a collision, largest mean regret of actuated, max-pressure"
+         " and Webster nominal, the arm with the smallest, and cases with a robust leader", R2.parent / "r3_regret/runs_medium.csv", imagery_regret(), s2),
     ]
     label = "simulated, synthetic demand"
     return [dict(claim_id=f"C{36 + i:03d}", claim=text, section=5,

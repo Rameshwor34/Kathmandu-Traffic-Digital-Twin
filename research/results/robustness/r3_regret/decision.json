@@ -1,0 +1,7 @@
+{
+ "runs": 8640,
+ "runs_with_collision": 1,
+ "runs_with_signal_violation": 0,
+ "validity": "pass",
+ "actuated_stays_low_regret": "yes"
+}

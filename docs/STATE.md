@@ -16,7 +16,12 @@ Traffic research status through the M18 overload experiments
   interval excluding zero. Durbar Marg has two marked lanes northbound, not four. Seven of 14 stop lines are hidden.
 - **R3k is withdrawn.** On the discharge-matched copy max-pressure seemed to win at high demand. R3l widened the setting
   ranges and the result did not repeat (one of nine leaders changes). That copy also had one wrong road.
-- Regret on the imagery network is running (8,640 runs, two computers).
+- **Regret on the imagery network is done** ([results](../research/results/robustness/r3_regret/), 8,640 runs): actuated control stays the
+  low-regret choice in all three tiers (worst 1.2, 9.1 and 8.2 s) and has the lowest mean regret in all 27 cases.
+- Website: a [live page](https://rameshwor34.github.io/Kathmandu-Traffic-Digital-Twin/live/) simulates valley traffic at the Kathmandu clock.
+  Simulated demand, no feed. Pages serves `codex/project-site`, so copy changed `viewer/live*` files there.
+- **Unity direction changed 2026-12-24 (owner):** Unity computes vehicle physics on top of SUMO. See the Unity track in PLAN. Next is U1,
+  a compile on the owner's computer. No physics code exists yet.
 - `scripts/approach_survey.py` turns a filled [approach sheet](corridor-approaches.csv) into a rebuilt network. No survey data yet.
 - [Published evidence](../research/evidence/README.md): modelled junction capacity is 0.49 to 1.53 times what Kathmandu
   measurements imply, because OSM lanes and widths disagree. Still no counts for our junctions.
@@ -27,7 +32,7 @@ Traffic research status through the M18 overload experiments
   zero-collision check, so filtering is still untested. The published network is unchanged.
 - Unity: the [paper case](M20-M21.md#paper-case) replays one R2 draw under two controllers. Both
   recordings match their published metrics. Unity compilation is NOT VERIFIED.
-- R6: the [draft](../research/paper/draft.pdf) now covers R1 and R2, with claims C036 to C072
+- R6: the [draft](../research/paper/draft.pdf) now covers R1 and R2, with claims C036 to C073
   recomputed by `scripts/review_robustness.py`. Field counts are the main gap.
 - R2: [results](../research/results/robustness/r2/). 10,368 runs, none failed. A leader is
   robust in 3 of 9 cases at volume CV 0.10, and in none at 0.20 or 0.30. Actuated's
