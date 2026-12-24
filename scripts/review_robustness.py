@@ -164,6 +164,19 @@ def r3():
             list(sharing.values()), cause, list(blind.values()))
 
 
+def behind(source):
+    """Leader against the next controller in each case: how many 95% paired seed intervals exclude zero (post hoc)."""
+    delay = defaultdict(dict)
+    for r in read(R1.parent / f"r3/runs_{source}.csv"):
+        delay[r["pattern"], r["level_veh_h"], r["family"]][r["seed"]] = float(r["mean_delay_s"])
+    picks, clear = np.random.default_rng(704).integers(10, size=(10000, 10)), 0
+    for case in sorted({k[:2] for k in delay}):
+        first, second = sorted((k for k in delay if k[:2] == case), key=lambda k: np.mean(list(delay[k].values())))[:2]
+        gap = np.array([delay[first][s] - delay[second][s] for s in sorted(delay[first])])
+        clear += bool(np.percentile(gap[picks].mean(axis=1), 97.5) < 0)
+    return clear
+
+
 def recount(source="retuned"):
     """Lane-count copy with retuned settings against R1: new leaders, delay ratio range, runs with a collision."""
     old, new = defaultdict(list), defaultdict(list)
@@ -267,13 +280,18 @@ def claims():
          R1.parent / "r3/runs_retuned.csv", recount(), "511-520"),
         ("Lane-count copy with turns apart: new leaders, delay ratio range for actuated and max-pressure, runs with a"
          " collision", R1.parent / "r3/runs_apart.csv", recount("apart"), "511-520"),
+        ("The same copy after widening the setting ranges: new leaders, delay ratio range, runs with a collision",
+         R1.parent / "r3/runs_wide.csv", recount("wide"), "511-520"),
+        ("Network read from satellite imagery: new leaders, delay ratio range, runs with a collision, cases with a clear"
+         " gap to the runner-up", R1.parent / "r3/runs_imagery.csv", [*recount("imagery"), behind("imagery")], "511-520"),
     ]
     label = "simulated, synthetic demand"
     return [dict(claim_id=f"C{36 + i:03d}", claim=text, section=5,
                  data_label=label, script="python scripts/review_robustness.py",
                  output_file=path.relative_to(ROOT).as_posix(),
                  output_sha256=hashlib.sha256(path.read_bytes()).hexdigest(), value=json.dumps(value),
-                 seeds=seeds, verified_by="Independent recomputation from run tables", verified_on="2026-12-22")
+                 seeds=seeds, verified_by="Independent recomputation from run tables",
+                 verified_on="2026-12-24" if i >= 35 else "2026-12-22")
             for i, (text, path, value, seeds) in enumerate(rows)]
 
 

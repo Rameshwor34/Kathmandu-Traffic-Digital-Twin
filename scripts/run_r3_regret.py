@@ -10,15 +10,17 @@ import gzip
 import hashlib
 import json
 import os
+import sys
 import tempfile
 import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 
-import run_r2_missed as missed
-import run_r3
-from analyse_robustness import read, text
-from traffic_twin.robustness import batch, settings as st
+sys.path[:0] = [str(Path(__file__).resolve().parents[1] / "src"), str(Path(__file__).resolve().parent)]
+import run_r2_missed as missed  # noqa: E402
+import run_r3  # noqa: E402
+from analyse_robustness import read, text  # noqa: E402
+from traffic_twin.robustness import batch, settings as st  # noqa: E402
 
 R2, OUT, ARMS, TIERS = missed.R2, run_r3.OUT.parent / "r3_regret", missed.ARMS, missed.TIERS
 MAX_COLLISION_SHARE = 0.001

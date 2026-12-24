@@ -11,6 +11,8 @@ actuated40,9,6,6,0.7111,not set,yes
 capacity,9,4,1,0.6444,fail,not applied
 retuned,9,4,1,0.7111,fail,not applied
 apart,9,5,2,0.6667,pass,yes
+wide,9,1,0,0.8222,pass,no
+imagery,9,3,3,0.8,pass,yes
 both10,9,2,0,0.9556,not set,no
 both20,9,4,2,0.7778,not set,yes
 both40,9,9,7,0.5333,not set,yes
