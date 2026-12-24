@@ -72,9 +72,25 @@ Design and decision rules: [robustness.md](../research/methodology/robustness.md
 
 One codebase for a website, an installable web app, then Android and iOS builds that wrap it.
 It extends `viewer/` and replays recorded runs. Every screen labels demand as synthetic.
-It must not suggest live or real Kathmandu traffic until observed data exist. Start with
+It must not suggest measured Kathmandu traffic until observed data exist. The [live page](../viewer/README.md#live-traffic-simulation)
+(2026-12-24, owner request) follows the Kathmandu clock and says on screen that its traffic is simulated. Start with
 a design note covering users, data size limits, licences for each layer and hosting cost.
 Store accounts, signing keys and any fees are the owner's to create and approve.
+
+### Unity track (owner request, 2026-12-24)
+
+Goal: the simulation runs and is watched in Unity, as realistic as possible. SUMO stays the source of vehicle
+movement, because every result in the paper comes from it. Unity runs beside it, live, and adds no traffic of its own.
+
+| Unit | Content | Now |
+|---|---|---|
+| U1 | Compile and open the current explorer on the owner's computer, and record the frame rate | NOT VERIFIED since the paper case |
+| U2 | Live SUMO traffic uses the detailed street vehicles and live signal lamps | Recorded traffic has them. Live traffic (`scripts/valley_live.py`) is drawn as boxes on one corridor |
+| U3 | Live valley traffic from SUMO on the v2 network at the Kathmandu clock, with day and night to match | Live covers the corridor only |
+| U4 | Look: vehicle models, road surface and markings, lighting, weather, crowds, sound | First passes in [M20 to M55](M20-M21.md) |
+| U5 | Choose between URP and HDRP from a side-by-side test of one street at the same frame rate | URP now. A change needs the owner's approval |
+
+Models and textures need a licence that allows their use, recorded in `LICENSE_REVIEW.md`. Every scene labels demand as synthetic.
 
 ## Manual turning-count protocol (owner collects; draft, refined in S6)
 - Choose 2–3 junctions from the S6 corridor, visually confirmed to have operating signals (not police-controlled at count time). Note this, since OSM signal tags are not proof of operation.
