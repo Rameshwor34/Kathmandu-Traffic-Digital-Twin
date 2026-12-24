@@ -674,3 +674,17 @@ this tuning sample and simulation horizon. See the [results](../research/results
   worse on the development seeds, so neither family looks under-tuned.
 - R1 runs used libsumo in process, after matching 75 published S8 runs in every compared field.
 - R2 uses the retuned-global settings, as preregistered.
+
+## ADR 2026-12-24: Unity computes vehicle physics on top of SUMO
+
+- **Decision (owner).** Unity stops being a read-only client in the interactive simulation. It computes how vehicles near the
+  viewer move. This replaces the M8 authority rule for that mode only.
+- **Split.** SUMO supplies the network, demand, routes and signal states, and moves every vehicle far from the viewer. Unity takes over a
+  vehicle inside a set radius, moves it with its physics engine, and returns position, heading and speed each step.
+  SUMO places the vehicle there (`vehicle.moveToXY`), so the rest of its traffic reacts.
+- **Research stays separate.** Every experiment, table and claim uses SUMO alone, without Unity. Output of the
+  interactive mode is not evidence and must not enter `research/results/`.
+- **Replays stay exact.** Recorded clips and the paper case keep drawing SUMO's own positions.
+- **Risks.** Physics results depend on frame rate and hardware, so a run cannot be repeated exactly. A fixed physics step
+  reduces this and does not remove it. Handovers can lose or duplicate vehicles, which U4 must test.
+- **Not started.** No physics code exists yet, and the current project has not been compiled since the paper case was added.

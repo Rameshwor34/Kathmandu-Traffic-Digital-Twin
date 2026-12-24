@@ -5,7 +5,7 @@ Current state: read `docs/STATE.md` first. Plan: `docs/PLAN.md`. Do not read `do
 ## Goal (priority order)
 1. Correct, reproducible valley pipeline on real data.
 2. Publishable paper: provenance-tracked SUMO testbed for Kathmandu, and how robust signal-controller rankings are to demand uncertainty.
-3. Visual demo (web first, then Unity).
+3. Interactive simulation: Unity computes vehicle physics on top of the SUMO layer, as realistic as possible. The web page is the light public view.
 Filling a storage budget is not a goal. Never generate or download data to fill one.
 
 ## Hard rules

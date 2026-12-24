@@ -79,18 +79,18 @@ Store accounts, signing keys and any fees are the owner's to create and approve.
 
 ### Unity track (owner request, 2026-12-24)
 
-Goal: the simulation runs and is watched in Unity, as realistic as possible. SUMO stays the source of vehicle
-movement, because every result in the paper comes from it. Unity runs beside it, live, and adds no traffic of its own.
+Goal: Unity computes the traffic physics and looks as real as possible, built on the SUMO layer.
+[Decision and limits](DECISIONS.md#adr-2026-12-24-unity-computes-vehicle-physics-on-top-of-sumo).
 
-| Unit | Content | Now |
+| Unit | Content | Done when |
 |---|---|---|
-| U1 | Compile and open the current explorer on the owner's computer, and record the frame rate | NOT VERIFIED since the paper case |
-| U2 | Live SUMO traffic uses the detailed street vehicles and live signal lamps | Recorded traffic has them. Live traffic (`scripts/valley_live.py`) is drawn as boxes on one corridor |
-| U3 | Live valley traffic from SUMO on the v2 network at the Kathmandu clock, with day and night to match | Live covers the corridor only |
-| U4 | Look: vehicle models, road surface and markings, lighting, weather, crowds, sound | First passes in [M20 to M55](M20-M21.md) |
-| U5 | Choose between URP and HDRP from a side-by-side test of one street at the same frame rate | URP now. A change needs the owner's approval |
-
-Models and textures need a licence that allows their use, recorded in `LICENSE_REVIEW.md`. Every scene labels demand as synthetic.
+| U1 | Compile and open the current explorer on the owner's computer | No compile errors, frame rate recorded |
+| U2 | Live SUMO traffic with the detailed street vehicles and signal lamps. Today it is drawn as boxes on one corridor | Live and recorded views match for the same second |
+| U3 | Physics vehicles: one car, motorcycle and bus that steer, brake and lean along a SUMO route | Braking distance, turning radius and speed stay inside stated limits |
+| U4 | Two-way link: Unity's positions go back to SUMO, near vehicles use physics, far ones follow SUMO | No vehicle is lost or doubled at a handover, and queues at a red light agree with a SUMO-only run within a bar set beforehand |
+| U5 | Filtering motorcycles, which SUMO's lanes and our failed sublane tests do not give | Described as a visual model until field video exists |
+| U6 | Whole valley at the Kathmandu clock, with day, night and weather | Frame rate held on the owner's computer |
+| U7 | Look: vehicle models, road surface, lighting, crowds, sound. URP against HDRP on one street | Owner chooses. Licences recorded in `LICENSE_REVIEW.md` |
 
 ## Manual turning-count protocol (owner collects; draft, refined in S6)
 - Choose 2–3 junctions from the S6 corridor, visually confirmed to have operating signals (not police-controlled at count time). Note this, since OSM signal tags are not proof of operation.
