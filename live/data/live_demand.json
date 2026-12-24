@@ -1,0 +1,21 @@
+{
+  "basis": "assumed",
+  "label": "Demand shape fitted to a 2011 survey. No live or recent counts are used.",
+  "hourly_percent": [0.3, 0.2, 0.2, 0.2, 0.5, 0.9, 3.1, 5.4, 7.0, 8.2, 8.3, 7.2, 6.5, 6.4, 6.6, 7.0, 7.9, 8.1, 6.1, 4.0, 2.7, 1.7, 1.0, 0.5],
+  "saturday_factor": 0.7,
+  "peak_vehicles": 10000,
+  "mix": {"motorcycle": 0.635, "car": 0.221, "van": 0.095, "heavy": 0.039, "tempo": 0.01},
+  "sources": [
+    {
+      "title": "JICA (2012), Data Collection Survey on Traffic Improvement in Kathmandu Valley, chapters 5 and 6",
+      "url": "https://openjicareport.jica.go.jp/pdf/12082459_02.pdf",
+      "used_for": "Urban-road ratios 24 h/12 h = 1.18 and 24 h/16 h = 1.04 (Table 6.2.6), peak hours (section 6.2.2) and vehicle mix from roadside interviews (Table 5.3.6, which lists no buses)"
+    }
+  ],
+  "assumptions": [
+    "The share of each single hour, inside the published ratios and peak hours",
+    "The Saturday factor",
+    "10,000 vehicles on the modelled roads in the busiest hour",
+    "Where trips start and how long they are"
+  ]
+}
