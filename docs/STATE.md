@@ -30,6 +30,9 @@ Traffic research status through the M18 overload experiments
   SUMO's corners need more grip than tyres have. Use editor 2022.3.62f3. Version 6000.7 is installed too and would convert the project.
 - Unity draws [20,570 mapped objects and 888 bridge decks](M20-M21.md#mapped-objects-and-bridges), and traffic drives on the decks.
   [Houses](M20-M21.md#kathmandu-houses) take missing storeys from 12,087 similar mapped houses. Finishes are illustrative, for the picture only.
+- **Lead on counts for our own junctions (not read yet):** Nepali et al. 2024, JOCCE 10(1), three days of peak-hour volumes at Khanibibhag,
+  Keshar Mahal and Narayanhiti ([record](https://matjournals.net/engineering/index.php/JOCCE/article/view/101), subscription). Get it legally, then decide with
+  the owner how a published table may be used. No open downloadable count set for Kathmandu was found on 2026-12-25.
 - `scripts/approach_survey.py` turns a filled [approach sheet](corridor-approaches.csv) into a rebuilt network. No survey data yet.
 - [Published evidence](../research/evidence/README.md): modelled junction capacity is 0.49 to 1.53 times what Kathmandu
   measurements imply, because OSM lanes and widths disagree. Still no counts for our junctions.
