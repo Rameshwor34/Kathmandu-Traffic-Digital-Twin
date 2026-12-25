@@ -90,7 +90,7 @@ Goal: Unity computes the traffic physics and looks as real as possible, built on
 | U4 | Two-way link: Unity's positions go back to SUMO, near vehicles use physics, far ones follow SUMO | No vehicle is lost or doubled at a handover, and queues at a red light agree with a SUMO-only run within a bar set beforehand |
 | U5 | Filtering motorcycles, which SUMO's lanes and our failed sublane tests do not give | Described as a visual model until field video exists |
 | U6 | Whole valley at the Kathmandu clock, with day, night and weather | Frame rate held on the owner's computer |
-| UW | Unity on the website | Started 2026-12-25: running with 31 of 224 blocks. Done when all blocks are up and a phone test is recorded |
+| UW | Unity on the website | Started 2026-12-25: running with 51 of 224 blocks. Done when all blocks are up and a phone test is recorded |
 | U7 | Look: vehicle models, road surface, lighting, crowds, sound. URP against HDRP on one street. [Mapped objects and Kathmandu-style houses](M20-M21.md#mapped-objects-and-bridges) done 2026-12-25 | Owner chooses. Licences recorded in `LICENSE_REVIEW.md` |
 
 ## Manual turning-count protocol (owner collects; draft, refined in S6)
