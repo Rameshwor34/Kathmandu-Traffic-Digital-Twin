@@ -1,0 +1,1 @@
+{"name": "KtdtWebEditor", "rootNamespace": "TrafficTwin.Web", "references": ["KtdtRuntime", "KtdtWeb", "Unity.RenderPipelines.Universal.Runtime", "Unity.RenderPipelines.Core.Runtime"], "includePlatforms": ["Editor"], "autoReferenced": true}

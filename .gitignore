@@ -188,3 +188,14 @@ unity/KTDT/Packages/packages-lock.json
 unity/KTDT/KtdtEditor.csproj
 unity/KTDT/ProjectSettings/SceneTemplateSettings.json
 unity/KTDT/ProjectSettings/Packages/com.unity.services.core/Settings.json
+
+# The browser project: only its own sources are tracked. scripts/make_web_project.py fills in the rest.
+unity/KTDT-Web/*
+!unity/KTDT-Web/Assets/
+unity/KTDT-Web/Assets/*
+!unity/KTDT-Web/Assets/Web/
+!unity/KTDT-Web/Assets/Plugins/
+!unity/KTDT-Web/Assets/link.xml
+unity/KTDT-Web/Assets/**/*.meta
+!unity/KTDT-Web/Packages/
+unity/KTDT-Web/Packages/packages-lock.json

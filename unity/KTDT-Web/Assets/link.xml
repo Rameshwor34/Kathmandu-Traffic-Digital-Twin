@@ -1,0 +1,5 @@
+<linker>
+  <assembly fullname="KtdtRuntime" preserve="all"/>
+  <assembly fullname="KtdtWeb" preserve="all"/>
+  <assembly fullname="Newtonsoft.Json" preserve="all"/>
+</linker>
