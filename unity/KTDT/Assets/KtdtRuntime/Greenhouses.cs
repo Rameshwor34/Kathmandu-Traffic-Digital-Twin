@@ -15,7 +15,7 @@ namespace TrafficTwin.Client
 
         void ReadGreenhouses()
         {
-            using var file=new BinaryReader(File.OpenRead(Path.Combine(Application.streamingAssetsPath,"Valley","greenhouses.bin")));
+            using var file=new BinaryReader(Vault.Open("Valley/greenhouses.bin"));
             if(new string(file.ReadChars(4))!="KTH1") throw new InvalidDataException("Greenhouse format");
             int count=file.ReadInt32();
             if(count<0 || count>index.Count) throw new InvalidDataException("Greenhouse tiles");

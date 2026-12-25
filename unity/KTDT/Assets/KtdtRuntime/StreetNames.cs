@@ -13,7 +13,7 @@ namespace TrafficTwin.Client
 
         void ReadNames()
         {
-            using var r=new BinaryReader(File.OpenRead(Path.Combine(Application.streamingAssetsPath,"Valley","street-names.bin")));
+            using var r=new BinaryReader(Vault.Open("Valley/street-names.bin"));
             if(new string(r.ReadChars(4))!="KTN1") throw new InvalidDataException("Street name format");
             int count=r.ReadInt32(), segments=r.ReadInt32();
             if(count<1 || count>100000 || segments<count || segments>2000000)
@@ -55,6 +55,28 @@ namespace TrafficTwin.Client
                 if(d<best) { best=d; result=s.name; }
             }
             return result;
+        }
+
+        // Nearest point and direction of a named road, for placing a car on it.
+        public bool NearestRoad(Vector2 point,out Vector2 on,out Vector2 along)
+        {
+            on=along=default;
+            float best=float.PositiveInfinity;
+            var centre=NameCell(point);
+            for(int reach=1;reach<=8 && float.IsPositiveInfinity(best);reach*=2)
+                for(int i=-reach;i<=reach;i++)
+                    for(int j=-reach;j<=reach;j++)
+                    {
+                        if(!names.TryGetValue(centre+new Vector2Int(i,j),out var list)) continue;
+                        foreach(var s in list)
+                        {
+                            float t=Mathf.Clamp01(Vector2.Dot(point-s.start,s.delta)/s.delta.sqrMagnitude);
+                            var q=s.start+t*s.delta;
+                            float d=(q-point).sqrMagnitude;
+                            if(d<best) { best=d; on=q; along=s.delta.normalized; }
+                        }
+                    }
+            return !float.IsPositiveInfinity(best);
         }
 
         internal string CurrentRoad()

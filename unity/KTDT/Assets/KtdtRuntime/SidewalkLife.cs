@@ -27,7 +27,7 @@ namespace TrafficTwin.Client
                 palette.Add(new Material(models.paint){color=color,enableInstancing=true});
                 bodies.Add(new());
             }
-            using var reader=new BinaryReader(File.OpenRead(Path.Combine(Application.streamingAssetsPath,"Valley","walks.bin")));
+            using var reader=new BinaryReader(Vault.Open("Valley/walks.bin"));
             if(new string(reader.ReadChars(4))!="KTW2") throw new InvalidDataException("Walk format");
             int n=reader.ReadInt32();
             if(n<1 || n>100000) throw new InvalidDataException("Walk count");

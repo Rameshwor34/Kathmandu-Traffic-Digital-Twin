@@ -29,7 +29,7 @@ namespace TrafficTwin.Client
 
         void Awake()
         {
-            reader = new BinaryReader(File.OpenRead(Path.Combine(Application.streamingAssetsPath,"Valley","buildings.bin")));
+            reader = new BinaryReader(Vault.Open("Valley/buildings.bin"));
             if (new string(reader.ReadChars(4))!="KTB1") throw new InvalidDataException("Building format");
             int tiles=reader.ReadInt32();
             if (tiles<1 || tiles>Columns*Rows) throw new InvalidDataException("Building tile count");
@@ -74,7 +74,9 @@ namespace TrafficTwin.Client
                 new(172,96,70,255),new(222,172,161,255),new(173,196,162,255),new(232,204,118,255),
                 new(162,189,205,255),new(238,234,222,255),new(158,153,145,255),new(228,172,132,255)
             };
-            const int width=16384, height=128;
+            // Phones and the browser get a coarser atlas.
+            int coarse=Mathf.Max(Vault.Packed ? 2 : 1,Mathf.CeilToInt(16384f/SystemInfo.maxTextureSize)), width=16384/coarse;
+            const int height=128;
             Color32[] mapped={
                 new(154,150,140,255),new(129,150,161,255),new(175,88,60,255),
                 new(168,56,43,255),new(109,72,52,255),new(110,41,45,255),
@@ -85,8 +87,9 @@ namespace TrafficTwin.Client
             var pixels=new Color32[width*height];
             var rng=new System.Random(2304);
             for (int row=0;row<height;row++)
-                for(int col=0;col<width;col++)
+                for(int at=0;at<width;at++)
                 {
+                    int col=at*coarse;
                     int x=col/2,y=row/2;
                     int style=x/512, u=x%64;
                     Color c=palette[style];
@@ -136,14 +139,14 @@ namespace TrafficTwin.Client
                         }
                         if (!blank && u>=10 && u<54 && (y==14 || y==52 || y==53)) c=new Color(.83f,.79f,.69f);
                     }
-                    pixels[col+row*width]=c*(.92f+.16f*(float)rng.NextDouble());
+                    pixels[at+row*width]=c*(.92f+.16f*(float)rng.NextDouble());
                 }
             tex.SetPixels32(pixels);
             tex.Apply(true,true);
             lights=new Texture2D(width,height,TextureFormat.RGB24,true);
             for(int i=0;i<pixels.Length;i++)
             {
-                int x=i%width/2, y=i/width/2, u=x%64;
+                int x=i%width*coarse/2, y=i/width/2, u=x%64;
                 bool lit=x%512<448 && (x/512!=8 || x/64%3==1) && (x/64*7%13)<5 && u>15 && u<48 && y>17 && y<49 && u!=31 && u!=32 && y!=39;
                 pixels[i]=lit ? Color.white : Color.black;
             }
@@ -335,8 +338,13 @@ namespace TrafficTwin.Client
                     if (d<6.5f) queue.Add((d,cell));
                 }
             queue.Sort();
-            for(int i=0;i<Math.Min(4,queue.Count);i++)
+            int fresh=0;
+            for(int i=0;i<queue.Count && fresh<(Vault.Packed ? 1 : 4);i++)
+            {
+                if(!Vault.Ready(reader,index[queue[i].cell].offset)) continue;
                 loaded.Add(queue[i].cell,Load(queue[i].cell));
+                fresh++;
+            }
         }
 
         void OnDestroy()

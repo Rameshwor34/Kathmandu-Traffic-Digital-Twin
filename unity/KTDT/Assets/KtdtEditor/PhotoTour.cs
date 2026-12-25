@@ -46,6 +46,7 @@ namespace Ktdt.Editor
                 case "refresh": if(!Application.isPlaying) AssetDatabase.Refresh(); break;
                 case "tour": Begin(); break;
                 case "physics": PhysicsCheck.Run(); break;
+                case "build": if(!Application.isPlaying) ExplorerCheck.Windows(); break;
             }
         }
 

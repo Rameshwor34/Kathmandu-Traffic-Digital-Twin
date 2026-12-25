@@ -195,6 +195,14 @@ namespace TrafficTwin.Client
 
         void Update()
         {
+            if (driver && driver.On)
+            {
+                if(!external && Input.GetKeyDown(KeyCode.Return)) driver.Leave();
+                Advance();
+                return;
+            }
+            if (external) { Advance(); Chase(); return; }
+            if (regional && Input.GetKeyDown(KeyCode.Return)) Driver.Enter();
             if (Input.GetKeyDown(KeyCode.Backslash)) TogglePaperCase();
             if (regional && Input.GetKeyDown(KeyCode.M)) { hud=true; ToggleMap(); }
             if (Input.GetKeyDown(KeyCode.H)) { MapOpen=false; hud=!hud; }
@@ -272,11 +280,18 @@ namespace TrafficTwin.Client
             if(walking && roofs.activeSelf && p!=transform.position)
                 p=roofs.GetComponent<ValleyBuildings>().Walk(transform.position,p);
             MoveTo(p);
-            if (!replay || !replay.enabled || replay.FrameCount < 1) return;
             if (Input.GetKeyDown(KeyCode.Space)) paused = !paused;
-            float previous=clock;
             if (Input.GetKeyDown(KeyCode.R)) { clock=0; if(Touring) paused=false; }
-            if (!paused)
+            Advance();
+            Chase();
+        }
+
+        void Advance()
+        {
+            if (!replay || !replay.enabled || replay.FrameCount < 1) return;
+            float previous=clock;
+            if(replay.Live) clock=replay.LiveClock(clock,Time.deltaTime);
+            else if (!paused)
             {
                 clock+=Time.deltaTime*replay.rate;
                 if(Touring)
@@ -287,6 +302,10 @@ namespace TrafficTwin.Client
             }
             if (clock<previous && Traffic && !Touring) Traffic.Release();
             replay.Sample(clock);
+        }
+
+        void Chase()
+        {
             if (Riding) Ride();
             else if (Following)
             {
@@ -294,6 +313,35 @@ namespace TrafficTwin.Client
                 pitch=18;
                 transform.rotation=Quaternion.Euler(pitch,yaw,0);
                 MoveTo(Traffic.TrackedPosition+Vector3.up*1.2f-transform.forward*(Traffic.TrackingBus ? 14 : 10));
+            }
+        }
+
+        // Set when a web page supplies the controls instead of the keyboard shortcuts and panels here.
+        public bool external;
+        public void Look(float heading,float down)
+        {
+            yaw=heading;
+            pitch=Mathf.Clamp(down,-75,89);
+            transform.rotation=Quaternion.Euler(pitch,yaw,0);
+        }
+        public float Yaw => yaw;
+        public float Pitch => pitch;
+        public float Clearance => clearance;
+        public void HideHud() => hud=false;
+
+        PlayerCar driver;
+        public PlayerCar Driver
+        {
+            get
+            {
+                if(!driver && Traffic)
+                {
+                    driver=gameObject.AddComponent<PlayerCar>();
+                    driver.explorer=this;
+                    driver.street=Traffic;
+                    Traffic.player=driver;
+                }
+                return driver;
             }
         }
 
@@ -347,7 +395,7 @@ namespace TrafficTwin.Client
                 GUI.Label(new Rect(18,82,w-36,26),$"{replay.Description}    \\  Switch controller    T  Regional traffic",caption);
             if (nature)
                 GUI.Label(new Rect(16,h-28,w-24,25),
-                    $"{nature.Status}   L +3h  C Cycle  V Weather   |   F1 Boudhanath  F2 Dharahara  F3 Bagmati  F4 Ridges  F5 Forest  F6 Balconies  F7 Sidewalk  F8 Patan lane  F9 Terraces   |   M Map  G {(walking ? "Fly" : "Walk")}  F Follow  B Bus  H HUD");
+                    $"{nature.Status}   L +3h  C Cycle  V Weather   |   F1 Boudhanath  F2 Dharahara  F3 Bagmati  F4 Ridges  F5 Forest  F6 Balconies  F7 Sidewalk  F8 Patan lane  F9 Terraces   |   Enter Drive  M Map  G {(walking ? "Fly" : "Walk")}  F Follow  B Bus  H HUD");
             else GUI.Label(new Rect(16,h-28,w-24,25),
                 "WASD  Pan      Q/E  Height      Shift  Fast      Right drag  Look      Wheel  Zoom      Click  Approach      Space  Pause      R  Restart      H  Hide UI      |      Synthetic traffic", caption);
             QueuePanel(w);

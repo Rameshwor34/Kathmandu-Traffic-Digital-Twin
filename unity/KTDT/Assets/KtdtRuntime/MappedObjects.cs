@@ -24,9 +24,9 @@ namespace TrafficTwin.Client
 
         void Awake()
         {
-            string path=Path.Combine(Application.streamingAssetsPath,"Valley","objects.bin");
-            if(!File.Exists(path)) { enabled=false; return; }
-            reader=new BinaryReader(File.OpenRead(path));
+            const string path="Valley/objects.bin";
+            if(!Vault.Exists(path)) { enabled=false; return; }
+            reader=new BinaryReader(Vault.Open(path));
             if(new string(reader.ReadChars(4))!="KTO1") throw new InvalidDataException("Mapped object format");
             int cells=reader.ReadInt32();
             colours=reader.ReadInt32();
@@ -120,7 +120,7 @@ namespace TrafficTwin.Client
                     int cell=j*Columns+i;
                     if(loaded.ContainsKey(cell) || !index.ContainsKey(cell)) continue;
                     float gap=Gap(cell);
-                    if(gap<nearest) { nearest=gap; best=cell; }
+                    if(gap<nearest && Vault.Ready(reader,index[cell].offset)) { nearest=gap; best=cell; }
                 }
             if(best>=0) loaded.Add(best,Load(best));  // one a frame, nearest first
         }
@@ -146,8 +146,8 @@ namespace TrafficTwin.Client
 
         void ReadDecks()
         {
-            if(!File.Exists(Data("bridges.bin"))) return;
-            using var file=new BinaryReader(File.OpenRead(Data("bridges.bin")));
+            if(!Vault.Exists(Data("bridges.bin"))) return;
+            using var file=new BinaryReader(Vault.Open(Data("bridges.bin")));
             if(new string(file.ReadChars(4))!="KTP1") throw new InvalidDataException("Bridge format");
             int count=file.ReadInt32();
             for(int i=0;i<count;i++)

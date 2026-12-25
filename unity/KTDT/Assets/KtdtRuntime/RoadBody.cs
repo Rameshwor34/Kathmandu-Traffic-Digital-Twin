@@ -29,6 +29,7 @@ namespace TrafficTwin.Client
         public readonly Spec spec;
         public readonly Rigidbody body;
         public float steer, demand;  // radians, m/s2
+        public bool reversing;
         public int contacts;
         readonly Func<float,float,float> road;
         static PhysicMaterial paintwork;
@@ -108,7 +109,7 @@ namespace TrafficTwin.Client
                 float rolling=Vector3.Dot(velocity,along), sliding=Vector3.Dot(velocity,across);
                 float push=demand;
                 // Brakes hold a stopped vehicle. They never drive it backwards.
-                if(demand<0) push=Mathf.Clamp(-rolling/dt*.5f,demand,-demand);
+                if(demand<0 && !reversing) push=Mathf.Clamp(-rolling/dt*.5f,demand,-demand);
                 // Drive and brakes follow the weight on each wheel, as it shifts forward when braking.
                 float along1=(push/Gravity+Vector3.Dot(Vector3.up,along))*load;
                 float side=-Cornering*load*Mathf.Atan2(sliding,Mathf.Abs(rolling)+.5f);

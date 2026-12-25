@@ -20,7 +20,7 @@ namespace TrafficTwin.Client
             for(int j=Mathf.Max(0,row-1);j<=Mathf.Min(Rows-1,row+1);j++)
                 for(int i=Mathf.Max(0,col-1);i<=Mathf.Min(Columns-1,col+1);i++)
                 {
-                    if(!index.TryGetValue(j*Columns+i,out var tile)) continue;
+                    if(!index.TryGetValue(j*Columns+i,out var tile) || !Vault.Ready(reader,tile.offset)) continue;
                     reader.BaseStream.Position=tile.offset;
                     for(int k=0;k<tile.walls;k++)
                     {

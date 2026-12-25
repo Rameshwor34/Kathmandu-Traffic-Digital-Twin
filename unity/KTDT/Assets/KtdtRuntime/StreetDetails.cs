@@ -26,14 +26,16 @@ namespace TrafficTwin.Client
         readonly Matrix4x4[] batch=new Matrix4x4[1023];
         BinaryReader reader;
         Texture2D signs;
+        float retry;
         Vector3 anchor=new Vector3(0,100000,0);
         bool roads, buildings;
         ValleyBuildings inventory;
-        static string Data(string file) => Path.Combine(Application.streamingAssetsPath,"Valley",file);
+        static string Data(string file) => "Valley/"+file;
+        bool partial;
 
         void Awake()
         {
-            reader=new BinaryReader(File.OpenRead(Data("details.bin")));
+            reader=new BinaryReader(Vault.Open(Data("details.bin")));
             if (new string(reader.ReadChars(4))!="KTD1") throw new InvalidDataException("Street detail format");
             int n=reader.ReadInt32();
             if (n<1 || n>168*152) throw new InvalidDataException("Street detail grid");
@@ -64,7 +66,7 @@ namespace TrafficTwin.Client
                 finishes.Add(new Material(finishes[Wood]){color=tint});
             }
             signs=new Texture2D(2,2,TextureFormat.RGB24,true);
-            if (!signs.LoadImage(File.ReadAllBytes(Data("signs.png")),true)) throw new InvalidDataException("Shop signs");
+            if (!signs.LoadImage(Vault.Bytes(Data("signs.png")),true)) throw new InvalidDataException("Shop signs");
             signs.wrapMode=TextureWrapMode.Clamp;
             signs.anisoLevel=4;
             finishes[Sign].mainTexture=signs;
@@ -267,6 +269,7 @@ namespace TrafficTwin.Client
         void Cell(int id,Vector3 camera)
         {
             if (!cells.TryGetValue(id,out var cell)) return;
+            if (!Vault.Ready(reader,cell.offset)) { partial=true; return; }
             reader.BaseStream.Position=cell.offset;
             for(int i=0;i<cell.count;i++)
             {
@@ -330,9 +333,12 @@ namespace TrafficTwin.Client
             int mask=0;
             for(int i=0;i<Opens.Length;i++)
                 if(view.nature.hour>=Opens[i] && view.nature.hour<Closes[i]) mask|=1<<i;
-            if ((anchor-p).sqrMagnitude>24*24 || roads!=view.roads.activeSelf || buildings!=view.roofs.activeSelf || mask!=openMask)
+            retry-=Time.unscaledDeltaTime;
+            if ((anchor-p).sqrMagnitude>24*24 || (partial && retry<0) || roads!=view.roads.activeSelf || buildings!=view.roofs.activeSelf || mask!=openMask)
             {
                 openMask=mask;
+                partial=false;
+                retry=1;  // look again for blocks still on their way
                 ShutterCount=0;
                 anchor=p; roads=view.roads.activeSelf; buildings=view.roofs.activeSelf;
                 if(!inventory) inventory=view.roofs.GetComponent<ValleyBuildings>();

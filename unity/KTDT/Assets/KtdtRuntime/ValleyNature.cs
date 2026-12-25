@@ -28,7 +28,7 @@ namespace TrafficTwin.Client
         readonly Vector3[] seeds=new Vector3[900];
         static byte[] Read(string file,int size)
         {
-            var data=File.ReadAllBytes(Path.Combine(Application.streamingAssetsPath,"Valley",file+".bin"));
+            var data=Vault.Bytes("Valley/"+file+".bin");
             if (data.Length!=size) throw new InvalidDataException(file);
             return data;
         }
@@ -38,14 +38,17 @@ namespace TrafficTwin.Client
             previous=QualitySettings.renderPipeline;
             QualitySettings.renderPipeline=lighting;
             world.explorer.roofs.AddComponent<ValleyLandmarks>().Build(this);
-            channels=new Texture2D(8064,7296,TextureFormat.R8,true,true){wrapMode=TextureWrapMode.Clamp};
-            channels.SetPixelData(Read("channels",8064*7296),0);
+            // The browser pack holds these grids at half size.
+            int cut=Vault.Packed ? 2 : 1, wide=8064/cut, tall=7296/cut;
+            surface.SetVector("_LandSize",new Vector4(wide,tall));
+            channels=new Texture2D(wide,tall,TextureFormat.R8,true,true){wrapMode=TextureWrapMode.Clamp};
+            channels.SetPixelData(Read("channels",wide*tall),0);
             channels.Apply(true,true);
             surface.SetTexture("_Channels",channels);
             // Packed categorical values must never be averaged by a mip filter.
-            landcover=new Texture2D(8064,7296,TextureFormat.R8,false,true)
+            landcover=new Texture2D(wide,tall,TextureFormat.R8,false,true)
                 {wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Point};
-            landcover.SetPixelData(Read("landcover",8064*7296),0);
+            landcover.SetPixelData(Read("landcover",wide*tall),0);
             landcover.Apply(false,true);
             surface.SetTexture("_LandUse",landcover);
             var noise=new byte[512*512];

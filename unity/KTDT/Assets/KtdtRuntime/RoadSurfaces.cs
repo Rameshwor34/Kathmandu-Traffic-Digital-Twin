@@ -25,7 +25,7 @@ namespace TrafficTwin.Client
 
         void PrepareSurfaces()
         {
-            surfaces=File.ReadAllBytes(Data("surfaces.bin"));
+            surfaces=Vault.Bytes(Data("surfaces.bin"));
             if(System.Array.Exists(surfaces,x=>x>4)) throw new InvalidDataException("Unknown road surface");
             surfaceMaterials[0]=roadMaterials[0];
             for(int kind=1;kind<5;kind++)

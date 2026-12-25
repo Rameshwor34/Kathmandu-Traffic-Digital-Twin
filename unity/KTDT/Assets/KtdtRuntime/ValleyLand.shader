@@ -22,6 +22,7 @@ Shader "KTDT/ValleyLand"
             sampler2D _MainTex, _Channels, _LandUse, _Grain;
             float _Ridge, _Haze;
             float3 _Fill, _Mist;
+            float4 _LandSize;
             struct V { float4 pos:SV_POSITION; float2 uv:TEXCOORD0; float3 world:TEXCOORD1; float3 normal:TEXCOORD2; float fog:TEXCOORD3; };
             V vert(float4 p:POSITION,float3 n:NORMAL,float2 uv:TEXCOORD0)
             {
@@ -91,7 +92,7 @@ Shader "KTDT/ValleyLand"
                 float fade=1-smoothstep(45,235,dist);
                 if(local>0)
                 {
-                    float2 size=float2(8064,7296);
+                    float2 size=_LandSize.xy;
                     float2 pos=i.uv*size-.5;
                     float2 uv=(floor(pos)+.5)/size;
                     float2 stepUV=1/size;
@@ -113,7 +114,7 @@ Shader "KTDT/ValleyLand"
                     float shadow=MainLightRealtimeShadow(TransformWorldToShadowCoord(i.world));
                     light=lerp(light,_Fill*.85,(1-shadow)*(1-smoothstep(65,140,dist)));
                 }
-                float2 w=float2(.49/8064,.49/7296);
+                float2 w=.49/max(_LandSize.xy,1);
                 float m=(tex2D(_Channels,i.uv+w).r+tex2D(_Channels,i.uv-w).r+
                          tex2D(_Channels,i.uv+float2(w.x,-w.y)).r+tex2D(_Channels,i.uv+float2(-w.x,w.y)).r)*.25;
                 float ripple=sin(p.y*1.6+sin(p.x*.7+_Time.y)*2+_Time.y*2)*sin(p.x*.32+p.y*2.4+sin(p.y*.31));

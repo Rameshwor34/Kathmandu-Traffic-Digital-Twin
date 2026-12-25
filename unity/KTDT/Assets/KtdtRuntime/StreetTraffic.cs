@@ -38,6 +38,7 @@ namespace TrafficTwin.Client
         public void Release() { Tracking=null; acquire=false; OnBoard=false; TourMetres=0; }
         Head[] heads;
         PhysicsTraffic physics;
+        public PlayerCar player;
         public bool SignalLocation(int id,out Vector3 p)
         {
             p=Vector3.zero;
@@ -68,8 +69,7 @@ namespace TrafficTwin.Client
             var round=sphere.bounds.size;
             cylinderScale=new Vector3(1/wheel.x,2/wheel.y,1/wheel.z);
             sphereScale=new Vector3(1/round.x,1/round.y,1/round.z);
-            heads = JsonUtility.FromJson<Inventory>(File.ReadAllText(Path.Combine(
-                Application.streamingAssetsPath,"Valley","heads.json"))).heads;
+            heads = JsonUtility.FromJson<Inventory>(Vault.Text("Valley/heads.json")).heads;
             foreach (string hex in new[]{"E9E5DB","477D8A","A94433","426095","A7AFB2","C59145",
                                          "273D4A","252729","FFE8A8","F42F27","545755","26DB87","FFB536"})
             {
@@ -90,8 +90,7 @@ namespace TrafficTwin.Client
             var shapes=new List<Mesh>{cube,cylinder,sphere};
             shapes.AddRange(shells);
             panels=new Texture2D(2,2,TextureFormat.RGBA32,true) { wrapMode=TextureWrapMode.Clamp };
-            if(!panels.LoadImage(File.ReadAllBytes(Path.Combine(Application.streamingAssetsPath,
-                "Valley","bus-panels.png")),true)) throw new InvalidDataException("Bus signs");
+            if(!panels.LoadImage(Vault.Bytes("Valley/bus-panels.png"),true)) throw new InvalidDataException("Bus signs");
             rearFinish=materials.Count;
             for(int i=0;i<2;i++)
             {
@@ -291,13 +290,14 @@ namespace TrafficTwin.Client
                     turn=Quaternion.LookRotation(f);
                 }
                 var pose=Matrix4x4.TRS(p,turn,Vector3.one);
-                if (bus) Bus(pose,id,v.SpeedMps<.1,dwell.ContainsKey((replay.Current,v.Id)));
+                if (bus) Bus(pose,id,v.SpeedMps<.1,!replay.Live && dwell.ContainsKey((replay.Current,v.Id)));
                 else if (bike) Bike(pose,color);
                 else Car(pose,color,v.SpeedMps<.1);
             }
+            if(player && player.On) Car(player.Pose,2,player.Braking);
             acquire=false;
             if(!found) Release();
-            CurrentStop=Tracking!=null && dwell.TryGetValue((replay.Current,Tracking),out var node) ? node : null;
+            CurrentStop=!replay.Live && Tracking!=null && dwell.TryGetValue((replay.Current,Tracking),out var node) ? node : null;
             if (replay.controller!="regional" || replay.Signals==null) return;
             StopSigns(camera);
             foreach (var h in heads)

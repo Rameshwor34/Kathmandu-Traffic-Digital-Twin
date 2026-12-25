@@ -30,11 +30,11 @@ namespace TrafficTwin.Client
         readonly List<(Vector2 centre, int kind, int count, long offset)> entries = new();
         readonly Dictionary<int, MeshFilter> active = new();
         readonly List<(float distance, int index)> queue = new();
-        static string Data(string name) => Path.Combine(Application.streamingAssetsPath, "Valley", name);
+        static string Data(string name) => "Valley/"+name;
 
         void Awake()
         {
-            using (var input = new BinaryReader(File.OpenRead(Data("surface.bin"))))
+            using (var input = new BinaryReader(Vault.Open(Data("surface.bin"))))
             {
                 if (new string(input.ReadChars(4)) != "KTV1") throw new InvalidDataException("Terrain version");
                 nx = input.ReadInt32();
@@ -49,7 +49,7 @@ namespace TrafficTwin.Client
             explorer.bounds = new Rect(west, north-nz*Step, nx*Step, nz*Step);
             explorer.overviewHeight = 34000;
             satellite = new Texture2D(2,2,TextureFormat.RGB24,true);
-            if (!satellite.LoadImage(File.ReadAllBytes(Data("satellite.jpg")), true))
+            if (!satellite.LoadImage(Vault.Bytes(Data("satellite.jpg")), true))
                 throw new InvalidDataException("Sentinel RGB");
             satellite.wrapMode = TextureWrapMode.Clamp;
             satellite.anisoLevel = 8;
@@ -70,7 +70,7 @@ namespace TrafficTwin.Client
             sidewalkMaterials=new[]{roadMaterials[1],
                 new Material(roadSource){color=new Color(.71f,.69f,.63f),mainTexture=asphalt},
                 new Material(roadSource){color=new Color(.105f,.125f,.145f)}};
-            reader = new BinaryReader(File.OpenRead(Data("streets.bin")));
+            reader = new BinaryReader(Vault.Open(Data("streets.bin")));
             if (new string(reader.ReadChars(4)) != "KTR1") throw new InvalidDataException("Road version");
             int batches = reader.ReadInt32();
             if (batches < 1 || batches > nx*nz/1024*3) throw new InvalidDataException("Road count");
@@ -232,8 +232,13 @@ namespace TrafficTwin.Client
                     queue.Add((distance,i));
             }
             queue.Sort();
-            for (int i=0;i<Math.Min(queue.Count,4);i++)
+            int fresh=0;
+            for (int i=0;i<queue.Count && fresh<(Vault.Packed ? 1 : 4);i++)
+            {
+                if(!Vault.Ready(reader,entries[queue[i].index].offset)) continue;
                 active.Add(queue[i].index, LoadBatch(queue[i].index));
+                fresh++;
+            }
         }
 
         // Exercise the packaged player without opening an interactive window in CI.

@@ -18,8 +18,7 @@ namespace TrafficTwin.Client
 
         void ReadCalls()
         {
-            schedule=JsonUtility.FromJson<Schedule>(File.ReadAllText(Path.Combine(
-                Application.streamingAssetsPath,"Valley","stops.json")));
+            schedule=JsonUtility.FromJson<Schedule>(Vault.Text("Valley/stops.json"));
             foreach(var call in schedule.dwell)
             {
                 if(!dwell.ContainsKey((call.frame-1,call.vehicle))) visits.Add(call);

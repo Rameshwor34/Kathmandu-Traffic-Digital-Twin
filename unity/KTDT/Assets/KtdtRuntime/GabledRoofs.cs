@@ -22,7 +22,7 @@ namespace TrafficTwin.Client
 
         void ReadGables()
         {
-            using var file=new BinaryReader(File.OpenRead(Path.Combine(Application.streamingAssetsPath,"Valley","gables.bin")));
+            using var file=new BinaryReader(Vault.Open("Valley/gables.bin"));
             if(new string(file.ReadChars(4))!="KTG1") throw new InvalidDataException("Gable format");
             int count=file.ReadInt32();
             if(count<0 || count>index.Count) throw new InvalidDataException("Gable tiles");

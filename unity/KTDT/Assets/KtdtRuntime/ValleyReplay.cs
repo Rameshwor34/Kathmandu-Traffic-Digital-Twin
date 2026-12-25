@@ -20,7 +20,7 @@ namespace TrafficTwin.Client
         // Recorded case and its published metrics. Shown so that synthetic demand is always labelled.
         public string Description { get; private set; } = "";
         public static bool Recorded(string name) =>
-            File.Exists(Path.Combine(Application.streamingAssetsPath,name+".ktdt"));
+            Vault.Exists(name+".ktdt");
         public int SignalCount => signalNames?.Length ?? 0;
         public string SignalName(int i) => signalNames[i];
         public double Timestamp => frames[Current].time;
@@ -53,7 +53,7 @@ namespace TrafficTwin.Client
         // Only use uninterrupted tracks. Never bridge departures or a replay wrap.
         public (string id,float metres) Tour(string type)
         {
-            if(controller!="regional" || frames.Count<2) return default;
+            if(Live || controller!="regional" || frames.Count<2) return default;
             if(tours.Count==0)
             {
                 var tracks=new Dictionary<string,(int frame,Vector2 point,float length)>();
@@ -87,7 +87,9 @@ namespace TrafficTwin.Client
             if (!new[]{"actuated","webster","fixed_time","coordinated","max_pressure","regional","paper_actuated","paper_max_pressure"}.Contains(controller))
                 throw new InvalidDataException("Unknown controller");
             layer = GetComponent<ValleyVehicles>();
-            var raw = File.ReadAllBytes(Path.Combine(Application.streamingAssetsPath,controller+".ktdt"));
+            Live=false;
+            early.Clear();
+            var raw = Vault.Bytes(controller+".ktdt");
             using var hash = SHA256.Create();
             if (raw.Length < 44 || !hash.ComputeHash(raw,0,raw.Length-32).SequenceEqual(raw.Skip(raw.Length-32)))
                 throw new InvalidDataException("Replay checksum mismatch");
@@ -123,6 +125,42 @@ namespace TrafficTwin.Client
             if (frames.Count==0 || reader.BaseStream.Position!=reader.BaseStream.Length)
                 throw new InvalidDataException("Frame count mismatch");
             Show(0);
+        }
+
+        // Traffic that arrives while it is drawn, one frame a second. The clock stays some seconds behind the newest
+        // frame, so that drivers can look ahead.
+        public bool Live { get; private set; }
+        const int Behind=8;
+        readonly List<List<VehicleState>> early=new();
+
+        public void Push(List<VehicleState> vehicles)
+        {
+            if(!Live)
+            {
+                early.Add(vehicles);
+                if(early.Count<=Behind) return;
+                frames.Clear();
+                foreach(var list in early) frames.Add((frames.Count,null,list));
+                early.Clear();
+                lookup.Clear();
+                tours.Clear();
+                paths.Clear();
+                prepared=-1;
+                Moment=Current=-1;
+                Signals=null;
+                Live=true;
+                return;
+            }
+            frames.Add((frames.Count,null,vehicles));
+            int old=Current-20;
+            if(old>=0) frames[old]=(old,null,new List<VehicleState>());
+        }
+
+        public float LiveClock(float clock,float dt)
+        {
+            float newest=frames.Count-1, aim=newest-Behind+1;
+            if(clock<aim-12 || clock>newest) return Mathf.Max(0,aim);  // the tab was asleep
+            return Mathf.Min(newest-1.05f,clock+dt*(1+Mathf.Clamp((aim-clock)*.03f,-.1f,.1f)));
         }
 
         public void Show(int index)

@@ -8,8 +8,7 @@ namespace TrafficTwin.Client
         readonly HashSet<Vector4> educationEdges=new();
         void ReadEducation()
         {
-            using var file=new System.IO.BinaryReader(System.IO.File.OpenRead(
-                System.IO.Path.Combine(Application.streamingAssetsPath,"Valley","education.bin")));
+            using var file=new System.IO.BinaryReader(Vault.Open("Valley/education.bin"));
             while(file.BaseStream.Position<file.BaseStream.Length)
                 educationEdges.Add(new(file.ReadSingle(),file.ReadSingle(),file.ReadSingle(),file.ReadSingle()));
         }
@@ -23,7 +22,7 @@ namespace TrafficTwin.Client
             for(int j=Mathf.Max(0,(z0-margin)/Size);j<=Mathf.Min(Rows-1,(z0+margin)/Size);j++)
                 for(int i=Mathf.Max(0,(x0-margin)/Size);i<=Mathf.Min(Columns-1,(x0+margin)/Size);i++)
                 {
-                    if(!index.TryGetValue(j*Columns+i,out var tile)) continue;
+                    if(!index.TryGetValue(j*Columns+i,out var tile) || !Vault.Ready(reader,tile.offset)) continue;
                     reader.BaseStream.Position=tile.offset;
                     for(int k=0;k<tile.walls;k++)
                     {

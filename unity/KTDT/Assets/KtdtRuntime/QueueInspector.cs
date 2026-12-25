@@ -12,7 +12,7 @@ namespace TrafficTwin.Client
 
         public void StepFrame(int delta)
         {
-            if(!regional || replay.controller!="regional" || replay.FrameCount==0) return;
+            if(!regional || replay.Live || replay.controller!="regional" || replay.FrameCount==0) return;
             paused=true;
             if(!Touring || (MapOpen && !RouteOpen)) Traffic.Release();
             clock=Mathf.Clamp(replay.Current+delta,0,replay.FrameCount-1);
@@ -21,7 +21,7 @@ namespace TrafficTwin.Client
 
         public void InspectQueue()
         {
-            if(!regional || replay.controller!="regional" || replay.Current<0) return;
+            if(!regional || replay.Live || replay.controller!="regional" || replay.Current<0) return;
             if(rankedFrame!=replay.Current || SelectedSignal<0)
             {
                 ranking.Clear();
