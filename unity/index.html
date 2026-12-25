@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Drive through Kathmandu, simulated in Unity</title>
+<meta name="description" content="A Unity simulation of Kathmandu Valley in the browser: mapped streets, 3D buildings and live simulated traffic that you can fly over, follow or drive in. Simulated, not measured.">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700&family=Work+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="unity.css">
+</head>
+<body>
+<canvas id="unity" tabindex="0" aria-label="3D view of Kathmandu. Drag to look, scroll to move in and out, W A S D to move."></canvas>
+
+<main id="gate">
+  <div>
+    <h1>Kathmandu, driven</h1>
+    <p>Fly over the valley, follow a bus, or take a car into the traffic. The streets, buildings and hills come from open maps and satellite data. The physics runs in Unity, in this tab.</p>
+    <button id="start">Start the simulation</button>
+    <progress id="progress" max="1" value="0" hidden></progress>
+    <p id="status" role="status">Downloads about <span id="size">40</span> MB. Works best on a computer with a graphics card.</p>
+    <p id="part" hidden>The city centre is ready. Streets and buildings farther out are still being added.</p>
+    <p class="fine"><b>Simulated, not measured.</b> No live traffic feed exists for Kathmandu that this project could find.</p>
+  </div>
+</main>
+
+<section id="hud" hidden aria-label="Simulation controls">
+  <header>
+    <p id="where"><strong id="road">Kathmandu</strong><span id="info"></span></p>
+    <p id="gauge" hidden><strong id="kmh">0</strong> km/h</p>
+  </header>
+  <nav id="places" aria-label="Places"></nav>
+  <div id="bar">
+    <div id="acts">
+      <button id="drive">Drive a car</button>
+      <button id="bus">Follow a bus</button>
+      <button id="car">Follow a car</button>
+      <button id="free" hidden>Back to flying</button>
+    </div>
+    <label id="day"><span><output id="clock">--:--</output> in Kathmandu</span>
+      <input id="hour" type="range" min="0" max="1435" step="5" aria-label="Time of day in Kathmandu"></label>
+    <button id="now" hidden>Back to now</button>
+    <label id="sky">Weather <select id="weather"><option value="0">Clear</option><option value="1">Cloudy</option><option value="2">Rain</option><option value="3">Fog</option></select></label>
+    <button id="about" aria-expanded="false" aria-controls="notes">About this</button>
+  </div>
+  <p id="help">Drag to look, scroll to move in and out, W A S D to move, Q and E for height.</p>
+  <aside id="notes" hidden>
+    <h2>What is real here</h2>
+    <p><b>Mapped:</b> streets, building outlines, bridges, trees, pools and other objects from OpenStreetMap; ground from Copernicus GLO-30; image from Sentinel-2.</p>
+    <p><b>Assumed:</b> most building heights, fronts and colours, signal timings, and how much traffic there is. The view is a likeness, not a survey.</p>
+    <p><b>Traffic:</b> a car-following model in this tab steers about <span id="total">–</span> vehicles on the valley's main roads for the time of day shown. Unity gives those near you mass, tyres and suspension. The weather is your choice, not a report.</p>
+    <p>The research results come from SUMO, not from this page. Do not plan a trip with it.</p>
+    <p><a href="../live/">Traffic map</a>, <a href="https://github.com/Rameshwor34/Kathmandu-Traffic-Digital-Twin">code and research</a></p>
+    <p class="fine">Map data © OpenStreetMap contributors, ODbL. Contains modified Copernicus Sentinel data. Copernicus DEM © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA. Built by Rameshwor Poudel with Unity.</p>
+  </aside>
+</section>
+
+<div id="pads" hidden>
+  <div id="steer" aria-label="Steering"><i></i></div>
+  <div id="pedals"><button id="brake">Brake</button><button id="gas">Go</button></div>
+</div>
+<p id="notice" role="alert" hidden></p>
+<script type="module" src="unity.mjs"></script>
+</body>
+</html>
