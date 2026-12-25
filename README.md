@@ -6,6 +6,14 @@ A research-oriented, data-driven urban traffic digital twin for Kathmandu Valley
 
 > **Current study.** How far does the best signal controller on the four-junction Narayanhiti North corridor depend on assumed demand, driver behaviour, simulator rules and lane counts? All demand is synthetic and uncalibrated. See the [paper draft](research/paper/draft.pdf), [robustness results](research/results/robustness/) and [current state](docs/STATE.md).
 
+## Drive through Kathmandu in the browser
+
+[**Start the 3D simulation**](https://rameshwor34.github.io/Kathmandu-Traffic-Digital-Twin/unity/): the Unity city runs in a web page.
+Fly over the valley, follow a bus or a car, or drive a car among the traffic. The streets, building outlines, bridges and
+hills are mapped. Most building heights and fronts, and the amount of traffic, are assumed. The traffic is the live simulation
+described below, and Unity adds vehicle physics near the viewer. It needs WebGL 2 and downloads about 27 MB plus the city blocks that you
+visit. No research result uses it. See the [viewer guide](viewer/README.md#unity-in-the-browser).
+
 ## Live traffic simulation
 
 [**Watch it**](https://rameshwor34.github.io/Kathmandu-Traffic-Digital-Twin/live/): up to 10,000 simulated vehicles move on the valley's

@@ -689,3 +689,13 @@ this tuning sample and simulation horizon. See the [results](../research/results
   reduces this and does not remove it. Handovers can lose or duplicate vehicles, which U4 must test.
 - **Status 2026-12-25.** Unity moves vehicles within 180 m of the camera along SUMO's recorded routes. Nothing is sent back to
   SUMO yet, so the rest of the traffic does not react to them.
+
+## ADR 2026-12-25: Unity runs on the website
+
+- **Decision (owner).** The website shows the Unity simulation itself, not only the 2D map.
+- **Second project.** Only Unity 6000.7.0f1 has the Web module here, and opening the desktop project in it would convert it. So `unity/KTDT-Web`
+  tracks only its own sources, and `scripts/make_web_project.py` copies the shared ones and rewrites four physics names.
+- **Streaming.** The baked valley is 533 MB. The website holds a base pack and 224 blocks for the five municipalities plus 500 m, 96 MB in all.
+  Streets, buildings and objects are byte-identical to the desktop files (tested). Terrain heights, channels, land cover and the satellite image are reduced.
+- **Traffic.** The page uses the live browser model, because SUMO cannot run there. It is labelled as simulated and is not evidence.
+- **Limits.** The visitor's car affects the traffic behind it in its lane only. Pedestrians and crossing traffic ignore it.

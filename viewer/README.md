@@ -108,3 +108,22 @@ vehicles (12 in the exact t=300 frame + interpolation-union neighbours)
 and the screenshot renders ground/roads/vehicles (92.9% non-sky pixels).
 Limitation: full KMC pilot net (124.8 MB) is not web-exported — sample net
 only in v1 of the viewer.
+
+## Unity in the browser
+
+`viewer/unity/` is the page around the browser build of `unity/KTDT-Web`. On the website it sits beside `live/`, whose traffic model it uses.
+
+| File | What it does |
+|---|---|
+| `unity.mjs`, `index.html`, `unity.css` | Loads Unity, shows place, speed and time, sends commands (`Visit`, `Drive`, `Follow`, `Hour`, `Weather`) |
+| `traffic.mjs` | Worker that runs `live_model.mjs` and sends the vehicles within 900 m of the viewer once a second. A visitor's car joins the queue of its lane, so the traffic behind it brakes |
+| `city/*.ktc` (website only) | The baked valley in a base pack and 224 blocks of 960 m, cut by `scripts/bake_web_city.py`. Unity asks for a block when the viewer comes near |
+
+Rebuild it on Windows with Unity 6000.7.0f1 and its Web module. The desktop explorer stays on 2022.3.62f3.
+
+1. Bake the regional files as in [M20-M21](../docs/M20-M21.md#rebuild).
+2. `.\.venv\Scripts\python.exe scripts\bake_web_city.py` writes `unity/KTDT-Web/Pack` (about 96 MB).
+3. `.\.venv\Scripts\python.exe scripts\make_web_project.py` copies the shared Unity code.
+4. Open `unity/KTDT-Web` in 6000.7.0f1 and choose **KTDT > Build web version**. It writes `Site/unity/Build`.
+5. Put `viewer/unity/*` in `Site/unity`, the `.ktc` files in `Site/unity/city`, and `live/` from the website in `Site/live`. Then choose
+   **KTDT > Serve the site on this computer** and open http://localhost:8123/unity/.

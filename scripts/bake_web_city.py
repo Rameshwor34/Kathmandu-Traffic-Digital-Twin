@@ -178,12 +178,12 @@ def main(margin=500., out=ROOT / "unity/KTDT-Web/Pack"):
     for name, data in wanted.items():
         (out / name).write_bytes(data)
     stale = sorted(p.name for p in out.glob("*.ktc") if p.name not in wanted)
-    report = {"margin_m": margin, "blocks": len(blocks), "base_bytes": len(base),
+    report = {"margin_m": margin, "blocks": len(blocks), "published": sorted(blocks), "base_bytes": len(base),
               "block_bytes": sum(map(len, blocks.values())), "largest_block_bytes": max(map(len, blocks.values())),
               "source_sha256": {n: hashlib.sha256((valley / n).read_bytes()).hexdigest()
                                 for n in ("buildings.bin", "streets.bin", "details.bin", "objects.bin", "surface.bin")}}
     (out / "city.json").write_text(json.dumps(report, indent=1) + "\n")
-    print(json.dumps({k: v for k, v in report.items() if k != "source_sha256"}))
+    print(json.dumps({k: v for k, v in report.items() if k not in ("source_sha256", "published")}))
     if stale:
         print("left over from an earlier bake, do not publish:", stale)
 

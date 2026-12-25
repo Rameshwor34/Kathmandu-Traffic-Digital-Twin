@@ -20,6 +20,11 @@ Traffic research status through the M18 overload experiments
   low-regret choice in all three tiers (worst 1.2, 9.1 and 8.2 s) and has the lowest mean regret in all 27 cases.
 - Website: a [live page](https://rameshwor34.github.io/Kathmandu-Traffic-Digital-Twin/live/) simulates valley traffic at the Kathmandu clock.
   Simulated demand, no feed. Pages serves `codex/project-site`, so copy changed `viewer/live*` files there.
+- **Unity runs on the website** ([page](https://rameshwor34.github.io/Kathmandu-Traffic-Digital-Twin/unity/), [guide](../viewer/README.md#unity-in-the-browser),
+  [decision](DECISIONS.md#adr-2026-12-25-unity-runs-on-the-website)): the streamed city, live simulated traffic, a car to drive. Tested in Chrome on the
+  owner's laptop and in software rendering. Phones, and frame rate in a visible tab, are NOT VERIFIED. **Partly published:** 31 of 224 city blocks
+  (centre, Swayambhu, Boudha). The laptop's slow uplink holds the rest, which wait in `unity/KTDT-Web/Pack`.
+- The Windows app was rebuilt 2026-12-25 with the houses, objects and the car. The build succeeded, but the app has not been run since.
 - **Unity direction changed 2026-12-24 (owner):** Unity computes vehicle physics on top of SUMO. See the Unity track in PLAN. U1 is done and
   [vehicle physics](M20-M21.md#vehicle-physics) runs on the recorded regional traffic. Tracking still fails its limit at Narayanhiti, partly because
   SUMO's corners need more grip than tyres have. Use editor 2022.3.62f3. Version 6000.7 is installed too and would convert the project.

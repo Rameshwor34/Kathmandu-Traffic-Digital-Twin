@@ -117,7 +117,19 @@ $('start').onclick = () => {
   document.body.append(script);
 };
 
+/** Offer a place once most of the 960 m blocks around it are on the website. city.json lists those that are. */
+function covered(view, blocks) {
+  const [x, z] = view.split(' ').map(Number), column = Math.floor((x + 14463.94) / 960), row = Math.floor((14851.71 - z) / 960);
+  let near = 0;
+  for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) near += blocks.has((row + j) * 42 + column + i);
+  return near >= 6;
+}
+
+const city = await fetch('city/city.json').then(r => r.json()).catch(() => ({}));
+const blocks = new Set(city.published);
+$('part').hidden = !city.partial;
 for (const [name, view] of PLACES) {
+  if (blocks.size && !covered(view, blocks)) continue;
   const button = document.createElement('button');
   button.textContent = name;
   button.onclick = () => { tell('Visit', view); $('unity').focus(); };
