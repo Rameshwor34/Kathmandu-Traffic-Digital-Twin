@@ -3,6 +3,7 @@
 Traffic research status through the M18 overload experiments
 
 ## HEAD
+- [312 follow-up simulations](../research/results/robustness/information/follow.md) show different queue recovery after synthetic takeovers. The motorcycle comparison remains inconclusive. Field observation templates are ready.
 - [Information study](../research/results/robustness/information/) completed 15,552 simulations. The Kathmandu crossover is sensitive to teleports and does not transfer to either RESCO network. Field counts remain outstanding.
 - R3: [results](../research/results/robustness/r3/). Start-up lost time 1.66 s, so R3b was skipped.
   Missed detections move max-pressure's low-demand leads to actuated. Rankings hold at 0.5 s steps
@@ -32,9 +33,7 @@ Traffic research status through the M18 overload experiments
   SUMO's corners need more grip than tyres have. Use editor 2022.3.62f3. Version 6000.7 is installed too and would convert the project.
 - Unity draws [20,570 mapped objects and 888 bridge decks](M20-M21.md#mapped-objects-and-bridges), and traffic drives on the decks.
   [Houses](M20-M21.md#kathmandu-houses) take missing storeys from 12,087 similar mapped houses. Finishes are illustrative, for the picture only.
-- **Lead on counts for our own junctions (not read yet):** Nepali et al. 2024, JOCCE 10(1), three days of peak-hour volumes at Khanibibhag,
-  Keshar Mahal and Narayanhiti ([record](https://matjournals.net/engineering/index.php/JOCCE/article/view/101), subscription). Get it legally, then decide with
-  the owner how a published table may be used. No open downloadable count set for Kathmandu was found on 2026-12-25.
+- [Local count evidence](../research/results/robustness/information/fieldwork.md) reviewed from the public text of Nepali et al. (2024). Site direction labels and the full movement table remain unresolved.
 - `scripts/approach_survey.py` turns a filled [approach sheet](corridor-approaches.csv) into a rebuilt network. No survey data yet.
 - [Published evidence](../research/evidence/README.md): modelled junction capacity is 0.49 to 1.53 times what Kathmandu
   measurements imply, because OSM lanes and widths disagree. Still no counts for our junctions.

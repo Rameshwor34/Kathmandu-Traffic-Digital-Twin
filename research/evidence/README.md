@@ -13,7 +13,7 @@ count for our junctions.** Those are still missing.
 | [JICA (2012)](https://openjicareport.jica.go.jp/pdf/12082459_01.pdf), Table 4.3.2 | Average pavement width and approximate lane count of whole roads: Durbar Marg 15.37 m and 4 lanes, Chabahil to Narayanhiti Path 7.75 m and 1.5 to 4 lanes, Narayanhiti Path to Uttar Dhoka 8.56 m and 2 lanes | Lane-count check below |
 | [Photo of Durbar Marg by Kp217c](https://commons.wikimedia.org/wiki/File:Narayanhiti_Museum_%28Former_Royal_Palace%29_as_seen_from_from_Durbar_Marg.jpg), Wikimedia Commons, CC BY-SA 4.0, dated 1 November 2015 | One dashed lane line on the northbound side, west of the median, so at least two marked lanes. The left edge of the road is cropped | Lane-count check below. Only linked, not copied |
 | Bajracharya and Dhungel (2023), already cited | Counts, geometry and phase times at **Keshar Mahal and Durbar Marg**. The paper prints only cycle lengths and results | Data request drafted for the owner to send |
-| [Nepali, Bohara, Lama and Thapa (2024)](https://doi.org/10.46610/JOCCE.2024.v010i01.003), JOCCE 10(1), 22-31 | Three days of peak-hour volumes and geometry at **Kesharmahal and Narayanhiti**. Abstract says both run over capacity | Subscription only, abstract read. Get it through a library |
+| [Nepali, Bohara, Lama and Thapa (2024)](https://doi.org/10.46610/JOCCE.2024.v010i01.003), JOCCE 10(1), 22-31 | Three days of peak-hour volumes and geometry at **Kesharmahal and Narayanhiti**. Abstract says both run over capacity | [Public text reviewed](../results/robustness/information/fieldwork.md). Need direction and movement data before calibration |
 
 ## Capacity check
 

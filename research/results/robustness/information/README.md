@@ -54,6 +54,8 @@ Actuation wins all 48 external grid cells. At 50% missed, repair saves 0.17 and 
 
 ## Three smaller tests
 
+**[Follow-up on 24 additional seeds](follow.md)** covers 312 simulations, randomized takeovers and gaps between green phases. The pilot below is retained for comparison.
+
 [Probe records](probes.csv) cover six paired seeds at 2,500 veh/h, medium uncertainty, draw 0. Treat all three as diagnostics. There were 227 teleports.
 
 * **Motorcycles.** Hide the same rounded 10% of vehicles randomly or exclusively among motorcycles. Relative to complete max-pressure sensing, delay changes by +6.07 and −2.43 s/vehicle. Inverse inclusion weighting gives −2.22. At junction 31151322 the two main greens average 289.5/1265.3 seconds under random loss and 308/1232 under motorcycle loss in the 1,800-second window. Both retain service in every run. Exclude the clearance state rrrGrrrrrr. Check actual class-specific detection with independently labelled, permitted short observations before estimating bias.
@@ -66,7 +68,7 @@ Actuation wins all 48 external grid cells. At 50% missed, repair saves 0.17 and 
 
 [Field plan](fieldwork.md) · [Keshar Mahal study](https://zenodo.org/records/5113130) · [Nepali et al.](https://doi.org/10.46610/JOCCE.2024.v010i01.003)
 
-The historical Keshar Mahal count reports 12,869 vehicles from 17:00 to 18:00, including 6,922 motorcycles. It cannot determine corridor boundary demand. The Nepali et al. full text and [UTD19](https://utd19.ethz.ch/) were unavailable for this analysis.
+The historical Keshar Mahal count reports 12,869 vehicles from 17:00 to 18:00, including 6,922 motorcycles. It cannot determine corridor boundary demand. See the [published count comparison](fieldwork.md) for the time overlap and unresolved approach labels in Nepali et al.
 
 ## A separate departure forecasting check
 

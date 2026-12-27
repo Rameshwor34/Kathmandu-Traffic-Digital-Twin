@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import random
 import sys
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
@@ -19,7 +20,41 @@ from traffic_twin.robustness import batch, settings
 
 TARGET = "31151322"
 START, END = 900, 1500
+MAIN_STATES = ("GGgGrrrrrr", "rrrGGgGGgg")
 OUT = m.R2.parent / "information"
+
+
+def schedule(seed):
+    """Shared across policies. Leave at least ten minutes to observe recovery."""
+    rng = random.Random(8319000 + seed)
+    start = rng.randint(720, 1080)
+    return start, start + rng.randint(300, 720)
+
+
+def recovery_after(a, b, end, window):
+    """Index zero is second 1. Compare the first window after handback at end."""
+    if len(a) != len(b) or len(a) < 2400 or not (0 < window <= 2400 - end):
+        raise ValueError("incomplete follow-up")
+
+    def means(x):
+        acc = np.cumsum([0, *x[end:2400]])
+        return (acc[window:] - acc[:-window]) / window
+
+    ref = means(a)
+    hits = np.flatnonzero(means(b) <= ref + np.maximum(0.05 * ref, 2))
+    return int(hits[0]) if hits.size else "censored"
+
+
+def service(states):
+    """Longest observed absence of each full green, including clipped ends."""
+    if len(states) != 1800 or not set(MAIN_STATES).intersection(states):
+        raise ValueError("unexpected phase trace")
+    result = {}
+    for label, green in zip(("a", "b"), MAIN_STATES):
+        times = [i for i, state in enumerate(states) if state == green]
+        result[label + "_green_s"] = len(times)
+        result[label + "_gap_s"] = int(np.diff([-1, *times, len(states)]).max() - 1)
+    return result
 
 
 def select_hidden(vehicles, seed, mode, count=None):
@@ -54,6 +89,8 @@ class Monitor:
         self.classes, self.oracle = vehicle_classes, oracle
         self.q, self.stage_counts, self.storage = [], Counter(), []
         self.decisions = 0
+        self.begin, self.end = START, END
+        self.states = []
         self.weights = {}
         if mode == "corrected":
             for group in strata:
@@ -102,7 +139,7 @@ class Monitor:
 
             def choose(conn, driver):
                 if driver.signal == TARGET:
-                    if self.mode == "override" and START <= self.now < END:
+                    if self.mode == "override" and self.begin <= self.now < self.end:
                         if driver.green_s >= 25:
                             driver.request((driver.stage + 1) % len(driver.stages))
                         return
@@ -132,9 +169,13 @@ class Monitor:
 
     def step(self, conn, time_s):
         self.now = int(time_s)
+        if time_s != len(self.q) + 1:
+            raise ValueError("expected one-second steps from second 1")
         light = conn.trafficlight
         state = light.getRedYellowGreenState(TARGET)
         self.q.append(sum(conn.edge.getLastStepHaltingNumber(e) for e in self.edges))
+        if 600 < self.now <= 2400:
+            self.states.append(state)
         if 600 < self.now <= 2400 and "y" not in state and "G" in state:
             self.stage_counts[state] += 1
         if self.mode == "base" and not self.native and hasattr(self.ctrl, "pressures"):
@@ -150,11 +191,15 @@ class Monitor:
                     )
                 }
             )
-        if self.mode == "override" and self.native and self.now in (START, END):
+        if (
+            self.mode == "override"
+            and self.native
+            and self.now in (self.begin, self.end)
+        ):
             # Preserve phase and time to next change at both hand-offs.
             phase = light.getPhase(TARGET)
             left = max(1, light.getNextSwitch(TARGET) - time_s)
-            if self.now == START:
+            if self.now == self.begin:
                 old = next(
                     x
                     for x in light.getAllProgramLogics(TARGET)
@@ -181,7 +226,8 @@ def probe(row):
     family = row["arm"].removesuffix("_nominal")
     seed = int(row["seed"])
     key = row["pattern"], 2500, seed
-    path = batch.CACHE / "r2/medium" / f"{key[0]}_02500/d00/seed_{seed}.rou.xml"
+    draw = int(row["draw"])
+    path = batch.CACHE / "r2/medium" / f"{key[0]}_02500/d{draw:02d}/seed_{seed}.rou.xml"
     if batch.sha(path) != row["routes_sha256"]:
         raise ValueError("different demand")
     base = batch.make_job(
@@ -202,9 +248,12 @@ def probe(row):
     modes = ["base", "override"]
     if family == "max_pressure":
         modes += ["random", "motorcycle", "corrected", "gate"]
-    matched = row.get("matched", False)
+    follow = row.get("follow", False)
+    matched = row.get("matched", False) or follow
     strata = [scored, classes.keys() - scored] if matched else [set(classes)]
-    if matched:
+    if follow:
+        modes = [mode for mode in modes if mode != "gate"]
+    elif matched:
         modes = ["base", "random", "motorcycle", "corrected"]
     for mode in modes:
         hidden = set()
@@ -232,6 +281,8 @@ def probe(row):
                 reference.storage if reference else [],
                 strata,
             )
+            if follow:
+                monitor.begin, monitor.end = schedule(seed)
             return monitor
 
         monitor = None
@@ -242,7 +293,7 @@ def probe(row):
                     base,
                     folder=str(
                         batch.CACHE
-                        / ("matched" if matched else "probe")
+                        / ("follow" if follow else "matched" if matched else "probe")
                         / str(seed)
                         / family
                         / mode
@@ -287,24 +338,65 @@ def probe(row):
                 },
             )
         )
+        if follow:
+            extra = dict(
+                draw=draw,
+                **service(monitor.states),
+                begin_s="",
+                end_s="",
+                recovery_180_s="",
+                excess_600_veh_s="",
+                p95_delay_s=result["p95_delay_s"],
+            )
+            if mode == "override":
+                begin, end = monitor.begin, monitor.end
+                if (
+                    reference.q[:begin] != monitor.q[:begin]
+                    or reference.states[: begin - 600] != monitor.states[: begin - 600]
+                ):
+                    raise ValueError("trajectories diverged before takeover")
+                extra.update(
+                    begin_s=begin,
+                    end_s=end,
+                    recovery_s=recovery_after(reference.q, monitor.q, end, 60),
+                    recovery_180_s=recovery_after(reference.q, monitor.q, end, 180),
+                    excess_600_veh_s=sum(monitor.q[end : end + 600])
+                    - sum(reference.q[end : end + 600]),
+                )
+            output[-1].update(extra)
     return output
 
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--workers", type=int, default=3)
-    p.add_argument("--matched", action="store_true")
+    group = p.add_mutually_exclusive_group()
+    group.add_argument("--matched", action="store_true")
+    group.add_argument("--follow", action="store_true")
     args = p.parse_args()
     rows = [
         r
         for r in m.read(m.R2 / "runs_medium.csv")
-        if r["arm"] in m.ARMS and int(r["draw"]) == 0 and int(r["level_veh_h"]) == 2500
+        if r["arm"] in m.ARMS
+        and int(r["draw"]) in (range(1, 5) if args.follow else (0,))
+        and int(r["level_veh_h"]) == 2500
     ]
+    if args.follow:
+        if len(rows) != 120:
+            raise ValueError("incomplete design")
+        rows = [dict(r, follow=True) for r in rows]
     if args.matched:
         rows = [dict(r, matched=True) for r in rows if r["arm"] == "max_pressure"]
     with ProcessPoolExecutor(args.workers) as pool:
         runs = [r for group in pool.map(probe, rows) for r in group]
-    (OUT / ("matched.csv" if args.matched else "probes.csv")).write_text(
-        m.text(runs), encoding="utf8", newline="\n"
-    )
+    (
+        OUT
+        / (
+            "follow.csv"
+            if args.follow
+            else "matched.csv"
+            if args.matched
+            else "probes.csv"
+        )
+    ).write_text(m.text(runs), encoding="utf8", newline="\n")
     print(len(runs), "finished")
