@@ -3,6 +3,7 @@
 Traffic research status through the M18 overload experiments
 
 ## HEAD
+- [UTD19](../research/results/robustness/information/utd19.md) verified 134,380,371 records across 39 measurement labels. The strict benchmark retained 15 cities. This tests detector forecasting only.
 - [312 follow-up simulations](../research/results/robustness/information/follow.md) show different queue recovery after synthetic takeovers. The motorcycle comparison remains inconclusive. Field observation templates are ready.
 - [Information study](../research/results/robustness/information/) completed 15,552 simulations. The Kathmandu crossover is sensitive to teleports and does not transfer to either RESCO network. Field counts remain outstanding.
 - R3: [results](../research/results/robustness/r3/). Start-up lost time 1.66 s, so R3b was skipped.

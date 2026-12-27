@@ -70,6 +70,10 @@ Actuation wins all 48 external grid cells. At 50% missed, repair saves 0.17 and 
 
 The historical Keshar Mahal count reports 12,869 vehicles from 17:00 to 18:00, including 6,922 motorcycles. It cannot determine corridor boundary demand. See the [published count comparison](fieldwork.md) for the time overlap and unresolved approach labels in Nepali et al.
 
+## Real detector observations
+
+[UTD19 audit and benchmark](utd19.md) covers the verified ETH release. Repeating the previous quarter hour gave lower average error than the adjusted time-of-day profile. UTD19 detector quality flags cannot measure individual missed vehicles.
+
 ## A separate departure forecasting check
 
 [Daily audit](daily.csv) · [Held-out scores](forecast.json) · [Xuancheng data](https://doi.org/10.6084/m9.figshare.29925824) · [Data paper](https://doi.org/10.1038/s41597-026-06892-2)

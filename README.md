@@ -8,7 +8,7 @@ A research-oriented, data-driven urban traffic digital twin for Kathmandu Valley
 
 ## Would better forecasts or better detectors save more time?
 
-The [research note and reproducible results](research/results/robustness/information/) compare forecast-based timing with vehicle detection, test two external networks and examine motorcycle undercounting and officer interventions. The 15,552-run extension and [312 follow-up runs](research/results/robustness/information/follow.md) use synthetic Kathmandu demand. The note also reports a separate seven-day forecasting test on Xuancheng departures.
+The [research note and reproducible results](research/results/robustness/information/) compare forecast-based timing with vehicle detection, test two external networks and examine motorcycle undercounting and officer interventions. The 15,552-run extension and [312 follow-up runs](research/results/robustness/information/follow.md) use synthetic Kathmandu demand. The note also reports a seven-day test on Xuancheng departures and a [UTD19 forecast audit](research/results/robustness/information/utd19.md) with 567,201 held-out detector windows.
 
 ## Drive through Kathmandu in the browser
 

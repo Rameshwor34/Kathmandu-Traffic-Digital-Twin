@@ -116,7 +116,7 @@ def test_corridor_field_sites_against_sumolib() -> None:
 def test_invalid_crs_raises_clear_error() -> None:
     from pyproj.exceptions import CRSError
 
-    import traffic_twin.coords as coords
+    from traffic_twin import coords
 
     with pytest.raises((CoordsError, CRSError)):
         coords._transformer("not-a-crs", "EPSG:32645")
