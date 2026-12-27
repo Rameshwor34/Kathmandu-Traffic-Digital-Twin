@@ -6,6 +6,10 @@ A research-oriented, data-driven urban traffic digital twin for Kathmandu Valley
 
 > **Current study.** How far does the best signal controller on the four-junction Narayanhiti North corridor depend on assumed demand, driver behaviour, simulator rules and lane counts? All demand is synthetic and uncalibrated. See the [paper draft](research/paper/draft.pdf), [robustness results](research/results/robustness/) and [current state](docs/STATE.md).
 
+## Would better forecasts or better detectors save more time?
+
+The [research note and reproducible results](research/results/robustness/information/) compare forecast-based timing with vehicle detection, test two external networks and examine motorcycle undercounting and officer interventions. The 15,552-run extension uses synthetic Kathmandu demand. The note also reports a separate seven-day forecasting test on Xuancheng departures.
+
 ## Drive through Kathmandu in the browser
 
 [**Start the 3D simulation**](https://rameshwor34.github.io/Kathmandu-Traffic-Digital-Twin/unity/): the Unity city runs in a web page.

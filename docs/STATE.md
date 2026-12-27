@@ -3,6 +3,7 @@
 Traffic research status through the M18 overload experiments
 
 ## HEAD
+- [Information study](../research/results/robustness/information/) completed 15,552 simulations. The Kathmandu crossover is sensitive to teleports and does not transfer to either RESCO network. Field counts remain outstanding.
 - R3: [results](../research/results/robustness/r3/). Start-up lost time 1.66 s, so R3b was skipped.
   Missed detections move max-pressure's low-demand leads to actuated. Rankings hold at 0.5 s steps
   (one of nine leaders changes, delay falls 9 to 47%) and with 3.0 to 3.5 m lanes (two change).
