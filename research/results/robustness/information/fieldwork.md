@@ -10,6 +10,15 @@ Provisional date Tuesday 12 January 2027, pending site access, holiday and weath
 
 ## Align the site before comparing published counts
 
+Use these links to identify the modelled junctions. They point to network centres, not observation positions. Confirm the legs at the site. The local SUMO coordinates include a translation of −326888.94 m east and −3053273.29 m north from UTM zone 45N. Subtract the translation before using the repository’s projected-to-geographic conversion.
+
+| Modelled junction | Local x, y (m) | Approximate latitude, longitude | Inbound legs |
+|---|---:|---|---|
+| Narayanhiti Path / Hattisar Sadak | 7672.90, 13338.39 | [27.713670, 85.321945](https://www.openstreetmap.org/?mlat=27.713670&mlon=85.321945#map=19/27.713670/85.321945) | E, S, W |
+| Keshar Mahal | 7026.96, 13345.09 | [27.713651, 85.315395](https://www.openstreetmap.org/?mlat=27.713651&mlon=85.315395#map=19/27.713651/85.315395) | E, N, S, W |
+
+Network geometry © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). The coordinate test checks conversions, not present-day lane use.
+
 [Nepali et al. (2024), pp. 25–29](https://www.researchgate.net/publication/378204692_Assessment_of_Traffic_Characteristics_at_Major_Urban_Road_Intersection_of_Kathmandu_Valley_A_Case_Study_of_Khanivivag_Kesarmahal_and_Narayanhiti_Intersections) · [Journal record](https://doi.org/10.46610/JOCCE.2024.v010i01.003)
 
 The authors describe three days of camera counts in quarter-hour bins. Compare only 09:30–10:00 and 16:30–17:30 NPT with the current sessions. Keep the remaining field bins for local analysis. The authors discuss police direction. Record actual control during each visit.

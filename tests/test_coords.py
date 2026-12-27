@@ -94,12 +94,23 @@ def test_supported_inputs_return_floats() -> None:
     assert isinstance(lat, float)
 
 
-def test_sumolib_cross_check_skipped_when_sumo_absent() -> None:
-    try:
-        import sumolib  # noqa: F401
-    except ImportError:
-        pytest.skip("sumolib unavailable: SUMO is not installed on this machine")
-    pytest.skip("sumolib present but cross-check vector not yet wired")
+def test_corridor_field_sites_against_sumolib() -> None:
+    """S6 uses a local offset. The coordinate helpers return unshifted UTM."""
+    sumolib = pytest.importorskip("sumolib")
+    network = sumolib.net.Net()
+    network.setLocation(
+        "-326888.94,-3053273.29", "6584.52,12923.46,8590.48,13858.99",
+        "85.245103,27.593120,85.481771,27.776612",
+        "+proj=utm +zone=45 +ellps=WGS84 +datum=WGS84 +units=m +no_defs",
+    )
+    dx, dy = network.getLocationOffset()
+    # Junction centres from the frozen S6 network, independent of the local asset cache.
+    for x, y in ((7672.90, 13338.39), (7026.96, 13345.09)):
+        lon, lat = network.convertXY2LonLat(x, y)
+        east, north = lonlat_to_sumo(lon, lat)
+        assert math.hypot(east + dx - x, north + dy - y) < 0.01
+        back = sumo_to_lonlat(x - dx, y - dy)
+        assert math.dist(network.convertLonLat2XY(*back), (x, y)) < 0.01
 
 
 def test_invalid_crs_raises_clear_error() -> None:
