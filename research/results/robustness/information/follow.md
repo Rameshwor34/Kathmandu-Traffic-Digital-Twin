@@ -51,4 +51,4 @@ python scripts/analyse_follow.py --check
 python -m pytest tests/test_robustness/test_follow.py
 ~~~
 
-The upstream gate remains stopped. Its original untreated trace had no qualifying blockages. These follow-ups do not reopen the general crossover claim.
+The [subsequent audit](decision_audit.md) measures individual red waits in these same max-pressure runs. It explains why the original gate could never act and why the corrected rule stopped after a separate 162-pair check. These follow-ups do not reopen the general crossover claim.

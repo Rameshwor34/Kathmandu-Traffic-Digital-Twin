@@ -1,5 +1,7 @@
 # When does knowing demand change the signal decision?
 
+[Working supplement](../../../paper/information.pdf) · [Map uncertainty, stopped-on-red waits and the corrected gate](decision_audit.md) · [Evidence ledger](../../../paper/information_claims.csv)
+
 On this four-junction simulation, a forecast can improve a timed plan substantially while still leaving it slower than a working actuated signal. This distinction matters for deciding what to measure next. All Kathmandu demand here is synthetic. No field effectiveness or financial return is estimated.
 
 ## Reproducing the starting point
@@ -60,7 +62,7 @@ Actuation wins all 48 external grid cells. At 50% missed, repair saves 0.17 and 
 
 * **Motorcycles.** Hide the same rounded 10% of vehicles randomly or exclusively among motorcycles. Relative to complete max-pressure sensing, delay changes by +6.07 and −2.43 s/vehicle. Inverse inclusion weighting gives −2.22. At junction 31151322 the two main greens average 289.5/1265.3 seconds under random loss and 308/1232 under motorcycle loss in the 1,800-second window. Both retain service in every run. Exclude the clearance state rrrGrrrrrr. Check actual class-specific detection with independently labelled, permitted short observations before estimating bias.
 * **Officer intervention.** A 25-second green surrogate takes over from second 900 through 1499. Recovery starts at the first full minute after handoff whose mean queue is no more than the matched control plus the larger of two vehicles and 5%. Five of 30 overrides remain censored by second 2400. Immediate recovery on this metric can coexist with accumulated delay. Observe two junctions for an hour each before fitting start and duration distributions.
-* **Upstream gate.** Use a five-minute lookahead into an untreated replay. A stopped vehicle within 7.5 m of the start of a receiving edge marks blockage. No qualifying event occurred and no gate action fired. Stop this configuration. Zero gain here leaves performance during actual spillback unknown.
+* **Upstream gate.** The six pilot traces had no qualifying events. The stage audit also found the original gate had no feasible action. A [corrected inflow limit](decision_audit.md) initially saved 3.61 s/vehicle but lost 0.22 on 162 further pairs. Stop this rule under the two-second screen.
 
 [Matched follow-up](matched.csv) repeats the motorcycle comparison with the same rounded 10% loss both across all scheduled vehicles and within departures from second 600 to before 2400. The initial masks matched the total only. Reweight separately inside and outside the window. Across six seeds the mean changes are +5.53 seconds for random loss, +2.83 for motorcycle loss and −2.36 with correction. The motorcycle versus random difference changes sign across seeds. These 24 runs include 42 teleports.
 

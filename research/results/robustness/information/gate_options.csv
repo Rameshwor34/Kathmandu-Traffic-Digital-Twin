@@ -1,0 +1,9 @@
+signal,blocked,stages,available,n_available,switch_possible
+296319783,-196281733#1,GGGggrrrrGGggrrrrr|rrrGGrrrrrrGGrrrrr|rrrrrGGggrrrrGGGgg|rrrrrrrGGrrrrrrrGG,,0,0
+31151322,-753805280#3,rrrGGgGGgg|GGgGrrrrrr,,0,0
+31151322,28598634,rrrGGgGGgg|GGgGrrrrrr,,0,0
+31151322,-753805280#3|28598634,rrrGGgGGgg|GGgGrrrrrr,,0,0
+313286659,4840283#0,rrrrGGggrrrGGgg|GGggGrrrGggrrrr|rrGGrrrrrGGrrrr,,0,0
+durbar_marg,-4840283#1,rrrrrrrrgGGGGGggrrrrrGGGgg|rrrrrrrrrrrrrrGGrrrrrrrrGG|GGGGGGggrrrrrrrrGGgggrrrrr|rrrrrrGGrrrrrrrrrrGGGrrrrr,,0,0
+durbar_marg,165226102#1,rrrrrrrrgGGGGGggrrrrrGGGgg|rrrrrrrrrrrrrrGGrrrrrrrrGG|GGGGGGggrrrrrrrrGGgggrrrrr|rrrrrrGGrrrrrrrrrrGGGrrrrr,,0,0
+durbar_marg,-4840283#1|165226102#1,rrrrrrrrgGGGGGggrrrrrGGGgg|rrrrrrrrrrrrrrGGrrrrrrrrGG|GGGGGGggrrrrrrrrGGgggrrrrr|rrrrrrGGrrrrrrrrrrGGGrrrrr,,0,0

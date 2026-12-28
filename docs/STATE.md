@@ -3,6 +3,7 @@
 Traffic research status through the M18 overload experiments
 
 ## HEAD
+- [Working supplement](../research/paper/information.pdf) and [decision audit](../research/results/robustness/information/decision_audit.md) cover the matched two-map analysis, 120 instrumented replays and the corrected inflow gate. Its initial +3.61 s/vehicle fell to −0.22 on 162 held-out pairs. Stop this rule. Twelve native RESCO runs measure warning exposure only. The original draft and supplement await final methods and manuscript review.
 - [UTD19](../research/results/robustness/information/utd19.md) verified 134,380,371 records across 39 measurement labels. The strict benchmark retained 15 cities. This tests detector forecasting only.
 - [312 follow-up simulations](../research/results/robustness/information/follow.md) show different queue recovery after synthetic takeovers. The motorcycle comparison remains inconclusive. Field observation templates are ready.
 - [Information study](../research/results/robustness/information/) completed 15,552 simulations. The Kathmandu crossover is sensitive to teleports and does not transfer to either RESCO network. Field counts remain outstanding.

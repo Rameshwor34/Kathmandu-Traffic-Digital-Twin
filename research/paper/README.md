@@ -2,6 +2,14 @@
 
 [Read the seven-page draft](draft.pdf) · [LaTeX source](draft.tex) · [Evidence ledger](claims.csv)
 
+### Decision study supplement
+
+[Read the four-page working supplement](information.pdf) · [Source](information.tex) · [18 evidence records](information_claims.csv) · [Methods and stopping decisions](../results/robustness/information/decision_audit.md)
+
+The supplement is an exploratory extension. The original draft and its primary research question remain separate. The new comparisons do not support a general purchasing rule. The gate correction failed its two-second screen on held-out traffic. The motorcycle and officer tests need independent observations.
+
+From the repository root run `python scripts/review_information.py` to recompute the linked summaries and verify the claim identifiers. Run `pdflatex -halt-on-error information.tex` from this directory to rebuild. The check uses the committed tables. The source comments link results to records I01 through I18. An independent scientific review is still pending.
+
 The draft uses [S8 controller comparisons](../results/s8/),
 [S9 teleport replays and sensitivity estimates](../results/s9/), and the preregistered
 [R1 retuning](../results/robustness/r1/) and [R2 demand uncertainty](../results/robustness/r2/) studies. All demand is synthetic.
@@ -9,6 +17,8 @@ The field survey and external peer review are pending. The sections below
 preserve the original planning notes.
 
 ## Numerical review
+
+Evidence hashes refer to repository content with LF line endings. The check normalizes CRLF in Python source and the supplement's text tables. It preserves the original byte checks for simulation manifests, route files and raw data.
 
 After reproducing S8 and S9, run `python scripts/review_s9.py` from the repository
 root. This second implementation enumerates sign combinations for exact tests,
@@ -35,7 +45,7 @@ run tables without the analysis modules, then checks the ledger values and file 
 | Gap | Why a reviewer would raise it | Status |
 |---|---|---|
 | No observed counts or signal timings | Priors and nominal demand are assumed | Needs field sessions (R4) |
-| One corridor | Rankings may not transfer | Second network not started. A change of study area needs approval |
+| One corridor | Rankings may not transfer | The supplement tests timing versus actuation on two single-signal RESCO sites and warning exposure on two multi-signal sites. Replication of the full five-family study remains open. |
 | Step length | Halving it cuts delay by 9 to 47% | Done: one of nine leaders changes ([R3e](../results/robustness/r3/)). Only one alternative step was tested |
 | Lane counts and widths | Junction capacity is 0.49 to 1.53 times the [measured relation](../evidence/README.md) | Tested (R3g, R3j to R3m). On lanes read from satellite imagery actuated control leads all nine cases. It is also the low-regret choice there in all three uncertainty tiers. A copy matched to discharge first favoured max-pressure, which did not survive wider tuning. **A site survey must settle this before submission** |
 | Lane-based motorcycles | 45% assumed share. Two attempts failed: gridlock (cause found), then a few collisions | A third needs a tolerance fixed in advance |

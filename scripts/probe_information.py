@@ -83,6 +83,19 @@ def recovery(base, intervention):
     return "censored"
 
 
+def gate_options(stages, links, blocked):
+    """Full stages with no protected or permissive movement into blocked exits."""
+    if any(len(s) != len(links) for s in stages):
+        raise ValueError("unmatched stage and movement counts")
+    return [
+        i
+        for i, state in enumerate(stages)
+        if not any(
+            c in "gG" and link.to_edge in blocked for c, link in zip(state, links)
+        )
+    ]
+
+
 class Monitor:
     def __init__(self, control, mode, hidden, vehicle_classes, oracle, strata):
         self.ctrl, self.mode, self.hidden = control, mode, hidden
@@ -147,22 +160,11 @@ class Monitor:
                         # Oracle observes entry-blocking queues in the untreated replay only.
                         blocked = self.oracle[self.now + 299]
 
-                        def feeds(state):
-                            return any(
-                                c in "gG" and link.to_edge in blocked
-                                for c, link in zip(state, self.links)
-                            )
-
-                        if blocked and feeds(driver.stages[driver.stage]):
-                            options = [
-                                i
-                                for i, state in enumerate(driver.stages)
-                                if not feeds(state)
-                            ]
-                            if options:
-                                driver.request(options[0])
-                                self.decisions += 1
-                                return
+                        options = gate_options(driver.stages, self.links, blocked)
+                        if blocked and options and driver.stage not in options:
+                            driver.request(options[0])
+                            self.decisions += 1
+                            return
                 decide(conn, driver)
 
             self.ctrl.decide = choose
@@ -220,7 +222,7 @@ class Monitor:
         self.ctrl.step(conn, time_s)
 
 
-def probe(row):
+def probe(row, monitor_class=Monitor, cache_name=None, gate_only=False):
     study = batch.load_study("r1")
     chosen = json.loads((m.R2.parent / "r1/selection.json").read_text())["families"]
     family = row["arm"].removesuffix("_nominal")
@@ -251,7 +253,11 @@ def probe(row):
     follow = row.get("follow", False)
     matched = row.get("matched", False) or follow
     strata = [scored, classes.keys() - scored] if matched else [set(classes)]
-    if follow:
+    if gate_only:
+        if family != "max_pressure" or follow or matched:
+            raise ValueError("expected a dedicated pressure-gate replay")
+        modes = ["base", "gate"]
+    elif follow:
         modes = [mode for mode in modes if mode != "gate"]
     elif matched:
         modes = ["base", "random", "motorcycle", "corrected"]
@@ -273,7 +279,7 @@ def probe(row):
             *args, original=original, mode=mode, hidden=hidden, reference=reference
         ):
             nonlocal monitor
-            monitor = Monitor(
+            monitor = monitor_class(
                 original(*args),
                 mode,
                 hidden,
@@ -293,7 +299,16 @@ def probe(row):
                     base,
                     folder=str(
                         batch.CACHE
-                        / ("follow" if follow else "matched" if matched else "probe")
+                        / (
+                            cache_name
+                            or (
+                                "follow"
+                                if follow
+                                else "matched"
+                                if matched
+                                else "probe"
+                            )
+                        )
                         / str(seed)
                         / family
                         / mode
@@ -364,6 +379,8 @@ def probe(row):
                     - sum(reference.q[end : end + 600]),
                 )
             output[-1].update(extra)
+        if hasattr(monitor, "diagnostics"):
+            output[-1].update(monitor.diagnostics())
     return output
 
 
