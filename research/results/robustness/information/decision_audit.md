@@ -1,6 +1,6 @@
 # When can the signal act on a warning?
 
-[Four-page working supplement](../../../paper/information.pdf) · [Evidence ledger](../../../paper/information_claims.csv) · [Full comparison](README.md) · [Earlier follow-up](follow.md)
+[Five-page working supplement](../../../paper/information.pdf) · [Evidence ledger](../../../paper/information_claims.csv) · [Full comparison](README.md) · [Earlier follow-up](follow.md)
 
 **Stop the five-minute gate in its current form.** The first working version looked promising at +3.61 seconds saved per vehicle. A single exceptional run drove the result. On the remaining 162 pairs the average saving was −0.22 seconds, below the two-second screen. All Kathmandu demand is synthetic. These are post hoc diagnostics on existing demand files.
 
@@ -28,7 +28,9 @@ For each existing stage sum the controller's movement weight times the current c
 | Mean after omitting the largest benefit | −1.08 | −1.59 |
 | Pairs free of teleports, mean saving | 12, −1.06 | 75, +0.58 |
 | Teleports, baseline → gate | 41 → 37 | 303 → 313 |
-| Unfinished, baseline → gate | 792 → 802 | 3,476 → 3,834 |
+| Still travelling, baseline → gate | 792 → 802 | 3,476 → 3,834 |
+
+On the frozen-rule check a further 1,758 versus 1,893 trips never entered. [Total incomplete](../../../paper/review/completion.csv) rose from 5,234 to 5,727 out of 199,701 scheduled trips per arm. Weighting by cohort gives −0.78 s saved.
 
 Saving is baseline minus gated delay. We resampled draws 5,000 times within each of three patterns, keeping both replicates together. The best first-sample pair saved 111.59 s/vehicle. The omission and teleport diagnostics select different populations. The frozen rule check excludes draw 0 and the first corrected sample. Those routes had been used in R2, so this is a held-out intervention check within one simulation design. The stopping decision uses the mean. The interval includes both meaningful benefits and losses. No noisy-gate tuning or external efficacy claim follows.
 
@@ -47,7 +49,7 @@ A spell follows a vehicle at less than 0.1 m/s with red on the same controlled c
 | Motorcycle-only loss | 114 | 0 |
 | Motorcycle loss with weighting | 72 | 0 |
 
-The 120-second cutoff is descriptive. For motorcycle-only minus random loss, the change in the longest continuous stopped-on-red spell per run was +13.54 seconds [−8.17, +33.79] for southern movements and +0.21 [−2.17, +2.67] for east–west movements. Use the same resampling method as above. Long southern waits also occur with perfect detection. The comparison cannot establish starvation caused by the mask. Independent class labels are needed.
+See the [manuscript review](../../../paper/review/) for the model-selection, exposure and weighting checks. The 120-second cutoff is descriptive. For motorcycle-only minus random loss, the change in the longest continuous stopped-on-red spell per run was +13.54 seconds [−8.17, +33.79] for southern movements and +0.21 [−2.17, +2.67] for east–west movements. Use the same resampling method as above. Long southern waits also occur with perfect detection. The comparison cannot establish starvation caused by the mask. Independent class labels are needed.
 
 ## How much is a lane-model label worth?
 

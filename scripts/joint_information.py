@@ -35,7 +35,7 @@ def heldout(costs, weights, channel, folds):
     return float(gain)
 
 
-def compare(costs, ratios, prior, error):
+def compare(costs, ratios, prior, error, *, hold_block=False):
     """Layout is [original, imagery] x draw x family. Integrate both error signs."""
     costs = np.asarray(costs, dtype=float)
     ratios = np.asarray(ratios, dtype=float)
@@ -54,7 +54,7 @@ def compare(costs, ratios, prior, error):
         raise ValueError("invalid matched design")
     matrix = costs.reshape(2 * n, -1)
     weights = np.repeat([1 - prior, prior], n) / n
-    folds = np.tile(np.arange(n) % 4, 2)
+    folds = np.tile(np.arange(n) // (n // 2) if hold_block else np.arange(n) % 4, 2)
     reported = ratios[:, None] * (1 + np.array([-1, 1]) * error / 100)
     band = np.tile(np.eye(3)[np.digitize(reported, [0.9, 1.1])].mean(axis=1), (2, 1))
     lane = np.repeat(np.eye(2), n, axis=0)

@@ -1,9 +1,10 @@
-"""Render F14 (R1), F15 (R2) and F16 (R3m) from the published tables. All demand is synthetic."""
+"""Render all four manuscript figures from published tables. All demand is synthetic."""
 import csv
 from collections import defaultdict
 from pathlib import Path
 
 import matplotlib
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
@@ -28,6 +29,33 @@ def save(fig, name):
     fig.savefig(FIG / f"{name}.png", dpi=300)
     fig.savefig(FIG / f"{name}.pdf", metadata={"CreationDate": None})
     plt.close(fig)
+
+
+def baseline():
+    rows = [r for r in read(DATA.parent / "s8/summary.csv") if r["metric"] == "mean_delay_s"]
+    fig, axes = plt.subplots(1, 3, figsize=(7.0, 2.85), sharey=True)
+    fig.subplots_adjust(left=.09, right=.98, bottom=.19, top=.78, wspace=.09)
+    arms = [("fixed_time", "Fixed", "#475569"), ("coordinated", "Coordinated", "#B75590"),
+            ("webster", "Webster", ORANGE), ("actuated", "Actuated", BLUE),
+            ("max_pressure", "Max-pressure", GREEN)]
+    for ax, (pattern, title) in zip(axes, PATTERNS.items()):
+        for (arm, label, color), marker in zip(arms, "osD^v"):
+            part = sorted((r for r in rows if r["pattern"] == pattern and r["controller"] == arm),
+                          key=lambda r: int(r["level_veh_h"]))
+            x, y, lo, hi = np.array([[float(r[k]) for k in ("level_veh_h","mean","low","high")]
+                                      for r in part]).T
+            ax.plot(x, y, label=label, color=color, marker=marker, ms=3.5, lw=1)
+            ax.fill_between(x, lo, hi, color=color, alpha=.14)
+            growing = [int(r["growing_seeds"]) > 0 for r in part]
+            ax.scatter(x[growing], y[growing], s=48, facecolors="none", edgecolors=color, lw=.65)
+        ax.set_xticks(x, [f"{int(n):,}" for n in x])
+        ax.set_title(title)
+        ax.grid(axis="y", alpha=.2)
+    axes[0].set_ylim(0, max(float(r["high"]) for r in rows)*1.07)
+    axes[0].set_ylabel("Mean delay (s/vehicle)")
+    axes[1].set_xlabel("Scheduled demand (vehicles/h)")
+    fig.legend(*axes[0].get_legend_handles_labels(), loc="upper center", ncol=5, columnspacing=1.2)
+    save(fig, "F8")
 
 
 def retuning():
@@ -75,13 +103,16 @@ def uncertainty():
     for x, tier in enumerate(tiers):
         rows = sorted((r for r in leaders if r["tier"] == tier), key=lambda r: float(r["wilson_low"]))
         for i, r in enumerate(rows):
-            color, marker = marks[r["leader"]]
+            # The legacy table reports only the first argmax in a frequency tie.
+            matches = [a for a in arms if all(a[k] == r[k] for k in ("tier","pattern","level_veh_h"))
+                       and float(a["p_best"]) == float(r["p_best"])]
+            color, marker = (GREY, "D") if len(matches) > 1 else marks[r["leader"]]
             left.plot(x + (i - 4) * .075, float(r["wilson_low"]), marker, color=color, ms=5,
                       mfc=color if r["robust"] == "yes" else "white")
     left.axhline(.80, color=GREY, lw=.9, ls="--")
-    left.text(2.42, .815, "robust above this line", ha="right", fontsize=7.5, color=GREY)
-    left.set(ylim=(.25, .95), xlim=(-.45, 2.45), ylabel="Lower bound, probability of being best")
-    left.set_title("a   Leaders lose their certainty")
+    left.text(2.42, .866, "Pooled rule at 0.80", ha="right", fontsize=7.5, color=GREY)
+    left.set(ylim=(.25, .95), xlim=(-.45, 2.45), ylabel="Wilson lower bound on win share")
+    left.set_title("a   Frequency of winning")
     for x, tier in enumerate(tiers):
         for k, (arm, color, marker) in enumerate((("actuated", BLUE, "s"), ("max_pressure", GREEN, "^"),
                                                   ("webster_nominal", ORANGE, "D"))):
@@ -94,7 +125,7 @@ def uncertainty():
     right.set_yticks([0, 1, 3, 10, 30, 100], ["0", "1", "3", "10", "30", "100"])
     right.minorticks_off()
     right.set(ylim=(-.15, 420), xlim=(-.45, 2.45), ylabel="Mean regret (s)")
-    right.set_title("b   Actuated control keeps regret low")
+    right.set_title("b   Mean regret by demand case")
     right.legend(loc="upper left", ncol=3, handletextpad=0, columnspacing=.6, borderaxespad=0, fontsize=7.5)
     for ax in (left, right):
         ax.set_xticks(range(3), [f"{t.capitalize()}\nCV {v:.2f}" for t, v in tiers.items()])
@@ -129,6 +160,7 @@ def imagery():
 
 
 if __name__ == "__main__":
+    baseline()
     retuning()
     uncertainty()
     imagery()

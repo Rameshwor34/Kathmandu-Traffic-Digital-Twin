@@ -3,14 +3,14 @@
 Traffic research status through the M18 overload experiments
 
 ## HEAD
-- [Working supplement](../research/paper/information.pdf) and [decision audit](../research/results/robustness/information/decision_audit.md) cover the matched two-map analysis, 120 instrumented replays and the corrected inflow gate. Its initial +3.61 s/vehicle fell to −0.22 on 162 held-out pairs. Stop this rule. Twelve native RESCO runs measure warning exposure only. The original draft and supplement await final methods and manuscript review.
+- [Working supplement](../research/paper/information.pdf) and [decision audit](../research/results/robustness/information/decision_audit.md) cover the matched two-map analysis, 120 instrumented replays and the corrected inflow gate. Its initial +3.61 s/vehicle fell to −0.22 on 162 held-out pairs. Stop this rule. Twelve native RESCO runs measure warning exposure only. The [internal methods and manuscript review](../research/paper/review/) covers paired inputs, split stability, capacity conversions, weighting and incomplete trips. The revised PDFs remain uncalibrated. Independent transport review is outstanding.
 - [UTD19](../research/results/robustness/information/utd19.md) verified 134,380,371 records across 39 measurement labels. The strict benchmark retained 15 cities. This tests detector forecasting only.
 - [312 follow-up simulations](../research/results/robustness/information/follow.md) show different queue recovery after synthetic takeovers. The motorcycle comparison remains inconclusive. Field observation templates are ready.
 - [Information study](../research/results/robustness/information/) completed 15,552 simulations. The Kathmandu crossover is sensitive to teleports and does not transfer to either RESCO network. Field counts remain outstanding.
 - R3: [results](../research/results/robustness/r3/). Start-up lost time 1.66 s, so R3b was skipped.
   Missed detections move max-pressure's low-demand leads to actuated. Rankings hold at 0.5 s steps
   (one of nine leaders changes, delay falls 9 to 47%) and with 3.0 to 3.5 m lanes (two change).
-- R3h: when both controllers miss the same vehicles, 10% leaves the ranking alone but 20% changes four of
+- R3h: when both controllers miss the same vehicles, 10% changes two leaders and 20% changes four of
   nine leaders.
 - R3i: [regret with missed vehicles](../research/results/robustness/r2_missed/). Actuated stays the low-regret choice
   at 10% missed in all three tiers, and not at 20%. 6,912 runs, none failed.

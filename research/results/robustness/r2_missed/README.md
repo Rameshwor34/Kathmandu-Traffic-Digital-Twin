@@ -15,7 +15,7 @@
 | | 0.30 | 18.6 | 29.2 | 102.9 | actuated |
 
 Exploratory, synthetic demand. The [rule](../../../methodology/realism.md) was fixed before the runs: actuated had
-to have the smallest value in all three tiers. The 0.20 row at 20% missed is a near tie.
+to have the smallest value in all three tiers. The 0.20 row at 20% missed is a near tie. In that row, [both blocks separately](../../../paper/review/risk.csv) favour actuation, whereas pooling case means before taking the maximum favours max-pressure. Only three discrete loss settings are compared.
 
 - In the two tiers that fail, actuated's largest regret is toward the centre at 2,500 veh/h (23.1 and 22.8 s).
   Its regret also rises in the other 2,500 veh/h cases, to 4.6 to 18.6 s, and stays at or below 13.0 s at lower volumes.

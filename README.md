@@ -6,9 +6,13 @@ A research-oriented, data-driven urban traffic digital twin for Kathmandu Valley
 
 > **Current study.** How far does the best signal controller on the four-junction Narayanhiti North corridor depend on assumed demand, driver behaviour, simulator rules and lane counts? All demand is synthetic and uncalibrated. See the [paper draft](research/paper/draft.pdf), [robustness results](research/results/robustness/) and [current state](docs/STATE.md).
 
+[Methodology review and reproducible checks](research/paper/review/) · [Revised manuscript](research/paper/draft.pdf)
+
+The frequency of winning and the cost of losing lead to different decisions. In the four-junction simulation, actuation minimised the largest case-mean regret in both sampling blocks at 0% and 10% target loss. The pooled win-frequency labels did not hold across both blocks. The study does not establish an operational detector threshold.
+
 ## Would better forecasts or better detectors save more time?
 
-[Read the four-page working supplement](research/paper/information.pdf) · [Check the evidence](research/paper/information_claims.csv) · [Explore the decision tests](research/results/robustness/information/decision_audit.md)
+[Read the five-page working supplement](research/paper/information.pdf) · [Check the evidence](research/paper/information_claims.csv) · [Explore the decision tests](research/results/robustness/information/decision_audit.md)
 
 The timed plan caught up when enough vehicles went undetected, but the comparison changed across networks. A separate check of five-minute blockage warnings found a small average loss on 162 held-out pairs. These simulations cannot establish what Kathmandu should buy.
 

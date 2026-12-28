@@ -50,11 +50,13 @@ Imagery model weight & Map only & Exact volume band & Both \\
 {\small Equal mean across 27 synthetic cases, seconds per vehicle. Weights are scenarios. The band has zero reporting error here. \data{joint.csv}{All priors and errors}.} % I09
 
 At equal weights the fitted value of both reports was 0.80 seconds. The held-out saving was about half that. A learned decision can lose to the default on new draws even when the fitted value is nonnegative. The original-map-only band result was $+0.46$ seconds. % I08 I09
+As a sensitivity check, train on one 16-draw Latin hypercube block and score the other, then reverse. With equal weights the combined saving falls from 0.42 to 0.24. At 25\% imagery weight the band alone changes from $+0.53$ to $-0.10$. Both the split and the training size change. % R08
+
 \note{\textbf{Scope.} Detector repair changes the observation stream during control. Its effect on the imagery network was never measured. A three-way procurement ranking would require those missing comparisons, local error rates and costs.}
 
 \newpage
 \titleline{02 \quad SIMULATED DELAY}{When the timed plan catches up}
-The grid subtracts actuated delay from timed delay. A negative cell favours timing. At zero volume error the mean changes sign between 20\% and 30\% missed in every Kathmandu tier. At 30\% volume error the bracket moves to 30--40\%. % I01 I02
+The grid subtracts actuated delay from timed delay. A negative cell favours timing. Loss rates are target probabilities. At zero volume error the mean changes sign between 20\% and 30\% missed in every Kathmandu tier. At 30\% volume error the bracket moves to 30--40\%. % I01 I02
 \medskip
 
 \begin{minipage}[t]{.625\linewidth}\vspace{0pt}
@@ -63,7 +65,7 @@ The grid subtracts actuated delay from timed delay. A negative cell favours timi
 \end{minipage}\hfill
 \begin{minipage}[t]{.34\linewidth}\vspace{0pt}\small
 \textbf{\sffamily\color{accent}At 30\% missed}\\
-Zero-error differences and paired 95\% intervals in seconds per vehicle. % I01
+Zero imposed error and paired 95\% intervals in seconds per vehicle. % I01
 
 \begin{tabular}{@{}lr@{}}
 \toprule
@@ -81,7 +83,7 @@ High & $-7.05$\\
 
 Start with the lower mean delay of nominal timing and impaired actuation. Add either forecast timing or fully restored actuation. Keep the old choice available.
 
-With half the vehicles missed and exact expected volume, the gains are shown below. % I02
+At 50\% target loss and zero imposed error, the gains are shown below. % I02
 
 \begin{tabular}{@{}lrr@{}}
 \toprule
@@ -96,19 +98,52 @@ Repair tied or beat retiming in all 72 Kathmandu cells. The line in Figure 1 com
 \end{minipage}
 
 \sub{Why the line is uncertain}
-Each cell uses 576 pairs across nine corridor cases. For pointwise intervals we resampled draws within cases 2,000 times, keeping replicates together. Removing pairs with teleports reverses six signs. At low uncertainty and 30\% missed, the zero-error result moves from $-1.32$ to $+0.30$ seconds. Keeping only completed pairs flips one sign. Both filters change the sample. % I03
+Each Kathmandu cell uses 576 pairs. Descriptive intervals resample draws within nine cases 2,000 times, retaining replicates. Excluding pairs with measured teleports reverses six signs. At low uncertainty and 30\% missed, the zero-error result moves from $-1.32$ to $+0.30$ seconds. Keeping only completed pairs flips one sign. Both filters change the sample. % I03
 
 
 \newpage
-\titleline{03 \quad THREE ALTERNATIVE TESTS}{Which warnings can a controller use?}
-At Hattisar we tested three mechanisms at nominal demand of 2,500 vehicles per hour and medium uncertainty. The first follow-up used three patterns, four draws per pattern and two route replicates per draw. Intervals on this page use 5,000 paired resamples of draws within patterns. All effects are exploratory. % I10 I11 I13
+\titleline{03 \quad INTERPRETATION}{A crossing is not a purchasing threshold}
+The timing comparison asks what happens when expected vehicle volume changes a Webster plan. The controller receives movement shares estimated from a separate ten-hour synthetic design sample. Zero error means no imposed change in its design rate. It does not reveal exact arrivals. The two route replicates receive opposite error signs, with the assignment alternating by draw. The family-selection calculation on page 1 instead integrates both signs for each draw. % R09
+
+\sub{Why full repair dominates in this grid}
+Let $N$ denote mean nominal timing delay, $W_s$ forecast timing with error magnitude $s$, and $A_q$ actuation at target loss $q$. All are means over the same design. With $B=\min(N,A_q)$ the two gross savings are
+\[
+  G_{\rm timing}=\max(0,B-W_s),\qquad
+  G_{\rm repair}=\max(0,B-A_0).
+\]
+Whenever $A_0 \le W_s$, full restoration must tie or beat the timing upgrade for every starting $q$. This ordering holds in all 108 corridor case-by-error means. The 72 tier-level comparisons reuse arms and follow from that ordering. They provide no evidence about a partial repair's cost or its marginal return. % I02 R09
+
+\sub{Different questions give different answers}
+At zero imposed error and 30\% loss, negative mean gaps in all tiers coexist with a minority of individual route pairs favouring timing in two tiers. Each scheduled vehicle gets equal weight within its run. Giving every scheduled vehicle across runs equal weight instead gives larger traffic samples more influence. % R10
+
+\begin{center}\small
+\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Tier & Cases favouring & Pairs favouring & Equal runs & By cohort\\
+& timing / 9 & timing / 576 & s/vehicle & s/vehicle\\
+\midrule
+Low & 5 & 266 & $-1.32$ & $-2.18$\\
+Medium & 5 & 266 & $-2.73$ & $-4.24$\\
+High & 6 & 292 & $-7.05$ & $-10.61$\\
+\bottomrule
+\end{tabular*}
+\end{center}
+{\small \textbf{Table 1.} Simulated timed minus actuated delay on synthetic demand. The last column weights the same paired differences by scheduled cohort size.} % R10
+
+Within the low tier at 2,500 veh/h, the mean favoured timing by 35.41 s toward the centre and actuation by 36.48 s north--south. Across the grid, cohort weighting changed two signs. Both were at 30\% loss, with 20\% error in the low tier and 30\% error in the high tier. % R09 R10
+
+\note{\textbf{Decision.} A controller comparison can reverse with traffic direction, the weighting of demand and simulator events. No universal switching threshold is supported. \href{https://github.com/Rameshwor34/Kathmandu-Traffic-Digital-Twin/tree/main/research/paper/review}{See the case and weighting tables.}}
+
+\newpage
+\titleline{04 \quad THREE ALTERNATIVE TESTS}{Which warnings can a controller use?}
+At Hattisar we tested three mechanisms at 2,500 veh/h and medium uncertainty. The first follow-up used three patterns, four draws per pattern and two route replicates per draw. Intervals on this page use 5,000 paired resamples of draws within patterns. All intervals are descriptive because draws are stratified. % I10 I11 I13
 \sub{A \quad Who waited when the camera missed motorcycles?}
 Under max-pressure, we hid the same rounded 10\% of scheduled vehicles and the same rounded 10\% of the evaluation cohort, either uniformly or from motorcycles alone. Inverse inclusion weights used the known sampling probabilities. Motorcycle-only loss changed delay by $-1.25$ s/vehicle versus uniform loss (95\% interval $-19.84$ to $+19.46$). Weighting changed it by $-7.71$ versus uncorrected motorcycle loss ($-27.19$ to $+12.75$). % I10
 
 All 120 instrumented replays matched the earlier records. A red spell follows one vehicle and one controlled movement while stopped below 0.1 m/s within 150 m of the next signal. Count hidden vehicles too. In 24 runs per mask, southern movements had 77 spells reaching two minutes under uniform loss, 114 under motorcycle loss and 72 with correction. East--west movements had none. The mean change in the longest southern spell was $+13.54$ seconds ($-8.17$ to $+33.79$) for motorcycle versus uniform loss. Multiple spells can belong to one driver. These counts cannot establish starvation or equivalence. % I11
 
 \sub{B \quad Does the queue recover after handback?}
-A simulated intervention began between seconds 720 and 1,080 and lasted 300--720 seconds, cycling 25-second greens. Recovery begins at the first full minute with mean corridor queue no more than the untreated mean plus the larger of two vehicles and 5\% of that mean. Within seven minutes, 24 of 24 fixed plans, 21 coordinated, 12 Webster, 13 actuated and 13 max-pressure runs recovered. With a three-minute window the counts were 24, 19, 12, 10 and 10. Recovery to a poor baseline can be quick. Field frequency remains unknown. % I10
+A simulated intervention began between seconds 720 and 1,080 and lasted 300--720 seconds, cycling 25-second greens. Recovery begins at the first full minute with mean corridor queue no more than the untreated mean plus the larger of two vehicles and 5\% of that mean. The qualifying minute began within seven minutes in 24 of 24 fixed, 21 coordinated, 12 Webster, 13 actuated and 13 max-pressure runs. With a three-minute window the counts were 24, 19, 12, 10 and 10. Actuation retained phase time at handback. Scripted plans resumed on the current stage. Coordination sets offsets only at startup. Returning to a poor baseline can be quick. % I10
 
 \sub{C \quad A gate with no available action}
 The original gate needed a full stage avoiding every blocked exit. None existed for any of eight nonempty exit sets across four junctions. We replaced that impossible condition once. When the untreated trace showed a halt within 7.5 m of an exit's start exactly five minutes ahead, choose the stage with the smallest weighted queue directed there. Keep the normal choice on ties and preserve clearances. The warning is exact only for the untreated replay. % I12 I13
@@ -123,16 +158,16 @@ Draws & Pairs & Pairs with actions & Saved (s/veh) & 95\% interval\\
 \bottomrule
 \end{tabular*}
 \end{center}
-One pair saved 111.59 seconds in the first sample. Without it the mean was $-1.08$. With the rule frozen, 12 confirmation pairs improved and 12 worsened. Unfinished records rose from 3,476 to 3,834. The mean failed the two-second screen. We stopped this rule. The interval still admits a benefit. % I13 I14
+One pair saved 111.59 seconds in the first sample. Without it the mean was $-1.08$. With the rule frozen, 12 confirmation pairs improved and 12 worsened. Of 199,701 scheduled trips per arm, incomplete trips rose from 5,234 to 5,727, including 1,758 and 1,893 never inserted. Cohort weighting gave $-0.78$ s. The mean failed the two-second screen. We stopped this rule. The interval still admits a benefit. % R11 % I13 I14
 
 \newpage
-\titleline{04 \quad TRANSFER AND LIMITS}{What the other cities can tell us}
+\titleline{05 \quad TRANSFER AND LIMITS}{What the other cities can tell us}
 \sub{Independent networks give a stopping decision}
-In RESCO's Cologne and Ingolstadt single-signal cases, actuation beat timed operation in all 48 combinations of network, forecast error and detection loss. At 50\% missed, repair saved only 0.17 and 0.78 seconds per vehicle respectively against the shared starting choice. Adding timing never improved that choice. This meets the consistent-winner stopping rule for a general crossover claim. % I07
+In RESCO's Cologne and Ingolstadt single-signal cases, actuation had lower mean delay in all 48 cells. Individual seed pairs sometimes favoured timing. At 50\% missed, repair saved only 0.17 and 0.78 seconds per vehicle respectively against the shared starting choice. Adding timing never improved that choice. This meets the consistent-winner stopping rule for a general crossover claim. % I07
 
-We used six matched seeds and each network's trips with custom 90-second plans. Here forecast perturbations alternate by stage because uniform scaling cancels in proportional splits. In Kathmandu, they scale the expected movement volumes used by Webster, retaining turn shares. These different mechanisms limit the comparison.
+Six seeds per site share the network's trips. The custom 90-second plan uses stage counts derived from the same hour it scores, an oracle-like input. Errors alternate by stage because uniform scaling cancels in proportional splits. Identical splits reuse nominal outcomes to avoid attributing replay variation to a plan change. This tests a different mechanism from the corridor's Webster perturbation.
 
-We separately checked native multi-signal programs. Across six one-hour seeds, Cologne's three signals provided zero warning seconds, while Ingolstadt's seven provided 461--930 per run. We required a stopped vehicle near the receiving edge entrance with a different signal ahead. This measures opportunities only. The Kathmandu gate failed confirmation before any external intervention trial. % I15
+We separately checked native multi-signal programs. Across six one-hour seeds, Cologne's three signals provided zero warning seconds, while Ingolstadt's seven provided 461--930 per run. We required a stopped vehicle near the receiving edge entrance with a different signal ahead. This measures opportunities only. We did not test an external intervention. % I15
 
 \sub{Forecasting checks outside Kathmandu}
 In \href{https://doi.org/10.3929/ethz-b-000437802}{UTD19}, we held out the last fifth of recording dates by city, rounding training dates down. We scored quarter-hours with three valid five-minute readings and a matched previous quarter. The previous rate alone averaged 58.06 vehicles/hour/lane in absolute error. Updating the historical profile with the preceding quarter's residual averaged 60.45 across 15 equally weighted cities and 567,201 test windows. The update beat persistence in six cities. Allowing explicit zero error flags gave six wins in 17 cities. % I16 I17
@@ -140,16 +175,18 @@ In \href{https://doi.org/10.3929/ethz-b-000437802}{UTD19}, we held out the last 
 For \href{https://doi.org/10.1038/s41597-026-06892-2}{Xuancheng}, adding a quarter of the preceding hour's residual reduced error in reconstructed departures from 511.48 to 268.32 trips per 15 minutes, improving on seven of seven test days. The comparator was the historical profile. Neither dataset measures Kathmandu stop-line arrivals or local camera misses. % I18
 
 \sub{Limits on inference}
-The 15,552 additional grid runs recorded 18,290 teleports and six collision counts. Delay includes departure delay and time lost for departures scheduled from second 600 to before 2,400. Delay accrued by second 3,600 for unfinished trips is a lower bound. The experiment estimates neither safety nor field performance. % I04 I05 I06
+Across 15,552 additional runs, measurement windows recorded 18,290 teleport starts and six collision involvements. Delay includes departure delay and time lost for departures scheduled from second 600 to before 2,400. Delay accrued by second 3,600 for unfinished trips is a lower bound. The experiment estimates neither safety nor field performance. % I04 I05 I06
 
 \note{\textbf{Before a local recommendation.} Verify lane use, turning counts and signal operation. Independently label class-specific camera misses. Observe officer intervention at two junctions for an hour each, including time with no intervention. \data{fieldwork.md}{Field protocol}.}
 
-{\footnotesize\textbf{Sources and reproduction.}
+{\footnotesize\textbf{Research context.} \href{https://arxiv.org/abs/2610.06992}{Long et al.} motivate checking which inputs are available before a decision and whether an action can change. \href{https://doi.org/10.1016/j.trc.2026.105983}{Zhou et al.} couple cycle-level information with stochastic optimisation. Our volume perturbations test deterministic timing. \href{https://doi.org/10.6084/m9.figshare.29925824.v5}{Xuancheng dataset, version 5}.
+
+\textbf{Sources and reproduction.}
 \href{https://github.com/Rameshwor34/Kathmandu-Traffic-Digital-Twin/tree/main/research/paper}{Source, claim ledger and commands}.
-Map data \copyright{} OpenStreetMap contributors (ODbL).
+Map data \copyright{} \href{https://www.openstreetmap.org/copyright}{OpenStreetMap contributors} (ODbL).
 \href{https://github.com/Pi-Star-Lab/RESCO/tree/f1ed9a174f8de41fc9d8689373b836bc882570dc}{RESCO}.
-Forecast design context from \href{https://arxiv.org/abs/2610.06992}{Long et al.} and \href{https://doi.org/10.1016/j.trc.2026.105983}{Zhou et al.}
-\href{https://utd19.ethz.ch/}{UTD19}, Loder, Amb\"uhl, Menendez and Axhausen, IVT, ETH Z\"urich (2020).
+
+\textbf{Acknowledgements.} \href{https://utd19.ethz.ch/}{UTD19 (utd19.ethz.ch)}, Loder, Amb\"uhl, Menendez and Axhausen, IVT, ETH Z\"urich (2020).
 \href{https://doi.org/10.1038/s41598-019-51539-5}{Loder et al., Scientific Reports (2019)}.
 \data{utd19.md}{Derived UTD19 aggregates and attribution}, \href{https://creativecommons.org/licenses/by-nc-sa/4.0/}{CC BY-NC-SA 4.0}.}
 \end{document}

@@ -25,7 +25,7 @@ every 95% interval against max-pressure excludes zero (from 3.2 to 144.2 s).
 
 - Lane counts were read at four of 14 stop lines and widths at three more. Seven are hidden and keep the map's lanes.
 - Settings were tuned once on this network at nominal demand. Webster's cycle cap lay on the edge of its range.
-- Perfect detection. The limit of about 10% missed vehicles comes from the [mapped lanes](../r2_missed/) and was not repeated here.
+- Perfect detection. The 10% and 20% scenarios were tested on the [mapped lanes](../r2_missed/) only. No failure threshold was estimated.
 - At 2,500 veh/h, 0.1% to 11.6% of trips were unfinished depending on tier and controller, most under fixed plans, so their delays
   are lower bounds.
 

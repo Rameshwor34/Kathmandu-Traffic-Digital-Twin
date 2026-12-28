@@ -1,5 +1,9 @@
 # R2. Does the controller ranking survive uncertain demand?
 
+[Review of ties and block stability](../../../paper/review/) · [Tie-aware table](../../../paper/review/leaders.csv)
+
+All three low-tier cases passing the pooled rule won 15/16 in one block and 16/16 in the other. None met the rule in both blocks. The historical leader table returns the first maximum in a frequency tie. The reviewed table preserves all co-leaders.
+
 **A robust leader disappears as demand uncertainty grows, but actuated control stays a
 low-regret choice.** All three tiers of the design are complete.
 
@@ -31,11 +35,10 @@ describe the medium tier unless they say otherwise.
 | North-south | 2,000 | actuated | 81% | 0.65 | no | 0.5 |
 | North-south | 2,500 | actuated | 88% | 0.72 | no | 4.9 |
 | Toward centre | 1,500 | max-pressure | 94% | 0.7985 | no | 0.1 |
-| Toward centre | 2,000 | actuated | 50% | 0.34 | no | 2.4 |
+| Toward centre | 2,000 | actuated and max-pressure tied | 50% | 0.34 | no | 2.4 |
 | Toward centre | 2,500 | actuated | 72% | 0.55 | no | 5.5 |
 
-Toward centre at 1,500 veh/h missed the bar narrowly, with 30 of 32 draws. The leader was the
-same in both halves of the draws in all nine cases. "Not robust" partly reflects 32 draws: it
+Toward centre at 1,500 veh/h missed the bar narrowly, with 30 of 32 draws. The eight unique leaders remained the same in both blocks. The ninth case tied 8–8 in each. "Not robust" partly reflects 32 draws: it
 says the evidence is short of the bar, not that the leader is wrong.
 
 ## Low tier (volume CV 0.10)

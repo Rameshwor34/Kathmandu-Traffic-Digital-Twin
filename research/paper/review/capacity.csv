@@ -1,0 +1,5 @@
+conversion,intercept,slope,lane_pcu_h,min_ratio,max_ratio,above_1_5
+original,0,523.578557,1804.572,0.492373,1.531827,5
+original,143.769,506.247,1804.572,0.489376,1.535809,1
+JICA_proxies,0,523.578557,1727.88,0.471448,1.466727,0
+JICA_proxies,143.769,506.247,1727.88,0.468578,1.470539,0

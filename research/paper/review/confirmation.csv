@@ -1,0 +1,7 @@
+pattern,level_veh_h,first,second,mean,low,high,first_lower_seeds,seeds,p,growing,s8_sign,p_holm,outcome
+balanced,2500,actuated,max_pressure,-14.193,-18.39,-9.943,18,20,1.9073486328125e-05,True,-1,7.62939453125e-05,H1a order survives
+balanced,3000,actuated,max_pressure,-91.647,-121.378,-63.054,20,20,1.9073486328125e-06,True,-1,1.1444091796875e-05,H1a order survives
+north_south,2500,actuated,max_pressure,-10.088,-13.215,-6.642,17,20,6.29425048828125e-05,True,-1,0.000125885009765625,H1a order survives
+north_south,3000,actuated,max_pressure,-71.047,-88.177,-53.853,18,20,9.5367431640625e-06,True,-1,4.76837158203125e-05,H1a order survives
+to_centre,2500,actuated,max_pressure,-1.894,-4.038,0.518,14,20,0.06235504150390625,True,1,0.06235504150390625,unresolved
+to_centre,3000,actuated,max_pressure,-99.69,-127.232,-69.243,18,20,2.6702880859375e-05,True,-1,8.0108642578125e-05,H1a order survives

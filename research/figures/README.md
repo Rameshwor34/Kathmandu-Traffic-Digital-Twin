@@ -1,7 +1,7 @@
 # Figures plan
 
 F7–F12 were generated locally using [the S8 protocol](../methodology/s8.md).
-The remaining figures are planned or depend on fieldwork.
+The revised manuscript uses `python scripts/plot_robustness.py` to redraw F8 from the published summary and F14–F16 from the paired studies. F15 now marks a tie in win frequency explicitly.
 
 Rules for every figure (from CLAUDE.md and `docs/PLAN.md`):
 
@@ -32,6 +32,9 @@ input hash in `manifest.json` next to it.
 | F5 | Corridor map: `narayanhiti_north`, four junctions, signal evidence per junction (OSM tag, published study, field status) | derived + published | new `scripts/plot_corridor.py` reading `configs/experiments/s6_corridor.yaml` | planned |
 | F6 | Signal timing: observed vs published cycle and green splits per corridor junction | observed + published | new loader for `data/observed/` (see `../data_collection_protocol/`) | blocked on field data |
 | F7 | Demand design: the ≥5 demand levels/patterns used in the sweep, vehicles per hour and class mix | synthetic | `scripts/plot_s8.py` | rendered |
+| F14 | R1 retuned and original paired delay contrasts | simulated, synthetic demand | `scripts/plot_robustness.py` | rendered |
+| F15 | R2 pooled Wilson rule, ties and regret by case | simulated, synthetic demand | `scripts/plot_robustness.py` | rendered |
+| F16 | Alternative geometry and tuning | simulated, synthetic demand | `scripts/plot_robustness.py` | rendered |
 | F8 | Main result: mean delay per vehicle vs demand level, one line per controller, 95 % bootstrap CI over 12 seeds | simulated, synthetic demand | `scripts/plot_s8.py` | rendered |
 | F9 | Throughput and queue length vs demand level, same layout as F8 | simulated, synthetic demand | `scripts/plot_s8.py` | rendered |
 | F10 | Rank stability: controller rank per scenario, with Kendall's τ between scenario rankings | simulated, synthetic demand | `scripts/plot_s8.py` | rendered |

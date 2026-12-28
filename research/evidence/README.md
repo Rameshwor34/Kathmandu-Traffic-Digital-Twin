@@ -1,15 +1,14 @@
 # Published evidence for the corridor
 
 What other people have measured in Kathmandu that bears on this model. Collected 2026-12-22.
-Everything here is labelled `published`. **None of it is our observation, and none of it is a traffic
-count for our junctions.** Those are still missing.
+These are published sources and derived checks. We lack verified field observations matched to the simulated approaches.
 
 ## What we found
 
 | Source | What it measured | Use here |
 |---|---|---|
 | [Yadav and Marsani (2019)](https://www.ijresm.com/Vol.2_2019/Vol2_Iss11_November19/IJRESM_V2_I11_26.pdf), IJRESM 2(11) | Stop-line width and saturation flow of 19 lane groups at other Kathmandu junctions ([values](kathmandu_saturation_flow.csv)) | Capacity check below |
-| [Shrestha and Marsani (2014)](https://conference.ioe.edu.np/ioegc2014/papers/IOE-CONF-2014-51.pdf), IOE Graduate Conference | Saturation flow = 525.88 x width in metres (PCU/h), from Koteshwor, Tinkune and Jadibuti. PCU: car 1, truck 2.65, bus 2.19, two-wheeler 0.25, microbus 1.67, tempo 1.3 | PCU values |
+| [Shrestha and Marsini (2014)](https://conference.ioe.edu.np/ioegc2014/papers/IOE-CONF-2014-51.pdf), IOE Graduate Conference | Saturation flow = 525.88 x width in metres (PCU/h), from Koteshwor, Tinkune and Jadibuti. PCU: car 1, truck 2.65, bus 2.19, two-wheeler 0.25, microbus 1.67, tempo 1.3 | PCU values |
 | [JICA (2012)](https://openjicareport.jica.go.jp/pdf/12082459_01.pdf), Table 4.3.2 | Average pavement width and approximate lane count of whole roads: Durbar Marg 15.37 m and 4 lanes, Chabahil to Narayanhiti Path 7.75 m and 1.5 to 4 lanes, Narayanhiti Path to Uttar Dhoka 8.56 m and 2 lanes | Lane-count check below |
 | [Photo of Durbar Marg by Kp217c](https://commons.wikimedia.org/wiki/File:Narayanhiti_Museum_%28Former_Royal_Palace%29_as_seen_from_from_Durbar_Marg.jpg), Wikimedia Commons, CC BY-SA 4.0, dated 1 November 2015 | One dashed lane line on the northbound side, west of the median, so at least two marked lanes. The left edge of the road is cropped | Lane-count check below. Only linked, not copied |
 | Bajracharya and Dhungel (2023), already cited | Counts, geometry and phase times at **Keshar Mahal and Durbar Marg**. The paper prints only cycle lengths and results | Data request drafted for the owner to send |
@@ -19,13 +18,9 @@ count for our junctions.** Those are still missing.
 
 `python scripts/check_capacity.py` compares each signal approach with the measurements.
 
-- Measured discharge is close to proportional to width: 524 PCU/h per metre, with single sites between 476 and 581.
-- One model lane discharges about 1,805 PCU/h. That is within 8% of the measured law for a 3.2 m lane, so
-  the **vehicle settings are plausible**.
-- **The lane counts are not consistent with the widths.** [Approach by approach](capacity_check.csv), modelled capacity is 0.49 to 1.53 times
-  what the measurements give for the tagged width. Five approaches are more than 50% too
-  high, including Durbar Marg northbound (4 lanes tagged in 9 m) and both roads between Durbar Marg and Keshar Mahal.
-  Two at Keshar Mahal are about half (one lane tagged 7 m).
+- Our through-origin fit to the 19 published lane groups gives 524 PCU/h per metre. Yadav and Marsani’s published width model includes an intercept.
+- One model lane gives about 1,805 PCU/h under the original conversion. Using the JICA factors from the measurement paper with light truck and minibus proxies gives 1,728 PCU/h. This does not validate the vehicle settings.
+- The [historical ratios](capacity_check.csv) span 0.49–1.53 times the fitted benchmark. Five approach edges exceed 1.50. With the JICA proxies, ratios span 0.47–1.47 and none exceed 1.50. See the [model and conversion checks](../paper/review/capacity.csv). Neither calculation measures the actual capacity of these approaches.
 - OpenStreetMap tags Durbar Marg as 4 lanes in **each** direction. JICA's inventory gives about 4 in **total**.
   One 2015 photo shows a single dashed line northbound. That fits two lanes better than four, but it shows
   one spot, not the stop line, and part of the road is out of view. It does not settle the count.

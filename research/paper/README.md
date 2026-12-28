@@ -1,12 +1,16 @@
 # Signal control under uncertain demand on a Kathmandu corridor
 
-[Read the seven-page draft](draft.pdf) · [LaTeX source](draft.tex) · [Evidence ledger](claims.csv)
+[Read the revised 11-page manuscript](draft.pdf) · [LaTeX source](draft.tex) · [Evidence ledger](claims.csv)
+
+[Internal methodology review](review/) · [Decision stability](review/risk.csv) · [Tie-aware win shares](review/leaders.csv) · [Input hashes](review/sources.json)
+
+The revised draft reports the prespecified block check, preserves ties and distinguishes complete detector restoration from choosing between controller families. The uploaded recommendations motivate the exploratory supplement. The study supports a conditional simulation result. Independent domain review and observations remain outstanding.
 
 ### Decision study supplement
 
-[Read the four-page working supplement](information.pdf) · [Source](information.tex) · [18 evidence records](information_claims.csv) · [Methods and stopping decisions](../results/robustness/information/decision_audit.md)
+[Read the five-page working supplement](information.pdf) · [Source](information.tex) · [18 evidence records](information_claims.csv) · [Methods and stopping decisions](../results/robustness/information/decision_audit.md)
 
-The supplement is an exploratory extension. The original draft and its primary research question remain separate. The new comparisons do not support a general purchasing rule. The gate correction failed its two-second screen on held-out traffic. The motorcycle and officer tests need independent observations.
+The supplement is an exploratory extension. Its comparisons remain separate from the primary experimental design. The new comparisons do not support a general purchasing rule. The gate correction failed its two-second screen on held-out traffic. The motorcycle and officer tests need independent observations.
 
 From the repository root run `python scripts/review_information.py` to recompute the linked summaries and verify the claim identifiers. Run `pdflatex -halt-on-error information.tex` from this directory to rebuild. The check uses the committed tables. The source comments link results to records I01 through I18. An independent scientific review is still pending.
 
@@ -31,14 +35,23 @@ The 2026-12-19 review reproduced the reported results. The revision adds
 the paired uncertainty for Webster versus actuation, defines the whole-edge
 queue measurement and qualifies the wrong-lane finding as a connectivity check.
 
-To rebuild, generate F8 using the [S8 instructions](../methodology/s8.md) at
-`008b67b`, then return to this revision. From `research/paper` run
-`pdflatex -halt-on-error draft.tex`. The source comments identify the ledger
-rows. Numeric vectors follow CSV order, with full precision in the linked tables.
+To rebuild from the committed public tables, use Python 3.12 with NumPy and Matplotlib and run the following commands from the repository root.
+
+~~~powershell
+python scripts/review_decisions.py
+python scripts/review_information.py
+python scripts/plot_robustness.py
+Push-Location research/paper
+pdflatex -halt-on-error draft.tex
+pdflatex -halt-on-error information.tex
+Pop-Location
+~~~
+
+The source comments identify historical C and I claims and the [R01–R11 review checks](review/). F8, F14, F15 and F16 now render without a historical checkout or simulator cache. The old S9 numerical replication still requires local run inputs.
 
 For R1 and R2, `python scripts/review_robustness.py` recomputes claims C036 to C073 from the raw
 run tables without the analysis modules, then checks the ledger values and file hashes.
-`python scripts/plot_robustness.py` draws F14 and F15, which the draft also needs.
+The companion review reads the low, medium and high tables even where the older ledger points to one representative file.
 
 ## Before submission to a Q1 or A* venue
 
@@ -49,7 +62,7 @@ run tables without the analysis modules, then checks the ledger values and file 
 | Step length | Halving it cuts delay by 9 to 47% | Done: one of nine leaders changes ([R3e](../results/robustness/r3/)). Only one alternative step was tested |
 | Lane counts and widths | Junction capacity is 0.49 to 1.53 times the [measured relation](../evidence/README.md) | Tested (R3g, R3j to R3m). On lanes read from satellite imagery actuated control leads all nine cases. It is also the low-regret choice there in all three uncertainty tiers. A copy matched to discharge first favoured max-pressure, which did not survive wider tuning. **A site survey must settle this before submission** |
 | Lane-based motorcycles | 45% assumed share. Two attempts failed: gridlock (cause found), then a few collisions | A third needs a tolerance fixed in advance |
-| Imperfect detection | 20% missed changes four of nine leaders | Tested, including regret (R3h, R3i). The claim is limited to about 10% missed. Clustered faults and retuning not tested |
+| Imperfect detection | 20% missed changes four of nine leaders | Tested, including regret (R3h, R3i). The regret rule held at the tested 0% and 10% loss rates and failed at 20%. Clustered faults and retuning not tested |
 | Prior-work search has one reader | Needed for any novelty claim | [Structured search](../literature_review/search_2026-12-22.md) done. No priority claimed. Scopus, Web of Science and TRID not searched |
 | No review by a domain expert | Current checks are automated | Owner |
 
