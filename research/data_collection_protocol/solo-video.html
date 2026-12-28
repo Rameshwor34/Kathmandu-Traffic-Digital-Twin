@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KTDT • One-camera field card</title>
+<style>
+*{box-sizing:border-box}body{font:17px/1.48 system-ui,sans-serif;color:#143749;background:#fafbf7;margin:0 auto;max-width:670px;padding:22px}header{border-top:6px solid #086857;padding-top:12px}small,a,h2{color:#006052}small{font-size:13px;font-weight:700;letter-spacing:1.2px}h1{font-size:31px;line-height:1.12;margin:15px 0}h2{font-size:21px;margin-top:24px}section{padding:14px 17px;background:#e4f2ec;border-radius:9px;margin:16px 0}p{margin:10px 0}label{display:block;margin:13px 0}input[type=checkbox]{accent-color:#006052;width:20px;height:20px;vertical-align:middle;margin:0 8px 0 0}input[type=number]{font:inherit;width:90px;border:1px solid #548376;border-radius:4px;padding:6px}output{display:block;font-weight:700}summary{cursor:pointer;font-weight:700;color:#005a52}li{margin:8px 0}footer{font-size:14px;border-top:1px solid #abc;padding:14px 0;margin-top:25px} @media print{body{font-size:12px;padding:0}h1,h2{font-size:16px;margin:9px 0}label,section,p{margin:5px 0}section{padding:7px}}
+</style>
+<header><small>KTDT &nbsp; / &nbsp; SOLO VIDEO &nbsp; • &nbsp; NEPAL TIME</small>
+<h1>Can you follow each vehicle to its exit?</h1>
+<a href="https://www.openstreetmap.org/?mlat=27.713670&mlon=85.321945#map=19/27.713670/85.321945">Narayanhiti Path / Hattisar Sadak</a> · 31151322
+<p>The pin marks the junction centre. Confirm the street layout. E, S and W mark where vehicles come from. If the roads differ, sketch the actual layout first.</p></header>
+<section><b>08:27–10:02 &nbsp; / &nbsp; 16:27–18:02</b>
+<p>Record both on one ordinary weekday. Use only 08:30–10:00 and 16:30–18:00 for counts. Arrive 20 minutes early. Leave the camera running across quarter hours.</p></section>
+<h2>01 &nbsp; Before leaving</h2>
+<label><input type="checkbox">Confirm site and filming permissions, privacy arrangements and a safe, approved elevated location. Avoid sensitive facilities, faces, plates and conversations. Stop if asked.</label>
+<label><input type="checkbox">Charge phone and power bank. Take a stable mount and paper log. Synchronize to Nepal time. Disable cloud backup for recordings, location tags and audio where possible. Silence interruptions.</label>
+<label><input type="checkbox">Use rear main camera, horizontal, 1080p at 30 fps, standard video, 1×. Clean the lens. Avoid time-lapse, portrait effects, digital zoom, panning and automatic lens changes.</label>
+<h2>02 &nbsp; Check a two-minute sample</h2>
+<label><input type="checkbox">Use a secure position behind a barrier or inside an approved building. Keep the footpath clear. Never climb structures or enter traffic. Aim down at the road.</label>
+<label><input type="checkbox">Show all inbound stop lines, the whole turning area, all exits and visible signals. Include queues if possible. Avoid glare, railings, trees and parked buses.</label>
+<label><input type="checkbox">Replay at full size. Follow several scooters, cars and a larger vehicle from each visible entry to its exit. Can you still see scooters beside a bus? Check signal colours and flicker. Test again in evening light.</label>
+<p><b>If that fails, narrow the view.</b> Cover one origin from line to all its exits. Keep that view for both peaks. Use other weekdays for other legs and report separate samples. Log every blind spot. A hidden movement remains unknown.</p>
+<section><b>Storage estimate for both recordings</b>
+<label>Two-minute sample size in MB &nbsp;<input id="mb" type="number" min="1" placeholder="MB" inputmode="decimal"></label>
+<output id="gb" aria-live="polite">Enter your actual test size.</output>
+<p>190 minutes plus 25% headroom. Check free space on both phone and computer. Test battery, heating and file splitting before the visit.</p></section>
+<h2>03 &nbsp; During each recording</h2>
+<label><input type="checkbox">Write the exact local start and end to the second, file order, origin codes, visible lights, weather, gaps, blockages and police interventions. Sketch north, stop lines and exits. Watch the recording indicator and battery.</label>
+<label><input type="checkbox">For five full cycles, log six successive starts of one green. Record all phase changes if visible. If a signal is hidden, time it separately or leave unknown.</label>
+<label><input type="checkbox">If interrupted, restart and record the gap. Keep all original files and note any clock drift. Skip obstructed periods. Avoid guessing counts or timing.</label>
+<h2>04 &nbsp; Afterward</h2>
+<p>Transfer original files privately via cable, without compression or social messaging. Fill recording-log.csv. Keep an untouched copy under the agreed retention plan. A second person can independently count the east origin 09:30–09:45 and south origin 17:00–17:15 later if permitted. A second algorithm or your own repeat is a consistency check only.</p>
+<p>For the officer study, record one clear continuous hour per junction, here and at <a href="https://www.openstreetmap.org/?mlat=27.713651&mlon=85.315395#map=19/27.713651/85.315395">Keshar Mahal</a>. Use comparable times. Record first direction and handback, including any episodes already underway. No clear view means unknown exposure.</p>
+<footer>Offline checklist. Ticks reset on reload. Links open externally. Map references © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. <a href="https://traffic.nepalpolice.gov.np/notices/45/">Pedestrian guidance</a>.</footer>
+<script>
+const mb=document.querySelector('#mb'),gb=document.querySelector('#gb');
+mb.addEventListener('input',()=>{gb.value=mb.valueAsNumber>0?(mb.valueAsNumber*95*1.25/1000).toFixed(2)+' GB estimated including margin':'Enter your actual test size.'})
+</script></html>

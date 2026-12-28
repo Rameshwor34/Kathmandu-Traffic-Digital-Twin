@@ -4,6 +4,10 @@
 
 ## Before departure
 
+**Working alone?** Open the [offline one-camera checklist](solo-video.html) in a browser. Check a two-minute sample first. Run `python scripts/clip_check.py "path/to/test.mp4"` with FFprobe available for technical metadata and a storage estimate. This utility does no tracking or counting. Use private local storage. Record clip ID, start and end to the second in Nepal time, gaps, visible origins, exits and signal groups, obstructions and control changes. Start at 08:27 and 16:27 and finish at 10:02 and 18:02 for recording margins. Analyze only the prescribed bins.
+
+The paired manual review below expects distinct simultaneous counters and an independent repeat. A recording can be reviewed later in separate passes. Keep the same reviewer ID across their passes. Preserve the resulting flags if a solo reviewer handled every leg or if no independent reviewer is available. Do not invent separate observers. Keep automated proposals and human corrections separate and verify counts against blinded manual samples before reporting accuracy.
+
 * Select an ordinary weekday, check access, weather, holiday and disruption notices. The proposed Tuesday 12 January 2027 is provisional. Use the actual date on the forms. Use local Nepal time (UTC+05:45) throughout.
 * Find [Narayanhiti Path / Hattisar Sadak, 31151322](https://www.openstreetmap.org/?mlat=27.713670&mlon=85.321945#map=19/27.713670/85.321945). The map pin is the model centre. Confirm street names and draw north, entry roads, exits, stop lines, pedestrian crossings, signal heads, signs, barriers, sight lines and turning restrictions. Label the side traffic **comes from**. The published north label remains unresolved. If the T layout differs, preserve your sketch and remap before using these sheets.
 * Stand only where the entire observation can be done safely without blocking the footpath. Use reflective clothing in low light. Stop if requested or visibility becomes inadequate. Keep notes anonymous. [Nepal Traffic Police pedestrian guidance](https://traffic.nepalpolice.gov.np/notices/45/).
