@@ -1,0 +1,26 @@
+# Author review before submission
+
+**Working candidate** — *Transportation Research Part C: Emerging Technologies*, research paper. This is a venue-fit assessment. No submission has been made. Consult the [current author guide](https://www.sciencedirect.com/science/journal/0968090X/publish/guide-for-authors) again at submission. The most relevant contribution is how a traffic engineer chooses a signal family when rankings depend on tuning, vehicle mix and detector availability. The study offers no field performance guarantee or new controller algorithm.
+
+## What an independent reviewer should challenge
+
+1. **Decision loss.** Would a planner prefer maximum case-mean regret over an explicit distribution of future conditions? The 27 cases are synthetic. Provide a defensible distribution before interpreting a weighted mean as a local expectation.
+2. **Tuning fairness.** The settings use development experiments. Separate the result of changing an algorithm from the result of extending its search range. Review the stability of the selected settings and inspect high-load non-completions.
+3. **Confirmation.** Check whether each endpoint supports the actual claim. The published plan separates a relative shift from a switch. Inspect all six intervals, the two halves, the matched no-timeout subset, and the phase detector warnings on the R3k geometry.
+4. **Transfer.** Each external schedule belongs to one junction. Reassigning vehicle types tests a mechanism. It supplies no independent motorcycle counts. Evaluate the model's lack of filtering, the use of common fleet proportions across road types and the absence of western origins before considering generalisation.
+5. **Reproduction.** Regenerate at least one matched pair from the pinned inputs on a second machine. Compare exact route hashes, cohorts, signal checks and delay. The lightweight check only verifies the analysis from recorded outcomes.
+
+## Author-only decisions
+
+* Confirm title-page names, order, affiliations, corresponding author, contact address and genuine contributions. Confirm all authors have read, verified and approved the paper. No approval or authorship has been assumed.
+* Confirm funding, competing interests, originality, related dissemination, permissions and institutional requirements. Check map attribution and all third-party reuse conditions. A DOI-backed archive of the exact public revision would improve durability. No third-party input data or private records belong in that archive without suitable rights.
+* Review the disclosure below against actual use, including research code, synthetic simulations, writing and graphics. Check image and figure policies separately, especially any human or AI interpretation of aerial imagery. Verify scientific arguments and references directly. No certification of human review is included.
+* Check the final editable sources and figures, highlights, data statement, abstract and keywords. Decide whether the decision supplement should accompany this submission. The repository links will continue to identify the public project.
+
+## Disclosure draft for human verification
+
+OpenAI ChatGPT and Codex assisted with project development, literature discovery, implementation and testing of simulation and analysis code, interpretation of results, and preparation and editing of the manuscript. The imagery-based sensitivity analysis used AI-assisted visual interpretation. The paper identifies which traffic inputs were synthetic. Authors must review the outputs against the original sources and accept responsibility for the finished work before submission.
+
+## Data and code availability draft
+
+Simulation tables, input provenance, settings, source code and replication instructions are available in the [KTDT repository](https://github.com/Rameshwor34/Kathmandu-Traffic-Digital-Twin). The confirmation plan was published at commit 8fca199. The accompanying package identifies the exact revision and provides an offline analysis check. The restricted or externally hosted source materials remain with their respective providers. The reported corridor study collected no new participant or vehicle-level field observations.

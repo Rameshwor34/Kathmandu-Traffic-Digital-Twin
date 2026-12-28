@@ -1,0 +1,5 @@
+- Retuning changed the lowest-delay controller in five of fifteen simulated cases.
+- A regret-based choice was more stable than selection by win frequency.
+- Higher motorcycle shares shifted relative delay in two fresh-seed tests.
+- Neither test confirmed a switch in the preferred controller.
+- A gridlock timeout changed the direction of the fleet effect in Cologne.

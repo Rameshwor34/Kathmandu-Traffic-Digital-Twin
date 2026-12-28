@@ -1,6 +1,10 @@
 # Signal control under uncertain demand on a Kathmandu corridor
 
-[Read the revised 11-page manuscript](draft.pdf) · [LaTeX source](draft.tex) · [Evidence ledger](claims.csv)
+[Read the revised 12-page manuscript](draft.pdf) · [LaTeX source](draft.tex) · [Original evidence ledger](claims.csv)
+
+[Motorcycle composition study](../results/robustness/mix_confirmation/) · [Additional evidence M01–M06](../results/robustness/mix_confirmation/claims.csv) · [Author review](author_review.md) · [Highlights](highlights.txt)
+
+The fresh-seed test on page 9 supports a change in relative delay under the simulated fleet composition change. Neither pattern confirmed a ranking reversal. The two external schedules and their post hoc replays illustrate sensitivity to the gridlock timeout. Run `python scripts/analyse_mix_confirmation.py --check` to verify the new tables. A clean committed checkout can build a local ZIP with `python scripts/package_research_review.py PATH_TO_NEW_ZIP`.
 
 [Internal methodology review](review/) · [Decision stability](review/risk.csv) · [Tie-aware win shares](review/leaders.csv) · [Input hashes](review/sources.json)
 

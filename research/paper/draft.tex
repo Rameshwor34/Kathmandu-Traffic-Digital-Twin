@@ -25,17 +25,21 @@
 \parttitle{KATHMANDU TRAFFIC DIGITAL TWIN \quad / \quad WORKING PAPER}{Choosing a signal controller under uncertain demand}
 {\large Rank, retuning and regret on a simulated Kathmandu corridor\par}
 
-\textbf{Abstract.} A controller that wins most often can also incur large losses. We compared five signal-control families on four simulated junctions with synthetic traffic. In 900 baseline runs, max-pressure led every case through 2,000 vehicles per hour. Wider tuning changed the mean-delay leader in five of fifteen conditions on fresh seeds. Actuation had lower mean delay than max-pressure in all six high-demand tests, with five comparisons meeting the adjusted significance criterion. % C001 C015 C036 C039 C040 C041 C042
+\textbf{Abstract.} A traffic engineer choosing a signal controller before demand is known can favour the most frequent winner or limit losses when the choice is wrong. We compared five controller families at four simulated Kathmandu junctions under synthetic demand. In 900 baseline runs, max-pressure led every case through 2,000 vehicles per hour. Broader tuning changed the leader in five of fifteen conditions on new seeds. Actuation then had lower mean delay than max-pressure in all six high-demand tests, with five differences meeting the adjusted significance criterion. % C001 C015 C036 C039 C040 C041 C042
 
-We then varied demand volume, direction and vehicle mix together. With complete detection, actuation had the smallest maximum case-mean regret at all three uncertainty levels. This choice held in both sampling blocks. By contrast, none of the three cases passing the pooled win-frequency criterion also passed in both blocks. Under matched detection loss the regret rule favoured actuation at 10\% loss in all three tiers and at 20\% in only one. An alternative geometry with separate tuning changed three nominal leaders. These results describe the simulated corridor. They do not establish a detection threshold or a control policy for Kathmandu. % C045 C046 C047 C048 C049 C050 C066 C067 C072 C073 R01 R02
+When demand volume, direction and vehicle mix varied together, actuation minimised the largest case-mean regret at all three uncertainty levels with complete detection. That choice held in both sampling blocks. None of three cases passing the pooled win-frequency criterion passed it in both blocks. At 10\% detection loss, the regret rule still favoured actuation at all three levels. At 20\% it did so at only one. An alternative geometry with separate tuning changed three nominal leaders. % C045 C046 C047 C048 C049 C050 C066 C067 C072 C073 R01 R02
 
-\sub{1 \quad Which decision matters?}
+In two further tests, increasing the assumed motorcycle share from 45\% to 69\% shifted relative delay in favour of max-pressure by 3.21 and 4.36 seconds per vehicle. Neither test confirmed a change of leader. These simulations support evaluating the loss from a wrong choice alongside rankings. They cannot establish a control policy for Kathmandu. % M01 M02 M03
+
+{\small\textbf{Keywords}\quad Traffic signals, max-pressure control, regret, mixed traffic, microsimulation}
+
+\sub{1 \quad Introduction}
 A planner may have to choose a controller before knowing the day's turning volumes. A ranking by average delay, the frequency of winning and the cost of choosing poorly answer different questions. We ask how each depends on tuning, uncertain demand and simulator interventions. Counting all scheduled vehicles also exposes plans that leave vehicles waiting outside the network. % C012 C013 C017 C018
 
 \sub{2 \quad Related work}
 Bajracharya and Dhungel [1] studied Keshar Mahal and Durbar Marg. We extend the simulated corridor and vary directional demand. RESCO [2] motivates common input scenarios. Our pressure controller follows movement queues [3] but can switch directly to another eligible stage, unlike cyclic pressure control [4].
 
-Aharoni [8] found that changing maximum green can reverse a comparison. Replication and paired inference [9], changes in travel patterns [10], uncertain traffic states [11] and lane-free traffic [12] all complicate comparisons. Jayawardana et al.\ [13] documented sensitivity to benchmark selection and tuning. The comparative evidence for pressure control also varies by demand and comparator [14--16]. Robust timing studies [17,18] optimise plans under demand uncertainty. Our decision instead concerns commitment to one of five tuned families. We make no priority claim.
+Aharoni [8] found that changing maximum green can reverse a comparison. Replication and paired inference [9], changes in travel patterns [10], uncertain traffic states [11] and lane-free traffic [12] all complicate comparisons. Jayawardana et al.\ [13] documented sensitivity to benchmark selection and tuning. The comparative evidence for pressure control also varies by demand and comparator [14--16]. Robust timing studies [17,18] optimise plans under demand uncertainty. Our decision instead concerns commitment to one of five tuned families. Agarwal et al.\ [27] combine pressure-based phase ordering with learned timing in mixed traffic. We hold controller settings fixed to ask whether changing fleet composition alone alters the choice.
 
 \note{\textbf{Companion study.} The \source{paper/information.pdf}{decision supplement} examines forecast timing, detector repair, map information and three exploratory interventions. We keep its stopping rules separate from the primary comparisons.}
 
@@ -193,6 +197,38 @@ Across 15 approach edges, simulated capacity divided by this fitted benchmark ra
 R3m used 76 settings at 1,500 and 2,500 veh/h, omitting R1's 3,000 condition. Actuation changed from a 180 s maximum and 5 s gap to 90 s and 4 s. It led all nine cases, replacing pressure at all three low-demand cases. The contrast cannot isolate geometry. % C072 R07
 
 \newpage
+\parttitle{05 \quad RESULTS \quad / \quad FLEET COMPOSITION}{Did a higher motorcycle share change the leader?}
+
+The median of nine rounded intersection motorcycle shares in a historical Kathmandu survey was 69\% [26]. We used it as a stress target for arrivals. Intersection passages and corridor entries can have different compositions. In the \repo{results/robustness/historical_mix}{ten-seed exploration}, three of nine case leaders changed. Two changes at 2,000 vehicles per hour survived omission of any single seed. We tested these two cases on fresh draws under a \source{results/robustness/mix_confirmation/plan.md}{plan committed before the reruns}. % M01
+
+\sub{Paired test at 2,000 vehicles per hour}
+For each pattern, 40 new seeds supplied identical departure times and routes across two controllers and two mixes. We kept R1 global settings and retained every motorcycle. Other vehicles independently became motorcycles with probability $24/55$. This changes length and dynamics together. The 320 simulations used complete detection and the original network. % M01
+
+Let $D$ be mean delay under actuation minus mean delay under max-pressure. Positive values favour pressure. The change is $D_{69}-D_{45}$. We jointly resampled seed blocks 100,000 times. Percentile intervals use tail probability $0.05/12$ for six comparisons, targeting approximate 95\% family coverage conditional on this simulator. % M01
+
+\begin{center}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrr@{}}
+\toprule
+Traffic & Contrast & Mean (s/vehicle) & Adjusted interval & Positive seeds\\
+\midrule
+Balanced & $D_{45}$ & $-2.61$ & $[-4.01,-1.18]$ & 6/40\\
+& $D_{69}$ & $+0.60$ & $[-0.79,+2.00]$ & 22/40\\
+& Change & $+3.21$ & $[+1.41,+5.04]$ & 32/40\\
+\midrule
+Centre-bound & $D_{45}$ & $+0.15$ & $[-1.58,+1.75]$ & 24/40\\
+& $D_{69}$ & $+4.51$ & $[+3.13,+5.80]$ & 37/40\\
+& Change & $+4.36$ & $[+2.55,+6.33]$ & 33/40\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\note{\textbf{Decision.} Both changes were positive. A switch required the $D_{45}$ interval to lie below zero and the $D_{69}$ interval above zero. Balanced traffic failed the latter test and centre-bound traffic failed the former.} % M02 M03
+
+\sub{Sensitivity to the simulator and the network}
+All primary cohort trips finished. We recorded 63 teleport starts during measurement. On the first twelve seeds, disabling the gridlock timeout left changes of $+3.06$ and $+4.73$ s. With 20\% targeted misses and the timeout enabled they were $+5.74$ and $+3.01$ s. On the separate-turn geometry every actuated run had a phase without a controlling detector. Incomplete trips and warnings limit those comparisons to diagnostics. % M04 M06
+
+We also assigned synthetic fleets to fixed RESCO schedules [2] at two single junctions, with 20 paired seeds each. Pressure led at both mixes. The change in Cologne was $-0.97$ s and became $+1.13$ s in a post hoc replay without the timeout. In Ingolstadt it was $+3.03$ and $+2.94$ s respectively. These tests condition on one schedule per junction. \repo{results/robustness/mix_confirmation}{Run tables and diagnostics} document the paired inputs. % M05
+
+\newpage
 \parttitle{06 \quad DISCUSSION}{Which findings survive the checks?}
 The repeated uncertainty study on the imagery variant used 8,640 simulations. Actuation had the lowest mean regret in all 27 cases. Six, three and zero leaders passed the pooled frequency rule by increasing uncertainty. One run recorded collision involvement, within the specified run-level tolerance of 0.1\%. We did not cross this network with detector loss. % C073 R01 R04
 
@@ -207,8 +243,13 @@ R1 and R2 used the \source{methodology/robustness.md}{registered design and amen
 
 Published counts [25] do not resolve the approach convention at Narayanhiti. Our model has a southern approach where the published table lists north. Local phase operation, usable lanes, arrivals and class-specific misses require independent observations. No field calibration, cost comparison or safety evaluation was performed.
 
-\sub{8 \quad Conclusion}
-With synthetic demand, the regret criterion gave a more stable family choice than win frequency. Actuation minimised maximum case-mean regret across both blocks and all tiers at complete detection and 10\% loss on the mapped network. That result broke at 20\% loss. A street recommendation would require evidence on actual exposure to these conditions. % C066 C067 R01 R02
+\sub{8 \quad Conclusions}
+With synthetic demand, the regret criterion gave a more stable family choice than win frequency. Actuation minimised maximum case-mean regret across both blocks and all tiers at complete detection and 10\% loss on the mapped network. That result broke at 20\% loss. The fleet test also separates a shift in the size of a delay advantage from a change in its sign. Future work should measure the joint distribution of vehicle mix, turning flows and missed detections before recommending a controller for a street. % C066 C067 R01 R02
+
+\sub{Data and code availability}
+The \repo{results/robustness/mix_confirmation}{replication tables} include all four controller--mix combinations for each seed and a script to recompute the contrasts. The repository identifies external inputs and describes access restrictions. The \href{https://github.com/Pi-Star-Lab/RESCO/tree/f1ed9a174f8de41fc9d8689373b836bc882570dc}{RESCO revision} fixes the external networks and schedules.
+
+{\small\textbf{AI assistance in this working paper.} OpenAI ChatGPT and Codex assisted with literature discovery, code, simulation analysis, interpretation and manuscript preparation. The imagery sensitivity study used AI-assisted visual interpretation. Final human review is pending.}
 \newpage
 \parttitle{SOURCES \quad / \quad CONTROL AND SIMULATION}{References}
 
@@ -264,4 +305,7 @@ With synthetic demand, the regret criterion gave a more stable family choice tha
 [24] S. Shrestha and A. Marsini (2014). \href{https://conference.ioe.edu.np/ioegc2014/papers/IOE-CONF-2014-51.pdf}{Development of saturation flow and delay model at signalised intersection of Kathmandu}. IOE Graduate Conference.
 
 [25] S. Nepali, S. S. Bohara, N. Lama and R. Thapa (2024). \href{https://doi.org/10.46610/JOCCE.2024.v010i01.003}{Assessment of traffic characteristics at major urban road intersection of Kathmandu Valley. A case study of Khanivivag, Kesarmahal, and Narayanhiti intersections}. Journal of Civil and Construction Engineering, 10(1), 22--31.
+[26] Japan International Cooperation Agency (2019). \href{https://openjicareport.jica.go.jp/pdf/12345476_02.pdf}{Data collection survey on urban transport in Kathmandu Valley in Federal Democratic Republic of Nepal}. Final report, Appendix 4, Figure 4.3, pp.\ A4-16--17.
+
+[27] A. Agarwal, D. Sahu, R. Mohata, K. Jeengar, A. Nautiyal and D. K. Saxena (2024). \href{https://doi.org/10.1016/j.eswa.2024.124416}{Dynamic traffic signal control for heterogeneous traffic conditions using Max Pressure and Reinforcement Learning}. Expert Systems with Applications, 254, 124416.
 \end{document}

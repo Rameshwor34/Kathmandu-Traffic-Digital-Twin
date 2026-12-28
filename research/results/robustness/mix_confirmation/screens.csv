@@ -1,0 +1,17 @@
+site_or_pattern,case,seeds,D45,D69,change,all_four_teleport_free,subset_change,teleports,collisions,short_all_red,signal_violations,unfinished,never_inserted,uncontrolled_warnings,diagnostic_only
+balanced,primary,40,-2.6129,0.60202,3.21492,22,2.75923,27,0,0,0,0,0,0,0
+balanced,primary,12,-2.17008,0.03508,2.20517,5,-1.2372,11,0,0,0,0,0,0,0
+balanced,loss,12,-4.17642,1.56275,5.73917,5,5.1396,22,0,0,0,0,0,0,0
+balanced,geometry,12,-5.31767,24.9315,30.24917,0,,57,0,0,0,281,0,24,1
+balanced,joint,12,49.4605,48.27983,-1.18067,0,,83,0,0,0,530,0,24,1
+balanced,no_timeout,12,-2.58967,0.46717,3.05683,12,3.05683,0,0,0,0,0,0,0,0
+to_centre,primary,40,0.14998,4.508,4.35802,17,3.94694,36,0,0,0,0,0,0,0
+to_centre,primary,12,-0.51508,4.18283,4.69792,6,3.56933,9,0,0,0,0,0,0,0
+to_centre,loss,12,3.33742,6.34517,3.00775,1,7.891,35,0,0,0,0,0,0,0
+to_centre,geometry,12,-2.51383,114.44258,116.95642,0,,264,0,0,0,2284,1179,24,1
+to_centre,joint,12,70.62375,149.21467,78.59092,0,,301,0,0,0,2513,1565,24,1
+to_centre,no_timeout,12,-0.34742,4.38233,4.72975,12,4.72975,0,0,0,0,0,0,0,0
+cologne1,external,20,1.3614,0.3927,-0.9687,19,1.94347,3,0,0,0,0,0,0,0
+cologne1,external_no_timeout,20,1.7192,2.85275,1.13355,20,1.13355,0,0,0,0,0,0,0,0
+ingolstadt1,external,20,11.29215,14.31995,3.0278,18,1.90728,2,0,0,0,0,0,0,0
+ingolstadt1,external_no_timeout,20,11.337,14.27375,2.93675,20,2.93675,0,0,0,0,0,0,0,0

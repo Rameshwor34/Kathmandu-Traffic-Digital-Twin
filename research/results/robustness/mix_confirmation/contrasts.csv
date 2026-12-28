@@ -1,0 +1,7 @@
+pattern,contrast,estimate,low,high,positive,ties,half1,half2,loo_low,loo_high,decision
+balanced,D45,-2.6129,-4.014433,-1.179133,6,0,-2.4111,-2.8147,-2.846744,-2.372795,relative shift only
+balanced,D69,0.602025,-0.786143,1.998109,22,0,0.7635,0.44055,0.435821,0.776179,relative shift only
+balanced,change,3.214925,1.408425,5.036403,32,0,3.1746,3.25525,2.976103,3.453436,relative shift only
+to_centre,D45,0.149975,-1.580954,1.752876,24,0,0.99185,-0.6919,-0.017897,0.389154,relative shift only
+to_centre,D69,4.508,3.127549,5.802098,37,0,4.8141,4.2019,4.347718,4.724462,relative shift only
+to_centre,change,4.358025,2.547331,6.330581,33,0,3.82225,4.8938,4.044615,4.540436,relative shift only
