@@ -6,11 +6,11 @@ A research-oriented, data-driven urban traffic digital twin for Kathmandu Valley
 
 > **Current study.** How far does the best signal controller on the four-junction Narayanhiti North corridor depend on assumed demand, driver behaviour, simulator rules and lane counts? All demand is synthetic and uncalibrated. See the [paper draft](research/paper/draft.pdf), [robustness results](research/results/robustness/) and [current state](docs/STATE.md).
 
-[Methodology review and reproducible checks](research/paper/review/) · [Revised manuscript](research/paper/draft.pdf)
+[Critical review and reproducible checks](research/paper/review/critical_review.md) · [Revised manuscript](research/paper/draft.pdf)
 
 **Fresh-seed study.** Raising the simulated motorcycle share from 45% to 69% shifted relative delay toward max-pressure by 3.21 and 4.36 seconds per vehicle in two traffic patterns. Neither test confirmed a switch in the preferred controller. [Read the paired tests, external checks and limits](research/results/robustness/mix_confirmation/).
 
-The frequency of winning and the cost of losing lead to different decisions. In the four-junction simulation, actuation minimised the largest case-mean regret in both sampling blocks at 0% and 10% target loss. The pooled win-frequency labels did not hold across both blocks. The study does not establish an operational detector threshold.
+**Choosing one controller across nine cases.** Under high demand uncertainty with zero imposed detector loss, max-pressure won 73 of 144 draws in each block. Actuation had lower worst-case regret in both. The [incomplete-trip analysis](research/paper/review/residual.csv) shows when extra delay can overturn a choice. The [replay audit](research/paper/review/replays.csv) found a phase without a controlling detector on the imagery network. We treat that network as diagnostic.
 
 ## Would better forecasts or better detectors save more time?
 

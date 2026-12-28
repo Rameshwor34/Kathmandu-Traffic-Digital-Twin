@@ -1,0 +1,14 @@
+{
+  "r1/confirmation.csv": "e8d4be7a3d7a44fa11602fdf8dfe44b258cfe8327328de114cdc84fbe4f0c8d8",
+  "r1/development.csv": "1a1943b788ece2b18095f8e2588546615640ceff4d43c674a00a912ade857ea6",
+  "r1/selection.json": "b2165b4a19f875c18f7f27bda8be9362a11244d6bbd25a1aa13412f64f965152",
+  "r2/runs_high.csv": "62412671f70508860452e501a148207ba2581157b246b4d0af31a3ec8dbd98c4",
+  "r2/runs_low.csv": "8cf35f08ce5e5f3ca346cfe8dbf685a69152975b40eacb0c5f9b0d91617ed743",
+  "r2/runs_medium.csv": "0813f0796be111b7f48733986376114dacdcde02e435c0d3baf78eb47f005452",
+  "r2_missed/runs_10_high.csv": "5d7b3505c96433bd57ec65efbc8ee261b68f0bc31435e2ab5a64f1962df007c5",
+  "r2_missed/runs_10_low.csv": "3c120c74f0ed5e0e56fc0ea0f51bc6aaba61bdb14e31f29189b142182e359bd1",
+  "r2_missed/runs_10_medium.csv": "22195612224f9f1ff161b97461df81daa45e59d2defac40e07ed3767ec03024d",
+  "r2_missed/runs_20_high.csv": "1f257f7e64f5eda22068bf7d1d3ac84909be77e82062fef54272cb8a8181d64f",
+  "r2_missed/runs_20_low.csv": "cb3cc85ccd93404214aee4bddd29f1326dfcb167d95ac925da921c5cd74866e6",
+  "r2_missed/runs_20_medium.csv": "7c54ac26772b042d1d8d73df0e3c1f83ba71bae10f0518ff02309a27784d50e1"
+}

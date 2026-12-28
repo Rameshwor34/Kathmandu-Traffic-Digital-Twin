@@ -6,7 +6,7 @@
 | R3d missed vehicles | Missing 10% or 20% of vehicles made max-pressure lose its lead in 2 and 3 of nine cases, all at 1,500 veh/h | Favoured actuated control by design. See R3h |
 | R3h both controllers miss the same vehicles | At 10% two leaders change, at 20% four, at 40% all nine | **Actuated's low regret depends on good detection** |
 | **R3k same lane counts, turns kept apart** | Passed its bar: no collision in 450 runs. Delays rise 1.6 to 8.3 times, five of nine leaders change, and max-pressure clearly overtakes actuated control in two of three cases at 2,500 veh/h | Changed the picture on its own range of settings. **Withdrawn by R3l**: the result came from a range too narrow for actuated control |
-| **R3m lanes read from satellite imagery** | Passed. Actuated control leads all nine cases, every interval excludes zero. The three max-pressure leads at 1,500 veh/h disappear | **Changes the picture**, in favour of actuated control |
+| **R3m lanes read from satellite imagery** | Passed. Actuated control leads all nine cases, every interval excludes zero. The three max-pressure leads at 1,500 veh/h disappear | **Diagnostic only** after a detector warning at Sama Marg |
 | **R3l wider setting ranges on the R3k copy** | Passed. One of nine leaders changes and no gap reverses. Actuated control moves from g180/gap 5 to g300/gap 8, still on the edge | **R3k does not repeat.** No conclusion about lane counts is drawn from that copy |
 | R3j lane counts matched to measured discharge | **Failed its collision bar** (8 of 450 runs). Delays rise 1.8 to 10.3 times and four of nine leaders change, all to max-pressure | No formal verdict. **Rankings are tied to the mapped lane counts** |
 | R3e step length | At 0.5 s steps delay falls by 9 to 47%, and one of nine leaders changes | Rankings hold by the preset rule. Absolute delays do not |
@@ -97,6 +97,8 @@ Mean delay in seconds, retuned, ten seeds:
 actuated control wins at high demand holds on the mapped network only.
 
 ## R3m. Lanes read from satellite imagery
+
+**Correction after replay.** The nominal actuation run with seed 511 and the uncertainty run with seed 601 both reproduced the recorded metrics and reported no controlling detector at Sama Marg phase 9. See the [paired replays](../../../paper/review/replays.csv). The bar below tested collisions and timing. Geometry, tuning and detector coverage are confounded.
 
 [Readings](../../../evidence/corridor_lanes_imagery.csv) from an image of 15 December 2025 set [30 roads](../../../evidence/imagery_network.csv),
 and [26 change their lane count](imagery_copy.json). Durbar Marg goes from four lanes to two each way. The

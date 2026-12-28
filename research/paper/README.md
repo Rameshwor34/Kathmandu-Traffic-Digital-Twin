@@ -1,10 +1,12 @@
 # Signal control under uncertain demand on a Kathmandu corridor
 
-[Read the revised 12-page manuscript](draft.pdf) · [LaTeX source](draft.tex) · [Original evidence ledger](claims.csv)
+[Read the revised 15-page manuscript](draft.pdf) · [LaTeX source](draft.tex) · [Original evidence ledger](claims.csv)
 
 [Motorcycle composition study](../results/robustness/mix_confirmation/) · [Additional evidence M01–M06](../results/robustness/mix_confirmation/claims.csv) · [Author review](author_review.md) · [Highlights](highlights.txt)
 
-The fresh-seed test on page 9 supports a change in relative delay under the simulated fleet composition change. Neither pattern confirmed a ranking reversal. The two external schedules and their post hoc replays illustrate sensitivity to the gridlock timeout. Run `python scripts/analyse_mix_confirmation.py --check` to verify the new tables. A clean committed checkout with NumPy and Matplotlib can build a local ZIP with `python scripts/package_research_review.py PATH_TO_NEW_ZIP`. It generates all four figures from committed tables in an isolated folder and includes the plotting inputs.
+**Internal recommendation — major revision before submission.** Read the [critical review](review/critical_review.md) and the new [held-out comparisons](review/held_out.csv), [bounds on additional delay](review/residual.csv) and [simulator replays](review/replays.csv). Win frequency and worst-case regret can repeatedly favour different controllers. The geometry comparison includes an unplanned change in detector coverage at Sama Marg. Treat both the imagery results and the supplement's two-map values as diagnostics.
+
+The fresh-seed test in Section 5.9 supports a change in relative delay under the simulated fleet composition change. Neither pattern confirmed a ranking reversal. The two external schedules and their post hoc replays illustrate sensitivity to the gridlock timeout. Run `python scripts/analyse_mix_confirmation.py --check` to verify the new tables. A clean committed checkout with NumPy and Matplotlib can build a local ZIP with `python scripts/package_research_review.py PATH_TO_NEW_ZIP`. It generates all four figures from committed tables in an isolated folder and includes the plotting inputs.
 
 [Internal methodology review](review/) · [Decision stability](review/risk.csv) · [Tie-aware win shares](review/leaders.csv) · [Input hashes](review/sources.json)
 
@@ -42,6 +44,7 @@ queue measurement and qualifies the wrong-lane finding as a connectivity check.
 To rebuild from the committed public tables, use Python 3.12 with NumPy and Matplotlib and run the following commands from the repository root.
 
 ~~~powershell
+python scripts/review_selection.py
 python scripts/review_decisions.py
 python scripts/review_information.py
 python scripts/plot_robustness.py
@@ -51,7 +54,7 @@ pdflatex -halt-on-error information.tex
 Pop-Location
 ~~~
 
-The source comments identify historical C and I claims and the [R01–R11 review checks](review/). F8, F14, F15 and F16 now render without a historical checkout or simulator cache. The old S9 numerical replication still requires local run inputs.
+The source comments identify historical C and I claims and the [R01–R11 review checks](review/) and [R12–R15 critical review](review/critical_review.md). F8, F14, F15 and F16 now render without a historical checkout or simulator cache. The old S9 numerical replication still requires local run inputs.
 
 For R1 and R2, `python scripts/review_robustness.py` recomputes claims C036 to C073 from the raw
 run tables without the analysis modules, then checks the ledger values and file hashes.
@@ -64,16 +67,15 @@ The companion review reads the low, medium and high tables even where the older 
 | No observed counts or signal timings | Priors and nominal demand are assumed | Needs field sessions (R4) |
 | One corridor | Rankings may not transfer | The supplement tests timing versus actuation on two single-signal RESCO sites and warning exposure on two multi-signal sites. Replication of the full five-family study remains open. |
 | Step length | Halving it cuts delay by 9 to 47% | Done: one of nine leaders changes ([R3e](../results/robustness/r3/)). Only one alternative step was tested |
-| Lane counts and widths | Junction capacity is 0.49 to 1.53 times the [measured relation](../evidence/README.md) | Tested (R3g, R3j to R3m). On lanes read from satellite imagery actuated control leads all nine cases. It is also the low-regret choice there in all three uncertainty tiers. A copy matched to discharge first favoured max-pressure, which did not survive wider tuning. **A site survey must settle this before submission** |
+| Lane counts and widths | Junction capacity is 0.49 to 1.53 times the [measured relation](../evidence/README.md) | Tested (R3g, R3j to R3m). On lanes read from satellite imagery actuated control leads all nine cases. It is also the low-regret choice there in all three uncertainty tiers. A copy matched to discharge first favoured max-pressure, which did not survive wider tuning. Two imagery replays flagged the same detector gap. Verify phase coverage before inferring a geometry effect. Obtain a site survey before recommending a local configuration. |
 | Lane-based motorcycles | 45% assumed share. Two attempts failed: gridlock (cause found), then a few collisions | A third needs a tolerance fixed in advance |
 | Imperfect detection | 20% missed changes four of nine leaders | Tested, including regret (R3h, R3i). The regret rule held at the tested 0% and 10% loss rates and failed at 20%. Clustered faults and retuning not tested |
 | Prior-work search has one reader | Needed for any novelty claim | [Structured search](../literature_review/search_2026-12-22.md) done. No priority claimed. Scopus, Web of Science and TRID not searched |
 | No review by a domain expert | Current checks are automated | Owner |
 
-## Framing
+## Historical framing and planning notes
 
-The paper is a **testbed plus robustness study**, not a forecasting paper and not a claim about
-real Kathmandu traffic. `docs/PLAN.md` (S9): "Every number in it is traceable through
+These early plans predate the current selection study and do not describe its completion status. `docs/PLAN.md` (S9): "Every number in it is traceable through
 `claims.csv`; every citation is verified online; the reviewer agent pass happens before
 sharing. No GNN forecasting claim on synthetic demand."
 

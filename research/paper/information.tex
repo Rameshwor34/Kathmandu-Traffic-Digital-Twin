@@ -31,7 +31,7 @@ Let $J(c,s)$ be mean delay in seconds per scheduled vehicle for family $c$ and s
  V(X)=\min_c\sum_s p_s J(c,s)
        -\sum_x\min_c\sum_s p_s P(x\mid s)J(c,s).
 \]
-Within each demand case, the state pairs one of two lane models with one of 32 demand draws. Average the two route replicates first. Actions are fixed time, coordinated timing, nominal Webster, actuation and max-pressure. Both maps use complete detection. Each retains its own tuning, even in the uninformed comparison. This isolates family selection conditional on those settings. It cannot price a physical survey. % I09
+Within each demand case, the state pairs one of two lane models with one of 32 demand draws. Average the two route replicates first. Actions are fixed time, coordinated timing, nominal Webster, actuation and max-pressure. Neither map has imposed misses. Each retains its own tuning. Two imagery replays reported no controlling detector at Sama Marg phase 9. The map comparison therefore includes a change in detector coverage. % R15 I09
 
 The report gives the map, a volume band, or both. Boundaries are 90\% and 110\% of nominal volume, with equality assigned to the higher band. For a noisy report, perturb volume up or down by the same relative amount with equal probability. Keep both maps and both replicates of a draw in the same fold. Train the constant and report-specific choices on three folds and score both on the fourth, rotating by draw index modulo four. Unseen reports use the training default. % I09
 
@@ -52,7 +52,7 @@ Imagery model weight & Map only & Exact volume band & Both \\
 At equal weights the fitted value of both reports was 0.80 seconds. The held-out saving was about half that. A learned decision can lose to the default on new draws even when the fitted value is nonnegative. The original-map-only band result was $+0.46$ seconds. % I08 I09
 As a sensitivity check, train on one 16-draw Latin hypercube block and score the other, then reverse. With equal weights the combined saving falls from 0.42 to 0.24. At 25\% imagery weight the band alone changes from $+0.53$ to $-0.10$. Both the split and the training size change. % R08
 
-\note{\textbf{Scope.} Detector repair changes the observation stream during control. Its effect on the imagery network was never measured. A three-way procurement ranking would require those missing comparisons, local error rates and costs.}
+\note{\textbf{Scope.} These are diagnostic values for two simulated configurations. Detector repair on the imagery variant remains untested. Pricing a survey requires verified phase coverage, local error rates and costs.}
 
 \newpage
 \titleline{02 \quad SIMULATED DELAY}{When the timed plan catches up}
@@ -60,7 +60,7 @@ The grid subtracts actuated delay from timed delay. A negative cell favours timi
 \medskip
 
 \begin{minipage}[t]{.625\linewidth}\vspace{0pt}
-\includegraphics[width=.94\linewidth]{../results/robustness/information/surface_32.png}
+\includegraphics[width=.94\linewidth]{../results/robustness/information/surface_32.png}\par
 {\small Figure 1. Synthetic corridor demand above, RESCO trips below. Colour ranges vary by panel. The line interpolates between tested means. \data{surface_32.csv}{Values and paired intervals}.} % I01 I02 I07
 \end{minipage}\hfill
 \begin{minipage}[t]{.34\linewidth}\vspace{0pt}\small

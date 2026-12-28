@@ -34,6 +34,49 @@ FILES = [
         )
     ),
     *PLOT_INPUTS,
+    "scripts/review_selection.py",
+    "scripts/replay_review.py",
+    "scripts/review_decisions.py",
+    "scripts/joint_information.py",
+    "scripts/analyse_information.py",
+    "scripts/review_robustness.py",
+    "tests/test_robustness/test_review_selection.py",
+    "research/methodology/robustness.md",
+    "research/methodology/realism.md",
+    "research/evidence/capacity_check.csv",
+    "research/evidence/kathmandu_saturation_flow.csv",
+    *(
+        f"{PAPER}/review/{name}"
+        for name in (
+            "README.md", "critical_review.md", "sources.json", "selection_inputs.json",
+            "block_value.csv", "capacity.csv", "completion.csv", "confirmation.csv",
+            "gaps.csv", "leaders.csv", "quality.csv", "risk.csv", "weighting.csv",
+            "held_out.csv", "intervals.csv", "pooled.csv", "replays.csv", "residual.csv", "tuning.csv",
+        )
+    ),
+    *(
+        f"research/results/robustness/{name}"
+        for name in (
+            "r1/development.csv", "r1/selection.json", "r1/plateau.csv", "r1/primary.csv",
+            "r3/discharge.csv", "r3/sublane_diagnosis.csv", "information/gate_confirm.csv",
+            "r3/imagery_copy.json", "r3/imagery_settings.json",
+        )
+    ),
+    *(
+        f"research/results/robustness/r3/runs_{name}.csv"
+        for name in (
+            "detect10", "detect20", "detect40", "actuated10", "actuated20", "actuated40",
+            "step05", "widths", "choose", "retuned", "apart", "wide", "imagery",
+        )
+    ),
+    *(
+        f"research/results/robustness/{name}.csv"
+        for tier in ("low", "medium", "high")
+        for name in (
+            f"r2/runs_{tier}", f"r2/draws_{tier}", f"r2_missed/runs_10_{tier}",
+            f"r2_missed/runs_20_{tier}", f"r3_regret/runs_{tier}", f"information/runs_{tier}_32",
+        )
+    ),
     *(
         f"{STUDY}/{name}"
         for name in (
@@ -89,8 +132,16 @@ def package(target):
         "KTDT | working papers for author review\n"
         f"Source https://github.com/Rameshwor34/Kathmandu-Traffic-Digital-Twin/tree/{revision}\n"
         "Open research/paper/draft.pdf and research/paper/author_review.md.\n"
+        "Read research/paper/review/critical_review.md for the current assessment and detector correction.\n"
+        "Offline checks from this directory (Python 3.11+ and NumPy):\n"
+        "  python scripts/review_selection.py   (post hoc choices and incomplete-trip bounds)\n"
+        "  python scripts/review_decisions.py   (prior review tables)\n"
+        "  python scripts/review_robustness.py  (C036-C073)\n"
+        "  python -m pytest -q tests/test_robustness/test_review_selection.py   (also needs pytest)\n"
         "From this folder run python scripts/analyse_mix_confirmation.py --check (Python 3.11+, NumPy).\n"
-        "This verifies the new study from its 1,024 public simulation records. Full runs need the repository and SUMO.\n"
+        "This verifies the fleet study from its 1,024 simulation records.\n"
+        "Some document links refer to the full repository. Replaying SUMO (including replay_review.py),\n"
+        "checking source XML and verifying the full supplement require the repository and additional inputs.\n"
         "To regenerate the four supplied charts, run python scripts/plot_robustness.py with NumPy and Matplotlib.\n"
         "For the manuscripts, run pdflatex -halt-on-error draft.tex and pdflatex -halt-on-error information.tex from research/paper.\n"
     ).encode()

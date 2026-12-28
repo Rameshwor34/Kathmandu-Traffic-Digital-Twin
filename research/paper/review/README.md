@@ -1,5 +1,7 @@
 # Methodology and manuscript review
 
+**Read the [critical review and decision](critical_review.md) first.** It updates R01, R02, R07 and R08 below. The matched corridor choices are in [R13](held_out.csv), the incomplete-trip analysis in [R14](residual.csv) and the detector warning in [R15](replays.csv). The earlier calculations remain available for comparison.
+
 [Revised manuscript](../draft.pdf) · [Decision supplement](../information.pdf) · [Original claim ledger](../claims.csv) · [Supplement ledger](../information_claims.csv)
 
 **Decision on 28 December 2026.** Retain the corridor study as a simulation paper about choosing between tuned controller families. Keep the information, sensing and intervention studies exploratory. The two external timing screens and the separate five-minute gate do not support a transferable investment rule. Field calibration and external transport-domain review remain open. This is an internal computational and editorial review.
