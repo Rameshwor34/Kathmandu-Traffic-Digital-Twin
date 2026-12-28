@@ -3,6 +3,7 @@
 Traffic research status through the M18 overload experiments
 
 ## HEAD
+- The [three-hour Narayanhiti pilot](../research/data_collection_protocol/narayanhiti.md) now has a two-peak review, separate timing flags, coverage and recount checks, and a descriptive comparison of turning shares. Only synthetic fixtures have been tested. Confirm site geometry, collect observations and inspect raw timings before any change to the model.
 - [Working supplement](../research/paper/information.pdf) and [decision audit](../research/results/robustness/information/decision_audit.md) cover the matched two-map analysis, 120 instrumented replays and the corrected inflow gate. Its initial +3.61 s/vehicle fell to −0.22 on 162 held-out pairs. Stop this rule. Twelve native RESCO runs measure warning exposure only. The [internal methods and manuscript review](../research/paper/review/) covers paired inputs, split stability, capacity conversions, weighting and incomplete trips. The revised PDFs remain uncalibrated. Independent transport review is outstanding.
 - [UTD19](../research/results/robustness/information/utd19.md) verified 134,380,371 records across 39 measurement labels. The strict benchmark retained 15 cities. This tests detector forecasting only.
 - [312 follow-up simulations](../research/results/robustness/information/follow.md) show different queue recovery after synthetic takeovers. The motorcycle comparison remains inconclusive. Field observation templates are ready.

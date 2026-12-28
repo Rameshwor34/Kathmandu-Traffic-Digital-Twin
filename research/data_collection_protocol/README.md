@@ -4,6 +4,10 @@ Status: **planned. No field data has been collected yet.** Every signal programm
 demand file in the repository is synthetic or published until a session under this protocol
 has been run and its files are labelled `observed`.
 
+For the first three-hour visit, use the [Narayanhiti pilot guide](narayanhiti.md).
+It has a dedicated two-peak review, coverage log and independent recount.
+The full corridor day below also includes an off-peak hour.
+
 This folder turns the draft protocol in `docs/PLAN.md` ("Manual turning-count protocol") and
 the checklist in `docs/corridor-field-check.md` into one procedure with fixed file formats, so
 that the counts can be loaded by a script without hand edits. Where this file and those two
@@ -195,8 +199,10 @@ whether video was taken (yes/no only; not where it is stored).
 
 ## 8. Quality checks before use
 
-Run these on every session's files before they enter a scenario (a loader script with these
-checks is planned for S6; none exists yet):
+Run these on every session's files before they enter a scenario. Use
+[`corridor_counts.py`](../../scripts/corridor_counts.py) for the full day or
+[`narayanhiti_pilot.py`](../../scripts/narayanhiti_pilot.py) for the paired peaks.
+Review site sketches, interruptions and phase records manually.
 
 1. Header matches the template exactly; ids and codes are in the allowed lists.
 2. No duplicate key (date, junction, approach, movement, class, bin).
