@@ -1,0 +1,13 @@
+city,families,horizon,train,test,wins,minimax,held_reduction_s,reaches_2s
+kt,5,3600,1,2,max_pressure,actuated,30.477375,1
+kt,5,3600,2,1,max_pressure,actuated,19.995781,1
+kt,5,7200,1,2,max_pressure,actuated,20.615125,1
+kt,5,7200,2,1,max_pressure,actuated,24.740687,1
+c8,5,3600,1,2,actuated,actuated,0.0,0
+c8,5,3600,2,1,actuated,actuated,0.0,0
+c8,5,7200,1,2,actuated,actuated,0.0,0
+c8,5,7200,2,1,actuated,actuated,0.0,0
+c8,6,3600,1,2,actuated,actuated,0.0,0
+c8,6,3600,2,1,actuated,actuated,0.0,0
+c8,6,7200,1,2,actuated,actuated,0.0,0
+c8,6,7200,2,1,actuated,actuated,0.0,0

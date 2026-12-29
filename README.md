@@ -8,6 +8,8 @@ A research-oriented, data-driven urban traffic digital twin for Kathmandu Valley
 
 [Critical review and reproducible checks](research/paper/review/critical_review.md) · [Revised manuscript](research/paper/draft.pdf)
 
+**[Eight-signal replication and extended simulations](research/results/robustness/clearance/).** All three rules selected actuation in both Cologne blocks. In Kathmandu, 843 matched extensions left 9,235 cohort records incomplete. Actuation had no open trips. Even unlimited further delay on open trips cannot reverse its pooled maximum case-mean regret advantage of 38.29 seconds per scheduled vehicle. This is a conditional simulation result.
+
 **Fresh-seed study.** Raising the simulated motorcycle share from 45% to 69% shifted relative delay toward max-pressure by 3.21 and 4.36 seconds per vehicle in two traffic patterns. Neither test confirmed a switch in the preferred controller. [Read the paired tests, external checks and limits](research/results/robustness/mix_confirmation/).
 
 **Choosing one controller across nine cases.** Under high demand uncertainty with zero imposed detector loss, max-pressure won 73 of 144 draws in each block. Actuation had lower worst-case regret in both. The [incomplete-trip analysis](research/paper/review/residual.csv) shows when extra delay can overturn a choice. The [replay audit](research/paper/review/replays.csv) found a phase without a controlling detector on the imagery network. We treat that network as diagnostic.

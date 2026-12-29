@@ -1,0 +1,5 @@
+network,net_sha256,signals,missing_approaches,loops,unsafe_warnings,missing_detector_warnings
+cologne3,9686e5f8a9003e997a39cfef9b13bf474048c497ae249458442f0959738eac69,3,0,19,0,0
+cologne8,60303cde0db6593ea0583e82358d7b8a798252b42b3c6ca1a77c5464bc86b0e6,8,0,33,0,0
+ingolstadt7,300c182076463735d6848215eb82cde61ad58712ed42abe9cb3d8daf66ebe89c,7,0,59,2,0
+ingolstadt21,94644f18c9fd48491c5cfdc2a0f13813ed71924612b7f714d4edda15de2af4a9,21,0,158,2,1

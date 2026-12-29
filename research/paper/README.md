@@ -1,12 +1,14 @@
 # Signal control under uncertain demand on a Kathmandu corridor
 
-[Read the revised 15-page manuscript](draft.pdf) · [LaTeX source](draft.tex) · [Original evidence ledger](claims.csv)
+[Read the revised manuscript](draft.pdf) · [LaTeX source](draft.tex) · [Original evidence ledger](claims.csv)
 
 [Motorcycle composition study](../results/robustness/mix_confirmation/) · [Additional evidence M01–M06](../results/robustness/mix_confirmation/claims.csv) · [Author review](author_review.md) · [Highlights](highlights.txt)
 
-**Internal recommendation — major revision before submission.** Read the [critical review](review/critical_review.md) and the new [held-out comparisons](review/held_out.csv), [bounds on additional delay](review/residual.csv) and [simulator replays](review/replays.csv). Win frequency and worst-case regret can repeatedly favour different controllers. The geometry comparison includes an unplanned change in detector coverage at Sama Marg. Treat both the imagery results and the supplement's two-map values as diagnostics.
+**Follow-up study.** The [prospective plan and analysis](../results/robustness/clearance/) cover the eight-signal Cologne test and matched extensions of the Kathmandu high-uncertainty panel. The [new ledger](../results/robustness/clearance/claims.csv) supplements the original claims. Run `python scripts/analyse_clearance.py` for the offline audit and `python scripts/plot_clearance.py` for Figure 5.
 
-The fresh-seed test in Section 5.9 supports a change in relative delay under the simulated fleet composition change. Neither pattern confirmed a ranking reversal. The two external schedules and their post hoc replays illustrate sensitivity to the gridlock timeout. Run `python scripts/analyse_mix_confirmation.py --check` to verify the new tables. A clean committed checkout with NumPy and Matplotlib can build a local ZIP with `python scripts/package_research_review.py PATH_TO_NEW_ZIP`. It generates all four figures from committed tables in an isolated folder and includes the plotting inputs.
+**Internal recommendation — independent methodological and author review before submission.** Read the [critical review](review/critical_review.md) and the new [held-out comparisons](review/held_out.csv), [bounds on additional delay](review/residual.csv) and [simulator replays](review/replays.csv). Win frequency and worst-case regret can repeatedly favour different controllers. The geometry comparison includes an unplanned change in detector coverage at Sama Marg. Treat both the imagery results and the supplement's two-map values as diagnostics.
+
+The fresh-seed test in Section 5.9 supports a change in relative delay under the simulated fleet composition change. Neither pattern confirmed a ranking reversal. The two external schedules and their post hoc replays illustrate sensitivity to the gridlock timeout. Run `python scripts/analyse_mix_confirmation.py --check` to verify the new tables. A clean committed checkout with NumPy and Matplotlib can build a local ZIP with `python scripts/package_research_review.py PATH_TO_NEW_ZIP`. It generates all five figures from committed tables in an isolated folder and includes the plotting inputs.
 
 [Internal methodology review](review/) · [Decision stability](review/risk.csv) · [Tie-aware win shares](review/leaders.csv) · [Input hashes](review/sources.json)
 

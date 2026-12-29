@@ -1,0 +1,7 @@
+city,families,horizon,minimax,tie_cap_s,loss_2s_cap_s
+kt,5,3600,actuated,750.11,792.73
+kt,5,7200,actuated,>3600,>3600
+c8,5,3600,actuated,>3600,>3600
+c8,5,7200,actuated,>3600,>3600
+c8,6,3600,actuated,>3600,>3600
+c8,6,7200,actuated,>3600,>3600

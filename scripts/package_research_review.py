@@ -34,6 +34,19 @@ FILES = [
         )
     ),
     *PLOT_INPUTS,
+    *(
+        "research/results/robustness/clearance/" + name
+        for name in (
+            "plan.md", "README.md", "preflight.csv", "template.json", "inputs.json", "cologne.csv",
+            "cologne_trips.csv", "development.csv", "stage_audit.csv", "kathmandu.csv",
+            "kathmandu_trips.csv", "interventions.csv", "events.csv", "tuning.csv",
+            "decisions.csv", "held.csv", "thresholds.csv", "bounds.csv", "residuals.csv",
+            "quality.csv", "curve.csv", "uncapped.csv", "claims.csv",
+        )
+    ),
+    "scripts/analyse_clearance.py",
+    "scripts/plot_clearance.py",
+    "tests/test_robustness/test_clearance.py",
     "scripts/review_selection.py",
     "scripts/replay_review.py",
     "scripts/review_decisions.py",
@@ -120,12 +133,15 @@ def package(target):
     # in isolation so unrelated local outputs cannot enter the archive.
     with TemporaryDirectory() as folder:
         root = Path(folder)
-        for name in PLOT_INPUTS:
+        for name in (*PLOT_INPUTS, "scripts/plot_clearance.py",
+                     "research/results/robustness/clearance/curve.csv",
+                     "research/results/robustness/clearance/residuals.csv"):
             path = root / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(data[name])
         subprocess.run([sys.executable, PLOT_INPUTS[0]], cwd=root, check=True)
-        for i in (8, 14, 15, 16):
+        subprocess.run([sys.executable, "scripts/plot_clearance.py"], cwd=root, check=True)
+        for i in (8, 14, 15, 16, 17):
             name = f"research/figures/out/F{i}.pdf"
             data[name] = (root / name).read_bytes()
     data["READ-ME.txt"] = (
@@ -134,6 +150,8 @@ def package(target):
         "Open research/paper/draft.pdf and research/paper/author_review.md.\n"
         "Read research/paper/review/critical_review.md for the current assessment and detector correction.\n"
         "Offline checks from this directory (Python 3.11+ and NumPy):\n"
+        "  python scripts/analyse_clearance.py  (two horizons and eight-signal transfer)\n"
+        "  python -m pytest -q tests/test_robustness/test_clearance.py   (also needs pytest)\n"
         "  python scripts/review_selection.py   (post hoc choices and incomplete-trip bounds)\n"
         "  python scripts/review_decisions.py   (prior review tables)\n"
         "  python scripts/review_robustness.py  (C036-C073)\n"
@@ -142,7 +160,7 @@ def package(target):
         "This verifies the fleet study from its 1,024 simulation records.\n"
         "Some document links refer to the full repository. Replaying SUMO (including replay_review.py),\n"
         "checking source XML and verifying the full supplement require the repository and additional inputs.\n"
-        "To regenerate the four supplied charts, run python scripts/plot_robustness.py with NumPy and Matplotlib.\n"
+        "Regenerate the five charts with python scripts/plot_robustness.py and python scripts/plot_clearance.py (NumPy and Matplotlib).\n"
         "For the manuscripts, run pdflatex -halt-on-error draft.tex and pdflatex -halt-on-error information.tex from research/paper.\n"
     ).encode()
     data["SHA256SUMS.txt"] = "".join(

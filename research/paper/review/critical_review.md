@@ -1,6 +1,8 @@
 # KTDT manuscript decision and reproducible review
 
-**Recommendation — major revision before submission.** Circulate the [working manuscript](../draft.pdf) for independent transport and statistical review. Its strongest contribution is a way to check whether selecting one controller across several traffic cases depends on unobserved delay at the end of a simulation. The Kathmandu application demonstrates the calculation. The corridor remains uncalibrated, and the new analysis uses the existing draws.
+**Follow-up to this review.** The [clearance and transfer study](../../results/robustness/clearance/) addresses priorities 1 and 2 below. It tests an eight-signal external network in the same software and extends incomplete runs from the original high tier. The numerical tipping-cap and stage-use audits are post hoc. The original assessment below describes the evidence available before that follow-up. Independent replication by another team and author verification remain outstanding.
+
+**Original recommendation — major revision before submission.** Circulate the [working manuscript](../draft.pdf) for independent transport and statistical review. Its strongest contribution is a way to check whether selecting one controller across several traffic cases depends on unobserved delay at the end of a simulation. The Kathmandu application demonstrates the calculation. The corridor remains uncalibrated, and the new analysis uses the existing draws.
 
 This internal review examines [revision 4769e44](https://github.com/Rameshwor34/Kathmandu-Traffic-Digital-Twin/tree/4769e44d9bea9b343fe225c541ad8eeb70ad6a45) and supersedes the earlier interpretation of block stability and imagery. The original simulations, registered comparisons, historical ledgers and stopping decisions are intact. Changes in interpretation and the new calculations below are post hoc. This document records an AI-assisted review, without independent peer approval.
 

@@ -1,5 +1,5 @@
-- Win frequency and regret repeatedly selected different signal controllers.
+- Win frequency and regret favoured different controllers in Kathmandu.
 - Changing one pressure interval reversed all three moderate-demand comparisons.
 - We bound how incomplete trips can change the lowest-regret choice.
 - A five-minute cap preserved six choices at zero or ten percent target loss.
-- More motorcycles shifted relative delay without confirming a change of leader.
+- All three decision rules chose actuation at eight Cologne signals.
