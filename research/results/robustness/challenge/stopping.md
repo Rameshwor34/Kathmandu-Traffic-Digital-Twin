@@ -1,0 +1,9 @@
+# Follow-up allocation diagnostic
+
+This diagnostic was devised after seeing the original five-way outcomes and a partial reveal on those data. At the time of writing, runs for the interval and timeout challenge are in progress. The design is exploratory. It does not alter any trial, endpoint, sample or stopping time in the frozen experiments.
+
+Ask whether the same regret decision could have been certified with fewer second passes. Start with only one-hour scores and status. Use one simulated follow-up batch per controller with an open cohort, exposing the recorded extension for every such run of that arm. Give no information about future outcomes to the selection rule. Do not charge the first hour of all arms as savings. Report the number of extension jobs read and the simulated seconds in the second passes including restart from zero, separately from wall time. The actual studies performed all extensions.
+
+1. For all available scores, form the within-draw reference and maximum case-mean regret. Stop if an entirely complete arm is strictly preferred against all nonnegative residuals on all still-open records using the shared-panel bound. If no extensions remain and the comparison is unresolved, abstain.
+2. Otherwise reveal the unexamined arm with smallest current maximum case-mean regret. Break exact ties in display order. Recompute everything, even if an earlier provisional leader lost. A run still open after its extension retains unbounded additional cost.
+3. As a simple comparator, repeat the same check choosing the arm with the fewest remaining extension jobs first. Also report the full set of jobs. No claim of optimality. Evaluate both five-way panels, and each matched two-arm panel under each timeout. Report both blocks and pooled. Assess selection validity only under additions to recorded costs. Never interpret mixed horizons as performance estimates.
