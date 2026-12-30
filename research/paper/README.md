@@ -4,6 +4,8 @@
 
 [Motorcycle composition study](../results/robustness/mix_confirmation/) · [Additional evidence M01–M06](../results/robustness/mix_confirmation/claims.csv) · [Author review](author_review.md) · [Highlights](highlights.txt)
 
+**[Adversarial review and stress tests](../results/robustness/challenge/)** cover 2,304 new runs, two pressure intervals, timeout removal, the influence of single draws and an exact stopping criterion. Sections 5.12–5.13 describe when it must abstain. Run `python scripts/analyse_challenge.py` to reproduce the tables.
+
 **Follow-up study.** The [prospective plan and analysis](../results/robustness/clearance/) cover the eight-signal Cologne test and matched extensions of the Kathmandu high-uncertainty panel. The [new ledger](../results/robustness/clearance/claims.csv) supplements the original claims. Run `python scripts/analyse_clearance.py` for the offline audit and `python scripts/plot_clearance.py` for Figure 5.
 
 **Internal recommendation — independent methodological and author review before submission.** Read the [critical review](review/critical_review.md) and the new [held-out comparisons](review/held_out.csv), [bounds on additional delay](review/residual.csv) and [simulator replays](review/replays.csv). Win frequency and worst-case regret can repeatedly favour different controllers. The geometry comparison includes an unplanned change in detector coverage at Sama Marg. Treat both the imagery results and the supplement's two-map values as diagnostics.
@@ -50,6 +52,7 @@ python scripts/review_selection.py
 python scripts/review_decisions.py
 python scripts/review_information.py
 python scripts/plot_robustness.py
+python scripts/plot_clearance.py
 Push-Location research/paper
 pdflatex -halt-on-error draft.tex
 pdflatex -halt-on-error information.tex

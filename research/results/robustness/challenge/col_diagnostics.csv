@@ -1,0 +1,7 @@
+arm,cohort,bypass,distinct_paths,starts,cohort_starts,skipped_signal,unassigned,lane_22917421_5,signal_247379907,cluster_1098574052,affected_runs
+actuated,111665,3445,33966,8,5,0,0,0,3,0,3
+adaptive,111665,3445,33966,630,553,0,3,261,189,342,94
+coordinated,111665,3445,33966,0,0,0,0,0,0,0,0
+fixed_time,111665,3445,33966,0,0,0,0,0,0,0,0
+max_pressure,111665,3445,33966,608,531,0,6,280,153,360,92
+webster,111665,3445,33966,0,0,0,0,0,0,0,0

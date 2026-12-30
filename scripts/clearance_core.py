@@ -72,7 +72,7 @@ def drive(job, context, controller, folder, end, cohort):
     try:
         sim.start(["sumo", "-n", str(job.get("net", batch.NET)), "-r", str(job["routes"]),
                    "--begin", "0", "--end", str(end), "--step-length", "1",
-                   "--seed", str(job["seed"]), "--time-to-teleport", "300",
+                   "--seed", str(job["seed"]), "--time-to-teleport", str(job.get("timeout", 300)),
                    "--tripinfo-output", str(path), "--tripinfo-output.write-unfinished", "true",
                    "--no-step-log", "true", "--error-log", str(log),
                    *(["--tls.actuated.jam-threshold", "30"] if external else [])])

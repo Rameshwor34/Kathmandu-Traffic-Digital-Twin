@@ -25,18 +25,18 @@
 \parttitle{KATHMANDU TRAFFIC DIGITAL TWIN \quad / \quad WORKING PAPER}{Signal controller selection under\\uncertain demand and incomplete trips}
 {\large Decision rules at four Kathmandu junctions and eight Cologne signals\par}
 
-\textbf{Abstract.} A signal controller can win often and still impose large delays when it loses. We compare five tuned controllers at four simulated Kathmandu junctions and test the selection procedure at eight Cologne signals. We bound the worst regret difference between two controllers when trips still outstanding at a fixed horizon can incur additional delay. % C001 C015 R14 H01
+\textbf{Abstract.} A traffic simulation can end while the most delayed vehicles are still waiting. Which runs must continue before an analyst can choose a signal controller? We derive the largest possible difference between two controllers' maximum case-mean regrets under a common assignment of remaining delay. The test uses recorded means and incomplete fractions. It can certify a choice even without a finite upper limit on remaining delay. % R14 H07
 
-We compared three rules for selecting one controller across nine Kathmandu cases. Under high uncertainty with no imposed detection loss, max-pressure won 73 of 144 draws in each of two sampling blocks. Actuation won 70 in each, yet its largest case-mean regret was 21.16 and 18.72 seconds per vehicle, against 41.16 and 49.19 for max-pressure. The win and regret rules made repeatable, opposing choices. % R13
+In a four-junction Kathmandu simulation, pressure control won 146 of 288 demand draws at high uncertainty with no imposed detector misses. Actuation had lower maximum case-mean regret. Extending 843 runs to at most two hours left 9,235 scheduled trip records open. All actuation trips had finished. Further nonnegative costs on open records cannot erase actuation's 38.29-second regret advantage per scheduled vehicle. Retrospectively, 123 extensions sufficed to establish its selection. % R13 H04 H05 H07
 
-In Kathmandu a twenty-minute cap per incomplete trip permitted a reversal at high uncertainty. Extending 843 incomplete runs to at most two hours left 9,235 cohort trips open, all under rival controllers. Even without a finite cap, further delay on those trips cannot erase actuation's 38.29-second pooled regret advantage. In Cologne, actuation won 47 of 48 draws and all three rules agreed. These conditional simulation results establish neither field performance nor a general advantage for choosing by regret. % R14 H02 H04 H05 H07
+Changing simulator rules changed the evidence. With waiting-time teleports disabled, pressure control at a 20-second decision interval led the paired comparison after two hours. Removing one demand draw reversed this ranking. Neither controller had a guaranteed advantage. On eight Cologne signals, actuation won 47 of 48 draws and all three decision rules agreed. The test establishes stability to unresolved trip costs within a specified simulation. It cannot establish field performance. % H02 H03
 
 {\small\textbf{Keywords}\quad Traffic signals, max-pressure control, regret, mixed traffic, microsimulation}
 
 \sub{1 \quad Introduction}
 Suppose an engineer must select a controller for a corridor before learning the day's demand. A controller that frequently saves a few seconds can sometimes lose minutes. A finite simulation can also end before the slowest trips finish. The engineer needs to know which decision would change if those trips accumulated further delay. % C012 C013 C017 C018
 
-We first compare settings on matched departures. We then keep the choice set and traffic cases fixed while changing the loss function. Finally, we bound how far unfinished trips could shift that comparison without presuming a queue clearance rate. A separate, prospectively planned experiment checks whether an increase in motorcycle share changes the preferred member of a controller pair. % M01 M02 M03
+We first compare settings on matched departures. We then keep the choice set and traffic cases fixed while changing the loss function. We then bound the effect of incomplete trips (Section 5.7), test the choice on another network and examine when simulation can stop (Sections 5.10--5.13). A separate, prospectively planned experiment checks whether an increase in motorcycle share changes the preferred member of a controller pair. % M01 M02 M03
 
 \sub{1.1 \quad Planned and exploratory analyses}
 We fixed six high-demand comparisons before evaluating the retuned settings. We also specified a within-case frequency screen before the demand draws. The corridor-wide comparison of three selection rules and the bounds for unfinished trips are post hoc analyses of those draws. We froze separate plans for the fleet test, the Cologne transfer and the extension of the existing high-uncertainty runs. % R12 R13 R14 M01
@@ -51,6 +51,8 @@ Bajracharya and Dhungel [1] studied Keshar Mahal and Durbar Marg. We extend the 
 Yin [17], Zhang et al.\ [18] and Shirke et al.\ [28] address robust timing plans. Tan et al.\ [11] evaluate the pressure lost when an uncertain state leads to the wrong phase. Here the decision precedes an operating period. We select one tuned family for nine demand cases, then let it respond to the information it is designed to use. We measure the consequence of this commitment in seconds per scheduled vehicle.
 
 Aharoni [8] shows how a green limit can reverse a comparison. Tan [29] studies how the desirable pressure decision interval varies with traffic load. Agarwal et al.\ [27] combine pressure-based ordering and learned timing in heterogeneous traffic. We examine the sensitivity of fixed settings to the development sample and to a change in vehicle composition. Nguyen et al.\ [34] check censoring by dropping late departures and measuring residual traffic. We instead hold one scheduled cohort fixed and ask which choices survive every delay assignment within stated limits.
+
+Prior work considers minimax regret with missing outcomes [35], preference across all compatible models [36] and regret-guided elicitation [37]. Here the unknowns shift both the draw minimum and the worst case for each controller. We bound the difference on one shared completion, then use that bound to decide which traffic simulations require further observation. We claim no priority for regret or sequential information collection.
 
 \sub{2.2 \quad The information available to each family}
 The two fixed plans use green proportions from the shared stage program. Coordination extends the initial stage to align westbound greens. Webster uses expected movement flows estimated separately from the evaluation trips. All families share a 6 s minimum green, 3 s yellow and 2 s clearance. Movements green in both stages can remain green. SUMO actuation uses gap-based extensions on eligible lanes, with a 2 s detector-gap setting and a tuned maximum green. % C015 C016 C031 C037
@@ -240,7 +242,7 @@ At CV 0.30 with no imposed misses, pressure won 73 draws in each block, actuatio
 \sub{5.6.2 \quad Dependence on development traffic}
 Holding the final grid fixed, omitting one development seed across all cases changed the selected setting in two of six omissions for each of actuation and pressure. Dropping the 3,000 veh/h cases changed the pressure interval from 30 to 20 s and the actuated gap from 5 to 3 s. % R12
 
-Holding actuation at 180 s and 5 s, the 20 s pressure setting beat it by 6.00, 3.05 and 8.05 s at 2,000 veh/h on the 20 confirmation seeds. The 30 s setting trailed by 1.19, 5.24 and 0.22 s, respectively, in balanced, north--south and centre-bound traffic. We did not repeat the uncertainty study with the alternative settings. % R12
+Holding actuation at 180 s and 5 s, the 20 s pressure setting beat it by 6.00, 3.05 and 8.05 s at 2,000 veh/h on the 20 confirmation seeds. The 30 s setting trailed by 1.19, 5.24 and 0.22 s, respectively, in balanced, north--south and centre-bound traffic. Section 5.13 tests both intervals on the high-uncertainty draws. % R12
 
 \newpage
 \parttitle{5.7 \quad RESULTS \quad / \quad POST HOC SENSITIVITY}{Can incomplete trips reverse the decision?}
@@ -335,7 +337,7 @@ We also assigned synthetic fleets to fixed RESCO schedules [2] at two single jun
 We froze the \source{results/robustness/clearance/plan.md}{follow-up plan} at revision \texttt{cf6f1f7} before scoring new runs. The primary question was whether actuation again minimised maximum case-mean regret in both blocks. We screened RESCO [2] networks by signal operation. Two Ingolstadt networks produced unsafe-green warnings. Cologne8 passed with a 30 s detector jam threshold. This changes detector eligibility relative to Kathmandu [32]. We test transfer of a selection procedure under local tuning, using the same software and research team. % H01
 
 \sub{5.10.1 \quad Design and tuning}
-We retained all 2,046 native trips, their routed paths and passenger type. We shifted the hour to start at zero. For nominal demand multipliers of 0.75, 1 and 1.25, each family had three candidate settings and two development seeds per level. We selected the smallest average one-hour delay across all six seeds per setting. Both proportional plans selected a cycle of 110 s. Coordination used the first stage and an eastward progression of 10 m/s. Webster used nominal template movements with saturation 1,200 veh/h/lane and a 90 s cycle cap. Actuation selected 180 s maximum green and a 5 s gap. Pressure selected a 30 s interval. A separate volume-responsive pressure rule selected 20 s below 12 visible vehicles and 30 s otherwise. % H01
+We routed all 2,046 native trips once with duarouter and retained the passenger type. We shifted the hour to start at zero. For nominal demand multipliers of 0.75, 1 and 1.25, each family had three candidate settings and two development seeds per level. We selected the smallest average one-hour delay across all six seeds per setting. Both proportional plans selected a cycle of 110 s. Coordination used the first stage and an eastward progression of 10 m/s. Webster used nominal template movements with saturation 1,200 veh/h/lane and a 90 s cycle cap. Actuation selected 180 s maximum green and a 5 s gap. Pressure selected a 30 s interval. A separate volume-responsive pressure rule selected 20 s below 12 visible vehicles and 30 s otherwise. % H01
 
 In each of two independent blocks per level, eight Latin hypercube draws varied volume by up to 30\% and relative directional weights by up to 25\%. We normalised the weights, rounded trip counts stochastically and paired two route replicates per draw across all six families. This gives 108 development and 576 evaluation runs, conditional on a single morning hour. % H01
 
@@ -361,6 +363,8 @@ Actuation won 23 and 24 of 24 draws in the five-family blocks. Its regret scores
 
 Each actuated run covered all 25 stages with loops on 33 incoming lanes. Both pressure rules skipped a stage at one junction. In 228 matched audit replays all scheduled turns in that stage had another displayed green. The evaluation recorded 608, 630 and 8 first-hour teleport starts under pressure, adaptive pressure and actuation respectively. Timeout interventions [33] limit the operational interpretation. All 141 outstanding cohort trips finished on extension. The selected controller stayed the same. % H03
 
+A log audit linked 1,044 of 1,238 pressure-policy teleport starts to two junctions. None of the 1,229 located starts was at the skipped stage's junction. Dropping one development seed changed actuation's setting in one of six checks. Dropping any one evaluation draw or nominal level retained the three choices. These tests describe one perturbed timetable.
+
 \newpage
 \parttitle{5.11 \quad RESULTS \quad / \quad EXTENDED SIMULATIONS}{Does longer follow-up resolve the choice?}
 We revisited the mapped high-uncertainty panel with no imposed misses. Of 2,880 runs across five families, 2,037 had complete cohorts. The other 843 matched the original route digests, counts, mean delays to 0.001 s and signal and event checks on replay. We repeated them from time zero with no new scheduled arrivals after one hour. We stopped once the simulation emptied or at 7,200~s. Costs include trips still waiting to enter. % H04 H05
@@ -379,8 +383,55 @@ All actuation cohort trips finished. A complete arm $a$ has fixed costs. Further
 Using the extended panel as $L$, the lowest rival bound is 61.98~s for pressure. The observed panel attains both limits. Even with unrestricted additional delay on open trips, the minimum gap rounds to 38.29~s pooled and to 24.74 and 20.62~s in the two blocks. It concerns this cohort and recorded trajectories. Changing demand, teleports or signal rules changes the comparison. % H07
 
 \newpage
+\parttitle{5.12 \quad METHODS AND APPLICATION}{Which simulations still need to run?}
+The preceding lower bound is sufficient when it separates the candidates. We can also decide exactly when the remaining uncertainty permits a change. The following post hoc result assumes at least two arms, fixed scheduled cohorts and independent nonnegative additions with no upper limit for every cell with open trips. It makes no claim that a physical queue can realise every assignment.
+
+\sub{5.12.1 \quad Necessary and sufficient test}
+Write $G_{ab}=\sup_x\{M_a(x)-M_b(x)\}$ for a candidate $a$ and rival $b$. If $a$ has any open cell, $G_{ab}=+\infty$. Raising that cell alone makes $M_a$ arbitrarily large while $M_b$ cannot increase. Otherwise every draw has a complete option. Define $z_{kd}=\min_{j:f_{kdj}=0}L_{kdj}$ and $[v]_+=\max(0,v)$. Then
+\begin{equation}
+G_{ab}=\max_k\left[r_{ka}(L)-\max\left\{r_{kb}(L),
+  \max_\ell \frac{1}{D}\sum_{d=1}^D [L_{\ell db}-z_{\ell d}]_+\right\}\right].
+\end{equation}
+\textit{Proof.} Clip each open cost at the larger of its recorded cost and $z_{kd}$. No draw minimum changes because a complete arm already costs $z_{kd}$. The candidate's cost stays fixed and the rival's regret cannot increase. Conversely every clipped panel is admissible. In equation (1) the resulting panel $A$ is $L$. At $B$, every open competitor of $b$ costs at least $z_{kd}$ and $b$ stays low. Its draw regret is exactly the positive part above. \hfill\rule{5pt}{5pt}
+
+The choice is uniquely guaranteed if and only if every rival gap is strictly negative. A largest gap of zero allows a tie. A positive gap permits a reversal. This tests the choice on the recorded sample, irrespective of sampling precision. Allowing each input mean an extra 0.0005 s of rounding error changes a pairwise gap by at most 0.002 s, since each regret subtracts two costs.
+
+\sub{5.12.2 \quad Retrospective stopping exercise}
+We masked all extended outcomes. After each test, we revealed all available extensions for the unexamined controller with the smallest current $M_c$ among those with follow-up jobs. We recomputed all references and stopped at a strictly guaranteed choice or exhaustion. A second rule used the fewest outstanding jobs. Both retained unresolved costs after two hours.
+
+On the original five-arm panel both rules requested the 53 actuation and 70 pressure extensions. The resulting worst gap was $-29.15$ s. Thus 123 of 843 extensions sufficed to identify the choice. Both orders required 660,580 simulation steps from restart versus 4,815,780 for full follow-up. These counts exclude the common first-hour study. All extensions were actually run. The exercise used known results to develop the rule and gives no prospective speed guarantee.
+
+\note{\textbf{Interpretation.} The partially observed panel certifies the choice only. The reported 38.29 s advantage comes from the full follow-up. Neither ordering showed a saving over the other.}
+
+\newpage
+\parttitle{5.13 \quad POST HOC STRESS TEST}{When the simulation rule changes the answer}
+A traffic simulator can move vehicles past a blockage. No bound on future delay corrects the resulting trajectories. We froze a \source{results/robustness/challenge/plan.md}{separate challenge} at \texttt{78868ee} after observing the original results. The same 576 high-uncertainty schedules underlie every comparison. We kept actuation fixed and crossed the pressure interval with the waiting-time teleport rule. We added 576 pressure runs at 20 s with the timeout enabled and 1,728 runs across the three settings with it disabled. We applied the original extension rule. There were no recorded collision involvements or timing violations. Three pressure runs missed a service stage during the first hour. We retain them as diagnostics.
+
+\begin{center}\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrr@{}}
+\toprule
+Timeout & Interval & $M_A$ & $M_P$ & Open A / P & Worst gap at $H=1{,}200$ s\\
+\midrule
+300 s & 30 s & 23.69 & 61.98 & 0 / 10 & $-38.29$\\
+300 s & 20 s & 26.70 & 61.21 & 0 / 0 & $-34.51$\\
+Off & 30 s & 50.48 & 62.94 & 4,701 / 5,088 & $-1.08$\\
+Off & 20 s & 105.65 & 69.63 & 4,701 / 2,798 & $-21.60$\\
+\bottomrule
+\end{tabular*}
+\end{center}
+{\small\textbf{Table 9.} Paired comparisons after extension. Regret and gap in seconds per scheduled vehicle. Each row recomputes its reference over actuation (A) and one pressure rule (P). A negative gap protects the observed minimiser in that row under the stated further cost cap. The same actuation records recur within each timeout setting.}
+
+\sub{5.13.1 \quad A reversal driven by a single draw}
+With waiting-time teleportation off and the 20 s interval, actuation led on regret at one hour. Pressure led in both blocks after extension. Mean delays were 135.50 versus 134.87 s for actuation and pressure. Neither had a finite worst adverse gap without a cap. At 3,600 s of further allowance per open trip, a reversal was possible under either interval with the timeout off.
+
+Omitting balanced draw 27 (zero-based) at 2,500 veh/h switched the pooled decision back to actuation. That draw's accrued delays averaged 3,564.62 versus 916.47 s. Actuation still had 2,657 open records across the two replicates versus 49 for pressure. Without that draw the respective regret scores were 50.14 and 69.63 s. Keeping just one replicate at a time also produced opposing choices. We retained every draw. The reversal is sensitive to gridlock and offers weak evidence for an operational preference.
+
+\sub{5.13.2 \quad What survives the challenges?}
+With the original timeout and the shorter interval in the five-arm panel, pressure won 216 of 288 draws. Actuation retained the lowest maximum case-mean regret, with an uncapped lead of 34.51 s. Both stopping orders needed 130 of 850 extensions. Both abstained in the two-arm timeout-off comparisons. We cannot infer a five-way ranking without the timeout. The \repo{results/robustness/challenge}{complete diagnostic tables} include alternative references, weighting and deletion checks.
+
+\newpage
 \parttitle{6 \quad DISCUSSION}{Which findings survive the checks?}
-The 8,640 imagery simulations gave actuation the lowest mean regret in all 27 cases. One run recorded collision involvement, within the 0.1\% tolerance. This screen missed the phase detector problem. Repeating the result on this network cannot establish robustness to lane counts or detector layout. % C073 R01 R04
+The useful distinction is between a choice that survives every admissible completion and one that depends on the simulator itself. The 8,640 imagery runs favoured actuation in all 27 cases but missed a detector problem. The timeout challenge changed the ranking on the original map. % C073 R01 R04
 
 \textbf{Selection bias.} Taking the minimum of noisy two-replicate means can inflate estimated regret. As a diagnostic, select each draw's reference arm on one replicate and score it on the other, then reverse roles. This measures excess delay against an imperfect reference and can be negative. With no imposed misses on the mapped network the resulting largest case means for actuation were 5.85, 5.91 and 7.93 s versus 20.76, 35.39 and 43.02 s for pressure. The preferred family survived this change of reference. % R02
 
@@ -394,12 +445,12 @@ R1 and R2 followed a \source{methodology/robustness.md}{Git-recorded plan and am
 Published counts [25] do not resolve the approach convention at Narayanhiti. Our model has a southern approach where the published table lists north. Local phase operation, usable lanes, arrivals and class-specific misses require independent observations. No field calibration, cost comparison or safety evaluation was performed.
 
 \sub{8 \quad Conclusions}
-Win frequency and maximum case-mean regret can repeatedly select different controllers on the same draws. At 0 and 10\% imposed loss both minimum average delay and minimax regret selected actuation in every block. After extending the high-uncertainty, zero-loss runs, the remaining censoring could no longer reverse the decision. At 20\% loss the choice depended on the tier. All three rules agreed in Cologne. A deployment study would need measured joint demand, class-specific detection errors and a justified loss function. % R13 R14 M02 M03 C066 C067 R01 R02
+Win frequency and maximum case-mean regret can repeatedly select different controllers on the same draws. At 0 and 10\% imposed loss both minimum average delay and minimax regret selected actuation in every block. With the 300 s timeout, the extended high-uncertainty choice at zero loss survived all remaining costs. Without that timeout the paired test abstained. At 20\% loss the choice depended on the tier. All three rules agreed in Cologne. A deployment study would need measured joint demand, class-specific detection errors and a justified loss function. % R13 R14 M02 M03 C066 C067 R01 R02
 
 \sub{Data and code availability}
 The \repo{paper/review}{review tables and proof checks} accompany the \repo{results/robustness/mix_confirmation}{fleet replication} and the \repo{results/robustness/clearance}{transfer and clearance records}. The repository identifies external inputs and access restrictions. The \href{https://github.com/Pi-Star-Lab/RESCO/tree/f1ed9a174f8de41fc9d8689373b836bc882570dc}{RESCO revision} fixes the external networks and schedules.
 
-{\small\textbf{Declaration of AI assistance}\par OpenAI ChatGPT and Codex assisted with literature discovery, code, simulation analysis, interpretation and manuscript preparation. The imagery sensitivity study used AI-assisted visual interpretation. Final human review is pending.}
+{\small\textbf{Declaration of generative AI and AI-assisted technologies in the manuscript preparation process}\par OpenAI ChatGPT and Codex assisted with literature discovery, code, simulation analysis, interpretation and manuscript preparation. The imagery sensitivity study used AI-assisted visual interpretation. Final human review is pending.}
 \newpage
 \parttitle{SOURCES \quad / \quad CONTROL AND SIMULATION}{References}
 
@@ -434,12 +485,12 @@ The \repo{paper/review}{review tables and proof checks} accompany the \repo{resu
 
 [15] F. Rodrigues and C. L. Azevedo (2019). \href{https://doi.org/10.1109/ITSC.2019.8917451}{Towards robust deep reinforcement learning for traffic signal control: Demand surges, incidents and sensor failures}. IEEE ITSC, 3559--3566.
 
-\newpage
-\parttitle{SOURCES \quad / \quad CONTINUED}{References}
 [16] M. W. Levin (2023). \href{https://doi.org/10.1061/JTEPBS.TEENG-7578}{Max-pressure traffic signal timing: A summary of methodological and experimental results}. Journal of Transportation Engineering, Part A: Systems, 149(4), 03123001.
 
 [17] Y. Yin (2008). \href{https://doi.org/10.1016/j.trb.2008.03.005}{Robust optimal traffic signal timing}. Transportation Research Part B, 42(10), 911--924.
 
+\newpage
+\parttitle{SOURCES \quad / \quad CONTINUED}{References}
 [18] L. Zhang, Y. Yin and Y. Lou (2010). \href{https://doi.org/10.3141/2192-15}{Robust signal timing for arterials under day-to-day demand variations}. Transportation Research Record, 2192(1), 156--166.
 
 [19] G. Yadav and A. Marsani (2019). \href{https://www.ijresm.com/Vol.2_2019/Vol2_Iss11_November19/IJRESM_V2_I11_26.pdf}{The effect of geometric factors on saturation flow at selected intersections of Kathmandu}. International Journal of Research in Engineering, Science and Management, 2(11).
@@ -473,4 +524,10 @@ The \repo{paper/review}{review tables and proof checks} accompany the \repo{resu
 [33] Eclipse SUMO. \href{https://sumo.dlr.de/userdoc/Simulation/Why_Vehicles_are_teleporting.html}{Why vehicles are teleporting}. Simulation documentation, waiting time and gridlock.
 
 [34] D. V. A. Nguyen, C. Lima Azevedo, T. Toledo and F. Rodrigues (2026). \href{https://arxiv.org/abs/2611.27435}{Learned network dynamics for model predictive traffic signal control under incidents}. Preprint, arXiv:2611.27435, Appendix F.
+
+[35] C. F. Manski (2007). \href{https://doi.org/10.1016/j.jeconom.2006.06.006}{Minimax-regret treatment choice with missing outcome data}. Journal of Econometrics, 139(1), 105--115.
+
+[36] S. Greco, V. Mousseau and R. S{\l}owi\'nski (2008). \href{https://doi.org/10.1016/j.ejor.2007.08.013}{Ordinal regression revisited: Multiple criteria ranking using a set of additive value functions}. European Journal of Operational Research, 191(2), 416--436.
+
+[37] C. Boutilier, R. Patrascu, P. Poupart and D. Schuurmans (2005). \href{https://ijcai.org/proceedings/2005/19}{Regret-based utility elicitation in constraint-based decision problems}. IJCAI, 929--933.
 \end{document}

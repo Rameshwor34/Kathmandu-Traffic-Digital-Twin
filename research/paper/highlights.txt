@@ -1,5 +1,5 @@
-- Win frequency and regret favoured different controllers in Kathmandu.
-- Changing one pressure interval reversed all three moderate-demand comparisons.
-- We bound how incomplete trips can change the lowest-regret choice.
-- A five-minute cap preserved six choices at zero or ten percent target loss.
-- All three decision rules chose actuation at eight Cologne signals.
+- A shared cost panel bounds regret differences when trips remain unfinished.
+- A decision can be certified without a finite cap on remaining delay.
+- Revealing 123 of 843 extensions sufficed in a retrospective simulation test.
+- Disabling waiting-time teleports left both paired decisions unresolved.
+- Three selection rules agreed on an eight-signal external network.

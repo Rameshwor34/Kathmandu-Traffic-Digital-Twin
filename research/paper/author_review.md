@@ -4,6 +4,12 @@
 
 **Current decision.** Hold for independent methodological and author review. The [critical review](review/critical_review.md) explains the imagery correction and the post hoc selection analysis in Tables 5–6. The [follow-up](../results/robustness/clearance/) tests the selection procedure on eight other signals and extends incomplete Kathmandu runs. A different team has yet to replicate either analysis. Treat the [supplement](information.pdf) as supporting material only.
 
+## Current submission gate
+
+Review the [adversarial study](../results/robustness/challenge/) and Sections 5.12–5.13. Test the shared-panel proof and check the stopping procedure on a fresh schedule before claiming prospective savings. The independent scientific assessment remains open. Do not present the pressure reversal or the original actuation advantage as a calibrated recommendation.
+
+The [journal guide](https://www.sciencedirect.com/science/journal/0968090X/publish/guide-for-authors) specifies a maximum 250-word abstract, one to seven keywords and three to five highlights of at most 85 characters apiece. The archive includes editable LaTeX, a separate highlights file and vector plots. Check author details and correspondence for single-anonymised review. Verify AI disclosure, figure provenance, acknowledgments, rights and declarations before submission. No external upload has been made to a journal.
+
 ## What an independent reviewer should challenge
 
 1. **Decision loss.** Would a planner prefer maximum case-mean regret over an explicit distribution of future conditions? Nine synthetic cases recur in three uncertainty tiers. Verify the worst-case construction in equation (1), especially its single shared panel for both families. Check the accrued delay against the trip-level and draw-level bounds in Section 5.11. Account for trips still outside the network after extension. Provide a defensible distribution before interpreting a weighted mean as a local expectation.
