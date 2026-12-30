@@ -2,7 +2,9 @@
 
 **Two-map comparison updated after replay.** Two actuated runs on the imagery variant reported a phase without a controlling detector at Sama Marg. The [replay record](../../../paper/review/replays.csv) changes the interpretation of the two-map calculations. They compare combined configurations, including detector coverage and tuning. The mapped-only gate experiment retains its original stopping decision.
 
-[Five-page working supplement](../../../paper/information.pdf) · [Evidence ledger](../../../paper/information_claims.csv) · [Full comparison](README.md) · [Earlier follow-up](follow.md)
+[Six-page working supplement](../../../paper/information.pdf) · [Evidence ledger](../../../paper/information_claims.csv) · [Full comparison](README.md) · [Earlier follow-up](follow.md)
+
+[Partial detector repair](partial.md) reduced missed detections by ten percentage points in a separate analysis of the existing simulations. Repair led in 40 of 60 held-out comparisons, timing in 19 and one tied. Unfinished trips can change these rankings.
 
 **Stop the five-minute gate in its current form.** The first working version looked promising at +3.61 seconds saved per vehicle. A single exceptional run drove the result. On the remaining 162 pairs the average saving was −0.22 seconds, below the two-second screen. All Kathmandu demand is synthetic. These are post hoc diagnostics on existing demand files.
 

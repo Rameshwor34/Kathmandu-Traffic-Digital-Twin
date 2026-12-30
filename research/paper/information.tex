@@ -111,7 +111,7 @@ Let $N$ denote mean nominal timing delay, $W_s$ forecast timing with error magni
   G_{\rm timing}=\max(0,B-W_s),\qquad
   G_{\rm repair}=\max(0,B-A_0).
 \]
-Whenever $A_0 \le W_s$, full restoration must tie or beat the timing upgrade for every starting $q$. This ordering holds in all 108 corridor case-by-error means. The 72 tier-level comparisons reuse arms and follow from that ordering. They provide no evidence about a partial repair's cost or its marginal return. % I02 R09
+Whenever $A_0 \le W_s$, full restoration must tie or beat the timing upgrade for every starting $q$. This ordering holds in all 108 corridor case-by-error means. The 72 tier-level comparisons reuse arms and follow from that ordering. Page 6 tests a smaller repair with the same inputs. % I02 R09
 
 \sub{Different questions give different answers}
 At zero imposed error and 30\% loss, negative mean gaps in all tiers coexist with a minority of individual route pairs favouring timing in two tiers. Each scheduled vehicle gets equal weight within its run. Giving every scheduled vehicle across runs equal weight instead gives larger traffic samples more influence. % R10
@@ -189,4 +189,35 @@ Map data \copyright{} \href{https://www.openstreetmap.org/copyright}{OpenStreetM
 \textbf{Acknowledgements.} \href{https://utd19.ethz.ch/}{UTD19 (utd19.ethz.ch)}, Loder, Amb\"uhl, Menendez and Axhausen, IVT, ETH Z\"urich (2020).
 \href{https://doi.org/10.1038/s41598-019-51539-5}{Loder et al., Scientific Reports (2019)}.
 \data{utd19.md}{Derived UTD19 aggregates and attribution}, \href{https://creativecommons.org/licenses/by-nc-sa/4.0/}{CC BY-NC-SA 4.0}.}
+\newpage
+\titleline{06 \quad EXPLORATORY ANALYSIS}{What if repair removes only ten points of loss?}
+Complete repair always offered at least as much as better timing in the original corridor grid (page 3). We revisited those simulations with a smaller intervention. At 40\% missed detections, for example, repair now brings loss to 30\%. Both options allow the analyst to keep either nominal timing or current actuation.
+
+\sub{Choose on one block, score on the other}
+Within each uncertainty tier, select the lower mean delay of $N$ and $A_q$ on one block of 16 draws per case. Compare that baseline with $W_s$ for the timing option and with $A_{q-10}$ for repair. Keep the baseline on ties. Score the chosen actions on the other block, then swap. Every schedule contributes once to each score. Positive differences below favour timing. Each column uses a different forecast error on the same high-uncertainty demand at 40\% initial loss.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Volume error magnitude & 0\% & 10\% & 20\% & 30\%\\
+\midrule
+Timing saving (s/vehicle) & 23.42 & 23.80 & 21.17 & 15.02\\
+Repair saving (s/vehicle) & 16.37 & 16.37 & 16.37 & 16.37\\
+Difference & $+7.05$ & $+7.44$ & $+4.80$ & $-1.35$\\
+\midrule
+Lower bound, 300 s cap & $+2.52$ & $+2.97$ & $+0.27$ & $-5.90$\\
+Upper bound, 300 s cap & $+12.28$ & $+12.67$ & $+10.03$ & $+3.88$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Both blocks selected nominal timing as the baseline here. The recorded ranking changed between 20\% and 30\% forecast error. The apparent repair advantage at 30\% disappears under some assignments of remaining trip delay.
+
+\sub{How much depends on unresolved trips?}
+Across three tiers, five initial loss levels and four forecast errors, repair led in 40 cells, timing in 19 and one tied. These cells reuse runs. We held the fitted choices fixed and allowed each open trip an extra zero to $H$ seconds. To minimise the difference, charge the full amount to the timing selection alone wherever the two actions differ. Reverse this to maximise it. Shared actions cancel. With $H=300$ s, 34 cells strictly favoured repair and 16 timing throughout the bounds. At 1,200 s these counts fell to 21 and four. Neither cap estimates clearance time.
+
+\sub{Does the same choice arise elsewhere?}
+At each single-signal RESCO site we examined all ten ways to split six simulation seeds into two groups of three. No training half selected forecast timing. Sometimes the repair option adopted an action that performed worse on the other half. Across both sites every absolute difference was below 1.1 s/vehicle. The seeds share one demand file per site, so this tests sensitivity to simulator randomness alone.
+
+\note{These \data{partial.csv}{paired comparisons} reuse the original simulations. The exercise changes the size of the detector improvement. It supplies no information on local repair cost or attainable detection rates. See the \data{partial.md}{calculation and limitations}.}
 \end{document}

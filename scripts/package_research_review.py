@@ -64,6 +64,10 @@ FILES = [
     "scripts/review_decisions.py",
     "scripts/joint_information.py",
     "scripts/analyse_information.py",
+    "scripts/partial_repair.py",
+    "tests/test_robustness/test_partial_repair.py",
+    *("research/results/robustness/information/" + name for name in
+      ("partial.md", "partial.csv", "surface_32.csv", "resco.csv")),
     "scripts/review_robustness.py",
     "tests/test_robustness/test_review_selection.py",
     "research/methodology/robustness.md",
@@ -162,6 +166,7 @@ def package(target):
         "Open research/paper/draft.pdf and research/paper/author_review.md.\n"
         "Read research/paper/review/critical_review.md for the current assessment and detector correction.\n"
         "Offline checks from this directory (Python 3.11+ and NumPy):\n"
+        "  python scripts/partial_repair.py  (supplement page 6, including all external splits)\n"
         "  python scripts/analyse_prospective.py  (fresh-schedule stopping decision and audit)\n"
         "  python scripts/analyse_challenge.py  (timeout, pressure and stopping tests)\n"
         "  python scripts/analyse_clearance.py  (two horizons and eight-signal transfer)\n"

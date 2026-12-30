@@ -20,7 +20,9 @@ A research-oriented, data-driven urban traffic digital twin for Kathmandu Valley
 
 ## Would better forecasts or better detectors save more time?
 
-[Read the five-page working supplement](research/paper/information.pdf) · [Check the evidence](research/paper/information_claims.csv) · [Explore the decision tests](research/results/robustness/information/decision_audit.md)
+[Read the six-page working supplement](research/paper/information.pdf) · [Check the evidence](research/paper/information_claims.csv) · [Explore the decision tests](research/results/robustness/information/decision_audit.md)
+
+[Partial detector repair](research/results/robustness/information/partial.md) reduced missed detections by ten percentage points in a separate analysis of the existing simulations. Repair led in 40 of 60 held-out comparisons, timing in 19 and one tied. Unfinished trips can change these rankings.
 
 The timed plan caught up when enough vehicles went undetected, but the comparison changed across networks. A separate check of five-minute blockage warnings found a small average loss on 162 held-out pairs. These simulations cannot establish what Kathmandu should buy.
 

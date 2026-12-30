@@ -20,7 +20,9 @@ The revised draft reports the prespecified block check, preserves ties and disti
 
 ### Decision study supplement
 
-[Read the five-page working supplement](information.pdf) · [Source](information.tex) · [18 evidence records](information_claims.csv) · [Methods and stopping decisions](../results/robustness/information/decision_audit.md)
+[Read the six-page working supplement](information.pdf) · [Source](information.tex) · [18 evidence records](information_claims.csv) · [Methods and stopping decisions](../results/robustness/information/decision_audit.md)
+
+[Partial detector repair](../results/robustness/information/partial.md) reduced missed detections by ten percentage points in a separate analysis of the existing simulations. Repair led in 40 of 60 held-out comparisons, timing in 19 and one tied. Unfinished trips can change these rankings.
 
 The supplement is an exploratory extension. Its comparisons remain separate from the primary experimental design. The new comparisons do not support a general purchasing rule. The gate correction failed its two-second screen on held-out traffic. The motorcycle and officer tests need independent observations.
 
