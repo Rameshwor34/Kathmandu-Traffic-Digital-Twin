@@ -8,6 +8,8 @@ A research-oriented, data-driven urban traffic digital twin for Kathmandu Valley
 
 [Critical review and reproducible checks](research/paper/review/critical_review.md) · [Revised manuscript](research/paper/draft.pdf)
 
+**[Fresh demand test](research/results/robustness/prospective/)** — The procedure requested all 213 follow-ups and could not certify a winner. One north–south draw accounted for all 54 open actuation trips. The earlier 123-of-843 result describes a retrospective replay.
+
 **[Adversarial follow-up](research/results/robustness/challenge/).** In 2,304 additional Kathmandu simulations, disabling the waiting-time timeout left both paired decisions unresolved under unrestricted residual delay. The recorded leader changed with the pressure interval. An exploratory stopping test on the original panel certified the choice after revealing 123 of 843 extensions.
 
 **[Eight-signal replication and extended simulations](research/results/robustness/clearance/).** All three rules selected actuation in both Cologne blocks. In Kathmandu, 843 matched extensions left 9,235 cohort records incomplete. Actuation had no open trips. Even unlimited further delay on open trips cannot reverse its pooled maximum case-mean regret advantage of 38.29 seconds per scheduled vehicle. This is a conditional simulation result.

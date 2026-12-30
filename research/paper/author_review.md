@@ -6,7 +6,7 @@
 
 ## Current submission gate
 
-Review the [adversarial study](../results/robustness/challenge/) and Sections 5.12–5.13. Test the shared-panel proof and check the stopping procedure on a fresh schedule before claiming prospective savings. The independent scientific assessment remains open. Do not present the pressure reversal or the original actuation advantage as a calibrated recommendation.
+Review the [adversarial study](../results/robustness/challenge/) and Sections 5.12–5.14. Check the shared-panel proof and [fresh-schedule decision log](../results/robustness/prospective/trace.csv). The prospective test used every extension and abstained. Keep the post hoc residual threshold separate from the planned endpoint. The independent scientific assessment remains open. Do not present the pressure reversal or the original actuation advantage as a calibrated recommendation.
 
 The [journal guide](https://www.sciencedirect.com/science/journal/0968090X/publish/guide-for-authors) specifies a maximum 250-word abstract, one to seven keywords and three to five highlights of at most 85 characters apiece. The archive includes editable LaTeX, a separate highlights file and vector plots. Check author details and correspondence for single-anonymised review. Verify AI disclosure, figure provenance, acknowledgments, rights and declarations before submission. No external upload has been made to a journal.
 

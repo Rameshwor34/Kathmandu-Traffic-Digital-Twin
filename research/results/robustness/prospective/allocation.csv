@@ -1,0 +1,7 @@
+block,order,exposed,jobs,total_jobs,replay_steps,all_steps,result,gap_s,after_audit,final_gap_s
+0,regret,A|P30|W|F|C,213,213,1237530,1237530,unresolved,inf,A,inf
+0,fewest,A|P30|W|F|C,213,213,1237530,1237530,unresolved,inf,A,inf
+1,regret,A|P30|W|F|C,108,108,639600,639600,unresolved,inf,P30,inf
+1,fewest,A|P30|W|F|C,108,108,639600,639600,unresolved,inf,P30,inf
+2,regret,A|P30,10,105,55330,597930,A,-22.57575,A,-22.57575
+2,fewest,A|P30,10,105,55330,597930,A,-22.57575,A,-22.57575

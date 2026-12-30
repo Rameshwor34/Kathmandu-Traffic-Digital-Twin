@@ -4,6 +4,8 @@
 
 [Motorcycle composition study](../results/robustness/mix_confirmation/) · [Additional evidence M01–M06](../results/robustness/mix_confirmation/claims.csv) · [Author review](author_review.md) · [Highlights](highlights.txt)
 
+**[Fresh demand test](../results/robustness/prospective/)** — The procedure requested all 213 follow-ups and could not certify a winner. One north–south draw accounted for all 54 open actuation trips. The earlier 123-of-843 result describes a retrospective replay.
+
 **[Adversarial review and stress tests](../results/robustness/challenge/)** cover 2,304 new runs, two pressure intervals, timeout removal, the influence of single draws and an exact stopping criterion. Sections 5.12–5.13 describe when it must abstain. Run `python scripts/analyse_challenge.py` to reproduce the tables.
 
 **Follow-up study.** The [prospective plan and analysis](../results/robustness/clearance/) cover the eight-signal Cologne test and matched extensions of the Kathmandu high-uncertainty panel. The [new ledger](../results/robustness/clearance/claims.csv) supplements the original claims. Run `python scripts/analyse_clearance.py` for the offline audit and `python scripts/plot_clearance.py` for Figure 5.

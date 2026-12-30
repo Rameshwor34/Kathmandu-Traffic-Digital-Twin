@@ -44,6 +44,11 @@ FILES = [
             "quality.csv", "curve.csv", "uncapped.csv", "claims.csv",
         )
     ),
+    "scripts/analyse_prospective.py",
+    "tests/test_robustness/test_prospective.py",
+    *("research/results/robustness/prospective/" + name for name in (
+        "README.md", "plan.md", "inputs.csv", "runs.csv", "trace.csv",
+        "allocation.csv", "scores.csv", "quality.csv", "sensitivity.csv")),
     "scripts/analyse_challenge.py",
     "tests/test_robustness/test_challenge.py",
     *("research/results/robustness/challenge/" + name for name in (
@@ -157,6 +162,7 @@ def package(target):
         "Open research/paper/draft.pdf and research/paper/author_review.md.\n"
         "Read research/paper/review/critical_review.md for the current assessment and detector correction.\n"
         "Offline checks from this directory (Python 3.11+ and NumPy):\n"
+        "  python scripts/analyse_prospective.py  (fresh-schedule stopping decision and audit)\n"
         "  python scripts/analyse_challenge.py  (timeout, pressure and stopping tests)\n"
         "  python scripts/analyse_clearance.py  (two horizons and eight-signal transfer)\n"
         "  python -m pytest -q tests/test_robustness/test_clearance.py   (also needs pytest)\n"

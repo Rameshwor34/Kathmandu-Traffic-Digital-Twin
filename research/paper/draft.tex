@@ -27,7 +27,7 @@
 
 \textbf{Abstract.} A traffic simulation can end while the most delayed vehicles are still waiting. Which runs must continue before an analyst can choose a signal controller? We derive the largest possible difference between two controllers' maximum case-mean regrets under a common assignment of remaining delay. The test uses recorded means and incomplete fractions. It can certify a choice even without a finite upper limit on remaining delay. % R14 H07
 
-In a four-junction Kathmandu simulation, pressure control won 146 of 288 demand draws at high uncertainty with no imposed detector misses. Actuation had lower maximum case-mean regret. Extending 843 runs to at most two hours left 9,235 scheduled trip records open. All actuation trips had finished. Further nonnegative costs on open records cannot erase actuation's 38.29-second regret advantage per scheduled vehicle. Retrospectively, 123 extensions sufficed to establish its selection. % R13 H04 H05 H07
+In a four-junction Kathmandu simulation, pressure control won 146 of 288 demand draws at high uncertainty with no imposed detector misses. Actuation had lower maximum case-mean regret. Extending 843 runs to at most two hours left 9,235 scheduled trip records open. All actuation trips had finished. Further nonnegative costs on open records cannot erase actuation's 38.29-second regret advantage per scheduled vehicle. A retrospective replay needed 123 extensions. On fresh schedules the same rule requested all 213 extensions and abstained. % R13 H04 H05 H07
 
 Changing simulator rules changed the evidence. With waiting-time teleports disabled, pressure control at a 20-second decision interval led the paired comparison after two hours. Removing one demand draw reversed this ranking. Neither controller had a guaranteed advantage. On eight Cologne signals, actuation won 47 of 48 draws and all three decision rules agreed. The test establishes stability to unresolved trip costs within a specified simulation. It cannot establish field performance. % H02 H03
 
@@ -36,10 +36,10 @@ Changing simulator rules changed the evidence. With waiting-time teleports disab
 \sub{1 \quad Introduction}
 Suppose an engineer must select a controller for a corridor before learning the day's demand. A controller that frequently saves a few seconds can sometimes lose minutes. A finite simulation can also end before the slowest trips finish. The engineer needs to know which decision would change if those trips accumulated further delay. % C012 C013 C017 C018
 
-We first compare settings on matched departures. We then keep the choice set and traffic cases fixed while changing the loss function. We then bound the effect of incomplete trips (Section 5.7), test the choice on another network and examine when simulation can stop (Sections 5.10--5.13). A separate, prospectively planned experiment checks whether an increase in motorcycle share changes the preferred member of a controller pair. % M01 M02 M03
+We first compare settings on matched departures. We then keep the choice set and traffic cases fixed while changing the loss function. We then bound the effect of incomplete trips (Section 5.7), test the choice on another network and examine when simulation can stop (Sections 5.10--5.14). A separate, prospectively planned experiment checks whether an increase in motorcycle share changes the preferred member of a controller pair. % M01 M02 M03
 
 \sub{1.1 \quad Planned and exploratory analyses}
-We fixed six high-demand comparisons before evaluating the retuned settings. We also specified a within-case frequency screen before the demand draws. The corridor-wide comparison of three selection rules and the bounds for unfinished trips are post hoc analyses of those draws. We froze separate plans for the fleet test, the Cologne transfer and the extension of the existing high-uncertainty runs. % R12 R13 R14 M01
+We fixed six high-demand comparisons before evaluating the retuned settings. We also specified a within-case frequency screen before the demand draws. The corridor-wide comparison of three selection rules and the bounds for unfinished trips are post hoc analyses of those draws. We froze separate plans for the fleet test, the Cologne transfer, the original extensions and the fresh-schedule stopping test. % R12 R13 R14 M01
 
 \note{\textbf{Scope.} The Kathmandu network represents four junctions. Demand, lane use and signal operation are uncalibrated. The \source{paper/information.pdf}{decision supplement} reports separate exploratory tests of forecasts, sensing, lane information and interventions.}
 
@@ -430,6 +430,41 @@ Omitting balanced draw 27 (zero-based) at 2,500 veh/h switched the pooled decisi
 With the original timeout and the shorter interval in the five-arm panel, pressure won 216 of 288 draws. Actuation retained the lowest maximum case-mean regret, with an uncapped lead of 34.51 s. Both stopping orders needed 130 of 850 extensions. Both abstained in the two-arm timeout-off comparisons. We cannot infer a five-way ranking without the timeout. The \repo{results/robustness/challenge}{complete diagnostic tables} include alternative references, weighting and deletion checks.
 
 \newpage
+\parttitle{5.14 \quad PROSPECTIVE TEST}{Did the rule stop early on fresh demand?}
+We fixed the \source{results/robustness/prospective/plan.md}{follow-up plan} at revision \texttt{93e7867} before generating fresh departures. Earlier experiments informed the rule. We kept the four junctions, five settings, 30 s pressure interval and 300 s waiting timeout. For each of nine high-uncertainty cases we sampled two blocks of four demand draws and generated two schedules per draw. All five controllers faced the same schedules. We imposed no detector misses.
+
+\sub{5.14.1 \quad What the analyst could see}
+After 720 one-hour runs, 213 cohorts still had open trips. Before each batch we logged the provisional minimiser, its worst gap and which controller to extend. Actuation led initially. After its 12 extensions, pressure led. After 15 pressure extensions, actuation led again. Webster (39), fixed time (69) and coordination (78) followed. The worst gap was infinite at every decision.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{Maximum regret (s)} & \multicolumn{2}{c}{Open trips}\\
+Controller & 1 h & Follow-up & 1 h & Follow-up\\
+\midrule
+Fixed time & 532.45 & 796.03 & 17,944 & 1,364\\
+Coordination & 578.64 & 930.55 & 20,557 & 1,868\\
+Actuation & 19.02 & 35.46 & 3,470 & 54\\
+Pressure & 42.93 & 66.89 & 4,175 & 150\\
+Webster & 134.65 & 190.87 & 5,833 & 510\\
+\bottomrule
+\end{tabular}
+\end{center}
+{\small Each row covers 144 runs. Follow-up ended at clearance or two hours. Runs whose scheduled cohort had already finished retained their first-hour cost.\par}
+
+\sub{5.14.2 \quad Why the procedure abstained}
+The 54 remaining actuation trips all came from one north--south draw at a nominal 2,500 veh/h. In its two schedules, 34 of 2,384 and 20 of 2,463 scheduled trips remained in the network. Raising their costs alone can make actuation's regret arbitrarily large. No later batch can close those trips under this design.
+
+Both orderings used all 1,237,530 second-pass steps including restarts. No jobs remained for a separate audit. Replaying block one alone exhausted 108 jobs with pressure ahead but unresolved. Block two certified actuation after 10 of 105 jobs. Across controllers, 1,733 trips remained in the network and 2,213 had never entered. We recorded 6,358 teleport starts and one unvisited pressure stage, with no recorded collision involvement or timing violations.
+
+\sub{5.14.3 \quad How large a residual would matter?}
+In a post hoc check we bounded additional delay per open trip. Even with a further hour allowed, actuation retained a worst-case lead of 31.43 s. At about 15.3 hours the bound permits a reversal against pressure (gap $-0.014$ s at 55,090 s and $+0.015$ s at 55,111 s). These are hypothetical costs. We have no empirical basis for adopting such a cap.
+
+\note{The earlier 123-of-843 result did not generalise to these schedules. The \repo{results/robustness/prospective}{decision log and audit} document a case in which the rule spent the full budget and withheld a decision.}
+
+\newpage
+
 \parttitle{6 \quad DISCUSSION}{Which findings survive the checks?}
 The useful distinction is between a choice that survives every admissible completion and one that depends on the simulator itself. The 8,640 imagery runs favoured actuation in all 27 cases but missed a detector problem. The timeout challenge changed the ranking on the original map. % C073 R01 R04
 
