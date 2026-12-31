@@ -45,6 +45,18 @@ FILES = [
         )
     ),
     "scripts/analyse_prospective.py",
+    "scripts/referee_bounds.py",
+    "scripts/review_disclosure.py",
+    "scripts/review_horizon.py",
+    "scripts/review_classes.py",
+    "scripts/review_timing.py",
+    "scripts/review_signed_volume.py",
+    "tests/test_robustness/test_signed_volume.py",
+    "tests/test_robustness/test_review_horizon.py",
+    "tests/test_robustness/test_review_classes.py",
+    "tests/test_robustness/test_review_timing.py",
+    "tests/test_robustness/test_referee_bounds.py",
+    "tests/test_robustness/test_disclosure.py",
     "tests/test_robustness/test_prospective.py",
     *("research/results/robustness/prospective/" + name for name in (
         "README.md", "plan.md", "inputs.csv", "runs.csv", "trace.csv",
@@ -65,9 +77,17 @@ FILES = [
     "scripts/joint_information.py",
     "scripts/analyse_information.py",
     "scripts/partial_repair.py",
+    "scripts/review_information.py",
+    "scripts/check_information.py",
+    "scripts/analyse_follow.py",
     "tests/test_robustness/test_partial_repair.py",
     *("research/results/robustness/information/" + name for name in
-      ("partial.md", "partial.csv", "surface_32.csv", "resco.csv")),
+      ("partial.md", "partial.csv", "timing.md", "timing.csv", "surface_32.csv", "resco.csv",
+       "signed_plan.md", "signed_sample.md", "signed.md", "signed_replay.csv",
+       "signed_runs.csv", "signed_summary.csv",
+       "information.csv", "sensitivity.csv", "joint.csv", "follow.csv", "follow_summary.csv",
+       "service.csv", "gate_options.csv", "limited_gate.csv", "resco_coverage.csv",
+       "utd19.md", "utd19.csv", "utd19_zero.csv", "forecast.json")),
     "scripts/review_robustness.py",
     "tests/test_robustness/test_review_selection.py",
     "research/methodology/robustness.md",
@@ -78,6 +98,11 @@ FILES = [
         f"{PAPER}/review/{name}"
         for name in (
             "README.md", "critical_review.md", "sources.json", "selection_inputs.json",
+            "referee_report.md", "disclosure.md", "disclosure.csv", "mean_control.csv",
+            "signs.csv", "separation.csv",
+            "classes.md", "classes.csv", "class_summary.csv",
+            "horizon.md", "horizon_runs.csv", "horizon_pairs.csv", "horizon_scores.csv",
+            "horizon_conflicts.csv",
             "block_value.csv", "capacity.csv", "completion.csv", "confirmation.csv",
             "gaps.csv", "leaders.csv", "quality.csv", "risk.csv", "weighting.csv",
             "held_out.csv", "intervals.csv", "pooled.csv", "replays.csv", "residual.csv", "tuning.csv",
@@ -164,8 +189,16 @@ def package(target):
         "KTDT | working papers for author review\n"
         f"Source https://github.com/Rameshwor34/Kathmandu-Traffic-Digital-Twin/tree/{revision}\n"
         "Open research/paper/draft.pdf and research/paper/author_review.md.\n"
-        "Read research/paper/review/critical_review.md for the current assessment and detector correction.\n"
+        "Start with research/paper/review/referee_report.md. Human review is outstanding.\n"
+        "UTD19 derived tables and attribution: research/results/robustness/information/utd19.md.\n"
         "Offline checks from this directory (Python 3.11+ and NumPy):\n"
+        "  python scripts/referee_bounds.py  (pairwise bounds, mean rule and sign tests)\n"
+        "  python scripts/review_disclosure.py  (post hoc individual run replays)\n"
+        "  python scripts/review_horizon.py  (elapsed time and paired outcomes)\n"
+        "  python scripts/review_classes.py  (delay by vehicle type)\n"
+        "  python scripts/review_timing.py  (green times and miss-rate labels)\n"
+        "  python scripts/review_signed_volume.py  (216 fully matched schedules)\n"
+        "  python scripts/review_information.py  (21 supplement records)\n"
         "  python scripts/partial_repair.py  (supplement page 6, including all external splits)\n"
         "  python scripts/analyse_prospective.py  (fresh-schedule stopping decision and audit)\n"
         "  python scripts/analyse_challenge.py  (timeout, pressure and stopping tests)\n"
@@ -178,7 +211,7 @@ def package(target):
         "From this folder run python scripts/analyse_mix_confirmation.py --check (Python 3.11+, NumPy).\n"
         "This verifies the fleet study from its 1,024 simulation records.\n"
         "Some document links refer to the full repository. Replaying SUMO (including replay_review.py),\n"
-        "checking source XML and verifying the full supplement require the repository and additional inputs.\n"
+        "checking source XML and rebuilding controller plans require the repository and additional inputs.\n"
         "Regenerate the five charts with python scripts/plot_robustness.py and python scripts/plot_clearance.py (NumPy and Matplotlib).\n"
         "For the manuscripts, run pdflatex -halt-on-error draft.tex and pdflatex -halt-on-error information.tex from research/paper.\n"
     ).encode()

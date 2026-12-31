@@ -1,8 +1,10 @@
 # When can the signal act on a warning?
 
+**Can the action change?** The [programme audit](timing.md) separates errors in total volume from the combined effect of changing volume and turning shares. Knowing the miss rate improved the held-out choice over a hypothetical range of 0–50%. Restricting it to 0–20% gave no improvement. No local distribution of miss rates was estimated.
+
 **Two-map comparison updated after replay.** Two actuated runs on the imagery variant reported a phase without a controlling detector at Sama Marg. The [replay record](../../../paper/review/replays.csv) changes the interpretation of the two-map calculations. They compare combined configurations, including detector coverage and tuning. The mapped-only gate experiment retains its original stopping decision.
 
-[Six-page working supplement](../../../paper/information.pdf) · [Evidence ledger](../../../paper/information_claims.csv) · [Full comparison](README.md) · [Earlier follow-up](follow.md)
+[Decision study supplement](../../../paper/information.pdf) · [Evidence ledger](../../../paper/information_claims.csv) · [Full comparison](README.md) · [Earlier follow-up](follow.md)
 
 [Partial detector repair](partial.md) reduced missed detections by ten percentage points in a separate analysis of the existing simulations. Repair led in 40 of 60 held-out comparisons, timing in 19 and one tied. Unfinished trips can change these rankings.
 

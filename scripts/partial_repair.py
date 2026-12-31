@@ -1,4 +1,4 @@
-"""Post hoc timing versus partial detection repair. No simulator required."""
+"""Post hoc comparison of timing with partial and full repair on matched splits."""
 import argparse
 import csv
 import io
@@ -52,8 +52,14 @@ def external(city):
     require(len(rows) == 66 and len({(r["routes_sha256"], r["cohort"]) for r in rows}) == 1,
             "external pairing")
     panel = {}
+    expected = {("nominal", 0), *(("forecast", e) for e in ERRORS),
+                *(("actuated", q) for q in RATES)}
     for seed in range(601, 607):
         part = {(r["arm"], int(r["pct"])): r for r in rows if int(r["seed"]) == seed}
+        require(set(part) == expected, "external seed coverage")
+        hidden = [int(part["actuated", q]["hidden"]) for q in RATES]
+        require(hidden[0] == 0 and hidden == sorted(hidden) and
+                hidden[-1] <= int(part["nominal", 0]["cohort"]), "external mask counts")
         n = part["nominal", 0]
         for (name, pct), r in part.items():
             a = "N" if name == "nominal" else ("W" if name == "forecast" else "A") + str(pct)
@@ -64,21 +70,23 @@ def external(city):
     return {a: np.array(x) for a, x in panel.items()}, np.arange(6)//3
 
 
-def choose(cost, miss, error):
+def choose(cost, miss, error, *, full=False):
     # Ties retain the original action. Both menus can decline their upgrade.
     base = min(("N", f"A{miss}"), key=cost.get)
     timing = min((base, f"W{error}"), key=cost.get)
-    repair = min((base, f"A{miss-10}"), key=cost.get)
+    repair = min((base, "A0" if full else f"A{miss-10}"), key=cost.get)
     return base, timing, repair
 
 
-def compare(data, block, miss, error, split):
+def compare(data, block, miss, error, split, *, full=False):
     gain, down, up, trace = [], [], [], []
+    if split:
+        require(np.array_equal(np.unique(block), [0, 1]), "expected two nonempty blocks")
     for b in ([0, 1] if split else [None]):
         train = block != b if split else np.ones_like(block, dtype=bool)
         test = ~train if split else train
         cost = {a: x[train, 0].mean() for a, x in data.items()}
-        base, t, r = choose(cost, miss, error)
+        base, t, r = choose(cost, miss, error, full=full)
         trace.append("/".join((base, t, r)))
         gain.append(data[base][test, 0, None] - np.stack([data[t][test, 0], data[r][test, 0]], axis=1))
         # Positive contrast favours timing. The same selected arm must cancel.
@@ -87,6 +95,8 @@ def compare(data, block, miss, error, split):
     timing, repair = np.vstack(gain).mean(axis=0)
     diff = timing-repair
     row = dict(actions="|".join(trace), timing_s=timing, repair_s=repair, difference_s=diff)
+    for j in range(2):
+        row[f"block{j+1}_s"] = float((gain[j][:, 0] - gain[j][:, 1]).mean()) if split else ""
     for h in (300, 1200):
         row[f"lo_{h}"] = diff - h*np.concatenate(down).mean()
         row[f"hi_{h}"] = diff + h*np.concatenate(up).mean()
@@ -118,12 +128,27 @@ def generate():
                     "original surface mismatch")
             for split in (False, True):
                 result = compare(data, block, q, e, split)
+                # Apply the original A0 menu on exactly the same training and test schedules.
+                full = compare(data, block, q, e, split, full=True)
+                require(result["timing_s"] == full["timing_s"], "timing menu changed")
+                if q == 10:
+                    require(result["actions"] == full["actions"], "identical repairs disagreed")
+                if not split:
+                    for k, old in (("repair_s", "repair_option_s"), ("timing_s", "timing_option_s")):
+                        require(abs(full[k]-float(surface[site, q, e][old])) < 0.000051,
+                                "original upgrade mismatch")
                 stress = (external_splits(data, q, e) if split and not local
                           else dict(split_min="", split_max="", splits_using_timing=""))
+                fields = {}
+                for prefix, scores in (("", result), ("full_", full)):
+                    for k, v in scores.items():
+                        if prefix and k == "timing_s":
+                            continue
+                        if not local and k.startswith(("lo_", "hi_")):
+                            v = ""
+                        fields[prefix+k] = v if isinstance(v, str) else round(float(v), 6)
                 rows.append(dict(study=site, miss_pct=q, error_pct=e, mode="held" if split else "fit",
-                                 actions=result.pop("actions"),
-                                 **{k: "" if not local and k.startswith(("lo_", "hi_"))
-                                    else round(float(v), 6) for k, v in result.items()}, **stress))
+                                 **fields, **stress))
     out = io.StringIO()
     writer = csv.DictWriter(out, rows[0], lineterminator="\n")
     writer.writeheader()
@@ -137,7 +162,7 @@ def verify(write=False):
     if write:
         path.write_text(data, encoding="utf8", newline="\n")
     require(path.read_text(encoding="utf8") == data, "partial.csv")
-    print("Verified 100 paired comparisons, fitted and held out.")
+    print("Verified 100 matched partial and full repair comparisons, fitted and held out.")
 
 
 if __name__ == "__main__":

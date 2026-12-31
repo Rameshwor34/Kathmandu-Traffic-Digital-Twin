@@ -1,6 +1,8 @@
 # Methodology and manuscript review
 
-**Read the [critical review and decision](critical_review.md) first.** It updates R01, R02, R07 and R08 below. The matched corridor choices are in [R13](held_out.csv), the incomplete-trip analysis in [R14](residual.csv) and the detector warning in [R15](replays.csv). The earlier calculations remain available for comparison.
+**Start with the [internal methodological review](referee_report.md).** It covers the common-completion proof, the comparison with mean delay and the [job-by-job replay](disclosure.md). The [departure and elapsed-time audit](horizon.md) and [five vehicle classes](classes.md) explain how an average gain can conceal a loss for many vehicles. See the [signal programmes](../../results/robustness/information/timing.md) for the decision supplement.
+
+**Earlier [critical review and decision](critical_review.md).** It updates R01, R02, R07 and R08 below. The matched corridor choices are in [R13](held_out.csv), the incomplete-trip analysis in [R14](residual.csv) and the detector warning in [R15](replays.csv). The earlier calculations remain available for comparison.
 
 [Revised manuscript](../draft.pdf) · [Decision supplement](../information.pdf) · [Original claim ledger](../claims.csv) · [Supplement ledger](../information_claims.csv)
 

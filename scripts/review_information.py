@@ -8,7 +8,9 @@ from statistics import fmean
 
 import analyse_follow as follow
 import analyse_information as a
-import audit_service
+import partial_repair
+import review_signed_volume
+import review_timing
 import check_information
 import joint_information
 import numpy as np
@@ -112,7 +114,7 @@ def gate_stats(rows, draws):
 def ledger():
     claims = []
 
-    def add(label, file, kind, value):
+    def add(label, file, kind, value, date="2026-12-28"):
         source = OUT / file
         claims.append(
             {
@@ -127,7 +129,7 @@ def ledger():
                 "value": json.dumps(value, ensure_ascii=False),
                 "script": "python scripts/review_information.py",
                 "verified_by": "Recomputed from linked public tables",
-                "verified_on": "2026-12-28",
+                "verified_on": date,
             }
         )
 
@@ -280,7 +282,14 @@ def ledger():
         ],
     )
     service = read(OUT / "service.csv")
-    audit_service.validate(service, rows)
+    # Check identity and raw fields offline without importing SUMO replay code.
+    ref = {(r["seed"], r["mode"]): r for r in rows if r["arm"] == "max_pressure"}
+    if len(ref) != 120 or len(service) != 120:
+        raise ValueError("incomplete service replays")
+    for row in service:
+        source = ref.pop((row["seed"], row["mode"]), None)
+        if source is None or any(row[k] != v for k, v in source.items()):
+            raise ValueError("divergent service replay")
     modes = {
         m: [r for r in service if r["mode"] == m]
         for m in ("base", "random", "motorcycle", "corrected")
@@ -365,6 +374,60 @@ def ledger():
             sum(b < a for a, b in daily.values()),
         ],
     )
+    partial_repair.verify()
+    held = [r for r in read(OUT / "partial.csv") if r["mode"] == "held"]
+    local = [r for r in held if r["study"] in TIERS]
+    external = [r for r in held if r["study"] not in TIERS]
+    if len(local) != 60 or len(external) != 40:
+        raise ValueError("invalid upgrade comparison")
+
+    def counts(lo, hi):
+        return {"timing": sum(float(r[lo]) > 0 for r in local),
+                "repair": sum(float(r[hi]) < 0 for r in local)}
+
+    add("Matched held-out timing and repair menus, cap sensitivity and split checks",
+        "partial.csv", "simulated", {
+            "held": counts("difference_s", "difference_s"),
+            "cap_300": counts("lo_300", "hi_300"),
+            "cap_1200": counts("lo_1200", "hi_1200"),
+            "full_both": sum(max(float(r["full_block1_s"]), float(r["full_block2_s"])) < 0
+                             for r in local),
+            "opposite": sum(float(r["block1_s"])*float(r["block2_s"]) < 0 for r in local),
+            "external_timing": sum(int(r["splits_using_timing"]) for r in external),
+            "external_max_absolute": max(abs(float(r[k])) for r in external
+                                         for k in ("split_min", "split_max")),
+        }, date="2026-12-31")
+    contrasts, labels = review_timing.verify()
+    volume = [r for r in contrasts if r[4]]
+    add("Program changes, signed errors and value of observing the loss rate",
+        "timing.csv", "simulated", {
+            "pairs": len(volume),
+            "changed": sum(r[5] > 0 for r in volume),
+            "unchanged_mismatch": sum(r[5] == 0 and r[6] != 0 for r in volume),
+            "by_magnitude_and_block": {
+                str(e): [fmean(r[6] for r in volume if abs(r[4]) == e
+                               and (b == 2 or r[3] // 16 == b)) for b in (0, 1, 2)]
+                for e in (10, 20, 30)},
+            "by_signed_error": {str(e): fmean(r[6] for r in volume if r[4] == e)
+                                for e in review_timing.ERRORS},
+            "label_value": {
+                f"{arm}_{top}": [fmean(r[-1] for r in labels if (r[0], r[1], r[3])
+                                       == (tier, arm, top)) for tier in TIERS]
+                for arm in ("N", "W0") for top in (20, 50)},
+        }, date="2026-12-31")
+    panel, signed = review_signed_volume.verify()
+    signs, totals = review_signed_volume.digest(panel)
+    add("Matched opposite signs at fixed volume design, completion and paired bounds",
+        "signed_summary.csv", "simulated", {
+            "pilot": len(read(OUT / "signed_replay.csv")),
+            "pooled": signed[:3],
+            "block_means": [r["mean_s"] for r in signed
+                            if r["group"].startswith("block_") and r["second"] == 30],
+            "north_south": next(r for r in signed if r["group"] == "north_south"
+                                and r["second"] == 30),
+            "relative_to_W0": {"/".join(k): count for k, count in sorted(signs.items())},
+            "totals": totals,
+        }, date="2026-12-31")
     return claims
 
 

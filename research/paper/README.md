@@ -4,6 +4,8 @@
 
 [Motorcycle composition study](../results/robustness/mix_confirmation/) · [Additional evidence M01–M06](../results/robustness/mix_confirmation/claims.csv) · [Author review](author_review.md) · [Highlights](highlights.txt)
 
+**[Internal methodological review](review/referee_report.md).** Sections 5.15 and 5.16 compare the decision rule with a simpler mean-delay choice and report what happened to [individual vehicles](review/horizon.md) and [vehicle types](review/classes.md). The [individual extension replay](review/disclosure.md) measures retrospective savings. External human review remains open.
+
 **[Fresh demand test](../results/robustness/prospective/)** — The procedure requested all 213 follow-ups and could not certify a winner. One north–south draw accounted for all 54 open actuation trips. The earlier 123-of-843 result describes a retrospective replay.
 
 **[Adversarial review and stress tests](../results/robustness/challenge/)** cover 2,304 new runs, two pressure intervals, timeout removal, the influence of single draws and an exact stopping criterion. Sections 5.12–5.13 describe when it must abstain. Run `python scripts/analyse_challenge.py` to reproduce the tables.
@@ -20,13 +22,17 @@ The revised draft reports the prespecified block check, preserves ties and disti
 
 ### Decision study supplement
 
-[Read the six-page working supplement](information.pdf) · [Source](information.tex) · [18 evidence records](information_claims.csv) · [Methods and stopping decisions](../results/robustness/information/decision_audit.md)
+[Paired volume errors](../results/robustness/information/signed.md) compare both signs of a 30% input perturbation on identical departures. The lower volume input cost 14.92 seconds more on average across 216 schedules. It outperformed the higher input on 67 of them. Run `python scripts/review_signed_volume.py` to check the triplets and bounds.
+
+[Read the decision study supplement](information.pdf) · [Source](information.tex) · [21 evidence records](information_claims.csv) · [Methods and stopping decisions](../results/robustness/information/decision_audit.md)
+
+[Programmed green times](../results/robustness/information/timing.md) changed in 5,103 of 5,184 volume perturbations. In a separate choice test, knowing the miss rate changed the decision under a broad hypothetical range. It had zero value under the narrower range. Verify with `python scripts/review_timing.py`.
 
 [Partial detector repair](../results/robustness/information/partial.md) reduced missed detections by ten percentage points in a separate analysis of the existing simulations. Repair led in 40 of 60 held-out comparisons, timing in 19 and one tied. Unfinished trips can change these rankings.
 
 The supplement is an exploratory extension. Its comparisons remain separate from the primary experimental design. The new comparisons do not support a general purchasing rule. The gate correction failed its two-second screen on held-out traffic. The motorcycle and officer tests need independent observations.
 
-From the repository root run `python scripts/review_information.py` to recompute the linked summaries and verify the claim identifiers. Run `pdflatex -halt-on-error information.tex` from this directory to rebuild. The check uses the committed tables. The source comments link results to records I01 through I18. An independent scientific review is still pending.
+From the repository root run `python scripts/review_information.py` to recompute the linked summaries and verify the claim identifiers. Run `pdflatex -halt-on-error information.tex` from this directory to rebuild. The check uses the committed tables. The source comments link results to records I01 through I21. An independent scientific review is still pending.
 
 The draft uses [S8 controller comparisons](../results/s8/),
 [S9 teleport replays and sensitivity estimates](../results/s9/), and the preregistered

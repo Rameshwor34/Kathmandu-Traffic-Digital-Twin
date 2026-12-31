@@ -23,7 +23,7 @@
 \titleline{01 \quad DECISION MODEL \quad / \quad WORKING DRAFT}{When does a forecast change a signal decision?}
 {\large A four-junction simulation with synthetic Kathmandu demand\par}
 
-A timed plan fed expected movement flows saved 11.76 seconds per vehicle on average relative to its nominal version. Yet with working detectors the actuated signal still led by roughly 25--27 seconds. To understand this difference, we separate choosing a controller, retiming a plan and repairing a detector. % I01 I08
+Supplying Webster timing with draw-specific volume and movement shares saved 11.76 seconds per vehicle on average over its nominal version. At zero imposed misses, actuation still led by 25--27 seconds. We separate choosing a controller family, changing its inputs and improving detection. % I01 I08
 
 \sub{Which decision can change?}
 Let $J(c,s)$ be mean delay in seconds per scheduled vehicle for family $c$ and state $s$. For a state probability $p_s$ and a report channel $P(x\mid s)$, the expected saving from observing $X$ before choosing is
@@ -31,7 +31,7 @@ Let $J(c,s)$ be mean delay in seconds per scheduled vehicle for family $c$ and s
  V(X)=\min_c\sum_s p_s J(c,s)
        -\sum_x\min_c\sum_s p_s P(x\mid s)J(c,s).
 \]
-Within each demand case, the state pairs one of two lane models with one of 32 demand draws. Average the two route replicates first. Actions are fixed time, coordinated timing, nominal Webster, actuation and max-pressure. Neither map has imposed misses. Each retains its own tuning. Two imagery replays reported no controlling detector at Sama Marg phase 9. The map comparison therefore includes a change in detector coverage. % R15 I09
+Each state pairs one of two lane models with one of 32 demand draws. We average two route replicates first. The choice is a family (fixed, coordinated, nominal Webster, actuated or max-pressure). Even a constant family uses the settings tuned for each map. The calculation presumes those settings are available after selection. Two imagery replays flagged a missing controlling detector at Sama Marg phase 9. The report distinguishes combined configurations, including coverage and tuning. % R15 I09
 
 The report gives the map, a volume band, or both. Boundaries are 90\% and 110\% of nominal volume, with equality assigned to the higher band. For a noisy report, perturb volume up or down by the same relative amount with equal probability. Keep both maps and both replicates of a draw in the same fold. Train the constant and report-specific choices on three folds and score both on the fourth, rotating by draw index modulo four. Unseen reports use the training default. % I09
 
@@ -56,12 +56,12 @@ As a sensitivity check, train on one 16-draw Latin hypercube block and score the
 
 \newpage
 \titleline{02 \quad SIMULATED DELAY}{When the timed plan catches up}
-The grid subtracts actuated delay from timed delay. A negative cell favours timing. Loss rates are target probabilities. At zero volume error the mean changes sign between 20\% and 30\% missed in every Kathmandu tier. At 30\% volume error the bracket moves to 30--40\%. % I01 I02
+The grid compares operating delays (timed minus actuated). A negative cell favours timing. Loss rates are target probabilities. At zero volume error the mean changes sign between 20\% and 30\% missed in every Kathmandu tier. At 30\% volume error the bracket moves to 30--40\%. % I01 I02
 \medskip
 
 \begin{minipage}[t]{.625\linewidth}\vspace{0pt}
 \includegraphics[width=.94\linewidth]{../results/robustness/information/surface_32.png}\par
-{\small Figure 1. Synthetic corridor demand above, RESCO trips below. Colour ranges vary by panel. The line interpolates between tested means. \data{surface_32.csv}{Values and paired intervals}.} % I01 I02 I07
+{\small Figure 1. Synthetic corridor demand above, RESCO trips below. Colour ranges vary by panel. The line interpolates between tested means. Plotted from data with AI-assisted code. \data{surface_32.csv}{Values and paired intervals}.} % I01 I02 I07
 \end{minipage}\hfill
 \begin{minipage}[t]{.34\linewidth}\vspace{0pt}\small
 \textbf{\sffamily\color{accent}At 30\% missed}\\
@@ -103,7 +103,7 @@ Each Kathmandu cell uses 576 pairs. Descriptive intervals resample draws within 
 
 \newpage
 \titleline{03 \quad INTERPRETATION}{A crossing is not a purchasing threshold}
-The timing comparison asks what happens when expected vehicle volume changes a Webster plan. The controller receives movement shares estimated from a separate ten-hour synthetic design sample. Zero error means no imposed change in its design rate. It does not reveal exact arrivals. The two route replicates receive opposite error signs, with the assignment alternating by draw. The family-selection calculation on page 1 instead integrates both signs for each draw. % R09
+Nominal Webster uses pattern-level movement shares and nominal volume. The informed plan uses draw-specific volume and shares from a separate ten-hour synthetic design run with that draw's origin--destination and fleet mix. The 11.76 s improvement bundles those changes. Only $W_s$ versus $W_0$ isolates an imposed volume perturbation, holding design shares fixed. The two route replicates receive opposite signs, alternating by draw. A zero perturbation reveals no individual arrivals. The three-band report on page 1 supplies less information.
 
 \sub{Why full repair dominates in this grid}
 Let $N$ denote mean nominal timing delay, $W_s$ forecast timing with error magnitude $s$, and $A_q$ actuation at target loss $q$. All are means over the same design. With $B=\min(N,A_q)$ the two gross savings are
@@ -146,7 +146,7 @@ All 120 instrumented replays matched the earlier records. A red spell follows on
 A simulated intervention began between seconds 720 and 1,080 and lasted 300--720 seconds, cycling 25-second greens. Recovery begins at the first full minute with mean corridor queue no more than the untreated mean plus the larger of two vehicles and 5\% of that mean. The qualifying minute began within seven minutes in 24 of 24 fixed, 21 coordinated, 12 Webster, 13 actuated and 13 max-pressure runs. With a three-minute window the counts were 24, 19, 12, 10 and 10. Actuation retained phase time at handback. Scripted plans resumed on the current stage. Coordination sets offsets only at startup. Returning to a poor baseline can be quick. % I10
 
 \sub{C \quad A gate with no available action}
-The original gate needed a full stage avoiding every blocked exit. None existed for any of eight nonempty exit sets across four junctions. We replaced that impossible condition once. When the untreated trace showed a halt within 7.5 m of an exit's start exactly five minutes ahead, choose the stage with the smallest weighted queue directed there. Keep the normal choice on ties and preserve clearances. The warning is exact only for the untreated replay. % I12 I13
+The original gate needed a full stage avoiding every blocked exit. None existed for any of eight nonempty exit sets across four junctions. We replaced that impossible condition once. When the untreated trace showed a halt within 7.5 m of an exit's start exactly five minutes ahead, choose the stage with the smallest weighted queue directed there. Keep the normal choice on ties and preserve clearances. This proxy describes only the untreated replay. It need not bound the value of forecasting under a different policy. % I12 I13
 
 \begin{center}
 \begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}lrrrl@{}}
@@ -163,7 +163,7 @@ One pair saved 111.59 seconds in the first sample. Without it the mean was $-1.0
 \newpage
 \titleline{05 \quad TRANSFER AND LIMITS}{What the other cities can tell us}
 \sub{Independent networks give a stopping decision}
-In RESCO's Cologne and Ingolstadt single-signal cases, actuation had lower mean delay in all 48 cells. Individual seed pairs sometimes favoured timing. At 50\% missed, repair saved only 0.17 and 0.78 seconds per vehicle respectively against the shared starting choice. Adding timing never improved that choice. This meets the consistent-winner stopping rule for a general crossover claim. % I07
+At RESCO's Cologne and Ingolstadt single signals, actuation had lower mean delay in all 48 cells. Individual seed pairs sometimes favoured timing. At 50\% missed, full repair saved only 0.17 and 0.78 s/vehicle respectively. Adding timing never improved the shared starting choice. We therefore stop the general crossover claim. % I07
 
 Six seeds per site share the network's trips. The custom 90-second plan uses stage counts derived from the same hour it scores, an oracle-like input. Errors alternate by stage because uniform scaling cancels in proportional splits. Identical splits reuse nominal outcomes to avoid attributing replay variation to a plan change. This tests a different mechanism from the corridor's Webster perturbation.
 
@@ -191,10 +191,10 @@ Map data \copyright{} \href{https://www.openstreetmap.org/copyright}{OpenStreetM
 \data{utd19.md}{Derived UTD19 aggregates and attribution}, \href{https://creativecommons.org/licenses/by-nc-sa/4.0/}{CC BY-NC-SA 4.0}.}
 \newpage
 \titleline{06 \quad EXPLORATORY ANALYSIS}{What if repair removes only ten points of loss?}
-Complete repair always offered at least as much as better timing in the original corridor grid (page 3). We revisited those simulations with a smaller intervention. At 40\% missed detections, for example, repair now brings loss to 30\%. Both options allow the analyst to keep either nominal timing or current actuation.
+We compared full restoration with a smaller improvement using the same held-out evaluation for both. At 40\% loss, partial repair reduces misses to 30\%. This post hoc choice of ten percentage points has no local engineering or cost calibration. % I19
 
 \sub{Choose on one block, score on the other}
-Within each uncertainty tier, select the lower mean delay of $N$ and $A_q$ on one block of 16 draws per case. Compare that baseline with $W_s$ for the timing option and with $A_{q-10}$ for repair. Keep the baseline on ties. Score the chosen actions on the other block, then swap. Every schedule contributes once to each score. Positive differences below favour timing. Each column uses a different forecast error on the same high-uncertainty demand at 40\% initial loss.
+In each tier, choose the lower mean delay of $N$ and $A_q$ on 16 draws per case. Allow either $W_s$ for timing or $A_{q-10}$ for partial repair ($A_0$ for full repair). Each menu retains the baseline on ties. Score on the other block, then swap. Positive differences favour timing. The example uses high uncertainty at 40\% initial loss.
 
 \begin{center}
 \small
@@ -211,13 +211,71 @@ Upper bound, 300 s cap & $+12.28$ & $+12.67$ & $+10.03$ & $+3.88$\\
 \bottomrule
 \end{tabular}
 \end{center}
-Both blocks selected nominal timing as the baseline here. The recorded ranking changed between 20\% and 30\% forecast error. The apparent repair advantage at 30\% disappears under some assignments of remaining trip delay.
+Both blocks chose nominal timing as the baseline. In each, timing led partial repair through 20\% error and trailed at 30\%. That final sign can reverse if open trips incur more delay.
 
 \sub{How much depends on unresolved trips?}
-Across three tiers, five initial loss levels and four forecast errors, repair led in 40 cells, timing in 19 and one tied. These cells reuse runs. We held the fitted choices fixed and allowed each open trip an extra zero to $H$ seconds. To minimise the difference, charge the full amount to the timing selection alone wherever the two actions differ. Reverse this to maximise it. Shared actions cancel. With $H=300$ s, 34 cells strictly favoured repair and 16 timing throughout the bounds. At 1,200 s these counts fell to 21 and four. Neither cap estimates clearance time.
+Across three tiers, five positive loss levels and four errors, full repair led timing in all 60 cells on both blocks. For partial repair, the pooled held-out scores favoured repair in 40 cells and timing in 19, with one tie. Three rankings changed sign between blocks, all at 40\% initial loss. These cells reuse schedules.
+
+Fix the fitted choices. Each open trip may incur up to $H$ further seconds. For the lower bound charge only the timing selection wherever actions differ. Reverse this for the upper bound. Shared actions cancel. With $H=300$ s, partial repair led throughout the bounds in 34 cells and timing in 16. At 1,200 s these counts fell to 21 and four. Neither cap estimates clearance time.
 
 \sub{Does the same choice arise elsewhere?}
-At each single-signal RESCO site we examined all ten ways to split six simulation seeds into two groups of three. No training half selected forecast timing. Sometimes the repair option adopted an action that performed worse on the other half. Across both sites every absolute difference was below 1.1 s/vehicle. The seeds share one demand file per site, so this tests sensitivity to simulator randomness alone.
+At each RESCO site we checked all ten partitions of six seeds into two equal groups. No training half selected forecast timing. Positive differences arose when the repair menu performed worse on the test half. All absolute differences were below 1.1 s/vehicle. Seeds govern simulator randomness and detection masks. Seed parity sets the stage perturbation sign. Each site reuses one trip file, with every trip completed.
 
-\note{These \data{partial.csv}{paired comparisons} reuse the original simulations. The exercise changes the size of the detector improvement. It supplies no information on local repair cost or attainable detection rates. See the \data{partial.md}{calculation and limitations}.}
+\note{The \data{partial.csv}{paired results} and \data{partial.md}{calculation} describe gross simulated delay savings. Neither the achievable improvement in detection nor the cost of repair was measured.}
+\newpage
+\titleline{07 \quad EXPLORATORY ANALYSIS}{When does better information change the action?}
+A forecast can affect delay only if the controller acts on it. We checked the integer green times at all four junctions. We then asked a separate question. How much could an operator save by knowing the detection loss before choosing between actuation and a timed plan? % I20
+
+\sub{Which volume errors changed the signal plan?}
+Starting with draw-specific Webster timing ($W_0$), we scaled all flows together and held movement shares fixed. We reconstructed the programmes for 864 designs. At least one green time changed in 5,103 of 5,184 paired comparisons. In the other 81 the reported mean delays matched exactly. % I20
+
+\begin{center}
+\begin{tabular*}{.93\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Volume perturbation & Block 1 & Block 2 & Pooled\\
+\midrule
+$\pm10\%$ & $-0.004$ & $+0.388$ & $+0.192$\\
+$\pm20\%$ & $+1.941$ & $+2.462$ & $+2.202$\\
+$\pm30\%$ & $+7.175$ & $+6.915$ & $+7.045$\\
+\bottomrule
+\end{tabular*}
+\end{center}
+{\small Change in mean recorded delay from $W_0$, in s/vehicle. Each magnitude has 1,728 comparisons. The direction alternates across paired replicates.}
+
+At 30\%, underestimating volume cost 15.82 s on average and overestimating it saved 1.73 s. The two directions used different schedules, each matched to its own reference. A correct volume need not minimise delay for this timing rule. The 11.76 s gain on page 1 also changes movement shares. Neither comparison measures the benefit of a trained forecasting model. % I20
+
+\sub{What is it worth to know the loss rate?}
+Give each schedule equal weight at each imposed miss rate $q$. Within a tier, train either one choice across all rates or a separate choice for each known rate. Score the choices in the other block and swap halves. When $q$ ranged from 0 to 50\% in ten-point steps, observing it saved 10.88, 17.06 and 14.06 s relative to the best single training choice of actuation or nominal Webster at low, medium and high uncertainty. Using $W_0$ as the alternative gave 9.41, 10.69 and 10.36 s. % I20
+
+Restricting the range to 0, 10 and 20\% gave zero in both menus in every tier. Both training halves always chose actuation. The assumed range determines whether the label can change this decision. It supplies no local probability model or estimate of repair cost.
+
+\note{\href{https://doi.org/10.1016/j.trb.2025.103161}{Jia et al.} study uncertain arrivals with partial connectivity. \href{https://doi.org/10.1016/j.trc.2026.105983}{Zhou et al.} use predictive distributions. Our \data{timing.csv}{green times} and \data{timing.md}{held-out checks} use imposed detector masks and recorded one-hour costs. Actual loss, future traffic and unresolved trip costs remain uncertain.}
+\newpage
+\titleline{08 \quad MATCHED FOLLOW-UP}{What happens on the same routes?}
+The original grid assigned opposite error signs to different departures. We ran the missing sign for 216 schedules. Each now has three observations with the same routes, seed, movement shares and actual demand. Only the volume supplied to the timing rule changes. The lower input uses 70\% of the design volume, the higher input 130\%, and $W_0$ uses the original value. % I21
+
+\sub{A comparison that holds departures fixed}
+We recorded a \data{signed_plan.md}{sampling rule} after inspecting the original grid. All 18 pilot replays matched their published measurements. Their runtime implied about 22 minutes for the full extension, above the 15-minute budget. Before simulating any missing sign, we \data{signed_sample.md}{selected} the first two draws of each 16-draw block in each tier and case, retaining both replicates. This subset covers all nine cases but loses the stratification of the full blocks. % I21
+
+\begin{center}
+\small
+\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+First minus second & Mean & $H=300$ s & $H=1{,}200$ s\\
+\midrule
+Lower minus higher & $+14.92$ & $[12.06,17.81]$ & $[3.47,26.49]$\\
+Lower minus $W_0$ & $+12.20$ & $[9.05,15.09]$ & $[-0.40,23.77]$\\
+Higher minus $W_0$ & $-2.72$ & $[-5.00,-0.73]$ & $[-11.83,5.23]$\\
+\bottomrule
+\end{tabular*}
+\end{center}
+{\small Mean paired change in accrued delay, seconds per scheduled vehicle. Ranges allow each open trip up to $H$ additional seconds. The lower endpoint charges the second plan alone and the upper endpoint charges the first. Identical programmes share costs. These are sensitivity bounds.}
+
+\sub{Where the mean hides disagreement}
+The lower input incurred more delay than the higher one on 149 schedules and less on 67. The median difference was 10.08 s. Mean differences in the two blocks were 15.43 and 14.40 s. In north--south traffic, however, the lower input won on 43 of 72 schedules despite a mean disadvantage of 1.93 s. Relative to $W_0$, both perturbations helped on 33 schedules and both hurt on 68. Six higher-input plans retained every green duration and matched the recorded outcomes. % I21
+
+\sub{What remained unresolved?}
+Each arm included 219,395 scheduled trips. In lower, original and higher input order, 2,128, 2,307 and 2,101 vehicles were still travelling. A further 1,470, 1,574 and 1,484 never entered. The measurement window contained 34, 61 and 34 teleport starts. Under the larger cap either comparison with $W_0$ can change sign, even though the direct comparison between signs remains positive. % I21
+
+\note{The \data{signed_summary.csv}{matched results} and \data{signed.md}{audit} show how this fixed timing rule responds to input errors. The sample uses synthetic traffic, and neither cap estimates clearance time. These results give no basis for deliberately biasing a local forecast.}
 \end{document}

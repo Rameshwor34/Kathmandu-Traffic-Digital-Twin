@@ -1,5 +1,5 @@
 - A shared cost panel bounds regret differences when trips remain unfinished.
 - A decision can be certified without a finite cap on remaining delay.
-- A replay needed 123 of 843 extensions. A fresh test used all 213 and abstained.
+- A replay used 123 of 843 extensions. A fresh test used all 213 and abstained.
 - Disabling waiting-time teleports left both paired decisions unresolved.
 - Three selection rules agreed on an eight-signal external network.
