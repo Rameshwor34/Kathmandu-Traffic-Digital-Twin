@@ -59,6 +59,8 @@ Open the exported **index.html** in a browser. The 36-second film has four nine-
 
 ## Measurements on the study laptop
 
+The three [sampling logs](../research/results/explorer/core120-metrics/) record elapsed seconds, working set, private memory, device memory and GPU utilisation. They start when Unity launches. The final 120-render interval is a separate measurement from the Play mode code.
+
 | Run | Wall time including boot | Unity peak working set | Sampled peak device memory |
 |---|---:|---:|---:|
 | Nine native UHD stills | 85.98 s | 2.15 GiB | 4,107 MiB |

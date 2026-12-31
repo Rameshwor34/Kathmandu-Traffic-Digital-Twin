@@ -6,6 +6,33 @@ results, SUMO/Unity status, geographic coverage, measured storage,
 performance, publication state (origin hash), known issues, remaining tasks,
 next milestone. Unit-level history stays in `docs/PROGRESS.md`.
 
+## 31 December 2026 · traffic decisions, valley captures and HDRP core
+
+The work started from `3d65500` on main. GitHub main was verified at `3af80cba2bee12d066a19f258ea77c73054d05cd` after the engineering push. This checkpoint adds the measurement logs. The unrelated local editor project files and personal drafts remain outside these commits.
+
+| Milestone | Evidence |
+|---|---|
+| `6866c9e` through `b5318ba`, research and internal review | [Referee report](../research/paper/review/referee_report.md), revised manuscript and decision supplement. The review added 216 matched volume-error runs and checked 18 pilot replays. The prospective experiment used all 213 follow-ups and abstained. The 212-file author archive passed its checksum checks and the extracted research tests passed. |
+| `d64f2ee`, regional URP capture | [Valley views](Valley4K.md), 14 native 4K frames. The combined overhead views submitted all 5,258 occupied building cells and 1,419 road cells. |
+| `31ef8ef`, data and audit | [Sources](Core120Sources.md), [tools](Core120Integrations.md), [sync](Core120Sync.md), [surveys](Core120Survey.md) and [assigned lanes](Core120Lanes.md). Verified 517 tile files and 253,046 polygon parts. Staged an updated Nepal extract separately. |
+| `3af80cb`, HDRP viewer | [Controls, storage and reproduction](Core120.md). Unity Play mode switched between city, modelled traffic and two dated drone surveys. Nine PNGs and 864 film frames were captured at 3840 × 2160. [Performance samples](../research/results/explorer/core120-metrics/) accompany the report. |
+
+The 120.96 km² study uses fixed projected coordinates and limited detailed tiles. The working checkout with caches was about 32 GiB. A 120-frame Play test averaged 49.95 fps at 1280 × 720 with one-pixel readback. The native UHD film was captured offline. Gallery tests covered all four video chapters, keyboard movement at grid edges, photo layers, zoom, panning and phone layouts. All 32 HDRP and 31 regional export checksums matched after delivery.
+
+The combined regression command below passed 229 tests, including 190 robustness tests. The survey test starts a separate interpreter for six GIS cases because the local GDAL and simulator libraries use incompatible Windows DLLs. Run this from the checkout with the same Python and SUMO environment used for the paper.
+
+~~~powershell
+$env:PYTHONPATH="$PWD/.ktdt_cache/simlib;$PWD/.ktdt_cache/utdlib;$PWD/src;$PWD/scripts"
+$env:SUMO_HOME="$PWD/.venv/Lib/site-packages/sumo"
+$env:PATH="$PWD/.venv/Scripts;$env:SUMO_HOME/bin;$env:PATH"
+$env:OPENBLAS_NUM_THREADS=1
+$env:OMP_NUM_THREADS=1
+$core=Get-ChildItem tests/test_core120*.py | ForEach-Object { $_.FullName }
+.venv/Scripts/python -m pytest -q -p no:cacheprovider --basetemp "$env:TEMP/k$(Get-Random)" @core tests/test_robustness
+~~~
+
+Next, validate road joins against independent control points, seek dated height and façade observations, and benchmark longer camera travel before considering a standalone build. The data lack observed traffic calibration, full photogrammetric coverage and independent ground truth. The paper still requires author and external review.
+
 ## M0 - Audit and foundation documentation (this session)
 
 - Start commit: `a5f1ed2` (local checkout fast-forwarded 6 commits from
