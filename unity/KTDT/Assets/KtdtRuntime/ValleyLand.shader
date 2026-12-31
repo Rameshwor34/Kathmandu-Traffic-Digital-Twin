@@ -22,6 +22,7 @@ Shader "KTDT/ValleyLand"
             sampler2D _MainTex, _Channels, _LandUse, _Grain;
             float _Ridge, _Haze;
             float3 _Fill, _Mist;
+            float _KTDTShadowReach;
             float4 _LandSize;
             struct V { float4 pos:SV_POSITION; float2 uv:TEXCOORD0; float3 world:TEXCOORD1; float3 normal:TEXCOORD2; float fog:TEXCOORD3; };
             V vert(float4 p:POSITION,float3 n:NORMAL,float2 uv:TEXCOORD0)
@@ -112,7 +113,8 @@ Shader "KTDT/ValleyLand"
                     detail*=1+.17*(patchNoise-.5)+.19*(clods-.5)+.32*(grit-.5);
                     rgb=lerp(rgb,detail,local);
                     float shadow=MainLightRealtimeShadow(TransformWorldToShadowCoord(i.world));
-                    light=lerp(light,_Fill*.85,(1-shadow)*(1-smoothstep(65,140,dist)));
+                    float reach=max(140,_KTDTShadowReach);
+                    light=lerp(light,_Fill*.85,(1-shadow)*(1-smoothstep(65+0.52*(reach-140),reach,dist)));
                 }
                 float2 w=.49/max(_LandSize.xy,1);
                 float m=(tex2D(_Channels,i.uv+w).r+tex2D(_Channels,i.uv-w).r+

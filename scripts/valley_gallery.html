@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kathmandu Valley · KTDT</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--paper:#eef2ec;--muted:#a9b9b6;--green:#b4ecc3;--panel:#172122;--rule:#364142}
+body{background:#101718;color:var(--paper);margin:0;font:16px/1.5 'Segoe UI',sans-serif}
+main,header,footer{width:min(94%,1540px);margin:auto}
+header,nav,.row,.tools,footer{display:flex;align-items:center;gap:14px}
+header,footer,.row{justify-content:space-between}
+header{padding:16px 0;border-bottom:1px solid var(--rule)}
+a,button{font:inherit;color:inherit;cursor:pointer}
+button,.open{display:inline-flex;align-items:center;justify-content:center;font-size:14px;border:1px solid var(--rule);background:var(--panel);padding:9px 14px;border-radius:6px;text-decoration:none}
+button:hover,.open:hover{border-color:var(--green)}
+button:focus-visible,a:focus-visible{outline:3px solid var(--green);outline-offset:3px}
+a{color:var(--green);text-underline-offset:3px}
+b{font-weight:600}
+.brand,.kicker{font:600 12px/1.3 ui-monospace,Consolas,monospace;letter-spacing:.13em;text-transform:uppercase;color:var(--green)}
+.brand{display:flex;align-items:center;gap:12px}
+svg{width:46px;height:30px}
+h1{font:normal clamp(28px,3vw,45px)/1.12 Georgia,serif;letter-spacing:-.03em;margin:5px 0 0}
+h2{font-weight:500;margin:0}
+.row{margin:21px 0 18px}
+.tools,nav{gap:8px}
+.open{color:#0e241b;background:var(--green);border-color:transparent;font-weight:600}
+.frame{display:flex;justify-content:center;position:relative;overflow:hidden;background:#090e10;border-radius:7px}
+#photo{display:block;max-height:62vh;max-width:100%;width:auto;height:auto;aspect-ratio:16/9;object-fit:contain}
+#photo[hidden],#map[hidden]{display:none}
+#map{display:block;overflow:auto;width:100%;height:65vh;overscroll-behavior:contain}
+#sheets{position:relative;aspect-ratio:4032/3648;height:100%;margin:auto}
+#sheets.big{width:3840px;height:auto;cursor:zoom-out}
+#sheets:not(.big){cursor:zoom-in;max-width:100%;height:auto;width:min(100%,71.84vh)}
+#sheets img{width:100%;position:absolute;display:block;left:0}
+#north{top:0}
+#south{bottom:0;clip-path:inset(19.5767% 0 0)}
+#caption{color:#d9e1df;font-size:16px;max-width:82ch}
+#count{font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}
+#strip{display:flex;gap:10px;overflow:auto;padding:7px 3px 15px;scrollbar-color:#506660 transparent}
+#strip button{display:block;flex:none;border:2px solid transparent;padding:0;position:relative;overflow:hidden;text-align:left;background:transparent}
+#strip button[aria-current=true]{border-color:var(--green);color:var(--green)}
+#strip img{width:147px;height:83px;display:block;object-fit:cover}
+#strip span{display:block;padding:5px 7px;background:var(--panel);font-size:13px}
+section{border-top:1px solid var(--rule);margin:24px 0;padding-top:22px;display:grid;grid-template-columns:repeat(3,1fr);gap:3vw}
+section p{color:var(--muted);max-width:51ch;margin-top:7px}
+footer{border-top:1px solid var(--rule);padding:20px 0 40px;color:var(--muted);font-size:13px;align-items:flex-start}
+footer p{max-width:105ch;margin:0}
+@media(max-width:760px){.brand span{display:none}header,.row,footer{flex-wrap:wrap;gap:10px}.tools{width:100%}.row{margin:14px 0}.open{margin-left:auto}button,.open{font-size:13px;padding:8px 10px}#map{height:55vh}#sheets:not(.big){width:min(100%,60.8vh)}section{grid-template-columns:1fr;gap:8px}#strip img{width:124px;height:70px}#caption{font-size:15px}}
+</style>
+<header><div class="brand"><svg viewBox="0 0 50 30" aria-hidden="true"><path d="M1 24 15 6 23 16 34 2 49 24M6 26 16 14 24 23 34 10 46 27M13 28 17 23 21 28M29 26 34 19 40 27" fill="none" stroke="currentColor" stroke-width="2"/></svg>KTDT <span> / Kathmandu Valley</span></div>
+<nav><button id="atlas">Valley map</button><a href="#data">Coverage</a></nav></header>
+<main>
+<div class="row"><div><div class="kicker" id="type"></div><h1 id="title"></h1></div>
+<div class="tools"><button id="prev" aria-label="Previous view">←</button><button id="next" aria-label="Next view">→</button><span id="count"></span><a target="_blank" rel="noopener" class="open" id="full">Open 4K ↗</a></div></div>
+<div class="frame"><img id="photo" width="3840" height="2160" alt="">
+<div id="map" hidden><div id="sheets" role="button" tabindex="0" aria-label="Toggle map zoom"><img id="north" src="13-North.png" alt="North sheet" loading="lazy"><img id="south" src="14-South.png" alt="South sheet" loading="lazy"></div></div></div>
+<div class="row"><div id="caption" aria-live="polite"></div><span class="kicker" id="scale"></span></div>
+<div id="strip" aria-label="All views"></div>
+<section id="data">
+<div><h2>556,638 building features</h2><p>The model uses mapped footprints. It estimates height from similar buildings for 533,651 features. Colours, shopfronts and rooftop details are illustrative.</p></div>
+<div><h2>7,581.65 km of roads</h2><p>Two overhead views cover the 40.32 × 36.48 km scene. Together they include all 5,258 building tiles and 1,419 road surface batches in this build. Small features may occupy less than a pixel.</p></div>
+<div><h2>Simulated traffic</h2><p>These are Unity renders. The vehicles and signal activity illustrate the model. The corridor study uses synthetic demand at four junctions. These images provide no measured traffic or field validation.</p><a href="https://github.com/Rameshwor34/Kathmandu-Traffic-Digital-Twin/tree/main/research/paper">Read the research ↗</a></div>
+</section>
+</main>
+<footer><p>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL. Municipal boundaries from Open Knowledge Nepal, CC BY 4.0. Contains modified Copernicus Sentinel data 2026. Produced using Copernicus WorldDEM-30 (c) DLR e.V. 2010–2014 and (c) Airbus Defence and Space GmbH 2014–2018 provided under COPERNICUS by the European Union and ESA. All rights reserved.</p><a href="SHA256SUMS.txt">File checksums</a></footer>
+<script>
+const scenes=[
+['02-Boudhanath','Boudhanath','Landmark','The stupa rises above surrounding rooftops. The stepped base, spire and prayer flags are modelled details.'],
+['11-Skyline','The northern skyline','Panorama','Looking north from Boudhanath, the dense valley floor gives way to the surrounding ridges.'],
+['01-Kathmandu','Dharahara and Tundikhel','Central Kathmandu','The tower and the open ground make the transition from narrow city blocks to broad roads easy to follow.'],
+['03-Narayanhiti','Narayanhiti North','Study area','The approach lanes and crossing sit alongside the palace grounds. Signal timing and turning flows still need local observations.'],
+['07-Street','At the crossing','Street level','The lower camera shows the markings, street furniture and simulated vehicles at a junction.'],
+['04-Patan','Patan','Lalitpur','Short blocks surround an open square. Building shapes follow the mapped footprints where available.'],
+['12-Bagmati','Along the Bagmati','River corridor','Look for the roads on opposite banks and the bridges connecting the two sides.'],
+['05-Bhaktapur','Bhaktapur','Eastern valley','The view looks back across the edge of the built-up area toward the denser city.'],
+['10-Thimi','Madhyapur Thimi','Eastern valley','The street network branches between open ground and clusters of buildings.'],
+['08-Kirtipur','Kirtipur','Southwest','Roads follow the change in elevation between open fields and the built-up valley floor.'],
+['06-Valley','Across the valley floor','Aerial view','Follow the river past the city centre toward the airport runway on the right.'],
+['09-Regional','Valley and foothills','Regional view','At this altitude, distant building and road geometry overlays satellite imagery and the terrain model.'],
+['13-North','Northern valley','North-up map','The northern sheet covers the full width of the model. The two map sheets overlap by 8.88 km.'],
+['14-South','Southern valley','North-up map','The southern sheet covers the same east–west span as the north. Both sheets use a constant ground scale.']
+]
+const el=id=>document.getElementById(id), strip=el('strip'), map=el('map'), sheet=el('sheets')
+let active=0,atlas=false
+function show(i){
+ active=(i+scenes.length)%scenes.length
+ atlas=false
+ const [key,title,kind,caption]=scenes[active]
+ el('type').textContent=kind+'   /   Unity 4K'
+ el('title').textContent=title
+ el('caption').textContent=caption
+ el('scale').textContent=active>=12?'10.5 m / pixel':'3840 × 2160'
+ el('count').textContent=(active+1)+' / '+scenes.length
+ el('photo').src=key+'.png'
+ el('photo').alt=title+' — '+caption
+ el('photo').hidden=false
+ map.hidden=true
+ el('full').href=key+'.png'
+ el('full').textContent='Open 4K ↗'
+ el('atlas').textContent='Valley map'
+ for(const [index,b] of [...strip.children].entries())b.setAttribute('aria-current',String(index===active))
+ const button=strip.children[active]
+ strip.scrollLeft=button.offsetLeft-strip.offsetLeft-(strip.clientWidth-button.clientWidth)/2
+}
+scenes.forEach(([key,title],index)=>{
+ const b=document.createElement('button'),img=new Image(),label=document.createElement('span')
+ img.src='previews/'+key+'.jpg'
+ img.alt=''
+ label.textContent=title
+ b.append(img,label)
+ b.onclick=()=>show(index)
+ strip.append(b)
+})
+el('prev').onclick=()=>show(active-1)
+el('next').onclick=()=>show(active+1)
+el('atlas').onclick=()=>{
+ if(atlas){show(active);return}
+ atlas=true
+ map.hidden=false
+ el('photo').hidden=true
+ sheet.classList.remove('big')
+ el('title').textContent='Kathmandu Valley'
+ el('type').textContent='Regional map   /   North up'
+ el('caption').textContent='Select a point to zoom in. Scroll or drag the scroll bars to explore the map. Select again to zoom out.'
+ el('scale').textContent='40.32 × 36.48 km'
+ el('full').href='13-North.png'
+ el('full').textContent='North sheet ↗'
+ el('count').textContent='2 sheets'
+ el('atlas').textContent='Back to gallery'
+ for(const b of strip.children)b.setAttribute('aria-current','false')
+}
+function zoom(event){
+ const r=sheet.getBoundingClientRect()
+ const x=event?(event.clientX-r.left)/r.width:.5,y=event?(event.clientY-r.top)/r.height:.5
+ sheet.classList.toggle('big')
+ map.scrollLeft=x*sheet.offsetWidth-map.clientWidth/2
+ map.scrollTop=y*sheet.offsetHeight-map.clientHeight/2
+}
+sheet.onclick=zoom
+sheet.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();zoom()}}
+document.onkeydown=e=>{
+ if(e.altKey||e.metaKey||e.ctrlKey)return
+ if(e.key==='Escape'&&atlas)show(active)
+ if(!atlas&&e.key==='ArrowRight')show(active+1)
+ if(!atlas&&e.key==='ArrowLeft')show(active-1)
+}
+show(0)
+</script>
+</html>

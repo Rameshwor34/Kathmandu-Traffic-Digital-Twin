@@ -183,6 +183,7 @@ unity/KTDT/Assets/**
 !unity/KTDT/Assets/*/*/*/
 !unity/KTDT/Assets/**/*.cs
 !unity/KTDT/Assets/**/*.asmdef
+!unity/KTDT/Assets/Resources/ValleyDistance.shader
 unity/KTDT/Packages/packages-lock.json
 !unity/KTDT/Packages/manifest.json
 unity/KTDT/KtdtEditor.csproj
