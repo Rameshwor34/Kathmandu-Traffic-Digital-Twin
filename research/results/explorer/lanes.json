@@ -1,0 +1,165 @@
+{
+  "sumo": "1.29.0",
+  "frames": 121,
+  "seed": 221,
+  "records": 173567,
+  "signals": 48,
+  "collisions": 0,
+  "teleports": 0,
+  "distinct_lanes": 13000,
+  "hashes": {
+    "valley_v2.net.xml": "053f1dd9a41e7e39dcc6026274ef0f31956e4e26d79e54c445522764215fa914",
+    "regional.rou.xml": "b745fac0f7c385f81e41dcd5de7a0c39a534c202eb132ec6099715552f5385b1",
+    "regional.json.gz": "09432ded9c4c1a097c5bce317c4184e8bb6a9c9aa7496fc78cf9aee35ce1ec4b",
+    "traffic.json": "8176cc0b475db3d4eb3619c10189ce29d1868d97b7a6c3a9a327da298f7d8ee5",
+    "streets.bin": "0507f6eaa361fd7917a90fae4fe70893c3a70058cf126a3973af3c94a8dd5016"
+  },
+  "model_layer": {
+    "triangles": 588781,
+    "sha256": "3b45768b5c183a6e263329ae4d480739e274681a61fbfb9d025d3c2678954692",
+    "gap": {
+      "n": 133237,
+      "median_m": 0.0,
+      "p95_m": 0.0,
+      "max_m": 0.0,
+      "over_1m": 0,
+      "over_5m": 0
+    }
+  },
+  "core": 133237,
+  "pose_rounding": {
+    "n": 133237,
+    "median_m": 0.0004,
+    "p95_m": 0.0006,
+    "max_m": 0.00071,
+    "over_1m": 0,
+    "over_5m": 0
+  },
+  "assigned_lane": {
+    "n": 133237,
+    "median_m": 0.00023,
+    "p95_m": 0.00051,
+    "max_m": 0.0007,
+    "over_1m": 0,
+    "over_5m": 0
+  },
+  "asphalt_gap": {
+    "n": 133237,
+    "median_m": 0.0,
+    "p95_m": 0.0,
+    "max_m": 3.24683,
+    "over_1m": 89,
+    "over_5m": 0
+  },
+  "inside_or_touching": 132047,
+  "affected_lanes": 38,
+  "top_lane_gaps": [
+    {
+      "lane": ":1966262117_2_0",
+      "seconds": 181,
+      "vehicle": 2998,
+      "kind": "bus",
+      "east": 334620.254,
+      "north": 3061436.793,
+      "off_road_m": 3.247,
+      "samples_over_1m": 1
+    },
+    {
+      "lane": "328558690_0",
+      "seconds": 213,
+      "vehicle": 849,
+      "kind": "car",
+      "east": 333979.67,
+      "north": 3062635.83,
+      "off_road_m": 3.024,
+      "samples_over_1m": 1
+    },
+    {
+      "lane": ":2148862474_0_0",
+      "seconds": 186,
+      "vehicle": 1918,
+      "kind": "motorcycle",
+      "east": 334985.511,
+      "north": 3064286.159,
+      "off_road_m": 2.532,
+      "samples_over_1m": 1
+    },
+    {
+      "lane": "422272357#0_1",
+      "seconds": 274,
+      "vehicle": 893,
+      "kind": "car",
+      "east": 333712.226,
+      "north": 3065084.743,
+      "off_road_m": 2.487,
+      "samples_over_1m": 2
+    },
+    {
+      "lane": ":4912512337_4_0",
+      "seconds": 228,
+      "vehicle": 2981,
+      "kind": "bus",
+      "east": 335081.203,
+      "north": 3064330.183,
+      "off_road_m": 2.413,
+      "samples_over_1m": 2
+    },
+    {
+      "lane": ":1273136740_0_1",
+      "seconds": 258,
+      "vehicle": 893,
+      "kind": "car",
+      "east": 333816.567,
+      "north": 3065066.603,
+      "off_road_m": 2.088,
+      "samples_over_1m": 1
+    },
+    {
+      "lane": "229195912_0",
+      "seconds": 185,
+      "vehicle": 3003,
+      "kind": "bus",
+      "east": 334533.505,
+      "north": 3065976.128,
+      "off_road_m": 2.073,
+      "samples_over_1m": 1
+    },
+    {
+      "lane": ":2509157051_4_0",
+      "seconds": 200,
+      "vehicle": 2235,
+      "kind": "car",
+      "east": 336350.502,
+      "north": 3068715.787,
+      "off_road_m": 1.874,
+      "samples_over_1m": 1
+    },
+    {
+      "lane": ":11135347255_1_0",
+      "seconds": 240,
+      "vehicle": 869,
+      "kind": "motorcycle",
+      "east": 334533.922,
+      "north": 3065976.309,
+      "off_road_m": 1.79,
+      "samples_over_1m": 1
+    },
+    {
+      "lane": "136443327#24_0",
+      "seconds": 291,
+      "vehicle": 1475,
+      "kind": "motorcycle",
+      "east": 331852.53,
+      "north": 3060261.633,
+      "off_road_m": 1.749,
+      "samples_over_1m": 1
+    }
+  ],
+  "over_1m_by_class": {
+    "motorcycle": 44,
+    "bus": 4,
+    "car": 41
+  },
+  "vehicles_over_1m": 37,
+  "distinct_vehicles": 1924
+}

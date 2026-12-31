@@ -1,0 +1,290 @@
+{
+  "scope": "Kathmandu core. The synthetic regional replay is separate from the four-signal paper.",
+  "audit_date": "2026-12-31",
+  "bounds_order": [
+    "west_m",
+    "south_m",
+    "east_m",
+    "north_m"
+  ],
+  "input_sources": {
+    "osm": {
+      "source": "https://download.geofabrik.de/asia/nepal.html",
+      "credit": "© OpenStreetMap contributors",
+      "license": "ODbL 1.0",
+      "snapshot_utc": "2026-11-27T21:21:21Z",
+      "retrieved": null,
+      "sha256": "0e55f240fc4efb092639398af56930a077b4134d30e48967fc4376f8b3835fa1"
+    },
+    "terrain": {
+      "source": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N27_00_E085_00_DEM/Copernicus_DSM_COG_10_N27_00_E085_00_DEM.tif",
+      "license": "https://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Data/DEM/resources/license/License-COPDEM-30.pdf",
+      "credit": "produced using Copernicus WorldDEM-30 (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved",
+      "retrieved": null,
+      "vertical_datum": "EGM2008 orthometric height, EPSG:3855",
+      "spacing_m": 30,
+      "vertical_offset_m": 1300,
+      "surface_sha256": "146424ad8a0b49422935b1f38028cccb83fdc6f4de6d3741a6fbe28c60ee7890"
+    },
+    "sentinel2": {
+      "credit": "Contains modified Copernicus Sentinel data 2026",
+      "source": "https://registry.opendata.aws/sentinel-2-l2a-cogs/",
+      "scenes": [
+        {
+          "scene": "S2C_45RUL_20261220_0_L2A",
+          "tci": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/45/R/UL/2026/12/S2C_45RUL_20261220_0_L2A/TCI.tif",
+          "scl": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/45/R/UL/2026/12/S2C_45RUL_20261220_0_L2A/SCL.tif",
+          "scl_sha256": "3e23e80a2c6a11f155751172c8c81eaed2ea9d5d0954edcff7f5f675367df356",
+          "window_sha256": "c841c1acee312dcc10bff662c1427dadd0dd020d17d4a212b75d48dc8cf61583"
+        },
+        {
+          "scene": "S2C_45RUL_20261130_0_L2A",
+          "tci": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/45/R/UL/2026/11/S2C_45RUL_20261130_0_L2A/TCI.tif",
+          "scl": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/45/R/UL/2026/11/S2C_45RUL_20261130_0_L2A/SCL.tif",
+          "scl_sha256": "2b5ec3a18fd1ff1e21ecce76b101ca502b2b94cbf8b518b47bef88f97a08e8e6",
+          "window_sha256": "c951fa896fc4f60edde189488f1726e23dec15a00feb5ff964df18ee1d6e5aab"
+        }
+      ],
+      "epsg": 32645,
+      "west": 320025,
+      "north": 3081495,
+      "pixel_metres": 10,
+      "pixels": 14708736,
+      "replacement_pixels": 31020,
+      "sha256": "62f1efd0a78dcd22732f38876dddcc302b4aa25581bc62248236c2d9db80b491",
+      "retrieved": "2026-12-21",
+      "license": "Copernicus Sentinel Data Legal Notice"
+    },
+    "uav": {
+      "license": "https://creativecommons.org/licenses/by/4.0/",
+      "mask_threshold_255": 250,
+      "resampling": "average",
+      "valid_m2": 121148.88,
+      "valid_area_pct": 0.100156
+    }
+  },
+  "audit": {
+    "epsg": 32645,
+    "bounds": [
+      328665,
+      3059895,
+      340665,
+      3069975
+    ],
+    "origin": [
+      334488.94,
+      3066643.29
+    ],
+    "area_km2": 120.96,
+    "patches": [
+      {
+        "name": "chakupat",
+        "source": "https://api.openaerialmap.org/meta/6a4b7a536332d62593121542",
+        "download": "https://oin-hotosm-temp.s3.us-east-1.amazonaws.com/6a4b788c6332d6259312124d/0/6a4b788c6332d6259312124e.tif",
+        "provider": "Rabi Shrestha",
+        "title": "Chakupat/Pulchowk",
+        "start": "2026-03-09T18:15:00.000Z",
+        "end": "2026-03-09T19:15:00.000Z",
+        "retrieved": "2026-12-31",
+        "license": "CC-BY 4.0",
+        "sha256": "63ddba728c52467970388938a350e330b2f1a9698385f5ae24fd94a33f879788",
+        "gsd_m": 0.01250999999999936,
+        "west": 334371.72523000004,
+        "north": 3062984.0355900005,
+        "width": 95.7,
+        "height": 102.05000000000001,
+        "valid_m2": 6706.63,
+        "render_spacing_m": 0.05,
+        "epsg": 32645,
+        "render_sha256": "761a42632f0f69e24cf07bb5e5c31703fd003a1d46d0b306c352a2ea77093c39"
+      },
+      {
+        "name": "dallu",
+        "source": "https://api.openaerialmap.org/meta/5fbfc070d0c51c0005eb1e02",
+        "download": "https://oin-hotosm-temp.s3.amazonaws.com/5fbfbffed0c51c0005eb1e00/0/5fbfbffed0c51c0005eb1e01.tif",
+        "provider": "Raj",
+        "title": "Dallu",
+        "start": "2020-11-25T18:15:00Z",
+        "end": "2020-11-26T14:43:52.678Z",
+        "retrieved": "2026-12-31",
+        "license": "CC-BY 4.0",
+        "sha256": "f99e020bb33894c2db39906caefe6faca99d2f5194692463b6445a7b9709c20d",
+        "gsd_m": 0.0446582176339,
+        "west": 332134.7498041127,
+        "north": 3066522.616305164,
+        "width": 383.75,
+        "height": 441.0,
+        "valid_m2": 114442.25,
+        "render_spacing_m": 0.25,
+        "epsg": 32645,
+        "render_sha256": "be7c38e7e450a9226f3d3548d4da579b9461db841fb76fb89e692e643cf525ad"
+      }
+    ],
+    "traffic": {
+      "frames": 121,
+      "samples": 133237,
+      "signals": 48,
+      "heads": 124,
+      "offset": [
+        -326888.94,
+        -3053273.29
+      ],
+      "sampled_centreline_separation": {
+        "n": 14301,
+        "median_m": 1.599,
+        "p95_m": 2.504,
+        "within_5m": 0.98965
+      },
+      "network_sha256": "053f1dd9a41e7e39dcc6026274ef0f31956e4e26d79e54c445522764215fa914",
+      "replay_sha256": "09432ded9c4c1a097c5bce317c4184e8bb6a9c9aa7496fc78cf9aee35ce1ec4b"
+    },
+    "buildings": {
+      "centroids": 252801,
+      "height_tag": 209,
+      "level_tag": 14054,
+      "both": 67,
+      "neither": 238605,
+      "height_vs_3m_levels_mae_m": 6.621,
+      "heldout_houses": 9070,
+      "donor_mae_floors": 1.207,
+      "group_median_mae_floors": 0.815
+    },
+    "inputs": {
+      "areas.jsonl": "cf0906c0b78aef7777a037069fcd3f94e50a0fc6af45e9ce3e45ce61eb65f158",
+      "roads.jsonl": "b6b11e83758e848c297cd332b8d05766ed383486b0c4e71ff8f73ebe1a72d494",
+      "dem.tif": "5a0ec09cda62bcacfccacae0724e6493bee8f3f6fe11fb0ef47ccf3fa3716194"
+    }
+  },
+  "tiles": {
+    "columns": 25,
+    "rows": 21,
+    "tile_m": 480,
+    "occupied": 517,
+    "parts_total": 253046,
+    "walls": 1207208,
+    "roof_triangles": 701432,
+    "features_sha256": "9a778ff6dbf59819589e80929ccff1fc4eef48e1cba6a0523cea89833ab06037",
+    "finishes_sha256": "6ffcd6ad75cb9a2cf02cbb383c65aed8119f04f18b0178c12be7d33b49896db5",
+    "parts": {
+      "area_density_median": 237308,
+      "class_default": 1124,
+      "global_default": 411,
+      "levels_x3": 13994,
+      "osm_height": 209
+    }
+  },
+  "agreement": {
+    "osm": {
+      "intersecting": 253057
+    },
+    "microsoft": {
+      "intersecting": 134458,
+      "positive_height": 0
+    },
+    "inputs": [
+      {
+        "url": "https://bfppub.z5.web.core.windows.net/2026-11-12/global-buildings.geojsonl/RegionName=Nepal/quadkey=123131221/part-00012-4b4e6876-7466-49a9-940f-834dab87ccde.c000.csv.gz",
+        "sha256": "ecd8cef8486f1f202e0262d32f8d0745da4aadc2f27714ea6437afe51e27b803"
+      },
+      {
+        "url": "https://bfppub.z5.web.core.windows.net/2026-11-12/global-buildings.geojsonl/RegionName=Nepal/quadkey=123131223/part-00064-4b4e6876-7466-49a9-940f-834dab87ccde.c000.csv.gz",
+        "sha256": "e223e8c31eab51646f68fa1bc45dcf0977e8f4b97e18aa2c2d7cabca762b1892"
+      }
+    ],
+    "license": "CDLA-Permissive-2.0 (Microsoft), ODbL (OSM)",
+    "retrieved": "2026-12-31",
+    "release": "2026-11-12",
+    "osm_m2": 25789712,
+    "microsoft_m2": 32986636,
+    "intersection_m2": 16211224,
+    "union_m2": 42565124,
+    "iou": 0.38086,
+    "microsoft_in_osm": 0.49145,
+    "osm_in_microsoft": 0.62859,
+    "raster_cell_m": 1,
+    "cells_side_per_tile": 480,
+    "tiles_both_empty": [
+      0,
+      1,
+      2,
+      3,
+      25,
+      26,
+      27,
+      52
+    ],
+    "nonempty_union_tiles": 517,
+    "tile_iou_quartiles_inclusive": [
+      0.27492,
+      0.36387,
+      0.45517
+    ],
+    "tiles_iou_below_0_1": [
+      24,
+      45,
+      220,
+      366,
+      367,
+      391,
+      392,
+      416,
+      417,
+      467,
+      490,
+      491,
+      494,
+      515,
+      516,
+      517,
+      518,
+      519,
+      524
+    ],
+    "largest_absolute_disagreements": [
+      {
+        "tile": 209,
+        "west": 332985,
+        "north": 3066135,
+        "osm_m2": 102722,
+        "microsoft_m2": 74566,
+        "intersection_m2": 38437,
+        "union_m2": 138851
+      },
+      {
+        "tile": 412,
+        "west": 334425,
+        "north": 3062295,
+        "osm_m2": 67788,
+        "microsoft_m2": 117663,
+        "intersection_m2": 43663,
+        "union_m2": 141788
+      },
+      {
+        "tile": 387,
+        "west": 334425,
+        "north": 3062775,
+        "osm_m2": 61879,
+        "microsoft_m2": 122054,
+        "intersection_m2": 43551,
+        "union_m2": 140382
+      }
+    ],
+    "example_392": {
+      "tile": 392,
+      "west": 336825,
+      "north": 3062775,
+      "osm_m2": 58423,
+      "microsoft_m2": 0,
+      "intersection_m2": 0,
+      "union_m2": 58423
+    }
+  },
+  "local_sha256": {
+    "audit.json": "c324f5dff95a172bb26c005a370d03a1af3ef154f890d342721bd8f29e35f751",
+    "agreement.json": "1e32e1a0f76530106a0ec46cc2666fb0fe0db0bd3139d3191139e238a4629adc",
+    "agreement.csv": "d771b9cabbbabbffccb0a34bfaea080f160b0ffb138cf1b01bc325e4e4889a7c",
+    "tiles.json": "70744e646e42cfd73f25254dc2b0380c66d360288720ad738e6789e1c903dc78",
+    "traffic.json": "8176cc0b475db3d4eb3619c10189ce29d1868d97b7a6c3a9a327da298f7d8ee5",
+    "patches.json": "3d08dd3f046c25366dd3de8dfc026cd35388a98b24de261767b3b87ea9171b3c"
+  }
+}

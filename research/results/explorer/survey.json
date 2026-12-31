@@ -1,0 +1,113 @@
+{
+  "epsg": 32645,
+  "inputs": {
+    "areas.jsonl": "cf0906c0b78aef7777a037069fcd3f94e50a0fc6af45e9ce3e45ce61eb65f158",
+    "ms-123131221.geojsonl.gz": "ecd8cef8486f1f202e0262d32f8d0745da4aadc2f27714ea6437afe51e27b803",
+    "ms-123131223.geojsonl.gz": "e223e8c31eab51646f68fa1bc45dcf0977e8f4b97e18aa2c2d7cabca762b1892"
+  },
+  "microsoft_release": "2026-11-12",
+  "sites": {
+    "chakupat": {
+      "width": 1914,
+      "height": 2041,
+      "spacing_m": 0.05,
+      "west": 334371.72523000004,
+      "north": 3062984.0355900005,
+      "render_sha256": "761a42632f0f69e24cf07bb5e5c31703fd003a1d46d0b306c352a2ea77093c39",
+      "stats": {
+        "osm_m2": 2023.3575,
+        "microsoft_m2": 3174.025,
+        "intersection_m2": 1266.8575,
+        "union_m2": 3930.525,
+        "valid_m2": 6706.63,
+        "iou": 0.322313
+      },
+      "sensitivity": [
+        {
+          "shift_m": 0.5,
+          "min_iou": 0.308839,
+          "max_iou": 0.335605,
+          "by_direction": {
+            "north": 0.335605,
+            "east": 0.323606,
+            "south": 0.308839,
+            "west": 0.319949
+          }
+        },
+        {
+          "shift_m": 1.0,
+          "min_iou": 0.297039,
+          "max_iou": 0.346185,
+          "by_direction": {
+            "north": 0.346185,
+            "east": 0.32535,
+            "south": 0.297039,
+            "west": 0.316378
+          }
+        },
+        {
+          "shift_m": 2.0,
+          "min_iou": 0.275507,
+          "max_iou": 0.362721,
+          "by_direction": {
+            "north": 0.362721,
+            "east": 0.331206,
+            "south": 0.275507,
+            "west": 0.303292
+          }
+        }
+      ]
+    },
+    "dallu": {
+      "width": 1535,
+      "height": 1764,
+      "spacing_m": 0.25,
+      "west": 332134.7498041127,
+      "north": 3066522.616305164,
+      "render_sha256": "be7c38e7e450a9226f3d3548d4da579b9461db841fb76fb89e692e643cf525ad",
+      "stats": {
+        "osm_m2": 44577.3125,
+        "microsoft_m2": 61830.125,
+        "intersection_m2": 32365.5625,
+        "union_m2": 74041.875,
+        "valid_m2": 114442.25,
+        "iou": 0.437125
+      },
+      "sensitivity": [
+        {
+          "shift_m": 0.5,
+          "min_iou": 0.42842,
+          "max_iou": 0.44515,
+          "by_direction": {
+            "north": 0.44398,
+            "east": 0.44515,
+            "south": 0.429334,
+            "west": 0.42842
+          }
+        },
+        {
+          "shift_m": 1.0,
+          "min_iou": 0.419449,
+          "max_iou": 0.45181,
+          "by_direction": {
+            "north": 0.448997,
+            "east": 0.45181,
+            "south": 0.420363,
+            "west": 0.419449
+          }
+        },
+        {
+          "shift_m": 2.0,
+          "min_iou": 0.399134,
+          "max_iou": 0.460222,
+          "by_direction": {
+            "north": 0.451801,
+            "east": 0.460222,
+            "south": 0.399134,
+            "west": 0.402104
+          }
+        }
+      ]
+    }
+  }
+}
