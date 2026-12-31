@@ -3,6 +3,7 @@
 Traffic research status through the M18 overload experiments
 
 ## HEAD
+- [120.96 km² HDRP core](Core120.md) adds a 36-second native UHD film, nine stills, two [aerial comparisons](Core120Survey.md) and [replay validation](Core120Lanes.md). Full-resolution media stay local. The [regional viewer](Valley4K.md) has fourteen additional UHD images. The [map candidate and weather model](Core120Sync.md) remain separate from the traffic experiment.
 - [Internal referee report](../research/paper/review/referee_report.md) for revision 3d65500 and the revised manuscripts. Exact comparisons added two certifications in 81 sensitivity checks. The simpler mean rule agreed in 17 of 18 training blocks. The post hoc five-job abstention concerns only the replay. The prospective procedure used all 213 extensions.
 - [Elapsed time](../research/paper/review/horizon.md) and [class-specific delay](../research/paper/review/classes.md) now cover all 144,941 scheduled vehicles in the fresh panel. [Programmed green times](../research/results/robustness/information/timing.md) and the value of observing the loss rate are separate from forecasting performance.
 - [Partial repair](../research/results/robustness/information/partial.md) appears on supplement page 6. Run python scripts/partial_repair.py for the 100 comparisons and the RESCO partition check. The result is exploratory and conditional on incomplete-trip costs.

@@ -4,6 +4,12 @@
 
 A research-oriented, data-driven urban traffic digital twin for Kathmandu Valley, Nepal.
 
+**[Explore the 120.96 km² Unity HDRP reconstruction](docs/Core120.md)** · [Inspect the aerial surveys](docs/Core120Survey.md) · [Compare lanes with drawn roads](docs/Core120Lanes.md) · [Regional 4K viewer](docs/Valley4K.md)
+
+![Unity view of the Bagmati corridor with mapped streets and estimated buildings](docs/core120-views/Bagmati.jpg)
+
+*Bagmati River, rendered in Unity. [Source credits and limits](docs/Core120Export.md). The regional traffic replay is synthetic. Its simulation uses a different network from the four-junction study.*
+
 > **Current study.** How far does the best signal controller on the four-junction Narayanhiti North corridor depend on assumed demand, driver behaviour, simulator rules and lane counts? All demand is synthetic and uncalibrated. See the [paper draft](research/paper/draft.pdf), [robustness results](research/results/robustness/) and [current state](docs/STATE.md).
 
 [Internal review and reproducible checks](research/paper/review/referee_report.md) · [Revised manuscript](research/paper/draft.pdf)

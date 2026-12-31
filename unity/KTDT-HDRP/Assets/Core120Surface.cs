@@ -1,0 +1,190 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+
+public sealed partial class Core120World
+{
+    readonly Dictionary<int,(long offset,int dry,int wet)> objects=new();
+    readonly Dictionary<int,(long offset,int count)> details=new();
+    Material mapped,water;
+    int paletteCount;
+
+    void PrepareObjects()
+    {
+        using var r=new BinaryReader(File.OpenRead(Path.Combine(Region,"objects.bin")));
+        if(new string(r.ReadChars(4))!="KTO1") throw new InvalidDataException("Objects");
+        int count=r.ReadInt32();
+        paletteCount=r.ReadInt32();
+        var tex=Own(new Texture2D(paletteCount,1,TextureFormat.RGBA32,false));
+        tex.LoadRawTextureData(r.ReadBytes(paletteCount*4));
+        tex.filterMode=FilterMode.Point;tex.wrapMode=TextureWrapMode.Clamp;tex.Apply(false,true);
+        mapped=Lit(Color.white,.11f,tex);
+        water=Lit(Color.white,.86f,tex);
+        for(int i=0;i<count;i++)
+        {
+            int cell=r.ReadInt32(),dry=r.ReadInt32(),wet=r.ReadInt32();
+            objects.Add(cell,(r.BaseStream.Position,dry,wet));
+            r.BaseStream.Position+=(dry+wet)*40L;
+        }
+        if(r.BaseStream.Position!=r.BaseStream.Length) throw new InvalidDataException("Objects length");
+        using var d=new BinaryReader(File.OpenRead(Path.Combine(Region,"details.bin")));
+        if(new string(d.ReadChars(4))!="KTD1") throw new InvalidDataException("Details");
+        int total=d.ReadInt32();
+        for(int i=0;i<total;i++)
+        {
+            int cell=d.ReadInt32(),n=d.ReadInt32();
+            details.Add(cell,(d.BaseStream.Position,n));
+            d.BaseStream.Position+=n*32L;
+        }
+    }
+
+    void Objects(int id,Transform parent)
+    {
+        int col=18+id%25,row=24+id/25;
+        if(objects.TryGetValue(84*row+col,out var e))
+        {
+            using var r=new BinaryReader(File.OpenRead(Path.Combine(Region,"objects.bin")));
+            r.BaseStream.Position=e.offset;
+            int n=e.dry+e.wet;
+            var p=new Vector3[n*3];var uv=new Vector2[n*3];
+            var tris=new[]{new int[e.dry*3],new int[e.wet*3]};
+            for(int i=0;i<n;i++)
+            {
+                for(int j=0;j<3;j++)
+                {
+                    int k=i*3+j;
+                    p[k]=new Vector3(r.ReadSingle(),r.ReadSingle(),r.ReadSingle());
+                    if(i<e.dry) tris[0][k]=k;else tris[1][k-e.dry*3]=k;
+                }
+                var color=new Vector2((r.ReadInt32()+.5f)/paletteCount,.5f);
+                for(int j=0;j<3;j++) uv[i*3+j]=color;
+            }
+            Geometry("Mapped objects",parent,p,uv,tris,new[]{mapped,water});
+        }
+        // Optional illustrative vegetation and lamp posts use the Explorer's prepared
+        // roadside samples. No generated shops, floors or unverified rooftop tanks.
+        if(!illustrative)return;
+        var pts=new List<Vector3>();var uvs=new List<Vector2>();
+        var sides=new List<int>();
+        void Shape(Vector3 centre,float width,float height,int color,bool stem,int seed)
+        {
+            int rings=stem?1:5;
+            int start=pts.Count;
+            for(int j=0;j<=rings;j++) for(int a=0;a<8;a++)
+            {
+                float theta=a*Mathf.PI*.25f+j*.15f;
+                float s=j/(float)rings;
+                float noise=Mathf.PerlinNoise(a*.91f+seed,j*.83f);
+                float r=stem?width:width*(.77f+noise*.47f)*Mathf.Sin(.045f+s*3.05f);
+                pts.Add(centre+new Vector3(Mathf.Sin(theta)*r,s*height,Mathf.Cos(theta)*r));
+                uvs.Add(new Vector2((color+.5f)/8,s));
+                if(j==rings)continue;
+                int k=start+j*8+a,l=start+j*8+(a+1)%8;
+                sides.Add(k);sides.Add(l);sides.Add(k+8);
+                sides.Add(k+8);sides.Add(l);sides.Add(l+8);
+            }
+        }
+        using var d=new BinaryReader(File.OpenRead(Path.Combine(Region,"details.bin")));
+        for(int j=0;j<2;j++) for(int i=0;i<2;i++)
+        {
+            if(!details.TryGetValue((2*row+j)*168+2*col+i,out var entry))continue;
+            d.BaseStream.Position=entry.offset;
+            for(int k=0;k<entry.count;k++)
+            {
+                int type=(int)d.ReadSingle();
+                float x=d.ReadSingle(),z=d.ReadSingle(),dx=d.ReadSingle(),dz=d.ReadSingle();
+                float w=d.ReadSingle();
+                d.ReadSingle();int style=Math.Abs((int)d.ReadSingle());
+                var origin=new Vector3(x,Ground(x,z),z);
+                if(type==0)
+                {
+                    float h=Mathf.Clamp(w,4.7f,10.1f);
+                    Shape(origin,.12f,h*.63f,0,true,k);
+                    Shape(origin+Vector3.up*h*.32f,h*.29f,h*.8f,2+style%5,false,k);
+                    Shape(origin+new Vector3(dx*.9f,h*.33f,dz*.9f),h*.2f,h*.55f,2+(style+2)%5,false,k+4);
+                }
+                if(type==1)
+                {
+                    Shape(origin,.068f,6.35f,1,true,k);
+                    Shape(origin+Vector3.up*6.3f,.32f,.19f,7,true,k);
+                }
+            }
+        }
+        if(pts.Count>0)Geometry("Illustrative roadside",parent,pts.ToArray(),uvs.ToArray(),new[]{sides.ToArray()},new[]{plants});
+    }
+
+    public bool illustrative=true;
+    Material plants;
+    Texture2D Grain(int seed,bool roof)
+    {
+        var tex=Own(new Texture2D(256,256,TextureFormat.RGB24,true));
+        var pixels=new Color32[65536];var rng=new System.Random(seed);
+        for(int y=0;y<256;y++)for(int x=0;x<256;x++)
+        {
+            float a=.66f+(float)rng.NextDouble()*.19f+.16f*Mathf.PerlinNoise(x*.016f+seed,y*.016f);
+            if(roof)
+            {
+                int edge=Math.Min(Math.Min(x,255-x),Math.Min(y,255-y));
+                a*=edge<4?1.19f:edge<10?.76f:1;
+                if(seed==2||seed==9)a*=x%12<4?.82f:1;
+            }
+            pixels[y*256+x]=new Color(a,a,a);
+        }
+        tex.SetPixels32(pixels);tex.Apply(true,true);tex.anisoLevel=8;
+        return tex;
+    }
+
+    void GroundCover()
+    {
+        var palette=Own(new Texture2D(8,32,TextureFormat.RGB24,false));
+        string[] codes={"594236","626167","37542C","355832","476232","536832","325138","DAD9D2"};
+        for(int x=0;x<8;x++)
+        {
+            ColorUtility.TryParseHtmlString("#"+codes[x],out var c);
+            for(int y=0;y<32;y++)palette.SetPixel(x,y,c*(.67f+y/37f));
+        }
+        palette.wrapMode=TextureWrapMode.Clamp;palette.Apply(false,true);plants=Lit(Color.white,.08f,palette);
+        const int w=2400,h=2016;
+        byte[] crop(string file)
+        {
+            using var input=File.OpenRead(Path.Combine(Region,file));
+            var rows=new byte[w*h];
+            for(int y=0;y<h;y++)
+            {
+                input.Position=(long)(2976+y)*8064+1728;
+                if(input.Read(rows,y*w,w)!=w)throw new InvalidDataException(file);
+            }
+            return rows;
+        }
+        var landuse=crop("landcover.bin");var river=crop("channels.bin");
+        var tex=Own(new Texture2D(w,h,TextureFormat.RGBA32,true));
+        Color32[] px=new Color32[w*h];
+        var rng=new System.Random(43);
+        for(int i=0;i<px.Length;i++)
+        {
+            int id=landuse[i];
+            if(id==0&&river[i]==0)continue;
+            Color c=river[i]>200?new Color(.22f,.4f,.42f):river[i]>0?new Color(.53f,.49f,.41f):
+                id==130?new Color(.21f,.33f,.19f):id==129?new Color(.39f,.52f,.25f):
+                id>=131?new Color(.59f,.51f,.39f):new Color(.51f,.52f,.31f);
+            c*=.84f+.27f*(float)rng.NextDouble();c.a=1;px[i]=c;
+        }
+        tex.SetPixels32(px);tex.wrapMode=TextureWrapMode.Clamp;tex.Apply(true,true);
+        var mat=Lit(Color.white,.07f,tex);
+        mat.SetFloat("_AlphaCutoffEnable",1);mat.SetFloat("_AlphaCutoff",.5f);
+        UnityEngine.Rendering.HighDefinition.HDMaterial.ValidateMaterial(mat);
+        // Keep the channel/land mask below the road deck. Use the same 30 m triangles.
+        for(int r=0;r<3;r++)for(int c=0;c<4;c++)
+        {
+            float west=West+3000*c,north=North-3360*r;
+            var obj=Grid("Land use",west,north,3000,3360,100,112,mat,true);
+            obj.transform.localPosition=Vector3.down*.47f;
+            var mesh=obj.GetComponent<MeshFilter>().sharedMesh;
+            // Patch UV remapping is handled by material tiling; the source grid is south-up.
+            var block=new MaterialPropertyBlock();
+            block.SetVector("_BaseColorMap_ST",new Vector4(.25f,1f/3,c*.25f,(2-r)/3f));
+            obj.GetComponent<Renderer>().SetPropertyBlock(block);
+        }
+    }
+}

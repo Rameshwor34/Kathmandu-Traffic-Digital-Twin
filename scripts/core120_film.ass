@@ -1,0 +1,30 @@
+[Script Info]
+Title: Kathmandu Valley • Core 120
+ScriptType: v4.00+
+PlayResX: 3840
+PlayResY: 2160
+ScaledBorderAndShadow: yes
+WrapStyle: 2
+YCbCr Matrix: TV.709
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Title,Georgia,106,&H00FFFFFF,&H00FFFFFF,&H7012110D,&HC010100F,0,0,0,0,100,100,0,0,1,2,3,1,156,150,228,1
+Style: Caption,Segoe UI Semibold,43,&H00F5F7F7,&H00FFFFFF,&H40141610,&HC010100F,0,0,0,0,100,100,0,0,3,12,0,1,160,100,156,1
+Style: Credit,Segoe UI,32,&H00FFFFFF,&H00FFFFFF,&H50141510,&HC010100F,0,0,0,0,100,100,0,0,3,7,0,3,106,106,72,1
+Style: Mark,Segoe UI Semibold,36,&H00E5FFDE,&H00FFFFFF,&H58181510,&HC010100F,0,0,0,0,100,100,4,0,3,10,0,7,145,110,112,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.00,0:00:36.00,Mark,,0,0,0,,KTDT    /    KATHMANDU VALLEY
+Dialogue: 0,0:00:00.00,0:00:09.00,Title,,0,0,0,,{\fad(500,420)}Patan
+Dialogue: 0,0:00:00.00,0:00:09.00,Caption,,0,0,0,,Mapped footprints   ·   Estimated heights and illustrative façades
+Dialogue: 0,0:00:09.00,0:00:18.00,Title,,0,0,0,,{\fad(500,420)}Bagmati River
+Dialogue: 0,0:00:09.00,0:00:18.00,Caption,,0,0,0,,Terrain model   ·   Mapped river course with approximate widths
+Dialogue: 0,0:00:18.00,0:00:27.00,Title,,0,0,0,,{\fad(500,420)}Dallu
+Dialogue: 0,0:00:18.00,0:00:27.00,Caption,,0,0,0,,November 2020   ·   UAV orthophoto projected onto terrain
+Dialogue: 0,0:00:18.00,0:00:27.00,Credit,,0,0,0,,Adapted from Raj via OpenAerialMap  ·  CC BY 4.0  ·  Reprojected and resampled
+Dialogue: 0,0:00:27.00,0:00:36.00,Title,,0,0,0,,{\fad(500,420)}Narayanhiti North
+Dialogue: 0,0:00:27.00,0:00:36.00,Caption,,0,0,0,,SUMO replay   ·   Simulated demand and signal states
+Dialogue: 0,0:00:00.00,0:00:18.00,Credit,,0,0,0,,© OpenStreetMap contributors  ·  ODbL  ·  Modified Copernicus Sentinel data 2026  ·  WorldDEM-30
+Dialogue: 0,0:00:27.00,0:00:36.00,Credit,,0,0,0,,© OpenStreetMap contributors  ·  ODbL  ·  Modified Copernicus Sentinel data 2026  ·  WorldDEM-30

@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Roof outlines · Kathmandu Valley</title>
+<style>
+:root{color-scheme:dark;--sub:#b3c2c2;--line:#374746;--accent:#a2e6ce;--back:#101919;--osm:#4fe4ff;--ms:#ffc45b}
+*{box-sizing:border-box}
+body{margin:auto;width:min(94%,1500px);background:var(--back);color:#f2f0e8;font:16px/1.5 system-ui,sans-serif}
+a{color:var(--accent);text-underline-offset:4px;text-decoration-thickness:1px}
+b{font:600 .8rem/1.4 Consolas,monospace;text-transform:uppercase;letter-spacing:.1em;color:var(--accent)}
+nav,header,footer,.row{display:flex;gap:.7rem;align-items:center;justify-content:space-between;flex-wrap:wrap}
+nav,footer{padding:1rem 0;border-bottom:1px solid var(--line)}
+header{margin:1.3rem 0}
+h1,h2{font:normal clamp(2rem,3.8vw,3.6rem)/1.1 Georgia,serif;margin:.15rem 0;letter-spacing:-.035em}
+h2{font-size:clamp(1.7rem,2.2vw,2.35rem);margin:.55rem 0}
+p{color:var(--sub);max-width:64ch;margin:.35rem 0 .85rem}
+main{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(315px,1fr);gap:clamp(1.25rem,3vw,3rem)}
+#stage{display:block;width:100%;height:clamp(445px,71vh,1000px);background:#172221;border:1px solid var(--line);touch-action:none;cursor:grab;border-radius:4px}
+#stage:active{cursor:grabbing}
+#stage path{fill:none;vector-effect:non-scaling-stroke;stroke-width:1.55}
+#osm{stroke:var(--osm)}
+#ms{stroke:var(--ms)}
+button,label{font:inherit;cursor:pointer;color:inherit;background:transparent;border:1px solid var(--line);border-radius:.35rem;padding:.52rem .9rem}
+button:hover,button[aria-pressed=true]{background:#264138;border-color:var(--accent);color:var(--accent)}
+label{display:inline-flex;align-items:center;gap:.4rem;padding:.45rem .65rem;margin:0 .35rem .55rem 0}
+input{margin:0;accent-color:currentColor;width:1rem;height:1rem}
+aside>div{margin:.65rem 0}
+output,table{font-variant-numeric:tabular-nums}
+output{font:14px Consolas,monospace;color:var(--accent)}
+table{width:100%;border-collapse:collapse;margin:.8rem 0}
+th,td{border-top:1px solid var(--line);padding:.45rem .1rem;text-align:right}
+th{font-weight:400;color:var(--sub);text-align:left}
+footer{display:block;margin:2.2rem 0;font-size:.85rem;border-top:1px solid var(--line);border-bottom:0}
+footer p{max-width:none}
+.tools{margin:.6rem 0}
+.tools button{min-width:44px;margin-right:.3rem;font-size:1.05rem}
+#scale{border:1px solid #fff;border-top:none;text-align:center;font-size:.8rem;white-space:nowrap}
+:focus-visible{outline:2px solid white;outline-offset:3px}
+@media(max-width:840px){main{display:block}#stage{height:55vh;min-height:300px}.tools{margin-bottom:1.5rem}header{margin:1rem 0}header button{font-size:.9rem}nav{font-size:.9rem}}
+</style>
+<nav><b>KTDT　/　Field atlas</b><a href="index.html#inspect">← Back to the valley</a></nav>
+<header><h1>Where do the roofs line up?</h1><div class="row"><button id="dallu">Dallu · 2020</button><button id="chakupat">Chakupat · 2026</button></div></header>
+<main>
+<div>
+<svg id="stage" tabindex="0" role="group" aria-label="North-up aerial photograph with building outlines. Use arrow keys to pan, plus or minus to zoom, and zero to reset." xmlns="http://www.w3.org/2000/svg">
+<g id="map"><image id="photo"/><path id="osm"/><path id="ms"/></g></svg>
+<div class="row tools"><div><button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button><button id="fit">Reset</button></div><span id="scale"></span><output id="zoom"></output></div>
+<p>Drag the photograph or use arrow keys to pan. Zoom with + and − or the mouse wheel. The scale bar measures horizontal distance in UTM zone 45N. North is up.</p>
+</div>
+<aside>
+<b>Aerial survey</b><h2 id="title"></h2>
+<p id="coverage"></p>
+<div><label style="color:var(--osm)"><input checked id="showOSM" type="checkbox">OpenStreetMap</label><label style="color:var(--ms)"><input checked id="showMS" type="checkbox">Microsoft</label><label><input checked id="showPhoto" type="checkbox">Photograph</label></div>
+<p>Look for a roof edge visible in the photograph, then toggle each outline. Roof overhangs, shadows, acquisition dates and image alignment can all affect the comparison.</p>
+<b>Overlap within the photograph</b><h2 id="overlap"></h2>
+<p>Share of the combined building area that appears in both maps. The photograph defines the comparison boundary. No one has traced the roofs as ground truth.</p>
+<table aria-label="Area by source"><tbody id="areas"></tbody></table>
+<b>How sensitive is the comparison?</b>
+<p>Shift the Microsoft layer north, south, east or west by the distance shown. Each row gives the range of overlap across those four tests. The map above stays in its original position.</p>
+<table aria-label="Sensitivity to displacement"><tbody id="shifts"></tbody></table>
+</aside></main>
+<footer>
+<p>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL. <a href="https://github.com/microsoft/GlobalMLBuildingFootprints">Microsoft Global ML Building Footprints</a>, November 2026, <a href="CDLA-Permissive-2.0.md">CDLA Permissive 2.0</a>. Footprints projected and clipped to usable image masks.</p>
+<p>Imagery by <a href="https://api.openaerialmap.org/meta/5fbfc070d0c51c0005eb1e02">Raj, Dallu</a> and <a href="https://api.openaerialmap.org/meta/6a4b7a536332d62593121542">Rabi Shrestha, Chakupat/Pulchowk</a> via OpenAerialMap under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Adapted through reprojection, resampling and masking. <a href="survey.json">Measurements and scenarios</a></p>
+</footer>
+<script>
+const sites=(/*SURVEY*/{}).sites, el=id=>document.getElementById(id), svg=el('stage')
+const pct=x=>x==null?'Undefined':(100*x).toFixed(1)+'%', area=x=>x.toLocaleString('en-US',{maximumFractionDigits:1})+' m²'
+let site, scale, factor=1, cx,cy, drag
+function draw(){
+ const w=svg.clientWidth,h=svg.clientHeight
+ scale=factor*Math.min(w/site.width,h/site.height)
+ cx=Math.max(0,Math.min(site.width,cx));cy=Math.max(0,Math.min(site.height,cy))
+ el('map').setAttribute('transform','translate('+(w/2-scale*cx)+' '+(h/2-scale*cy)+') scale('+scale+')')
+ const mpp=site.spacing_m/scale
+ const length=[.1,.2,.5,1,2,5,10,20,50,100,200].filter(x=>x<=100*mpp).pop()||.1
+ el('scale').textContent=length+' m';el('scale').style.width=length/mpp+'px'
+ el('zoom').value=factor.toFixed(1)+'×'
+}
+function reset(){factor=1;cx=site.width/2;cy=site.height/2;draw()}
+function zoom(k,x=0,y=0){
+ const next=Math.min(16,Math.max(1,factor*k)), ratio=1-factor/next
+ cx+=x*ratio/scale;cy+=y*ratio/scale;factor=next
+ if(factor===1)reset();else draw()
+}
+function table(id,rows){
+ el(id).replaceChildren(...rows.map(([text,value])=>{
+  const tr=document.createElement('tr'),th=document.createElement('th'),td=document.createElement('td')
+  th.scope='row';th.textContent=text;td.textContent=value;tr.append(th,td);return tr
+ }))
+}
+function select(key){
+ site=sites[key];const stats=site.stats
+ for(const k of Object.keys(sites))el(k).setAttribute('aria-pressed',String(key===k))
+ el('title').textContent=key==='dallu'?'Dallu · November 2020':'Chakupat · March 2026'
+ el('coverage').textContent=area(stats.valid_m2)+' of usable imagery at '+(100*site.spacing_m)+' cm per prepared pixel.'
+ const photo=el('photo')
+ photo.setAttribute('href','surveys/'+key+'.png');photo.setAttribute('width',site.width);photo.setAttribute('height',site.height)
+ el('osm').setAttribute('d',site.osm_path);el('ms').setAttribute('d',site.microsoft_path)
+ el('overlap').textContent=pct(stats.iou)
+ table('areas',[['OpenStreetMap',area(stats.osm_m2)],['Microsoft',area(stats.microsoft_m2)],['Shared area',area(stats.intersection_m2)]])
+ table('shifts',site.sensitivity.map(s=>[s.shift_m+' m shift',pct(s.min_iou)+' – '+pct(s.max_iou)]))
+ reset()
+}
+for(const key of Object.keys(sites))el(key).onclick=()=>select(key)
+for(const [input,layer] of [['showOSM','osm'],['showMS','ms'],['showPhoto','photo']]){
+ const check=el(input);check.onchange=()=>el(layer).style.display=check.checked?'':'none';check.onchange()
+}
+el('in').onclick=()=>zoom(1.5);el('out').onclick=()=>zoom(1/1.5);el('fit').onclick=reset
+svg.addEventListener('wheel',e=>{
+ e.preventDefault();const rect=svg.getBoundingClientRect()
+ zoom(e.deltaY>0?.82:1/.82,e.clientX-rect.left-rect.width/2,e.clientY-rect.top-rect.height/2)
+},{passive:false})
+svg.onpointerdown=e=>{if(e.isPrimary){svg.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,cx,cy}}}
+svg.onpointermove=e=>{if(drag&&e.isPrimary){cx=drag.cx+(drag.x-e.clientX)/scale;cy=drag.cy+(drag.y-e.clientY)/scale;draw()}}
+svg.onlostpointercapture=()=>{drag=null}
+svg.onkeydown=e=>{
+ const delta={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key]
+ if(delta){cx+=delta[0]*50/scale;cy+=delta[1]*50/scale;draw()}
+ else if(e.key==='+'||e.key==='=')zoom(1.5)
+ else if(e.key==='-')zoom(1/1.5)
+ else if(e.key==='0')reset()
+ else return
+ e.preventDefault()
+}
+window.addEventListener('resize',draw);select('dallu')
+</script>
+</html>

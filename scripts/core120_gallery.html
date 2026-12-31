@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kathmandu Valley • 120.96 km²</title>
+<style>
+:root{color-scheme:dark;--fg:#f2f0e8;--sub:#acb7ba;--line:#344248;--link:#a2e6ce;--bg:#101919}
+*{box-sizing:border-box}
+body{margin:auto;width:min(93%,1500px);background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,sans-serif}
+a{color:var(--link);text-underline-offset:4px;text-decoration-thickness:1px}
+nav,section,header,.head{display:flex;gap:1.1rem;align-items:center;justify-content:space-between}
+nav{padding:1.2rem 0;border-bottom:1px solid var(--line)}
+nav a{font-size:.94rem}
+header{margin:2rem 0 1.35rem;align-items:end}
+h1,h2{font-family:Georgia,serif;font-weight:400;letter-spacing:-.034em;line-height:1.1;margin:.2em 0}
+h1{font-size:clamp(42px,5vw,84px)}
+h2{font-size:clamp(27px,3vw,45px)}
+b,.mono,.head small{color:var(--link);font:600 .8rem/1.4 Consolas,monospace;letter-spacing:.09em;text-transform:uppercase}
+p{max-width:64ch;margin:.4rem 0;color:var(--sub)}
+video{background:#0a0e0f;aspect-ratio:16/9;width:100%;display:block;max-height:74vh;border-radius:5px}
+button{font:inherit;cursor:pointer;color:inherit}
+#chapters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem;margin:1rem auto}
+#chapters button{padding:.8rem 0;text-align:left;background:transparent;border:none;border-top:2px solid var(--line)}
+#chapters button.active,#chapters button:hover{border-color:var(--link);color:var(--link)}
+button small{display:block;color:var(--sub);margin-top:.2rem}
+section{margin:3rem 0;padding-top:2.1rem;border-top:1px solid var(--line)}
+.head{align-items:end;margin-bottom:1.4rem}
+#pictures{display:grid;gap:1.6rem;grid-template-columns:repeat(3,minmax(0,1fr))}
+#pictures a{display:block;text-decoration:none;color:var(--fg)}
+#pictures a:hover{color:var(--link)}
+#pictures img{width:100%;display:block;margin-bottom:.45rem;aspect-ratio:16/9;object-fit:cover;background:#202e2f;border-radius:4px}
+#pictures small{display:block;color:var(--sub);line-height:1.45}
+#inspect{gap:5%}
+#grid{display:grid;grid-template-columns:repeat(25,1fr);gap:1px;width:50%;flex-shrink:0}
+#grid button{padding:0;aspect-ratio:1;border:0;min-width:0;position:relative}
+#grid button:hover,#grid button:focus-visible,#grid button[aria-pressed=true]{outline:2px solid white;z-index:1}
+#readout{min-height:8.5rem;margin:1.3rem 0;border-left:2px solid var(--link);padding:.3rem 1.3rem;background:#1a2928;font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:.6rem;align-items:center;font-size:.8rem;color:var(--sub);margin-top:1.2rem}
+.bar{width:40%;height:.75rem;background:linear-gradient(90deg,#a54b35,#f8c677,#3eb997,#1d5347)}
+footer{margin:3rem auto 5rem;font-size:.87rem;border-top:1px solid var(--line);padding-top:1.4rem;color:var(--sub)}
+footer p{max-width:110ch;margin:1.1rem 0}
+@media(max-width:850px){header,section{display:block}#pictures{grid-template-columns:repeat(2,1fr);gap:1.2rem}#grid{width:100%;margin-top:1.7rem}#chapters{grid-template-columns:1fr 1fr}nav{flex-wrap:wrap}#chapters button{padding:.45rem 0}section{margin-top:2rem}h1{margin:.35em 0}#pictures a{font-size:.9rem}.head{display:block}}
+</style>
+<nav><b>KTDT   /   Field atlas</b><a href="#views">Nine views</a><a href="#inspect">Footprint comparison</a><a href="survey.html">Aerial surveys</a><a href="README.md">Sources</a></nav>
+<header><div><div class="mono">Unity HDRP   ·   3840 × 2160</div><h1>Kathmandu Valley</h1></div><p>Explore the 120.96 km² study area. The film combines a traffic simulation with a separate view of Dallu from a 2020 aerial survey.</p></header>
+<video id="film" aria-label="Kathmandu Valley flythrough, silent, 36 seconds" controls playsinline preload="metadata" poster="Patan.png" src="Kathmandu-Core120-4K.mp4"></video>
+<div id="chapters"><button class="active">00:00　Patan<small>Estimated building heights</small></button><button>00:09　Bagmati<small>River corridor</small></button><button>00:18　Dallu<small>November 2020 survey</small></button><button>00:27　Narayanhiti<small>Simulated traffic</small></button></div>
+<div><a href="Kathmandu-Core120-4K.mp4" download>Save the 4K film ↓</a></div>
+<section id="views"><div><b>01　/　Viewpoints</b><h2>From street to valley</h2></div><p>Select any view for the original 4K PNG. The model uses mapped footprints and roads. Most heights, façades, street furniture and vehicle bodies are estimates or illustrations.</p></section>
+<div id="pictures"></div>
+<section id="inspect"><div><b>02　/　Map agreement</b><h2>Where do the maps disagree?</h2>
+<p>Each square represents 480 × 480 metres. North is up. The colour measures how much building area OpenStreetMap and Microsoft share, divided by the area marked by either one.</p>
+<p>Across the study area, that overlap is <strong id="overall"></strong>. Large differences can come from imagery dates, merged roofs, missing buildings or position errors. Neither source serves as ground truth.</p>
+<p><a href="survey.html">Compare roof outlines on two drone photographs ↗</a></p>
+<div class="legend">Low <span class="bar"></span> High · Grey = neither</div>
+<div id="readout" aria-live="polite"></div>
+<p>Select a square or use the arrow keys. <a href="agreement.csv" download>Download all 525 tiles</a></p></div><div id="grid" role="group" aria-label="Building footprint comparison, north up"></div></section>
+<footer><b>Data and credits</b><p>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL. Contains modified Copernicus Sentinel data 2026. Produced using Copernicus WorldDEM-30 (c) DLR e.V. 2010–2014 and (c) Airbus Defence and Space GmbH 2014–2018 provided under COPERNICUS by the European Union and ESA. All rights reserved.</p>
+<p>Reprojected, resampled and draped imagery from <a href="https://api.openaerialmap.org/meta/5fbfc070d0c51c0005eb1e02">Raj, Dallu</a> and <a href="https://api.openaerialmap.org/meta/6a4b7a536332d62593121542">Rabi Shrestha, Chakupat/Pulchowk</a> through OpenAerialMap, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. The two masked areas total 0.121 km². Comparison uses <a href="https://github.com/microsoft/GlobalMLBuildingFootprints">Microsoft Global ML Building Footprints</a>, November 2026. <a href="SHA256SUMS.txt">Checksums</a></p></footer>
+<script>
+const frames=[
+['Narayanhiti','Narayanhiti North','A simulated signal junction on the study corridor.'],
+['Street','Street level','An illustrative view approaching the intersection.'],
+['Corridor','South approach','The synthetic replay uses the mapped road alignment.'],
+['Patan','Patan','Building heights primarily come from comparable mapped houses.'],
+['Central','Central Kathmandu','Detailed 3D neighbourhood tiles give way to terrain imagery.'],
+['Bagmati','Bagmati River','The river width is approximate where untagged.'],
+['Dallu','Dallu · November 2020','Aerial survey by Raj over the elevation model.'],
+['Chakupat','Chakupat · March 2026','Aerial survey by Rabi Shrestha over the elevation model.'],
+['Extent','Regional context','The wider 30 m terrain grid with Sentinel imagery.']]
+const el=id=>document.getElementById(id), v=el('film'), buttons=[...el('chapters').children]
+buttons.forEach((b,i)=>b.onclick=()=>{v.currentTime=9*i;v.play().catch(()=>{})})
+v.ontimeupdate=()=>buttons.forEach((b,i)=>b.classList.toggle('active',i===Math.min(3,Math.floor(v.currentTime/9))))
+frames.forEach(([file,label,desc])=>{
+ const a=document.createElement('a'),image=new Image(),s=document.createElement('small')
+ a.href=file+'.png';image.src='previews/'+file+'.jpg';image.alt=label;image.loading='lazy';s.textContent=desc
+ a.append(image,label+' ↗',s);el('pictures').append(a)
+})
+const data=/*TILES*/[],grid=el('grid'),info=el('readout')
+const total=column=>data.reduce((sum,row)=>sum+row[column],0)
+el('overall').textContent=total(6)?(100*total(5)/total(6)).toFixed(1)+'%':'unavailable'
+let selected=392
+function pick(id,focus){
+ const b=grid.children[id]
+ if(!b)return
+ grid.children[selected].setAttribute('aria-pressed','false')
+ grid.children[selected].tabIndex=-1
+ selected=id;b.setAttribute('aria-pressed','true');b.tabIndex=0
+ if(focus)b.focus({preventScroll:true})
+ const [key,west,north,a,m,over,both]=data[id]
+ info.innerHTML='<b>Tile '+key+'   /   '+(both?(100*over/both).toFixed(1)+'% overlap':'no mapped buildings')+'</b><br>OpenStreetMap　'+a.toLocaleString()+' m²<br>Microsoft　'+m.toLocaleString()+' m²<br>Shared　'+over.toLocaleString()+' m²<br><small>NW corner · '+west+' E, '+north+' N · UTM 45N</small>'
+}
+data.forEach(([key,x,y,a,m,over,both])=>{
+ const b=document.createElement('button'), score=both?over/both:0
+ const stops=[[165,75,53],[248,198,119],[62,185,151],[29,83,71]],p=Math.min(2,Math.floor(score*3))
+ const channels=stops[p].map((n,i)=>Math.round(n+(stops[p+1][i]-n)*(score*3-p)))
+ b.style.backgroundColor=both?'rgb('+channels.join(',')+')':'#394442'
+ b.tabIndex=-1;b.setAttribute('aria-label','Tile '+key+(both?' overlap '+(score*100).toFixed(1)+' percent':' empty'))
+ b.onclick=()=>pick(key,true)
+ b.onkeydown=e=>{
+  const d={ArrowUp:-25,ArrowDown:25,ArrowRight:1,ArrowLeft:-1}[e.key]
+  if(!d)return
+  e.preventDefault()
+  if((d===1&&key%25===24)||(d===-1&&key%25===0))return
+  pick(key+d,true)
+ }
+ grid.append(b)
+})
+pick(392,false)
+</script></html>
