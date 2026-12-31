@@ -6,13 +6,15 @@ A research-oriented, data-driven urban traffic digital twin for Kathmandu Valley
 
 > **Current study.** How far does the best signal controller on the four-junction Narayanhiti North corridor depend on assumed demand, driver behaviour, simulator rules and lane counts? All demand is synthetic and uncalibrated. See the [paper draft](research/paper/draft.pdf), [robustness results](research/results/robustness/) and [current state](docs/STATE.md).
 
-[Critical review and reproducible checks](research/paper/review/critical_review.md) · [Revised manuscript](research/paper/draft.pdf)
+[Internal review and reproducible checks](research/paper/review/referee_report.md) · [Revised manuscript](research/paper/draft.pdf)
+
+**Who benefits from a lower mean?** Across 144,941 paired simulated vehicles, actuation lowered recorded mean delay in all five [vehicle classes](research/paper/review/classes.md). A small majority of motorcycles still experienced less delay under pressure control. On 12 schedules, a lower mean elapsed time under actuation coincided with a higher 95th percentile and more vehicles losing than gaining. [See the matched journeys](research/paper/review/horizon.md).
 
 **[Fresh demand test](research/results/robustness/prospective/)** — The procedure requested all 213 follow-ups and could not certify a winner. One north–south draw accounted for all 54 open actuation trips. The earlier 123-of-843 result describes a retrospective replay.
 
 **[Adversarial follow-up](research/results/robustness/challenge/).** In 2,304 additional Kathmandu simulations, disabling the waiting-time timeout left both paired decisions unresolved under unrestricted residual delay. The recorded leader changed with the pressure interval. An exploratory stopping test on the original panel certified the choice after revealing 123 of 843 extensions.
 
-**[Eight-signal replication and extended simulations](research/results/robustness/clearance/).** All three rules selected actuation in both Cologne blocks. In Kathmandu, 843 matched extensions left 9,235 cohort records incomplete. Actuation had no open trips. Even unlimited further delay on open trips cannot reverse its pooled maximum case-mean regret advantage of 38.29 seconds per scheduled vehicle. This is a conditional simulation result.
+**[Eight-signal transfer and extended simulations](research/results/robustness/clearance/).** All three rules selected actuation in both Cologne blocks. In Kathmandu, 843 matched extensions left 9,235 cohort records incomplete. Actuation had no open trips. Even unlimited further delay on open trips cannot reverse its pooled maximum case-mean regret advantage of 38.29 seconds per scheduled vehicle. This is a conditional simulation result.
 
 **Fresh-seed study.** Raising the simulated motorcycle share from 45% to 69% shifted relative delay toward max-pressure by 3.21 and 4.36 seconds per vehicle in two traffic patterns. Neither test confirmed a switch in the preferred controller. [Read the paired tests, external checks and limits](research/results/robustness/mix_confirmation/).
 
@@ -20,7 +22,9 @@ A research-oriented, data-driven urban traffic digital twin for Kathmandu Valley
 
 ## Would better forecasts or better detectors save more time?
 
-[Read the six-page working supplement](research/paper/information.pdf) · [Check the evidence](research/paper/information_claims.csv) · [Explore the decision tests](research/results/robustness/information/decision_audit.md)
+[Read the decision study supplement](research/paper/information.pdf) · [Check the evidence](research/paper/information_claims.csv) · [Explore the decision tests](research/results/robustness/information/decision_audit.md)
+
+[Reconstructing the green times](research/results/robustness/information/timing.md) showed when volume errors changed the programmed action. A separate decision test found no benefit from knowing the imposed miss rate if the possible values were 0, 10 and 20%. A wider range changed the result.
 
 [Partial detector repair](research/results/robustness/information/partial.md) reduced missed detections by ten percentage points in a separate analysis of the existing simulations. Repair led in 40 of 60 held-out comparisons, timing in 19 and one tied. Unfinished trips can change these rankings.
 
