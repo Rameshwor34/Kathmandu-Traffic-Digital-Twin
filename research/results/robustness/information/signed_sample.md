@@ -1,0 +1,3 @@
+# Pilot and selected sample
+
+At the start of the study 32.85 GB was free. The 18 pilot runs on eight workers took 14.016 s including process pool startup. All exported fields matched the originally signed measurements. The planning estimate for all 1,728 missing signs is 1,345.536 s, exceeding the 900 s limit. Use draws 0, 1, 16 and 17 of each tier and case, both replicates, for 216 paired schedules. This decision precedes generation of the missing opposite signs. The pilot reproduced a libsumo warning about PyArrow 26.0.1 and libarrow2300 compatibility. Route and outcome tables here use XML and CSV.
