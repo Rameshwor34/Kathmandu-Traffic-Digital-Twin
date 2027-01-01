@@ -1,0 +1,16 @@
+{
+ "fixed_time": {
+  "cycle_s": 70
+ },
+ "webster": {
+  "saturation_flow": 2000,
+  "max_cycle_s": 150
+ },
+ "actuated": {
+  "max_green_s": 90,
+  "gap_s": 4
+ },
+ "max_pressure": {
+  "interval_s": 30
+ }
+}
