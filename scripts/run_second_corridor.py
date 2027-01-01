@@ -2,6 +2,7 @@
 
 tune      a small grid per controller on development seeds
 confirm   R1's settings and the local settings on new seeds
+lower     the same at 750, 1,000 and 1,250 veh/h, added after confirm gridlocked (not in the plan)
 Build the network first: python scripts/build_s6_subnet.py --config configs/experiments/putalisadak_subnet.yaml
 """
 import argparse
@@ -25,7 +26,8 @@ GRID = dict(fixed_time=[dict(cycle_s=c) for c in (70, 90, 130, 170)],
             webster=[dict(saturation_flow=s, max_cycle_s=c) for s, c in ((1200, 90), (1600, 120), (2000, 150))],
             actuated=[dict(max_green_s=g, gap_s=p) for g, p in ((60, 3), (90, 4), (180, 5))],
             max_pressure=[dict(interval_s=i) for i in (10, 20, 30)])
-SEEDS = dict(tune=range(285001, 285003), confirm=range(285101, 285109))
+SEEDS = dict(tune=range(285001, 285003), confirm=range(285101, 285109), lower=range(285301, 285309))
+LOWER = (750, 1000, 1250)
 KEEP = (*rm.KEEP, "p95_delay_s")
 
 
@@ -64,7 +66,7 @@ def one(task):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("step", choices=("tune", "confirm"))
+    parser.add_argument("step", choices=("tune", "confirm", "lower"))
     parser.add_argument("--workers", type=int, default=4)
     args = parser.parse_args()
     s = study()
@@ -84,7 +86,7 @@ def main():
     else:
         local = json.loads((OUT / "second_choice.json").read_text())
         plans = [(f, kind, v[f]) for f in GRID for kind, v in (("r1", used), ("local", local))]
-    items = [(s, gates, p, v, seed) for p in s.patterns for v in rm.LEVELS for seed in SEEDS[args.step]]
+    items = [(s, gates, p, v, seed) for p in s.patterns for v in (LOWER if args.step == "lower" else rm.LEVELS) for seed in SEEDS[args.step]]
     with ProcessPoolExecutor(args.workers) as pool:
         todo = []
         for cell, route in pool.map(prepare, items):

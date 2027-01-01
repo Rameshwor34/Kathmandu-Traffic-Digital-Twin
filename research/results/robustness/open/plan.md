@@ -63,3 +63,7 @@ About 15,000 runs. A few jobs may run first to measure speed and to check the co
 * H uses 8 schedules per case and share instead of 16. L tunes on 2 seeds and confirms on 8.
 
 One input for G was found after the plan and before any run. A 2011 roadside survey reports people per vehicle in Kathmandu: motorcycle 1.1, tempo 7.8, car 1.9, taxi 2.0, light truck 1.8, heavy truck 1.9 ([JICA 2012, Table 6.2.2](https://openjicareport.jica.go.jp/pdf/12082459_02.pdf)). The report matches bus trips with about 15 people per bus, and counted 4 to 33 by bus type at two terminals. G is also reported at these values, with buses at 4, 15 and 33. The assumed ranges stay as planned.
+
+## Amendment 2, after the results of L
+
+1 January 2027, 23:40 in Kathmandu. L as planned gridlocked. Even at 1,500 veh/h about half the cohort never finished, so its comparison describes a jammed network. Three single runs showed mean delays of 16, 19 and 381 s at 500, 1,000 and 1,500 veh/h, with the jam starting at an unsignalled junction (1805063008) beside a one-lane road. The planned result is published as it fell. The same comparison is repeated on 8 new seeds at 750, 1,000 and 1,250 veh/h with both sets of settings. This follow-up was chosen after seeing the first result and is exploratory.
