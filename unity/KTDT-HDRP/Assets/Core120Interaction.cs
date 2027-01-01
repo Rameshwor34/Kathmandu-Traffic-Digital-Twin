@@ -68,7 +68,7 @@ public sealed partial class Core120World
         var start=new Vector2(a.x,a.z);var end=new Vector2(b.x,b.z);
         if((end-start).sqrMagnitude>45*45){clocks.Remove(v.id);return;}
         float velocity=Mathf.Max(a.speed,(end-start).magnitude);
-        var car=CarBody(v,Vector2.Lerp(start,end,time.at-frame),Mathf.LerpAngle(a.angle,b.angle,time.at-frame),velocity);
+        var car=CarBody(v,TrackPoint(a,b,time.at-frame),Mathf.LerpAngle(a.angle,b.angle,time.at-frame),velocity);
         float limit=RateLimit(car.front,car.axis,car.half,velocity,user,.52f);
         if(!walking)limit=Mathf.Min(limit,RateLimit(car.front,car.axis,car.half,velocity,rear,.52f));
         float crossing=Riding?Approach(car,PlayerBody(user)):1;
@@ -95,7 +95,7 @@ public sealed partial class Core120World
             frame=j;a=b;b=c;
         }
         float t=time.at-frame;
-        x=Mathf.Lerp(a.x,b.x,t);z=Mathf.Lerp(a.z,b.z,t);yaw=Mathf.LerpAngle(a.angle,b.angle,t);
+        pos=TrackPoint(a,b,t);x=pos.x;z=pos.y;yaw=Mathf.LerpAngle(a.angle,b.angle,t);
         speed=Mathf.Lerp(a.speed,b.speed,t)*time.rate;
         pos=new Vector2(x,z);
         if((pos-user).sqrMagnitude<=65*65)currentCars.Add(CarBody(v,pos,yaw,speed));

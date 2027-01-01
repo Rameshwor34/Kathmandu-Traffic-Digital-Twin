@@ -92,6 +92,7 @@ public sealed partial class Core120World
         if(tx==cx&&tz==cz&&patch==currentPatch) return;
         if(patch!=currentPatch) SelectAerial(patch);
         cx=tx;cz=tz;currentPatch=patch;
+        TerrainRange(x,z);
         starts.Clear();pendingRoads.Clear();pendingBlocks.Clear();
         PlanLanes(tx,tz,patch);
         traffic.SetActive(patch==-1);

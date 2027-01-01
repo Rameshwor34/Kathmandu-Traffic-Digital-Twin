@@ -144,7 +144,7 @@ public sealed partial class Core120World
         freeYaw=itinerary.Heading(Travelled,1.5f);
         LocalSurface();
         if(!Passable(freePos,false)||!BikeClear(freePos,freeYaw)){Notify("Move to a clear road before taking control");return false;}
-        manual=true;walking=false;finished=false;look=0;lean=0;Pace=0;
+        manual=true;walking=false;finished=false;look=0;lean=0;barAngle=0;Pace=0;
         Notify("W / S pace   A / D steer   E walk   F resume guide");
         RidePose(0);
         return true;
@@ -192,22 +192,7 @@ public sealed partial class Core120World
         }
         else
         {
-            float goal=brake?0:throttle>0?16:throttle<0?-2.4f:0;
-            Pace=Mathf.MoveTowards(Pace,goal,dt*(brake?10:throttle*Pace<0?6:throttle==0?1.4f:3.8f));
-            float yawRate=Mathf.Clamp(Pace*Mathf.Tan(steer*Mathf.Lerp(.49f,.11f,Mathf.Abs(Pace)/16))/1.4f,-1.5f,1.5f);
-            float leanGoal=-Mathf.Clamp(Mathf.Atan(Pace*yawRate/9.81f)*Mathf.Rad2Deg,-37,37);
-            lean=Mathf.Lerp(lean,leanGoal,1-Mathf.Exp(-dt*8));
-            float rotation=Mathf.Rad2Deg*yawRate*dt;
-            int steps=Mathf.Max(1,Mathf.CeilToInt(Mathf.Abs(Pace)*dt/.23f));
-            for(int i=0;i<steps;i++)
-            {
-                var angle=freeYaw+rotation/steps;
-                var dir=Axis(angle);var q=freePos+dir*(Pace*dt/steps);
-                if(!Passable(q,false)||!BikeClear(q,angle)){Pace=0;Notify("Road edge or wall   /   Reverse or press F");break;}
-                if(RoadUserBlocked(freePos,q,.46f)||RoadUserBlocked(freePos-Axis(freeYaw)*1.8f,q-dir*1.8f,.46f))
-                {Pace=0;Notify("Traffic ahead   /   Wait for clearance");break;}
-                freeYaw=angle;freePos=q;
-            }
+            AdvanceBike(dt,throttle,steer,brake);
         }
         RidePose(dt);
     }

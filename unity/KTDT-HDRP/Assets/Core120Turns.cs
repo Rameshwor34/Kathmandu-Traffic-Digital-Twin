@@ -21,6 +21,22 @@ public sealed partial class Core120World
             }
         }
     }
+    static Vector2 TrackPoint(Vehicle a,Vehicle b,float t)
+    {
+        var start=new Vector2(a.x,a.z);var end=new Vector2(b.x,b.z);
+        var line=Vector2.Lerp(start,end,t);
+        float angle=Mathf.Abs(Mathf.DeltaAngle(a.angle,b.angle));
+        if(angle<4||angle>70||t<=0||t>=1)return line;
+        var delta=end-start;float length=delta.magnitude;
+        if(length<.4f||length>22)return line;
+        var u=Axis(a.angle);var v=Axis(b.angle);
+        // Accept a bend only when its endpoint tangents straddle the chord.
+        if(Cross2(u,delta)*Cross2(v,delta)>=-.001f||
+            Vector2.Dot(u,delta)<.7f*length||Vector2.Dot(v,delta)<.7f*length)return line;
+        float k=t*(1-t);
+        var shift=k*((1-t)*(u*length-delta)-t*(v*length-delta));
+        return line+Vector2.ClampMagnitude(shift,.65f);
+    }
     bool Future(Body car,float at,out Body next)
     {
         next=car;
@@ -29,7 +45,7 @@ public sealed partial class Core120World
            !tracks[i+1].TryGetValue(car.id,out var b))return false;
         var start=new Vector2(a.x,a.z);var end=new Vector2(b.x,b.z);
         if((start-end).sqrMagnitude>45*45)return false;
-        next=CarBody(a,Vector2.Lerp(start,end,at-i),Mathf.LerpAngle(a.angle,b.angle,at-i),a.speed);
+        next=CarBody(a,TrackPoint(a,b,at-i),Mathf.LerpAngle(a.angle,b.angle,at-i),a.speed);
         return true;
     }
     float BendRate(Body a,Body b)
@@ -48,6 +64,17 @@ public sealed partial class Core120World
             // swept tail of a long vehicle between two preview samples.
             var corridor=new Body(other.id,other.front+other.axis*(.22f*other.velocity+.2f),
                 other.axis,other.length+.5f*other.velocity+.4f,other.half+.2f);
+            // A long through vehicle can slow while its tail still occupies
+            // the turning lane. Keep that lane reserved back to the current
+            // tail until it physically clears the arc.
+            if(b.length>7&&!turning.Contains(b.id)&&Vector2.Dot(other.axis,b.axis)>.99f)
+            {
+                // Reserve the swept approach as soon as a turn into a bus
+                // lane is visible, even when the two predicted times differ.
+                var front=b.front+b.axis*Mathf.Max(other.velocity,b.velocity)*3;
+                float span=Vector2.Dot(front-b.tail,b.axis);
+                corridor=new Body(b.id,front,b.axis,span+.45f,b.half+.25f);
+            }
             if(!Overlap(self,corridor))continue;
             // Leave space at the near edge of the oncoming lane. Once already
             // blocking the lane, rolling forward can be the only way out.

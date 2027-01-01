@@ -254,7 +254,7 @@ public sealed partial class Core120World : MonoBehaviour
             ColorUtility.TryParseHtmlString("#"+codes[i],out var rgb);
             roofs[i]=Lit(rgb,i==2||i==9?.43f:.1f,Grain(i,true));
         }
-        ReadRidges();
+        ReadRidges();ReadDoors();
         PrepareObjects();
         GroundCover();
         for(int j=0;j<nz;j+=128) for(int i=0;i<nx;i+=128)
@@ -341,7 +341,15 @@ public sealed partial class Core120World : MonoBehaviour
             idx[m++]=k;idx[m++]=k+1;idx[m++]=k+cols+1;
             idx[m++]=k+cols+1;idx[m++]=k+1;idx[m++]=k+cols+2;
         }
-        return Geometry(label,transform,p,uv,new[]{idx},new[]{mat});
+        var obj=Geometry(label,transform,p,uv,new[]{idx},new[]{mat});
+        if(!patch&&cols%4==0&&rows%4==0)
+        {
+            var filter=obj.GetComponent<MeshFilter>();
+            var distant=Own(new Mesh{name="Distant valley",vertices=p,uv=uv,triangles=DistantIndices(cols,rows)});
+            distant.RecalculateNormals();distant.UploadMeshData(true);
+            terrainLevels.Add((filter,filter.sharedMesh,distant));
+        }
+        return obj;
     }
 
     GameObject Geometry(string label,Transform parent,Vector3[] points,Vector2[] uv,int[][] triangles,Material[] materials,bool tangents=true)
@@ -359,6 +367,7 @@ public sealed partial class Core120World : MonoBehaviour
     void OnDestroy()
     {
         building?.Dispose();building=null;
+        foreach(var tile in terrainLevels)if(tile.filter)tile.filter.sharedMesh=tile.full;
         foreach(var f in GetComponentsInChildren<MeshFilter>(true))
             if(f.sharedMesh&&f.sharedMesh.name.StartsWith("Core ")) DestroyImmediate(f.sharedMesh);
         foreach(var o in owned) if(o) DestroyImmediate(o);

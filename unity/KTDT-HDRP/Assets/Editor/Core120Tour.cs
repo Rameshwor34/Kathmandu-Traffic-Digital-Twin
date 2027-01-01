@@ -142,6 +142,7 @@ public static partial class Core120Studio
             {
                 for(int i=0;i<141;i++)world.At(32+i/15f);
                 Debug.Log("KTDT walkers at mapped crossing "+world.ActiveWalkers);
+                world.CheckCrowdSpacing();
             }
             else if(view!=9)world.At(32);
             if(world.Riding&&view!=9)world.SeekRide(distanceAt[view]);

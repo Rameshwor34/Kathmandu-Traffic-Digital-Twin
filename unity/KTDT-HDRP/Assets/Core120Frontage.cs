@@ -97,12 +97,13 @@ public sealed partial class Core120World
                     mesh.Box(5,0,.82f,-.23f,1.7f,.47f,.1f);
                     for(int j=-1;j<=1;j+=2)mesh.Box(4,j*.68f,.24f,0,.13f,.48f,.42f);
                 }
-                if(kind!=3||Mathf.Abs(width)<2.3f)continue;
+                if(kind!=3||Mathf.Abs(width)<2.3f||OverDoor(at,Mathf.Min(Mathf.Abs(width),5.8f)))continue;
                 StreetFronts++;
                 mesh.Front(width,code,d<92*92);
                 if(mesh.xyz.Count>=budget){budget=mesh.xyz.Count+16000;yield return 0;}
             }
         }
+        DrawDoors(mesh,focus);
         wallSnapshot.Clear();
         foreach(var block in nearWalls)
             if(CloseTile(block.Key,focus,154))wallSnapshot.Add(block.Value);

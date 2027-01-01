@@ -57,6 +57,7 @@ public static partial class Core120Studio
                 world.CheckCrowds();
                 world.CheckTrial();
                 world.CheckBends();
+                world.CheckArcs();
                 target=new RenderTexture(1280,720,24,RenderTextureFormat.ARGB32);
                 target.Create();
                 world.cam.targetTexture=target;
