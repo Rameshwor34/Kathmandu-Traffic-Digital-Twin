@@ -1,0 +1,57 @@
+{
+ "actuated_20": {
+  "max_green_s": 120,
+  "gap_s": 5
+ },
+ "max_pressure_20": {
+  "interval_s": 15
+ },
+ "actuated_40": {
+  "max_green_s": 120,
+  "gap_s": 8
+ },
+ "max_pressure_40": {
+  "interval_s": 15
+ },
+ "factor": 2.0,
+ "means_s": {
+  "actuated_g120_p4_loss20": 111.628,
+  "actuated_g120_p4_loss40": 164.055,
+  "actuated_g120_p5_loss20": 99.245,
+  "actuated_g120_p5_loss40": 140.076,
+  "actuated_g120_p6_loss20": 104.934,
+  "actuated_g120_p6_loss40": 120.249,
+  "actuated_g120_p8_loss20": 99.317,
+  "actuated_g120_p8_loss40": 109.365,
+  "actuated_g180_p4_loss20": 111.719,
+  "actuated_g180_p4_loss40": 165.48,
+  "actuated_g180_p5_loss20": 101.773,
+  "actuated_g180_p5_loss40": 130.864,
+  "actuated_g180_p6_loss20": 104.674,
+  "actuated_g180_p6_loss40": 120.075,
+  "actuated_g180_p8_loss20": 102.907,
+  "actuated_g180_p8_loss40": 114.109,
+  "actuated_g60_p4_loss20": 114.081,
+  "actuated_g60_p4_loss40": 165.925,
+  "actuated_g60_p5_loss20": 109.212,
+  "actuated_g60_p5_loss40": 147.014,
+  "actuated_g60_p6_loss20": 107.517,
+  "actuated_g60_p6_loss40": 127.463,
+  "actuated_g60_p8_loss20": 107.497,
+  "actuated_g60_p8_loss40": 121.554,
+  "forecast_f1": 87.901,
+  "forecast_f1.5": 85.806,
+  "forecast_f2": 79.462,
+  "forecast_f3": 83.816,
+  "max_pressure_i10_loss20": 100.998,
+  "max_pressure_i10_loss40": 108.843,
+  "max_pressure_i15_loss20": 92.952,
+  "max_pressure_i15_loss40": 95.192,
+  "max_pressure_i20_loss20": 95.858,
+  "max_pressure_i20_loss40": 106.995,
+  "max_pressure_i30_loss20": 99.121,
+  "max_pressure_i30_loss40": 104.992,
+  "max_pressure_i45_loss20": 110.841,
+  "max_pressure_i45_loss40": 118.194
+ }
+}
