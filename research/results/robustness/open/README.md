@@ -1,8 +1,8 @@
 # Answers to the open questions A and C to N
 
-**A camera that goes dark for minutes at a time does far more harm than one that misses the same share of vehicles at random.** With each road's camera dark 20% of the time, detector-based control lost its advantage over a fixed plan. At 40% it was much worse. Studies that model only random misses, including our own earlier ones, were too optimistic.
+**A camera that goes dark for minutes at a time does far more harm than one that misses the same share of vehicles at random.** With each road's camera dark 20% of the time, detector-based control lost its advantage over a fixed plan. At 40% it was much worse. Our own earlier studies modelled only random misses, so they were too optimistic about this kind of fault.
 
-8,802 simulated runs, [planned](plan.md) before any of them. Synthetic demand on uncalibrated maps. Nothing here describes measured Kathmandu traffic. Delay is seconds per scheduled vehicle.
+8,802 simulated runs, [planned](plan.md) before any of them apart from one labelled follow-up (504 runs). Synthetic demand on uncalibrated maps. Nothing here describes measured Kathmandu traffic. Delay is seconds per scheduled vehicle.
 
 ![Delay under detector faults, by motorcycle share and by length of a police takeover](open.png)
 
