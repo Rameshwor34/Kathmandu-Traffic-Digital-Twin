@@ -116,6 +116,12 @@ public sealed partial class Core120World
             cursor=Mathf.Repeat(Mathf.Floor(cursor)+(Input.GetKeyDown(KeyCode.Comma)?-1:1),replay.frames.Length);
         }
         if(Input.GetKeyDown(KeyCode.F2))Adaptive(!automatic);
+        if(Riding&&Input.GetKeyDown(KeyCode.F8))
+        {
+            if(!streetBudget)StreetBudget(true);
+            LightRide(!lightRide);
+            Notify(lightRide?"Light street effects   /   F8 restores detail":"Street effects restored");
+        }
         delta=Mathf.Lerp(delta,dt,.08f);
         if(automatic&&Time.frameCount%15==0)
             quality=Mathf.Clamp(quality+(delta>.038f?-4:delta<.027f?2:0),65,100);

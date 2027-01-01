@@ -93,6 +93,8 @@ public sealed partial class Core120World
     {
         localRevision=wallRevision;nearOrigin=freePos;nearRoad.Clear();nearWall.Clear();
         closeProps.Clear();
+        foreach(var s in bridgeStairs)
+            if(SegmentGap(freePos,s.a,s.b)<36*36)closeProps.Add(s);
         foreach(var tile in roadside)
         if(CloseTile(tile.Key,freePos,55))
         foreach(var o in tile.Value)if(SegmentGap(freePos,o.a,o.b)<36*36)closeProps.Add(o);

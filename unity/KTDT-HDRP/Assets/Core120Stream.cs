@@ -216,6 +216,7 @@ public sealed partial class Core120World
             Geometry("Mapped objects",obj.transform,data.mappedPoints,data.mappedUV,data.mappedTris,new[]{mapped,water},false);
         if(data.plantPoints!=null)
             Geometry("Illustrative roadside",obj.transform,data.plantPoints,data.plantUV,data.plantTris,new[]{plants},false);
+        AttachBridge(id,obj.transform);
         Heritage(id,obj.transform);
         return obj;
     }
@@ -369,6 +370,7 @@ public sealed partial class Core120World
     {
         if(!Interactive||scripted)return;
         float dt=Mathf.Min(.08f,Time.unscaledDeltaTime);
+        if(PhotoInput(dt))return;
         bool managed=GuideStep(dt);
         if(engine)engine.Drive(engineEnabled&&Riding&&!walking&&!mapOpen,Mathf.Abs(Pace));
         if(mapOpen)return;

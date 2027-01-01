@@ -6,6 +6,8 @@
 
 The desktop Unity project has two ways of viewing the same traffic. In a ride, **B** toggles between local yielding and the original SUMO replay. **L** restores extended shadows and building range. These changes apply to the desktop HDRP project. The separate browser driving simulation retains its own behaviour. The film records the earlier build.
 
+[Free riding, braking on a slope and small crossing groups](Core120Street.md)
+
 ## Turning traffic and pedestrian crossings
 
 ![Rider approaching a crossing](core120-views/Crossing.jpg)

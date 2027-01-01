@@ -61,6 +61,7 @@ public sealed partial class Core120World
                 var color=new Vector2((r.ReadInt32()+.5f)/paletteCount,.5f);
                 for(int j=0;j<3;j++) uv[i*3+j]=color;
             }
+            ReplaceLowDeck(id,p,ref tris[0]);
             data.mappedPoints=p;data.mappedUV=uv;data.mappedTris=tris;
         }
         // Optional illustrative vegetation and lamp posts use the Explorer's prepared
@@ -100,6 +101,7 @@ public sealed partial class Core120World
                 d.ReadSingle();int style=Math.Abs((int)d.ReadSingle());
                 var origin=new Vector3(x,Ground(x,z),z);
                 var basePoint=new Vector2(x,z);
+                if(type==0&&bridgeStairs.Count>0&&SegmentGap(basePoint,deckA,deckB)<3.1f*3.1f)continue;
                 if(type==0||type==1)obstacles.Add((basePoint,basePoint,type==0?.15f:.085f));
                 if(type==2)
                 {

@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Pulchowk · KTDT street photographs</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--ink:#0b191e;--panel:#0b191ef2;--line:#ffffff30;--mint:#92f1d4;--snow:#fffdf6;--muted:#c2d3d6;--pad:clamp(16px,3.2vw,60px);--rail:98px}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--ink);color:var(--snow);height:100%;font:15px/1.5 "Segoe UI",system-ui,sans-serif}
+body{overflow:hidden}button,a{color:inherit;font:inherit}button{cursor:pointer;border:0;padding:0;background:none}
+button:hover,a:hover{color:var(--mint)}a{text-underline-offset:3px}
+:focus-visible{outline:3px solid #fff2a5;outline-offset:2px}
+[hidden]{display:none!important}
+#scene{position:absolute;inset:0 0 calc(var(--rail) + env(safe-area-inset-bottom));overflow:hidden;isolation:isolate}
+#scene:after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(#031016b5,transparent 23%,transparent 50%,#05121aa6 78%,#07151ce8)}
+canvas,#flat{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;z-index:-2;cursor:grab;touch-action:none}canvas:active{cursor:grabbing}
+canvas:focus-visible{outline-offset:-4px}
+header,.row,.controls,.bar,footer,.tabs{display:flex;align-items:center;gap:10px}
+header{justify-content:space-between;position:absolute;left:var(--pad);right:var(--pad);top:calc(18px + env(safe-area-inset-top))}
+.mono,.tabular{font:600 12px/1.4 Consolas,"Courier New",monospace;letter-spacing:.08em;font-variant-numeric:tabular-nums}
+.mono{text-transform:uppercase;color:var(--mint)}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:600}
+.logo strong{color:var(--mint);letter-spacing:.16em}.logo span{border-left:1px solid #ffffff62;padding-left:12px;margin-left:4px}
+.box,aside,.controls,.step,.tool{background:var(--panel);border:1px solid var(--line);border-radius:9px;box-shadow:0 5px 22px #07141a20}
+.tool,.step,.controls button,.controls output{display:flex;align-items:center;justify-content:center;gap:7px;height:42px;min-width:42px}
+.tool{padding:0 13px;font-size:14px}.tool[aria-expanded=true]{background:var(--mint);color:var(--ink)}
+svg{fill:none;stroke:currentColor;stroke-width:1.65;stroke-linejoin:round;stroke-linecap:round;width:20px;height:20px}
+#dial{display:flex;align-items:center;gap:9px;text-shadow:0 2px 3px #001018;position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap}
+#dial svg{width:32px;height:32px}
+#tools{position:absolute;bottom:24px;right:var(--pad);gap:7px;display:flex;align-items:center}
+.controls{overflow:hidden}.controls output{font:13px Consolas,monospace;width:48px;border-inline:1px solid var(--line)}
+.controls button:hover{background:#fff1}
+.controls button:focus-visible{outline-offset:-3px}
+aside{position:absolute;top:calc(74px + env(safe-area-inset-top));right:var(--pad);width:min(305px,100% - 2 * var(--pad));max-height:calc(100% - 170px);overflow:auto;padding:15px 17px;scrollbar-width:thin;z-index:3}
+.tabs{gap:0;border-bottom:1px solid var(--line);margin:0 0 13px}
+.tabs button{font-size:14px;flex:1;padding:5px 0 10px;color:var(--muted);border-bottom:2px solid transparent}
+.tabs button[aria-pressed=true]{color:var(--mint);border-color:var(--mint)}
+#map{display:block;width:100%;height:auto;background:#10272f;border:1px solid var(--line);border-radius:5px;stroke:none;overflow:hidden}
+.pin{cursor:pointer;outline:none}.pin:hover .dot,.pin:focus-visible .dot{stroke:#fff2a5;stroke-width:3}
+.note{font-size:12.5px;color:var(--muted);margin:9px 0 0}
+#coord{margin:12px 0 0;letter-spacing:0;font-size:13px}
+#estimates{list-style:none;padding:0;margin:10px 0}
+#estimates li{display:grid;grid-template-columns:1fr auto;align-items:center;gap:5px;border-top:1px solid var(--line);padding:9px 0}
+#estimates small{font-size:12px;color:var(--muted)}
+#estimates strong{font-weight:500;font-size:17px}
+#caption{position:absolute;left:var(--pad);bottom:22px;max-width:calc(100% - 315px - var(--pad)*2);text-shadow:0 2px 10px #06182160;pointer-events:none}
+#caption a{pointer-events:auto}
+h1{font:normal clamp(34px,4.4vw,76px)/1 Georgia,serif;letter-spacing:-.042em;margin:9px 0}
+#credit{font-size:13px;color:#f5f8f8;line-height:1.65}
+#date{margin-left:8px;color:var(--snow)}
+#compare{position:absolute;left:var(--pad);top:calc(76px + env(safe-area-inset-top));background:var(--mint);color:var(--ink);font-weight:600}
+#compare:hover{background:#cdfff0}
+#compare kbd{font:12px Consolas,monospace;padding:2px 5px;border:1px solid #0b191e66;border-radius:4px;margin-left:4px}
+#mode.simulation{color:#ffdc9e}
+#modelCredit{font-size:13px;line-height:1.6}
+#tip,#notice{position:absolute;left:50%;transform:translateX(-50%);text-align:center;pointer-events:none;color:#fff;padding:9px 14px;font-size:13px}
+#tip{top:calc(78px + env(safe-area-inset-top));background:#0b191edb;white-space:nowrap}
+#notice{top:38%;max-width:90%}
+footer{position:absolute;bottom:0;left:0;right:0;height:calc(var(--rail) + env(safe-area-inset-bottom));padding:0 var(--pad) env(safe-area-inset-bottom);border-top:1px solid var(--line);gap:17px}
+#strip{display:flex;align-items:center;gap:8px;overflow:auto;scrollbar-width:thin;scrollbar-color:#ffffff35 transparent;flex:1;padding:6px 4px;scroll-snap-type:x proximity}
+#strip button{position:relative;flex:1 0 86px;max-width:180px;overflow:hidden;height:62px;border-radius:5px;scroll-snap-align:start;background:#1b333d}
+#strip img{width:100%;height:100%;display:block;object-fit:cover;opacity:.66}
+#strip button[aria-current=true]{box-shadow:0 0 0 2px var(--mint)}
+#strip button[aria-current=true] img,#strip button:hover img{opacity:1}
+#strip span{position:absolute;bottom:3px;left:5px;color:white;background:#05121adb;border-radius:3px;padding:1px 4px;font:12px Consolas,monospace}
+.step{width:44px;flex-shrink:0;background:#183039}.step:hover{background:#21444e}
+#count{white-space:nowrap;font-size:14px}
+@media(max-width:1080px){#tip{left:var(--pad);transform:none}#compare:not([hidden])~#tip{top:calc(128px + env(safe-area-inset-top))}#caption{max-width:calc(100% - 350px)}}
+@media(max-width:760px),(max-height:570px){
+:root{--rail:78px;--pad:14px}
+header{top:calc(12px + env(safe-area-inset-top))}.logo span,#count,#dial span{display:none}
+.logo{gap:6px}.logo strong{font-size:14px}#dial{left:40%}
+.tool{padding:0 9px;gap:5px}.tool svg{width:17px}
+#caption{bottom:13px;max-width:calc(100% - var(--pad)*2)}
+#tools{bottom:145px;gap:5px;flex-direction:column}
+.controls{flex-direction:column}.controls output{height:30px;width:42px;border-inline:none;border-block:1px solid var(--line)}
+#tip{top:71px;font-size:12px}#credit{font-size:12px}h1{margin:6px 0 7px}
+#compare{top:calc(66px + env(safe-area-inset-top))}#compare kbd{display:none}
+#compare:not([hidden])~#tip{top:calc(116px + env(safe-area-inset-top))}
+#modelCredit{font-size:12px}
+aside{max-height:calc(100% - 82px);top:67px}footer{gap:6px}
+#strip button{height:49px;flex-basis:74px}
+.step{min-width:34px;width:34px}
+#scene:has(aside:not([hidden])) #tools,#scene:has(aside:not([hidden])) #tip,#scene:has(aside:not([hidden])) #compare{display:none}
+}
+@media(max-height:570px){#tools{flex-direction:row;bottom:12px}.controls{flex-direction:row}.controls output{display:none}#caption{max-width:calc(100% - 185px)}#tip{display:none}h1{font-size:26px}#credit{line-height:1.2}#caption .mono{font-size:10px}}
+@media(max-width:440px) and (max-height:570px){#tools{bottom:128px}#caption{max-width:95%}#dial{display:none}}
+</style>
+</head>
+<body>
+<main id="scene">
+<canvas tabindex="0" aria-label="Panorama. Drag or use the arrow keys to look around. Use plus and minus to zoom."></canvas>
+<img id="flat" hidden alt="Flat view of the full panoramic photograph">
+<header>
+<a class="logo" href="index.html" aria-label="Back to KTDT city guide"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg><strong>KTDT</strong><span>Street photographs</span></a>
+<div id="dial"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="15" fill="#061821a3" stroke="#ffffff80"/><g id="needle" stroke="none"><path fill="#97ffdd" d="M16 3 21 18 16 16 11 18Z"/><path fill="#fff" d="M16 29 11 18 16 16 21 18Z"/></g></svg><span id="bearing" class="tabular"></span></div>
+<div class="row">
+<button id="loc" type="button" class="tool" aria-expanded="false" aria-controls="panel"><svg viewBox="0 0 24 24"><path d="M3 5 9 3l6 3 6-2v15l-6 2-6-3-6 2ZM9 3v15m6-12v15"/></svg>Map</button>
+<button type="button" class="tool" id="expand" aria-label="Toggle full screen" title="Full screen"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
+</div>
+</header>
+<button type="button" id="compare" class="tool" aria-keyshortcuts="Space" title="Compare the street photograph and Unity scene at the same zoom and approximate heading" hidden>
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M9 5H3v14h6M15 5h6v14h-6M7 10l-2 2 2 2m10-4 2 2-2 2"/></svg>
+<span id="switchLabel">View 3D model</span><kbd aria-hidden="true">Space</kbd>
+</button>
+<div class="box" id="tip">Drag to look around · Scroll or pinch to zoom</div>
+<div class="box" id="notice" role="status">Loading photograph…</div>
+<aside id="panel" aria-label="Camera and model details" hidden>
+<div class="tabs"><button id="positions" aria-pressed="true">Camera positions</button><button id="models" aria-pressed="false">Buildings</button></div>
+<section id="points">
+<svg id="map" viewBox="0 0 270 226" role="group" aria-label="Local plan of camera positions, north up"></svg>
+<div id="coord" class="tabular"></div>
+<p class="note" id="alignment" style="color:var(--mint)" hidden></p>
+<p class="note">Select a dot to change viewpoint. North is up. Camera locations and viewing directions are approximate.</p>
+<p class="note" id="help" hidden>Switch views with the comparison button or Space. <span id="headingNote"></span> Use the street and rooflines as guides.</p>
+</section>
+<section id="buildings" hidden>
+<div class="mono">Nearby model heights</div>
+<p class="note">Distances run to mapped footprint reference points. Heights come from the city model. The photograph alone cannot identify these buildings.</p>
+<ul id="estimates"></ul>
+<p class="note">Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></p>
+</section>
+</aside>
+<section id="caption">
+<div class="mono"><span id="mode" aria-live="polite">360° photo</span> <span id="date"></span></div>
+<h1>Pulchowk area</h1>
+<div id="modelCredit" hidden>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · <span id="orientation"></span></div>
+<div id="credit"><span id="author"></span> · <a id="source" target="_blank" rel="noopener">Panoramax ↗</a> · <a id="license" href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a></div>
+</section>
+<div id="tools">
+<button type="button" id="reset" class="tool" aria-label="Reset view" title="Reset view"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 1 6M4 5v6h6"/></svg></button>
+<div class="controls"><button type="button" id="minus" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button><output id="fov" aria-label="Field of view"></output><button type="button" id="plus" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg></button></div>
+</div>
+</main>
+<footer aria-label="Viewpoint navigator">
+<button class="step" id="prev" aria-label="Previous viewpoint"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+<div id="strip"></div>
+<div id="count" class="mono" aria-live="polite"></div>
+<button class="step" id="next" aria-label="Next viewpoint"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+</footer>
+<script>
+'use strict';
+const photos=__PANORAMAS__;
+const $=id=>document.getElementById(id);
+const canvas=document.querySelector('canvas'),map=$('map'),strip=$('strip');
+const mobile=matchMedia('(max-width:760px),(max-height:570px)');
+const rad=Math.PI/180, clamp=(v,low,high)=>Math.max(low,Math.min(v,high)),number=i=>String(i+1).padStart(2,'0');
+let index=0,yaw=0,pitch=0,fov=76,gl,program,texture,ready=false,current,loadID=0,request=0;
+let modelMode=false;
+const vertex='attribute vec2 point; varying vec2 plane; void main(){plane=point;gl_Position=vec4(point,0.,1.);}';
+const fragment=`
+precision highp float;
+varying vec2 plane;
+uniform sampler2D photo;
+uniform vec4 view;
+void main(){
+  vec2 p=plane*vec2(view.w,1.)*view.z;
+  vec3 d=normalize(vec3(p,1.));
+  float y=cos(view.y)*d.y+sin(view.y)*d.z;
+  float z=cos(view.y)*d.z-sin(view.y)*d.y;
+  vec2 uv=vec2(fract(0.5+(atan(d.x,z)+view.x)/6.28318530718),0.5-asin(clamp(y,-1.,1.))/3.14159265359);
+  gl_FragColor=texture2D(photo,uv);
+}`;
+function init(){
+  gl=canvas.getContext('webgl',{alpha:false,antialias:false,depth:false});
+  if(!gl)return;
+  program=gl.createProgram();
+  for(const [type,source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
+    const shader=gl.createShader(type);gl.shaderSource(shader,source);gl.compileShader(shader);
+    if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader));
+    gl.attachShader(program,shader);gl.deleteShader(shader);
+  }
+  gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+  gl.useProgram(program);
+  const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+  const point=gl.getAttribLocation(program,'point');gl.enableVertexAttribArray(point);gl.vertexAttribPointer(point,2,gl.FLOAT,false,0,0);
+  texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);
+  for(const key of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,key,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+}
+function queue(){if(!request)request=requestAnimationFrame(render)}
+function render(){
+  request=0;
+  const heading=((Number(photos[index].model_heading??photos[index].heading??0)+yaw)%360+360)%360;
+  $('bearing').textContent='≈ '+String(Math.round(heading)%360).padStart(3,'0')+'°';
+  $('needle').setAttribute('transform','rotate('+(-heading)+' 16 16)');
+  $('fov').textContent=Math.round(fov)+'°';
+  if(!gl||!ready)return;
+  const scale=Math.min(devicePixelRatio||1,2,4096/Math.max(1,canvas.clientWidth,canvas.clientHeight));
+  const w=Math.max(1,Math.round(canvas.clientWidth*scale)),h=Math.max(1,Math.round(canvas.clientHeight*scale));
+  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+  gl.viewport(0,0,w,h);
+  gl.uniform4f(gl.getUniformLocation(program,'view'),yaw*rad,pitch*rad,Math.tan(fov*rad/2)/Math.max(1,w/h),w/h);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+}
+function message(s){$('notice').textContent=s;$('notice').hidden=!s}
+function flat(image){
+  canvas.hidden=true;$('tools').hidden=true;$('dial').hidden=true;$('tip').hidden=true;
+  const previous=$('flat');
+  image.id='flat';image.alt=modelMode?'Flat panorama of the Unity simulation':'Flat panorama of the street photograph';
+  if(previous!==image)previous.replaceWith(image);
+  image.hidden=false;message('Flat panorama · Enable WebGL for a 360° view');
+}
+function loadImage(){
+  const id=++loadID,p=photos[index];
+  if(!p.model)modelMode=false;
+  ready=false;current=null;canvas.style.visibility='hidden';$('flat').hidden=true;
+  $('compare').hidden=$('help').hidden=!p.model;
+  $('switchLabel').textContent=modelMode?'View photo':'View 3D model';
+  $('mode').textContent=modelMode?'Unity · 3D simulation':'360° photo';
+  $('mode').classList.toggle('simulation',modelMode);
+  $('date').hidden=modelMode;$('modelCredit').hidden=!modelMode;
+  $('author').textContent=(modelMode?'Photo © ':'© ')+p.author;
+  message(modelMode?'Loading 3D simulation…':'Loading photograph…');
+  const image=new Image();
+  image.onload=()=>{
+    if(id!==loadID)return;
+    current=image;
+    if(!gl||image.width>gl.getParameter(gl.MAX_TEXTURE_SIZE))return flat(image);
+    try{
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
+      if(gl.getError()!==gl.NO_ERROR)return flat(image);
+      ready=true;canvas.hidden=false;$('tools').hidden=false;$('dial').hidden=false;
+      if(request)cancelAnimationFrame(request);
+      render();canvas.style.visibility='visible';message('');
+    }catch{flat(image)}
+  };
+  image.onerror=()=>{if(id===loadID)message(modelMode?'Simulation unavailable. Switch to the photograph.':'Photograph unavailable. Choose another view.')};
+  image.src=modelMode?p.model:p.src;
+}
+function compare(){
+  if(!photos[index].model)return;
+  modelMode=!modelMode;$('tip').hidden=true;loadImage();
+}
+$('compare').onclick=compare;
+function showPanel(open){$('panel').hidden=!open;$('loc').setAttribute('aria-expanded',open)}
+function tab(model){
+  $('points').hidden=model;$('buildings').hidden=!model;
+  $('positions').setAttribute('aria-pressed',!model);$('models').setAttribute('aria-pressed',model);
+}
+$('loc').onclick=()=>showPanel($('panel').hidden);
+$('positions').onclick=()=>tab(false);$('models').onclick=()=>tab(true);
+function svg(tag,attrs,parent=map){
+  const node=document.createElementNS('http://www.w3.org/2000/svg',tag);
+  for(const [key,value] of Object.entries(attrs))node.setAttribute(key,value);
+  parent.appendChild(node);return node;
+}
+function plan(){
+  const xs=photos.map(p=>p.east),ys=photos.map(p=>p.north);
+  const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+  const scale=Math.min(222/Math.max(x1-x0,1),164/Math.max(y1-y0,1));
+  const pos=p=>[135+(p.east-(x0+x1)/2)*scale,106-(p.north-(y0+y1)/2)*scale];
+  const interval=[1,2,5,10,20,25,50,100,200,500,1000].find(n=>n*scale>=24)||2000;
+  for(let x=135%(interval*scale);x<270;x+=interval*scale)svg('path',{d:'M'+x+' 0v226',stroke:'#223c44'});
+  for(let y=106%(interval*scale);y<226;y+=interval*scale)svg('path',{d:'M0 '+y+'h270',stroke:'#223c44'});
+  svg('path',{d:'M249 38V14m-5 7 5-7 5 7',stroke:'#ccdfde','stroke-width':1.5});
+  svg('text',{x:245,y:52,fill:'#ccdfde','font-size':11}).textContent='N';
+  svg('path',{d:'M14 207v5h'+(interval*scale)+'v-5',stroke:'#ccdfde','stroke-width':1.5});
+  svg('text',{x:19+interval*scale,y:215,fill:'#ccdfde','font-size':11}).textContent=interval+' m';
+  photos.forEach((p,i)=>{
+    const [x,y]=pos(p);
+    const g=svg('g',{class:'pin',tabindex:0,role:'button','aria-label':'Viewpoint '+number(i),transform:'translate('+x+' '+y+')'});
+    svg('title',{},g).textContent='View '+number(i)+' · '+p.date.slice(0,10);
+    svg('circle',{r:8,fill:'transparent'},g);
+    svg('circle',{r:4.8,class:'dot',fill:'#e2ebea',stroke:'#10272f','stroke-width':1.5},g);
+    g.onclick=()=>{select(i);if(mobile.matches)showPanel(false)};
+    g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();g.onclick()}};
+  });
+  const focus=svg('g',{'pointer-events':'none',id:'focus'});
+  svg('circle',{r:11,stroke:'#8bf6d4','stroke-width':1.5,fill:'#56dbab40'},focus);
+  svg('circle',{r:5,fill:'#8bf6d4'},focus);
+  return p=>{const [x,y]=pos(p);focus.setAttribute('transform','translate('+x+' '+y+')')};
+}
+const focusMap=plan();
+function modelRows(rows){
+  const list=$('estimates');list.replaceChildren();
+  for(const r of rows.slice(0,5)){
+    const li=document.createElement('li'),height=document.createElement('strong'),distance=document.createElement('small'),source=document.createElement('small');
+    height.textContent=Number(r.height_m).toFixed(1)+' m';
+    distance.textContent=Math.round(r.distance_m)+' m away';
+    source.textContent=r.source==='osm_height'?'Mapped height':r.source==='levels_x3'?'Estimated from floors':'Estimated height';
+    source.style.gridColumn='1 / -1';
+    li.append(height,distance,source);list.appendChild(li);
+  }
+  if(!rows.length)list.textContent='No nearby entries.';
+}
+function reset(){yaw=photos[index].target_yaw||0;pitch=0;fov=mobile.matches?94:86;queue()}
+function select(n){
+  index=(n+photos.length)%photos.length;
+  const p=photos[index];
+  $('orientation').textContent=p.bridge_reference?'Bridge-based estimate':p.heading===0?'Heading unverified':'Approximate heading';
+  $('headingNote').textContent=p.bridge_reference?'The source reports 0°. This view uses the estimated direction to the footbridge. Its height and stairs are illustrative.':p.heading===0?'The source reports 0°. The photograph may face a different direction from the model.':'Heading errors can shift buildings sideways in the view.';
+  $('date').textContent=new Date(p.date.slice(0,10)+'T12:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+  $('source').href=p.url;
+  $('coord').textContent=Number(p.lat).toFixed(5)+'° N   '+Number(p.lon).toFixed(5)+'° E';
+  $('count').textContent=number(index)+' / '+String(photos.length).padStart(2,'0');
+  const note=p.shift_m>0?'Unity moves the model camera '+p.shift_m.toFixed(2)+' m to clear a building. The dot marks the recorded position.':
+    p.road_gap_m>0?'This position is '+p.road_gap_m.toFixed(2)+' m outside the modeled road surface.':'';
+  $('alignment').textContent=note;$('alignment').hidden=!note;
+  modelRows(p.nearby||[]);focusMap(p);
+  Array.from(strip.children).forEach((b,i)=>b.setAttribute('aria-current',i===index));
+  strip.children[index].scrollIntoView({block:'nearest',inline:'nearest'});
+  reset();loadImage();
+}
+photos.forEach((p,i)=>{
+  const b=document.createElement('button'),image=document.createElement('img'),label=document.createElement('span');
+  image.src=p.src;image.alt='';label.textContent=number(i);
+  b.setAttribute('aria-label','Viewpoint '+number(i)+' · Photograph taken '+p.date.slice(0,10));
+  b.append(image,label);b.onclick=()=>select(i);strip.appendChild(b);
+});
+function zoom(delta){fov=clamp(fov+delta,32,112);queue()}
+$('prev').onclick=()=>select(index-1);$('next').onclick=()=>select(index+1);
+$('minus').onclick=()=>zoom(9);$('plus').onclick=()=>zoom(-9);$('reset').onclick=reset;
+if(!document.fullscreenEnabled)$('expand').hidden=true;
+$('expand').onclick=async()=>{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()};
+const fingers=new Map();
+function gap(){const [a,b]=fingers.values();return Math.hypot(a.x-b.x,a.y-b.y)}
+canvas.onpointerdown=e=>{
+  canvas.setPointerCapture(e.pointerId);fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  $('tip').hidden=true;if(mobile.matches)showPanel(false);
+};
+canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=e=>fingers.delete(e.pointerId);
+canvas.onpointermove=e=>{
+  if(!fingers.has(e.pointerId))return;
+  const old=fingers.get(e.pointerId),distance=fingers.size===2?gap():0;
+  fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(fingers.size===2){zoom((distance-gap())*.2);return}
+  const amount=fov/Math.max(canvas.clientWidth,canvas.clientHeight);
+  yaw=(yaw-(e.clientX-old.x)*amount)%360;
+  pitch=clamp(pitch+(e.clientY-old.y)*amount,-88,88);queue();
+};
+canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(clamp(e.deltaY*.08,-10,10))},{passive:false});
+window.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.altKey||e.metaKey)return;
+  if(e.key===' '&&!e.defaultPrevented&&!$('compare').hidden&&!e.target.closest('button,a,input,textarea,select,[role="button"],[contenteditable]')){
+    e.preventDefault();if(!e.repeat)compare();return;
+  }
+  const actions={ArrowLeft:()=>yaw-=6,ArrowRight:()=>yaw+=6,ArrowUp:()=>pitch=clamp(pitch+6,-88,88),ArrowDown:()=>pitch=clamp(pitch-6,-88,88),
+    '+':()=>zoom(-6),'=':()=>zoom(-6),'-':()=>zoom(6),'0':reset,PageUp:()=>select(index-1),PageDown:()=>select(index+1),Escape:()=>showPanel(false)};
+  if(Object.hasOwn(actions,e.key)){e.preventDefault();actions[e.key]();queue();$('tip').hidden=true}
+});
+window.addEventListener('resize',queue);
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();ready=false;if(current)flat(current)});
+canvas.addEventListener('webglcontextrestored',()=>{init();loadImage()});
+try{init()}catch{gl=null}
+showPanel(!mobile.matches);
+select(0);
+setTimeout(()=>$('tip').hidden=true,6500);
+</script>
+</body>
+</html>

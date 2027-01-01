@@ -164,6 +164,7 @@ public sealed partial class Core120World
         GUI.matrix=Matrix4x4.Scale(new Vector3(factor,factor,1));
         try
         {
+            if(photoMode){PhotoHud(w,h);return;}
             if(mapOpen){Atlas(w,h);return;}
             Vector3 pos=cam.transform.position;
             Fill(new Rect(18,18,324,78),ink,10);
@@ -171,6 +172,7 @@ public sealed partial class Core120World
             Caption(new Rect(34,50,296,32),Riding?Places[activeDestination].name:currentPatch<0?
                 "Valley explorer":currentPatch==0?"Chakupat   /   March 2026":"Dallu   /   November 2020",paper,21,true);
             if(network!=null&&ActionButton(new Rect(w-205,18,187,42),"Map & places    Tab",true))Guide(true);
+            if(!Riding&&currentPatch<0&&stops!=null&&ActionButton(new Rect(w-205,69,187,40),"Street photos    F9"))SelectPhoto(photoIndex);
             if(Riding)
             {
                 var nextCue=itinerary.cues[cue];
@@ -208,7 +210,7 @@ public sealed partial class Core120World
                 Caption(new Rect(32,144,445,24),status+"   /   "+(automatic?"Adaptive "+quality+"%":"Native"),paper,13);
                 Caption(new Rect(32,169,445,24),$"{visible} nearby vehicles    {Halted} halted    {Buses} buses    {Seconds} s",paper);
                 Caption(new Rect(32,194,438,24),"1–3 City   4–5 Photos   F4–F6 Heritage   M Weather   F3 Hide",pale,13);
-                Caption(new Rect(32,219,438,24),"G Lanes   C Speed colours   L Tile radius   I Props   F2 Quality",pale,13);
+                Caption(new Rect(32,219,438,24),Riding?"F8 Light effects   L Range   I Props   F2 Resolution":"G Lanes   C Speed colours   L Tile radius   I Props   F2 Quality",pale,13);
                 string moves=walking?"WASD Walk   Right drag Look   E Return to bike":manual?"A / D Steer   W / S Drive   Space Brake   E Walk":
                     Riding?"P Auto pace   A / D Look   W / S Pace   Space Brake   R Restart":"WASD Move   Right drag Look   Q / E Height   Shift Fast";
                 string options=walking?"R Restart ride   Esc Leave ride":Riding?

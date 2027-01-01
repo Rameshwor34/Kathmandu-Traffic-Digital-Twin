@@ -29,12 +29,17 @@ public static partial class Core120Studio
                     SessionState.EraseBool(TourKey);
                     EditorApplication.update+=TourTick;
                 }
+                else if(SessionState.GetBool(CompareKey,false))
+                {
+                    SessionState.EraseBool(CompareKey);
+                    EditorApplication.update+=CompareTick;
+                }
                 else EditorApplication.update+=CheckTick;
         };
     }
     public static void Check()
     {
-        if(!Application.isBatchMode)throw new InvalidOperationException("Batch only");
+        if(!Application.isBatchMode&&!Core120Menu.Active)throw new InvalidOperationException("Use the KTDT menu");
         EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
         SessionState.SetBool(CheckKey,true);
         EditorApplication.EnterPlaymode();
@@ -58,6 +63,7 @@ public static partial class Core120Studio
                 world.CheckTrial();
                 world.CheckBends();
                 world.CheckArcs();
+                world.CheckPhotos();
                 target=new RenderTexture(1280,720,24,RenderTextureFormat.ARGB32);
                 target.Create();
                 world.cam.targetTexture=target;

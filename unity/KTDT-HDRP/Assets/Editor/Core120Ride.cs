@@ -27,6 +27,11 @@ public static partial class Core120Studio
             {
                 Explore();world.scripted=true;world.Hour(9.25f);
                 world.SetView(0);world.Guide(true);world.SelectStop(0);world.StartRide();
+                if(Environment.GetEnvironmentVariable("KTDT_LIGHT_RIDE")=="1")
+                {
+                    world.LightRide(true);
+                    Debug.Log("KTDT native light street effects");
+                }
                 uhd=SessionState.GetBool(UHDKey,false);SessionState.EraseBool(UHDKey);
                 endurance=SessionState.GetBool(EnduranceKey,false);SessionState.EraseBool(EnduranceKey);
                 if(uhd)cost=new double[endurance?5400:1800];

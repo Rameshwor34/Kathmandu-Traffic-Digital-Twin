@@ -40,11 +40,8 @@ public sealed partial class Core120World
         while(building.MoveNext())if(incremental&&streetscape)return;
         building.Dispose();building=null;
     }
-    IEnumerator<int> BuildFronts(Vector3 eye,Vector2 focus)
+    void PrepareFinish()
     {
-        awaitingBlocks=Loading;
-        lastDetail=focus;
-        int budget=16000;
         if(!localFinish)
         {
             string[] hues={"352C2A","B66A46","283B42","E7D8BD","282828","95704B","416D56","DCAB4D",
@@ -59,6 +56,13 @@ public sealed partial class Core120World
             localFinish=Lit(Color.white,.25f,tex);
             lettering=Lit(Color.white,.16f,ImageFile(Path.Combine(Region,"signs.png")));
         }
+    }
+    IEnumerator<int> BuildFronts(Vector3 eye,Vector2 focus)
+    {
+        awaitingBlocks=Loading;
+        lastDetail=focus;
+        int budget=16000;
+        PrepareFinish();
         StreetFronts=0;
         var mesh=batch;
         mesh.xyz.Clear();mesh.uv.Clear();mesh.tri.Clear();mesh.letters.Clear();mesh.normals.Clear();
@@ -206,7 +210,7 @@ public sealed partial class Core120World
         facadeMesh.RecalculateBounds();
     }
 
-    sealed class DetailBatch
+    sealed partial class DetailBatch
     {
         public readonly List<Vector3> xyz=new(),normals=new();
         public readonly List<Vector2> uv=new();

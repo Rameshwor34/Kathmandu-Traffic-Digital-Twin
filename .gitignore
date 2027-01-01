@@ -189,6 +189,7 @@ unity/KTDT-HDRP/*
 !unity/KTDT-HDRP/Assets/
 unity/KTDT-HDRP/Assets/*
 !unity/KTDT-HDRP/Assets/*.cs
+!unity/KTDT-HDRP/Assets/Core120Photo.shader
 !unity/KTDT-HDRP/Assets/Editor/
 unity/KTDT-HDRP/Assets/Editor/*
 !unity/KTDT-HDRP/Assets/Editor/*.cs

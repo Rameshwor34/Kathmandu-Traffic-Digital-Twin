@@ -4,6 +4,8 @@
 
 A research-oriented, data-driven urban traffic digital twin for Kathmandu Valley, Nepal.
 
+[Compare Pulchowk street photographs with Unity](docs/Core120Street.md#street-photographs-and-the-model) · [See the pedestrian bridge](docs/Core120Street.md#a-bridge-that-the-street-model-missed) · [Native 4K ride measurements](docs/Core120Street.md#timing-on-the-study-laptop)
+
 [Try the three-stop motorcycle challenge](docs/Core120Riding.md#three-precision-stops) · [Turning vehicles and pedestrian crossings](docs/Core120Turning.md) · [Why four-way traffic stalled](docs/Core120Precision.md) · [Desktop controls and frame times](docs/Core120Riding.md)
 
 **[Explore the 120.96 km² Unity HDRP reconstruction](docs/Core120.md)** · [Inspect the aerial surveys](docs/Core120Survey.md) · [Compare lanes with drawn roads](docs/Core120Lanes.md) · [Regional 4K viewer](docs/Valley4K.md)

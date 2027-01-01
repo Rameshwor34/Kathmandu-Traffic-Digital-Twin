@@ -4,6 +4,12 @@
 
 The rendering path uses Unity directly. The research path uses SUMO directly. A project-local Model Context Protocol (MCP) server lets Codex inspect the data and rendering outputs without starting an editor or simulator. No hosted map credentials are necessary for this path.
 
+## 1 January 2027 · Street imagery and geometry
+
+The [Pulchowk comparison](Core120Street.md#street-photographs-and-the-model) used the existing local `ktdt_core120` server for coverage, render inventory and nearby footprint checks. The offline page uses the same SQLite lookup. [Panoramax public search](https://api.panoramax.xyz/api/search?bbox=85.263,27.657,85.383,27.747&limit=100) returned ten usable images. The [fetcher](../scripts/core120_panorama.py) checks author, availability, licence, 360° field of view, coordinates, source, JPEG shape and checksum. It fails if a pinned record disappears or changes. There is no live street-image feed during play. The original source metadata and JPEG hashes are in the [catalogue](../research/results/explorer/arcs/panoramas.json).
+
+Pyosmium reads the local OpenStreetMap extract for [entrances](../scripts/core120_doors.py) and the [bridge](../scripts/core120_bridge.py). Shapely compares camera locations with the actual model triangles. The Unity editor builds six HDRP views per camera. FFmpeg with the v360 filter projects them into spherical model views. No new MCP server or paid credentials are required.
+
 ## Verified on the study machine
 
 | Component | Evidence and limits |

@@ -87,6 +87,8 @@ public sealed partial class Core120World
     bool OpenPath(WalkPath w)
     {
         var mid=(w.start+w.end)*.5f;
+        foreach(var s in bridgeStairs)
+            if(Capsule(w.start,w.end,s.a,s.b,s.r+.3f))return false;
         foreach(var pair in nearWalls)
         {
             if(!CloseTile(pair.Key,mid,28))continue;

@@ -39,11 +39,26 @@ public sealed partial class Core120World : MonoBehaviour
     public int Batches=>streets.Count;
     public bool Interactive;
     public int radius=2;
-    bool streetBudget;
+    bool streetBudget,lightRide;
+    public void LightRide(bool value)
+    {
+        lightRide=value;
+        ApplyRideEffects();
+    }
+    void ApplyRideEffects()
+    {
+        bool fast=lightRide&&streetBudget;
+        var hd=cam.GetComponent<HDAdditionalCameraData>();
+        hd.antialiasing=fast?HDAdditionalCameraData.AntialiasingMode.FastApproximateAntialiasing:
+            HDAdditionalCameraData.AntialiasingMode.TemporalAntialiasing;
+        if(profile.TryGet<ScreenSpaceAmbientOcclusion>(out var ao))ao.intensity.Override(fast?0:1.1f);
+        if(profile.TryGet<ContactShadows>(out var contact))contact.enable.Override(!fast);
+    }
     public void StreetBudget(bool street)
     {
         if(streetBudget==street||!Interactive)return;
         streetBudget=street;
+        ApplyRideEffects();
         var cameraData=cam.GetComponent<HDAdditionalCameraData>();
         cameraData.customRenderingSettings=street;
         // The ride uses opaque facades, windows and vehicle glass. No decals,
@@ -211,7 +226,8 @@ public sealed partial class Core120World : MonoBehaviour
         fill=Node("Diffuse sky approximation").AddComponent<Light>();
         fill.type=LightType.Directional;
         fill.color=new Color(.62f,.79f,1);
-        fill.gameObject.AddComponent<HDAdditionalLightData>().EnableShadows(false);
+        var bounce=fill.gameObject.AddComponent<HDAdditionalLightData>();
+        bounce.EnableShadows(false);bounce.interactsWithSky=false;
         var volume=Node("Atmosphere").AddComponent<Volume>();
         volume.isGlobal=true;volume.priority=800;
         profile=Own(ScriptableObject.CreateInstance<VolumeProfile>());
@@ -254,7 +270,7 @@ public sealed partial class Core120World : MonoBehaviour
             ColorUtility.TryParseHtmlString("#"+codes[i],out var rgb);
             roofs[i]=Lit(rgb,i==2||i==9?.43f:.1f,Grain(i,true));
         }
-        ReadRidges();ReadDoors();
+        ReadRidges();ReadDoors();LoadPhotos();ReadBridge();
         PrepareObjects();
         GroundCover();
         for(int j=0;j<nz;j+=128) for(int i=0;i<nx;i+=128)
@@ -366,6 +382,7 @@ public sealed partial class Core120World : MonoBehaviour
 
     void OnDestroy()
     {
+        ReleasePhoto();
         building?.Dispose();building=null;
         foreach(var tile in terrainLevels)if(tile.filter)tile.filter.sharedMesh=tile.full;
         foreach(var f in GetComponentsInChildren<MeshFilter>(true))
