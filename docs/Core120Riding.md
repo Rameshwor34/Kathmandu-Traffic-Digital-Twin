@@ -6,6 +6,12 @@
 
 The desktop Unity project has two ways of viewing the same traffic. In a ride, **B** toggles between local yielding and the original SUMO replay. **L** restores extended shadows and building range. These changes apply to the desktop HDRP project. The separate browser driving simulation retains its own behaviour. The film records the earlier build.
 
+## Turning traffic and pedestrian crossings
+
+![Rider approaching a crossing](core120-views/Crossing.jpg)
+
+The local ride previews bends in the replay and accounts for the rear of passing buses. People on eligible mapped crossing paths can wait for a gap, walk across and return. Press **B** to disable local responses and remove walkers. Press **I** to toggle illustrative details. [Explore the fixtures, mapped roofs and timing results](Core120Turning.md).
+
 ## Three precision stops
 
 Choose a guided route with at least 305 m remaining and press **J**. Steering stays automatic. Use **W** to accelerate, **S** to slow and **Space** to brake. Stop within 3 m of the target and keep Space held for a full second. The counter shows metres remaining. A negative value means you have passed the target. The next stop is 100 m farther along the route. Score up to 100 per stop, with zero for passing the window. Press J to cancel. Use P to resume automatic pace.

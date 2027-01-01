@@ -4,7 +4,7 @@
 
 A research-oriented, data-driven urban traffic digital twin for Kathmandu Valley, Nepal.
 
-[Try the three-stop motorcycle challenge](docs/Core120Riding.md#three-precision-stops) · [See why four-way traffic stalled in the viewer](docs/Core120Precision.md) · [Desktop controls and frame times](docs/Core120Riding.md)
+[Try the three-stop motorcycle challenge](docs/Core120Riding.md#three-precision-stops) · [Turning vehicles and pedestrian crossings](docs/Core120Turning.md) · [Why four-way traffic stalled](docs/Core120Precision.md) · [Desktop controls and frame times](docs/Core120Riding.md)
 
 **[Explore the 120.96 km² Unity HDRP reconstruction](docs/Core120.md)** · [Inspect the aerial surveys](docs/Core120Survey.md) · [Compare lanes with drawn roads](docs/Core120Lanes.md) · [Regional 4K viewer](docs/Valley4K.md)
 

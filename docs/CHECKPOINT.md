@@ -6,6 +6,16 @@ results, SUMO/Unity status, geographic coverage, measured storage,
 performance, publication state (origin hash), known issues, remaining tasks,
 next milestone. Unit-level history stays in `docs/PROGRESS.md`.
 
+## 1 January 2027 · Turns, walkers and pitched roofs
+
+Implementation advanced from `83a63496fcc8316d0bf03810481ff72f4b5cde9d` to `14343bc71a0cc7ddd0907798add0b5a338c69669`. The gallery deployed at `dec8bc83c81d0d1d6abce5a0529440b8515d106e`. Both new live previews matched local hashes. [Engineering results and reproduction](Core120Turning.md) cover desktop HDRP, the 120.96 km² scope and the remaining limitations.
+
+- Unity Check, Tour, Endurance and 81 Core120 Python tests passed. The final two turn logs matched the archived files byte for byte. The crossing bake retained 45 candidates. The gable bake matched 831 parts. Synthetic drivers and pedestrians leave the SUMO data and manuscript results unchanged.
+- Revised turn prediction cleared all 648 paired configurations and 54 moving-pedestrian fixtures without sampled contact. The 90 straight and 162 crowded regression cases remain separate.
+- Native 4K Endurance recorded 37.17 fps and zero intervals over 50 ms. The preceding build ran at 40.90 fps with two such intervals. Peak Unity working set was 2,320,093,184 bytes in the final trial. Background workloads can cause substantial delays.
+- The desktop guide contains 24 verified assets and occupies 368,129,733 bytes. Three Chrome widths passed. Earlier stills are in `.ktdt_cache/core120/before-turns`. The film is unchanged.
+- Next, repeat alternating builds under controlled GPU load and validate with held-out curved trajectories and site observations.
+
 ## 1 January 2027 · Precision rides and multi-vehicle clearance
 
 Implementation advanced from `2d82714546a0ddb8ccb817314608fb8171a784f9` to `7fc31cf71fa89b4985e88b000be9969e1f3d2438`. [Riding controls](Core120Riding.md) and [engineering study](Core120Precision.md) describe the desktop HDRP project, test data and limitations.
