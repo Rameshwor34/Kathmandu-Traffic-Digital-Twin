@@ -8,6 +8,7 @@ from statistics import fmean
 
 import analyse_follow as follow
 import analyse_information as a
+import analyse_margin
 import partial_repair
 import review_signed_volume
 import review_timing
@@ -115,7 +116,7 @@ def ledger():
     claims = []
 
     def add(label, file, kind, value, date="2026-12-28"):
-        source = OUT / file
+        source = (OUT / file).resolve()
         claims.append(
             {
                 "claim_id": f"I{len(claims) + 1:02}",
@@ -428,6 +429,19 @@ def ledger():
             "relative_to_W0": {"/".join(k): count for k, count in sorted(signs.items())},
             "totals": totals,
         }, date="2026-12-31")
+    margin = json.loads((OUT.parent / "margin/summary.json").read_text(encoding="utf8"))
+    choice = json.loads((OUT.parent / "margin/choice.json").read_text(encoding="utf8"))
+    if margin != json.loads(json.dumps(analyse_margin.analyse())):
+        raise ValueError("planning-factor summary mismatch")
+    add("Planning factor chosen on development schedules and tested on new ones",
+        "../margin/summary.json", "simulated", {
+            "factor": choice["factor"], "count_error": choice["model"],
+            "shared_error_only_s": choice["table"][0],
+            "curve_s": margin["curve_s"], "arm_means_s": margin["arm_means_s"],
+            "tests": [{k: t[k] for k in ("first", "second", "mean_s", "ci95_s", "sign_flip_p",
+                                         "median_s", "open_trip_range_300s")}
+                      for t in margin["tests"]],
+        }, date="2027-01-01")
     return claims
 
 

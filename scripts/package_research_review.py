@@ -44,6 +44,13 @@ FILES = [
             "quality.csv", "curve.csv", "uncapped.csv", "claims.csv",
         )
     ),
+    "scripts/margin_model.py", "scripts/analyse_margin.py", "scripts/plot_margin.py",
+    "scripts/forecast_errors.py",
+    "tests/test_robustness/test_analyse_margin.py",
+    "tests/test_robustness/test_forecast_errors.py",
+    *("research/results/robustness/margin/" + name for name in (
+        "README.md", "plan.md", "NOTICE.md", "count_errors.csv", "development.csv", "choice.json",
+        "confirmation.csv", "summary.json", "margin.png")),
     "scripts/analyse_prospective.py",
     "scripts/referee_bounds.py",
     "scripts/review_disclosure.py",

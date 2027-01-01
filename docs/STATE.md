@@ -13,6 +13,8 @@
 Traffic research status through the M18 overload experiments
 
 ## HEAD
+- **[Planning-factor study](../research/results/robustness/margin/), 1 January 2027.** 3,744 new runs. Padding a one-day count by 30% gave −0.69 s [−2.92, 1.60], so the preregistered test is null. Delay is steep below the true traffic and flat above it. Check with `python scripts/analyse_margin.py`. Supplement page 9, claim I22.
+- **[All findings and open questions](../research/findings.md)** in one list. **Next:** question A there (days of counting, error between movements), then C, D and E.
 - [120.96 km² HDRP core](Core120.md) adds a 36-second native UHD film, nine stills, two [aerial comparisons](Core120Survey.md) and [replay validation](Core120Lanes.md). Full-resolution media stay local. The [regional viewer](Valley4K.md) has fourteen additional UHD images. The [map candidate and weather model](Core120Sync.md) remain separate from the traffic experiment.
 - [Internal referee report](../research/paper/review/referee_report.md) for revision 3d65500 and the revised manuscripts. Exact comparisons added two certifications in 81 sensitivity checks. The simpler mean rule agreed in 17 of 18 training blocks. The post hoc five-job abstention concerns only the replay. The prospective procedure used all 213 extensions.
 - [Elapsed time](../research/paper/review/horizon.md) and [class-specific delay](../research/paper/review/classes.md) now cover all 144,941 scheduled vehicles in the fresh panel. [Programmed green times](../research/results/robustness/information/timing.md) and the value of observing the loss rate are separate from forecasting performance.
@@ -48,9 +50,8 @@ Traffic research status through the M18 overload experiments
   Simulated demand, no feed. Pages serves `codex/project-site`, so copy changed `viewer/live*` files there.
 - **Unity runs on the website** ([page](https://rameshwor34.github.io/Kathmandu-Traffic-Digital-Twin/unity/), [guide](../viewer/README.md#unity-in-the-browser),
   [decision](DECISIONS.md#adr-2026-12-25-unity-runs-on-the-website)): the streamed city, live simulated traffic, a car to drive. Tested in Chrome on the
-  owner's laptop and in software rendering. Phones, and frame rate in a visible tab, are NOT VERIFIED. **Partly published:** 51 of 224 city blocks
-  (centre, Swayambhu, Boudha, Bagmati, Patan). The laptop's slow uplink holds the rest. **Next:** upload from `unity/KTDT-Web/Pack` the `<id>.ktc` files not
-  listed under `published` in the site's `unity/city/city.json`, then replace its `base.ktc` and `city.json` with the ones in `Pack`.
+  owner's laptop and in software rendering. Phones, and frame rate in a visible tab, are NOT VERIFIED. **All 224 city blocks
+  are on the website** since 1 January 2027 (site commit daa232e). Boudha loaded in a software-rendered browser test. Ten places are offered, Bhaktapur among them.
 - The Windows app was rebuilt 2026-12-25 with the houses, objects and the car. The build succeeded, but the app has not been run since.
 - **Unity direction changed 2026-12-24 (owner):** Unity computes vehicle physics on top of SUMO. See the Unity track in PLAN. U1 is done and
   [vehicle physics](M20-M21.md#vehicle-physics) runs on the recorded regional traffic. Tracking still fails its limit at Narayanhiti, partly because

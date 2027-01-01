@@ -278,4 +278,23 @@ The lower input incurred more delay than the higher one on 149 schedules and les
 Each arm included 219,395 scheduled trips. In lower, original and higher input order, 2,128, 2,307 and 2,101 vehicles were still travelling. A further 1,470, 1,574 and 1,484 never entered. The measurement window contained 34, 61 and 34 teleport starts. Under the larger cap either comparison with $W_0$ can change sign, even though the direct comparison between signs remains positive. % I21
 
 \note{The \data{signed_summary.csv}{matched results} and \data{signed.md}{audit} show how this fixed timing rule responds to input errors. The sample uses synthetic traffic, and neither cap estimates clearance time. These results give no basis for deliberately biasing a local forecast.}
+\newpage
+\titleline{09 \quad PLANNING FACTOR}{Should the plan assume extra traffic?}
+Section 08 found that planning for too little traffic costs more than planning for too much. We asked whether that asymmetry supports a safety margin. A \href{https://github.com/Rameshwor34/Kathmandu-Traffic-Digital-Twin/blob/main/research/results/robustness/margin/plan.md}{plan committed before the runs} fixed one test on new schedules. The answer was no measurable gain. % I22
+
+\sub{A cliff and a shelf}
+Webster timing uses flow only through its ratio to saturation flow. Multiplying all counted flows by $k$ therefore gives the same plan as dividing the saturation flow by $k$. On 144 development schedules we simulated 14 values of $k$ applied to the true expected flow. Delay was 32.16 s higher at $k=0.6$ and 2.69 to 3.97 s lower from $k=1.3$ to 3.2. Cycles cannot exceed 90 s, so larger factors soon leave the plan unchanged. % I22
+
+\sub{How wrong is a count?}
+In 12 European cities in UTD19, we compared a detector's weekday hour with the same hour on a later weekday. The median city standard deviation of the log ratio was 0.053 for the part shared across a city and 0.135 for the remainder of each detector. Averaging the curve over the shared part selected $k=1.3$. None are Kathmandu counts. % I22
+
+{\centering\includegraphics[width=.95\linewidth]{../results/robustness/margin/margin.png}\par}
+{\small Left: paired change in delay from planning for the true traffic, with a 95\% bootstrap interval over 72 draws. The strip covers two standard deviations of the shared count error. Right: 144 new draws, two schedules each.}
+
+\sub{The test}
+Plans timed from a count with both error parts had a mean delay of 117.78 s. Multiplying that count by 1.3 gave 117.09 s. The difference was $-0.69$ s with a 95\% interval from $-2.92$ to 1.60 s and a sign-flip $p$ of 0.58. The required gain of 2 s was not met. Charging each open trip up to 300 s leaves the sign open. % I22
+
+The counted plan trailed the plan from true flows by 5.58 s (1.81 to 9.43), while the curve attributes no cost to the shared error alone (105.01 against 105.48 s). This points to errors in individual movements, which change the green shares and which a common factor cannot repair. No arm isolates that part. Actuation with perfect detection stayed 38.08 s ahead of the padded plan on average and 11.21 s ahead at the median draw. % I22
+
+\note{These are descriptions of one uncalibrated corridor, one timing formula and lognormal errors. The chosen factor depends on the assumed saturation flow of 1,200 vehicles per hour and lane. The \href{https://github.com/Rameshwor34/Kathmandu-Traffic-Digital-Twin/blob/main/research/results/robustness/margin/README.md}{full report} lists every run.}
 \end{document}
