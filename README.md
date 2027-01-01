@@ -4,6 +4,8 @@
 
 A research-oriented, data-driven urban traffic digital twin for Kathmandu Valley, Nepal.
 
+[Explore the desktop motorcycle controls, local traffic response and frame times](docs/Core120Riding.md)
+
 **[Explore the 120.96 km² Unity HDRP reconstruction](docs/Core120.md)** · [Inspect the aerial surveys](docs/Core120Survey.md) · [Compare lanes with drawn roads](docs/Core120Lanes.md) · [Regional 4K viewer](docs/Valley4K.md)
 
 [![Boudhanath in Unity with a model of the surrounding city](docs/core120-views/Boudhanath.jpg)](https://rameshwor34.github.io/Kathmandu-Traffic-Digital-Twin/city/)

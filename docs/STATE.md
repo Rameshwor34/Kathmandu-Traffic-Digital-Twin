@@ -1,5 +1,7 @@
 # STATE (update at every session end)
 
+**1 January 2027 · Riding update** · [Compare local yielding and recorded traffic](Core120Riding.md). The desktop project includes building detail, obstacle clearance and a benchmark for the moving rider. B toggles responses and L changes the rendering range. The traffic research results are unchanged.
+
 **1 January 2027 · City guide** · [Website](https://rameshwor34.github.io/Kathmandu-Traffic-Digital-Twin/city/) · [Routing, controls, reproducibility and limits](Core120Guide.md) · [Checkpoint](CHECKPOINT.md). This changes the regional visualization. The paper, demand assumptions, calibration status and traffic-control results are unchanged.
 
 Traffic research status through the M18 overload experiments

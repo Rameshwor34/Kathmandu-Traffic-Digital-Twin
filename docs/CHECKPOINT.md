@@ -6,6 +6,14 @@ results, SUMO/Unity status, geographic coverage, measured storage,
 performance, publication state (origin hash), known issues, remaining tasks,
 next milestone. Unit-level history stays in `docs/PROGRESS.md`.
 
+## 1 January 2027 · Street details, clearance and local traffic response
+
+The [riding update](Core120Riding.md) advanced main from `2b10312` to `83608ad359f8811740b3490d81247771a5ae75f6`. Site commit `0db7f1c475d51f0d30b7156ebb398c65799cf347` refreshes four preview images. The Desktop guide uses 348,317,138 bytes. It retains the original film and launcher. The previous gallery stills and controls are preserved locally in `.ktdt_cache/core120/first-guide`.
+
+- The same 120.96 km² data and synthetic SUMO inputs drive the HDRP viewer. New features include nearby vehicle yielding, guided following, manual motorcycle and pedestrian clearance, chase-camera obstruction checks and a shorter rendering range. The regional WebGL application, archived replay samples, paper experiments and connectors are unchanged.
+- Unity Check, Ride and Tour passed. The three final 360-frame runs at 1280 × 720 yielded 56.68, 56.54 and 62.34 fps with peak editor working sets up to 2,235,183,104 bytes. See the [recorded intervals](../research/results/explorer/ride_frames.csv) and measurement caveats. The 25 targeted Python tests passed. The offline guide passed Chrome checks at widths of 1440, 390 and 320 pixels, including eight native UHD images, five film chapters and the route link.
+- Next, audit crossing conflicts and tight turns across a larger route set. Check the influence of replay boundaries and signal timing before attempting any closed-loop comparison. Visual yielding must stay separate from calibrated traffic outcomes. Independent street geometry and performance on longer journeys remain open.
+
 ## 1 January 2027 · Street-level city guide
 
 Main advanced from `449bd4e` to `04b37c2c097f421fb14d73b8b8b41c68386016bc` for the [viewer and reproducibility guide](Core120Guide.md). GitHub confirmed this source commit. The [public city guide](https://rameshwor34.github.io/Kathmandu-Traffic-Digital-Twin/city/) deployed from `42440afb0ec4db14e06d497a84af6bc0395e2708` on codex/project-site. The previous regional WebGL viewer and traffic study remain separate.
