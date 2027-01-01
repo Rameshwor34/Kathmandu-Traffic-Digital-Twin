@@ -89,7 +89,11 @@ public static partial class Core120Studio
             Debug.Log("KTDT manual ride, brake, walk and remount passed");
             world.SetView(0);world.Guide(true);world.SelectStop(0);world.StartRide();
         }
-        if(view>=3&&view<=6){world.CameraMode((view-3)%3);world.SeekRide(distanceAt[view]);}
+        if(view>=3&&view<=6)
+        {
+            world.StreetBudget(false);
+            world.CameraMode((view-3)%3);world.SeekRide(distanceAt[view]);
+        }
         if(view==7)
         {
             world.SeekRide(world.itinerary.Length);world.LeaveJourney();

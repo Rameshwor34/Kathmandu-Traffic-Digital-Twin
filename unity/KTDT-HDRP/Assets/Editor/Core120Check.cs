@@ -19,7 +19,12 @@ public static partial class Core120Studio
             if(state!=PlayModeStateChange.EnteredPlayMode||!SessionState.GetBool(CheckKey,false))return;
             SessionState.EraseBool(CheckKey);
             start=EditorApplication.timeSinceStartup;
-                if(SessionState.GetBool(TourKey,false))
+                if(SessionState.GetBool(RideKey,false))
+                {
+                    SessionState.EraseBool(RideKey);
+                    EditorApplication.update+=RideTick;
+                }
+                else if(SessionState.GetBool(TourKey,false))
                 {
                     SessionState.EraseBool(TourKey);
                     EditorApplication.update+=TourTick;
@@ -44,7 +49,9 @@ public static partial class Core120Studio
             if(!world)
             {
                 Core120Engine.CheckMotor();
+                Core120World.CheckFlow();
                 Explore();
+                world.CheckEncounter();
                 target=new RenderTexture(1280,720,24,RenderTextureFormat.ARGB32);
                 target.Create();
                 world.cam.targetTexture=target;

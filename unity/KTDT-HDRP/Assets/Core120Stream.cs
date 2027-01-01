@@ -15,7 +15,7 @@ public sealed partial class Core120World
     Material rubber,stop,go,amber;
     readonly List<GameObject> cars=new();
     readonly List<MeshRenderer> lamps=new();
-    readonly Dictionary<int,Vehicle> next=new();
+    // Each second has a fixed lookup table, reused across interpolated frames.
     int currentPatch=-1;
     int cx=-100,cz=-100;
     readonly Queue<int> pendingRoads=new();
@@ -46,6 +46,7 @@ public sealed partial class Core120World
     public void Focus(float x,float z,int patch=-1)
     {
         int tx=Mathf.FloorToInt((x-West)/480),tz=Mathf.FloorToInt((North-z)/480);
+        int reach=streetBudget?1:radius;
         if(tx==cx&&tz==cz&&patch==currentPatch) return;
         if(patch!=currentPatch) SelectAerial(patch);
         cx=tx;cz=tz;currentPatch=patch;
@@ -55,15 +56,15 @@ public sealed partial class Core120World
         if(patch!=-1)visible=0;
         var discard=new List<int>();
         foreach(var pair in tiles)
-            if(patch!=-1 || Mathf.Abs(pair.Key%25-tx)>radius || Mathf.Abs(pair.Key/25-tz)>radius)
+            if(patch!=-1 || Mathf.Abs(pair.Key%25-tx)>reach || Mathf.Abs(pair.Key/25-tz)>reach)
                 discard.Add(pair.Key);
-        foreach(int key in discard){Free(tiles[key]);tiles.Remove(key);nearWalls.Remove(key);}
+        foreach(int key in discard){Free(tiles[key]);tiles.Remove(key);nearWalls.Remove(key);roadside.Remove(key);wallRevision++;}
         for(int i=0;i<index.Count;i++)
         {
             var entry=index[i];
             int id=entry.cell;
             float dx=x0+(id%42+.5f)*960-x,dz=z0-(id/42+.5f)*960-z;
-            bool keep=patch==-1 && Mathf.Max(Mathf.Abs(dx),Mathf.Abs(dz))<radius*480+990;
+            bool keep=patch==-1 && Mathf.Max(Mathf.Abs(dx),Mathf.Abs(dz))<reach*480+990;
             if(streets.TryGetValue(i,out var item))
             {
                 if(!keep){Free(item);streets.Remove(i);rideRoads.Remove(i);}
@@ -75,8 +76,8 @@ public sealed partial class Core120World
             }
         }
         if(patch!=-1) return;
-        for(int j=Math.Max(0,tz-radius);j<=Math.Min(20,tz+radius);j++)
-            for(int i=Math.Max(0,tx-radius);i<=Math.Min(24,tx+radius);i++)
+        for(int j=Math.Max(0,tz-reach);j<=Math.Min(20,tz+reach);j++)
+            for(int i=Math.Max(0,tx-reach);i<=Math.Min(24,tx+reach);i++)
             {
                 int id=i+j*25;
                 string path=Path.Combine(Data,"tiles",id+".bin");
@@ -89,7 +90,7 @@ public sealed partial class Core120World
     GameObject Block(string path,int id,byte[] bytes=null)
     {
         var edges=new List<Trim>();
-        nearWalls[id]=edges;
+        nearWalls[id]=edges;wallRevision++;
         var points=new List<Vector3>();
         var uv=new List<Vector2>();
         var tris=new List<int>[20];
@@ -109,7 +110,7 @@ public sealed partial class Core120World
                 points.Add(new Vector3(u,b,v));points.Add(new Vector3(u,y,v));
                 float width=Mathf.Max(.5f,Mathf.Round(new Vector2(u-x,v-z).magnitude/3)*.5f);
                 float step=Mathf.Max(1,Mathf.Round((y-Mathf.Max(a,b)-.45f)/3));
-                if((u-x)*(u-x)+(v-z)*(v-z)>4&&step>=1)
+                if((u-x)*(u-x)+(v-z)*(v-z)>.0001f)
                     edges.Add(new Trim{x=x,z=z,u=u,v=v,baseY=Mathf.Max(a,b),top=y,style=style%8});
                 uv.Add(new Vector2(0,-step-.15f));uv.Add(Vector2.zero);
                 uv.Add(new Vector2(width,-step-.15f));uv.Add(new Vector2(width,0));
@@ -162,7 +163,7 @@ public sealed partial class Core120World
             t[j]=k;t[j+1]=up?k+1:k+2;t[j+2]=up?k+2:k+1;
             t[j+3]=k+3;t[j+4]=t[j+2];t[j+5]=t[j+1];
         }
-        if(e.kind==0)rideRoads[id]=p;
+        if(e.kind==0){rideRoads[id]=p;wallRevision++;}
         return Geometry("Core road "+id,transform,p,uv,new[]{t},new[]{e.kind==0?asphalt:e.kind==1?paving:paint});
     }
 
@@ -183,6 +184,12 @@ public sealed partial class Core120World
         PrepareModel();
         traffic=Node("Synthetic SUMO replay");
         replay=JsonUtility.FromJson<Replay>(File.ReadAllText(Path.Combine(Data,"traffic.json")));
+        tracks=new Dictionary<int,Vehicle>[replay.frames.Length];
+        for(int i=0;i<tracks.Length;i++)
+        {
+            var entries=tracks[i]=new Dictionary<int,Vehicle>(replay.frames[i].vehicles.Length);
+            foreach(var v in replay.frames[i].vehicles)entries[v.id]=v;
+        }
         PrepareFleet();
         rubber=Lit(new Color(.12f,.12f,.125f));
         stop=Lit(Color.red);go=Lit(Color.green);amber=Lit(Color.yellow);
@@ -203,41 +210,69 @@ public sealed partial class Core120World
         int f=(int)cursor;
         float fraction=cursor-f;
         var now=replay.frames[f];
-        next.Clear();
-        foreach(var v in replay.frames[Math.Min(f+1,replay.frames.Length-1)].vehicles) next[v.id]=v;
-        for(int i=0;i<lamps.Count;i++)
+        var next=tracks[Math.Min(f+1,tracks.Length-1)];
+        bool local=LocalRide;
+        if(!local||cursor<priorTime||cursor-priorTime>.25f)ResetFlow();
+        float dt=priorTime<0?0:cursor-priorTime;
+        priorTime=cursor;Yielding=0;
+        Vector2 user=local?RiderPosition:default;
+        var rear=local?user-Axis(manual?freeYaw:itinerary.Heading(Travelled,1.4f))*1.7f:default;
+        var eye=cam.transform.position;
+        bool street=Interactive&&Riding;
+        if(lastFrame!=f)for(int i=0;i<lamps.Count;i++)
         {
             var h=replay.heads[i];
             char c=char.ToLowerInvariant(now.states[h.signal][h.link]);
             lamps[i].sharedMaterial=c=='g'?go:c=='y'?amber:stop;
         }
-        int n=0;
+        lastFrame=f;
+        int n=0,nearby=0;
         Halted=0;Buses=0;
         foreach(var v in now.vehicles)
         {
-            if(Mathf.Abs(v.x-cam.transform.position.x)>1800||Mathf.Abs(v.z-cam.transform.position.z)>1800)continue;
+            if(Mathf.Abs(v.x-eye.x)>1800||Mathf.Abs(v.z-eye.z)>1800)continue;
+            nearby++;
+            if(street&&((v.x-eye.x)*(v.x-eye.x)+(v.z-eye.z)*(v.z-eye.z)>480*480)&&!clocks.ContainsKey(v.id))
+            {
+                if(v.speed<.1f)Halted++;
+                if(v.kind=="bus")Buses++;
+                continue;
+            }
             float x=v.x,z=v.z,angle=v.angle;
             if(next.TryGetValue(v.id,out var b)&&Mathf.Abs(b.x-x)+Mathf.Abs(b.z-z)<45)
             {
                 x=Mathf.Lerp(x,b.x,fraction);z=Mathf.Lerp(z,b.z,fraction);
                 angle=Mathf.LerpAngle(angle,b.angle,fraction);
             }
-            var car=FleetVehicle(n++,v.kind,v.id,v.speed,x,z);
+            float speed=v.speed;
+            if(local)Respond(v,dt,user,rear,ref x,ref z,ref angle,ref speed);
+            var car=FleetVehicle(n++,v.kind,v.id,speed,x,z);
             float y=Ground(x,z);
             float span=v.kind=="bus"?6:v.kind=="motorcycle"?1.5f:3;
             var forward=Quaternion.Euler(0,angle,0)*Vector3.forward;
             float slope=Mathf.Atan2(Ground(x-forward.x*span,z-forward.z*span)-y,span)*Mathf.Rad2Deg;
             car.transform.SetPositionAndRotation(new Vector3(x,y+(modelLanes?.395f:.23f),z),Quaternion.Euler(slope,angle,0));
-            if(v.speed<.1f)Halted++;
+            if(speed<.1f)Halted++;
             if(v.kind=="bus")Buses++;
         }
-        visible=n;
+        if(local)
+        {
+            (previousCars,currentCars)=(currentCars,previousCars);currentCars.Clear();
+        }
+        visible=nearby;
         for(;n<cars.Count;n++)cars[n].SetActive(false);
     }
 
+    public void ReplayRide(float distance,float time)
+    {
+        SeekRide(distance);
+        var p=cam.transform.position;
+        Focus(p.x,p.z);StreamStep();StreetLife();At(time);
+    }
+    public bool scripted;
     void Update()
     {
-        if(!Interactive)return;
+        if(!Interactive||scripted)return;
         float dt=Mathf.Min(.08f,Time.unscaledDeltaTime);
         bool managed=GuideStep(dt);
         if(engine)engine.Drive(engineEnabled&&Riding&&!walking&&!mapOpen,Mathf.Abs(Pace));

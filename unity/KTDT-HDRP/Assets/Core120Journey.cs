@@ -103,6 +103,8 @@ public sealed partial class Core120World
     }
     public void LeaveJourney()
     {
+        ResetFlow();
+        StreetBudget(false);
         Riding=false;mapOpen=false;finished=false;manual=walking=false;
         if(rider)rider.SetActive(false);
         if(cam)cam.fieldOfView=48;
@@ -130,6 +132,8 @@ public sealed partial class Core120World
     public void StartRide(int view=0)
     {
         if(plan==null||plan.Length<5)return;
+        ResetFlow();
+        StreetBudget(true);
         mapOpen=false;Riding=true;finished=false;manual=walking=false;
         activeDestination=chosen;
         itinerary=plan;Travelled=0;cue=0;lean=0;look=0;Pace=0;
@@ -147,6 +151,7 @@ public sealed partial class Core120World
     }
     public void SeekRide(float distance)
     {
+        if(Mathf.Abs(distance-Travelled)>3)ResetFlow();
         Travelled=Mathf.Clamp(distance,0,itinerary.Length);
         cue=0;
         while(cue<itinerary.cues.Count-1&&itinerary.cues[cue].at<Travelled-1)cue++;
@@ -163,8 +168,12 @@ public sealed partial class Core120World
         float requested=handbrake?0:cruise?safe:throttle>0?15:0;
         float braking=handbrake?11:throttle<0?7:cruise?4.8f:1.5f;
         requested=Mathf.Min(requested,Mathf.Sqrt(9*Mathf.Max(0,itinerary.Length-d)));
-        Pace=Mathf.MoveTowards(Pace,requested,dt*(requested>Pace?3.5f:braking));
-        Travelled=Mathf.Min(itinerary.Length,d+Pace*dt);
+        float allowed=ClearSpeed(d,requested);
+        if(allowed<requested)braking=Mathf.Max(6,braking);
+        Pace=Mathf.MoveTowards(Pace,allowed,dt*(allowed>Pace?3.5f:braking));
+        float advance=Mathf.Min(itinerary.Length,d+Pace*dt);
+        if(RoadUserBlocked(itinerary.Sample(d),itinerary.Sample(advance),.52f))Pace=0;
+        else Travelled=advance;
         while(cue<itinerary.cues.Count-1&&itinerary.cues[cue].at<Travelled-1)cue++;
         CheckArrival();
         RidePose(dt);
@@ -212,10 +221,14 @@ public sealed partial class Core120World
         {
             bool above=GuidedView==2;
             var turn=Quaternion.Euler(0,dir+look,0);
-            var point=pos-turn*Vector3.forward*(above?17:5.7f);
-            point.y=Mathf.Max(pos.y,Ground(point.x,point.z)+.24f)+(above?28:2.36f);
+            var back=turn*Vector3.back;
+            float distance=above?17:ChaseDistance(p,Horizontal(back));
+            bool tight=!above&&distance<2.55f;
+            if(tight)rider.SetActive(false);
+            var point=pos+back*distance;
+            point.y=Mathf.Max(pos.y,Ground(point.x,point.z)+.24f)+(above?28:tight?1.62f:2.36f);
             t.position=point;
-            t.rotation=Quaternion.Euler(above?54:10+pitch*.45f,dir+look,0);
+            t.rotation=Quaternion.Euler(above?54:(tight?2:10)+pitch*.45f,dir+look,0);
             cam.fieldOfView=above?48:54;
         }
     }
@@ -240,6 +253,7 @@ public sealed partial class Core120World
         if(Input.GetKeyDown(KeyCode.F6))Visit(2);
         if(!Riding)return false;
         if(Input.GetKeyDown(KeyCode.K)){engineEnabled=!engineEnabled;Notify(engineEnabled?"Engine audio on":"Engine audio off");}
+        if(Input.GetKeyDown(KeyCode.B)){Responsive=!Responsive;ResetFlow();Notify(Responsive?"Local yielding on":"Original SUMO replay");}
         if(Input.GetKeyDown(KeyCode.V)&&!walking)CameraMode((GuidedView+1)%3);
         if(Input.GetKeyDown(KeyCode.E))Walk();
         if(Input.GetKeyDown(KeyCode.F)&&!walking)ManualControl();

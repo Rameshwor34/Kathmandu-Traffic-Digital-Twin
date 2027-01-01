@@ -83,8 +83,9 @@ public sealed partial class Core120World
                 mesh.Front(width,code,d<92*92);
             }
         }
-        foreach(var block in nearWalls.Values)
-        foreach(var e in block)
+        foreach(var block in nearWalls)
+        if(CloseTile(block.Key,focus,154))
+        foreach(var e in block.Value)
         {
             var middle=new Vector3((e.x+e.u)*.5f,e.top,(e.z+e.v)*.5f);
             float range=(Horizontal(middle)-focus).sqrMagnitude;
@@ -92,6 +93,7 @@ public sealed partial class Core120World
             var edge=new Vector3(e.u-e.x,0,e.v-e.z);
             mesh.Basis(middle,Vector3.Cross(Vector3.up,edge).normalized);
             float width=edge.magnitude;
+            if(width<2)continue;
             int tint=e.style==0||e.style==5?0:3;
             mesh.Box(tint,0,-.11f,0,width+.13f,.2f,.4f);
             if(range>72*72)continue;
@@ -103,6 +105,20 @@ public sealed partial class Core120World
                 if(tint==0)mesh.Box(5,0,-level*step-.12f,0,width,.07f,.46f);
             }
             if(range>42*42)continue;
+            int seed=Math.Abs((int)(e.x*23+e.z*71));
+            if(width>3.6f&&floors>=2)
+            {
+                float height=e.top-e.baseY;
+                float sx=(seed%2==0?-1:1)*(width*.5f-.24f);
+                mesh.Box(4,sx,-height*.5f,0,.09f,height,.24f);
+                for(int m=1;m<floors;m++)mesh.Box(0,sx,-m*step+.22f,0,.16f,.085f,.32f);
+                if(seed%3==1&&height>5)
+                {
+                    float ay=-1.1f*step;
+                    mesh.Box(3,sx*.73f,ay,0,.89f,.53f,.72f);
+                    for(int m=-2;m<=2;m++)mesh.Box(4,sx*.73f,ay+m*.072f,0,.65f,.029f,.748f);
+                }
+            }
             int bays=Mathf.Max(1,Mathf.RoundToInt(width/3));
             float unit=width/bays;
             for(int k=0;k<bays;k++)
@@ -112,6 +128,13 @@ public sealed partial class Core120World
                 {
                     mesh.Box(tint,x,-(j+.21f)*step,0,.8f*unit,.082f,.42f);
                     mesh.Box(tint,x,-(j+.794f)*step,0,.72f*unit,.085f,.27f);
+                    if(range<32*32&&unit>1.6f)
+                    {
+                        float inset=(e.style==1?95:e.style==4?63:e.style==2?101:76)/256f*unit;
+                        for(int side=-1;side<=1;side+=2)
+                            mesh.Box(0,x+side*inset,-(j+.5f)*step,0,.068f,.53f*step,.16f);
+                        if(tint==0)mesh.Box(5,x,-(j+.248f)*step,0,.79f*unit,.064f,.49f);
+                    }
                 }
             }
         }
@@ -181,6 +204,23 @@ public sealed partial class Core120World
                     Box(0,w*.23f*side,1.22f,.14f,.08f,2.43f,.06f);
                     if(close)for(int j=0;j<4;j++)
                         Box(7+(j+style)%8,side*(.5f+j*.16f),.91f,.25f,.13f,.17f,.12f);
+                }
+                if(close)
+                {
+                    // Side racks, produce bins and a fabric valance at selected shop bays.
+                    float side=style%2==0?1:-1;
+                    float centre=side*(w*.5f-.39f);
+                    for(int row=0;row<3;row++)
+                    {
+                        float h=.19f+row*.25f;
+                        Box(5,centre,h,.57f,.64f,.19f,.44f);
+                        Box(0,centre,h,.794f,.61f,.042f,.025f);
+                        for(int l=-2;l<=2;l++)
+                            Box(6+(style+row+l+2)%4,centre+l*.11f,h+.12f,.62f,.104f,.094f,.17f);
+                    }
+                    for(int j=0;j<5;j++)Box(7+(style+j)%8,-centre,1.23f+j*.07f,.25f,.44f,.064f,.14f);
+                    for(int end=-1;end<=1;end+=2)
+                        Box(4,end*(w*.5f-.09f),2.14f,.52f,.034f,.055f,1);
                 }
                 for(int j=0;j<10;j++)
                     Box(j%2==0?8+style:3,(j-4.5f)*w/10,2.28f,.56f,w*.101f,.07f,1.04f);

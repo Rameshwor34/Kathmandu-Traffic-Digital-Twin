@@ -65,6 +65,7 @@ public sealed partial class Core120World
         // Optional illustrative vegetation and lamp posts use the Explorer's prepared
         // roadside samples. No generated shops, floors or unverified rooftop tanks.
         if(!illustrative)return;
+        var obstacles=roadside[id]=new();
         var pts=new List<Vector3>();var uvs=new List<Vector2>();
         var sides=new List<int>();
         void Shape(Vector3 centre,float width,float height,int color,bool stem,int seed)
@@ -97,6 +98,13 @@ public sealed partial class Core120World
                 float w=d.ReadSingle();
                 d.ReadSingle();int style=Math.Abs((int)d.ReadSingle());
                 var origin=new Vector3(x,Ground(x,z),z);
+                var basePoint=new Vector2(x,z);
+                if(type==0||type==1)obstacles.Add((basePoint,basePoint,type==0?.15f:.085f));
+                if(type==2)
+                {
+                    var arm=new Vector2(dz,-dx).normalized*.82f;
+                    obstacles.Add((basePoint-arm,basePoint+arm,.26f));
+                }
                 if(type==0)
                 {
                     float h=Mathf.Clamp(w*(5.2f+.34f*style),4.4f,9.4f);
@@ -134,6 +142,14 @@ public sealed partial class Core120World
                 a*=edge<2?.94f:1;
                 a*=.88f+.23f*Mathf.PerlinNoise(x*.031f,y*.027f);
                 if(seed==2||seed==9)a*=x%12<4?.82f:1;
+            }
+            if(!roof)
+            {
+                float aggregate=Mathf.PerlinNoise(x*.41f,y*.41f);
+                float weather=Mathf.PerlinNoise(x*.047f,y*.052f);
+                a*=.88f+.22f*aggregate+.10f*weather;
+                if(aggregate>.81f)a*=1.27f;
+                if(aggregate<.18f)a*=.64f;
             }
             pixels[y*256+x]=new Color(a,a,a);
         }

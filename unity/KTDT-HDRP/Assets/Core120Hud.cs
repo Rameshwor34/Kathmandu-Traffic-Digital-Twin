@@ -174,6 +174,8 @@ public sealed partial class Core120World
             if(Riding)
             {
                 var nextCue=itinerary.cues[cue];
+                Fill(new Rect(w-205,242,187,33),ink,6);
+                Caption(new Rect(w-200,243,177,30),Responsive?"B   Local yielding   "+Yielding:"B   Original replay",mint,13,true,TextAnchor.MiddleCenter);
                 Fill(new Rect(18,h-162,359,125),ink,10);
                 Caption(new Rect(34,h-153,180,33),walking?"On foot":Mathf.RoundToInt(Mathf.Abs(Pace)*3.6f)+" km/h",paper,25,true);
                 Caption(new Rect(200,h-152,161,30),manual?"FREE EXPLORE":finished?"ARRIVED":cruise?"AUTO PACE":"MANUAL PACE",mint,12,true,TextAnchor.MiddleRight);
@@ -212,7 +214,7 @@ public sealed partial class Core120World
             }
             Fill(new Rect(0,h-27,w,27),ink);
             string credit=currentPatch==0?"Rabi Shrestha · OpenAerialMap CC BY 4.0":currentPatch==1?"Raj · OpenAerialMap CC BY 4.0":
-                "Synthetic SUMO   "+Seconds+" s   /   "+(modelLanes?"Model lanes":"Inferred architecture")+(SpeedColours?"   /   Red <0.1    Yellow <5    Cyan ≥5 m/s":"");
+                (LocalRide?"Local response over SUMO   ":"Synthetic SUMO   ")+Seconds+" s   /   "+(modelLanes?"Model lanes":"Inferred architecture")+(SpeedColours?"   /   Red <0.1    Yellow <5    Cyan ≥5 m/s":"");
             Caption(new Rect(16,h-26,w-410,25),"F1  Help    /    "+credit,paper,12);
             Caption(new Rect(w-398,h-26,380,25),"© OpenStreetMap contributors   ·   Copernicus",pale,12,false,TextAnchor.MiddleRight);
         }

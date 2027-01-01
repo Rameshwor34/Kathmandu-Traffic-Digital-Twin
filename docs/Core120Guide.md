@@ -35,6 +35,8 @@ Press **Tab** or click **Map & places**. Search for a street or place, or select
 | Tab, Esc | Open or close the route map. Esc closes the map first, then ends the ride. |
 | F1, F2, F3 | Show controls and model information, toggle adaptive resolution, hide the interface. |
 | F4, F5, F6 | Visit Boudhanath, Dharahara and Swayambhunath. |
+| B | Switch between nearby traffic that yields and the original replay during a ride. |
+| L | Toggle the shorter rendering range for riding. Outside a ride, change the number of nearby cells. |
 | G, C | Inspect the replay's lane layer and speed colours. This layer covers the subset used by traffic in the replay. |
 | 1–5, M, H, T, Y | [Existing views and weather controls](Core120.md#open-the-viewer). A stale weather record leaves the lighting under manual control. |
 
@@ -44,7 +46,7 @@ Press **Tab** or click **Map & places**. Search for a street or place, or select
 
 The 120.96 km² rectangle uses mapped footprints, mapped streets, regional land cover and terrain. [Five replacement profiles](Core120Heritage.md) cover the three main landmarks and two smaller shrines. Windows, shop signs, balconies, utility wires, prayer flags, roadside objects, most heights and vehicle bodies are interpretations. A named search location can have only a generic building. [The usable aerial survey masks](Core120Survey.md) cover 0.1002% of the core. Position and appearance outside those observations need independent checks.
 
-The local rider is a visualization. Its optional sound and lean depend on display speed. The manual road and wall tests approximate clearance in streamed cells. Narrow lanes, building overlaps, grade separation and camera occlusion can look wrong. The guided path follows the model even where drawn asphalt or walls differ. [SUMO trajectories and signal states](Core120Lanes.md) replay a synthetic two-minute interval. Recorded vehicles do not interact with the rider. No observed trips, safe walking directions, congestion forecasts or controller rankings can be inferred from these views.
+The local rider is a visualization. Its optional sound and lean depend on display speed. The guided path follows the model even where drawn asphalt or walls differ. [SUMO trajectories and signal states](Core120Lanes.md) replay a synthetic two-minute interval. The [street-level update](Core120Riding.md) lets nearby vehicles slow down during interactive rides. The stored trajectories, traffic lights and paper experiments remain unchanged. Narrow streets, grade separation, short gaps and path crossings can cause overlaps or deadlocks. No observed trips, safe walking directions, congestion forecasts or controller rankings can be inferred from these views.
 
 ## How the route is computed
 
@@ -65,6 +67,7 @@ Follow [regional preparation](M20-M21.md) and [the core bake](Core120Sources.md#
 .venv/Scripts/python scripts/core120_routes.py
 .venv/Scripts/python scripts/export_core120_atlas.py
 ./scripts/Render-Core120.ps1 -Mode Check
+./scripts/Render-Core120.ps1 -Mode Ride
 ./scripts/Render-Core120.ps1 -Mode Tour
 ./scripts/Render-Core120.ps1 -Mode Journey
 ./scripts/Encode-Core120.ps1 -Journey

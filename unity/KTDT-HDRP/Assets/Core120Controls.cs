@@ -95,8 +95,17 @@ public sealed partial class Core120World
         if(Input.GetKeyDown(KeyCode.H)){ClearWeather();haze=!haze;Lighting();}
         if(Input.GetKeyDown(KeyCode.Y)){ClearWeather();skyCycle=!skyCycle;}
         if(Input.GetKey(KeyCode.T)||skyCycle){ClearWeather();hour=Mathf.Repeat(hour+dt*(skyCycle?.12f:1),24);Lighting();}
-        if(Input.GetKeyDown(KeyCode.L)){radius=radius==1?2:1;cx=-100;}
-        if(Input.GetKeyDown(KeyCode.I)){illustrative=!illustrative;foreach(var tile in tiles.Values) Free(tile);tiles.Clear();nearWalls.Clear();cx=-100;}
+        if(Input.GetKeyDown(KeyCode.L))
+        {
+            if(Riding){StreetBudget(!streetBudget);Notify(streetBudget?"Street rendering":"Extended building and shadow range");}
+            else{radius=radius==1?2:1;cx=-100;}
+        }
+        if(Input.GetKeyDown(KeyCode.I))
+        {
+            illustrative=!illustrative;
+            foreach(var tile in tiles.Values)Free(tile);
+            tiles.Clear();nearWalls.Clear();roadside.Clear();wallRevision++;cx=-100;
+        }
         if(Input.GetKeyDown(KeyCode.F1))metric=!metric;
         if(Input.GetKeyDown(KeyCode.G))SetModelLanes(!modelLanes);
         if(Input.GetKeyDown(KeyCode.C))SpeedColours=!SpeedColours;

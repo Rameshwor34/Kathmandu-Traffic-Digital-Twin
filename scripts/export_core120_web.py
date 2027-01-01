@@ -23,7 +23,7 @@ def browser_guide(page):
 <p>Start in Patan Durbar Square. Pick Boudhanath, then swap the two pins. The return route can take different streets because the model follows directed lanes and junction turns.</p>
 <p>The dashed lines show the gap between each pin and its nearest eligible lane. Try another destination in English or search for ठमेल.</p>
 <div class="actions"><a href="map/" class="cta">Try the route ↗</a><a href="../unity/" class="cta secondary">Drive in 3D ↗</a></div>
-<p style="margin-top:1em;font-size:.9rem">The separate browser simulation lets you drive a car or follow a bus. The motorcycle and landmarks in the film run in the desktop Unity editor. Routes and traffic are simulated.</p></div>
+<p style="margin-top:1em;font-size:.9rem">The separate browser simulation lets you drive a car or follow a bus. The desktop Unity editor adds <a href="https://github.com/Rameshwor34/Kathmandu-Traffic-Digital-Twin/blob/main/docs/Core120Riding.md">motorcycle controls and local yielding</a>. The gallery shows the updated street views. The film shows the previous build. All traffic is simulated.</p></div>
 <a href="map/" aria-label="Explore the route map"><img src="previews/Route.jpg" alt="Patan to Boudhanath route in the city guide" width="1280" style="height:auto;aspect-ratio:auto"></a>
 </section>
 """ + page[end:]

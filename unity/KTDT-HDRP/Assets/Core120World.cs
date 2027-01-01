@@ -39,6 +39,23 @@ public sealed partial class Core120World : MonoBehaviour
     public int Batches=>streets.Count;
     public bool Interactive;
     public int radius=2;
+    bool streetBudget;
+    public void StreetBudget(bool street)
+    {
+        if(streetBudget==street||!Interactive)return;
+        streetBudget=street;
+        // Concentrate the directional shadow atlas near the rider. Keep the
+        // authoring camera and aerial views at full range.
+        sun.GetComponent<HDAdditionalLightData>().SetShadowResolution(street?2048:4096);
+        if(profile.TryGet<HDShadowSettings>(out var shadows))
+            shadows.maxShadowDistance.Override(street?185:750);
+        if(profile.TryGet<ContactShadows>(out var contacts))
+            contacts.maxDistance.Override(street?38:100);
+        fog.enableVolumetricFog.Override(!street);
+        if(profile.TryGet<ScreenSpaceReflection>(out var reflections))
+            reflections.enabled.Override(!street);
+        cx=-100;
+    }
     public float hour=15;
     public bool haze;
     public float cursor=32;
@@ -111,11 +128,25 @@ public sealed partial class Core120World : MonoBehaviour
                     if((style==0||style==5)&&(u%18<3||y%22<3))rgb=new Color(.24f,.126f,.077f);
                     if(style==6&&u>128&&y<151)rgb=new Color(.61f,.49f,.39f)*(.76f+.23f*Mathf.Sin(u*.42f));
                     if(style==1||style==2)rgb*=1.12f+.12f*Mathf.Sin(u*.3f);
+                    float pane=(u-inset)/(256f-2*inset);
+                    if(style!=0&&style!=5)
+                    {
+                        if(x>=256&&style%2==0&&y<151&&(pane<.31f||pane>.73f))
+                            rgb=Color.Lerp(rgb,new Color(.72f,.58f,.41f),.48f+.21f*Mathf.Cos(u*.52f));
+                        if(y>157)rgb=Color.Lerp(rgb,new Color(.51f,.59f,.64f),.24f);
+                        if((style==4||style==3)&&y<151&&y%16<2)rgb*=.45f;
+                        if(pane<.1f||pane>.9f||y<76)rgb*=.71f;
+                    }
                 }
             }
             if(u>inset-9&&u<265-inset&&(y>=197&&y<204||y>56&&y<=62))
                 rgb=(style==0||style==5)?new Color(.29f,.15f,.084f):new Color(.78f,.73f,.66f);
             if(u>inset-9&&u<265-inset&&y>48&&y<=56) rgb*=.66f;
+            if(y<55)
+            {
+                float edgeDistance=Mathf.Min(Mathf.Abs(u-inset),Mathf.Abs(u-256+inset));
+                rgb*=1-.21f*Mathf.Exp(-edgeDistance*.115f)*(.45f+.55f*Mathf.PerlinNoise(x*.16f,y*.036f));
+            }
             pixels[x+512*y]=rgb;
         }
         tex.SetPixels32(pixels);
