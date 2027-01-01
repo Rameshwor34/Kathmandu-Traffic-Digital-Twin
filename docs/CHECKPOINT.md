@@ -6,6 +6,16 @@ results, SUMO/Unity status, geographic coverage, measured storage,
 performance, publication state (origin hash), known issues, remaining tasks,
 next milestone. Unit-level history stays in `docs/PROGRESS.md`.
 
+## 1 January 2027 · Street-level city guide
+
+Main advanced from `449bd4e` to `04b37c2c097f421fb14d73b8b8b41c68386016bc` for the [viewer and reproducibility guide](Core120Guide.md). GitHub confirmed this source commit. The [public city guide](https://rameshwor34.github.io/Kathmandu-Traffic-Digital-Twin/city/) deployed from `42440afb0ec4db14e06d497a84af6bc0395e2708` on codex/project-site. The previous regional WebGL viewer and traffic study remain separate.
+
+- The 120.96 km² model gained a [gazetteer](Core120Places.md), a [directed SUMO graph](../research/results/explorer/routes.json), guided and manual riding, walking, new vehicle and street details, five [heritage profiles](Core120Heritage.md) and an offline map. No new source feeds or credentials were required. The [integration inventory](Core120Integrations.md) and [geographic evidence](Core120Sources.md) still apply.
+- All 319,860 directed joins had matching endpoints. Browser checks covered 50 routes and 9,980 transitions. Chrome loaded all five film chapters, search, playback and route reversal on the public site at widths of 1440, 390 and 320 pixels. The full Python run finished with 1,698 passed, 2 skipped and 32 warnings. Local logs are in `.ktdt_cache/core120`.
+- Unity 2022.3.62f3 passed Play and Tour checks. The final 120-frame stationary test averaged 37.88 fps at 1280 × 720. The 600-frame offline UHD render took 150.88 seconds. The editor peaked at 2,426,843,136 working-set bytes during that render. The final guide folder used 346,866,281 bytes, including the original film, eight PNGs, offline map and launcher. The website edition used 26,390,480 bytes. Source frames used 1,445,553,906 bytes. No user drafts or local Unity caches were published.
+- The Desktop shortcut opened the Game view. Direct inspection caught a scaled-map polyline offset. Reopening the editor confirmed the correction and the removal of an input backend prompt. The weather snapshot was expired or unavailable during the final check.
+- Next, measure moving-camera performance and audit wall clearance on narrow streets. Distinguish synthetic replay from interactive traffic and validate geometry against independent observations before drawing field conclusions. The research manuscript and signal-control results are unchanged.
+
 ## 31 December 2026 · traffic decisions, valley captures and HDRP core
 
 The work started from `3d65500` on main. GitHub main was verified at `3af80cba2bee12d066a19f258ea77c73054d05cd` after the engineering push. This checkpoint adds the measurement logs. The unrelated local editor project files and personal drafts remain outside these commits.
