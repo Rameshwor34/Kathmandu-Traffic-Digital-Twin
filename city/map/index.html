@@ -1,0 +1,554 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kathmandu · Route explorer</title>
+<style>
+:root{color-scheme:dark;--bg:#0b181e;--card:#14262e;--rule:#30454c;--light:#f4f3ec;--muted:#a3b9bc;--green:#83edcd;--amber:#ffc376;--mono:"SFMono-Regular",Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;color:var(--light);background:var(--bg);font:15px/1.45 "Segoe UI",system-ui,sans-serif}
+main{height:100vh;height:100dvh;display:grid;grid-template-columns:clamp(343px,28vw,405px) 1fr}
+a{color:var(--green);text-underline-offset:3px}
+button,select,input{font:inherit;color:inherit}
+button,select{cursor:pointer;border:1px solid var(--rule);border-radius:8px;background:var(--card);padding:0;min-height:39px}
+button:hover,select:hover{background:#24414a;color:var(--green)}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,select:focus-visible,canvas:focus-visible,input:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+[hidden]{display:none!important}
+#loading{position:fixed;inset:0;z-index:10;display:grid;place-content:center;justify-items:center;text-align:center;gap:16px;background:var(--bg);padding:24px}
+#loading p{max-width:32em}
+#loading progress{accent-color:var(--green)}
+#retry{padding:0 18px}
+aside{display:flex;flex-direction:column;gap:24px;padding:27px clamp(20px,2vw,32px);border-right:1px solid var(--rule);overflow-y:auto;scrollbar-width:thin;z-index:2}
+nav,.row,.bar,.metrics,.pinEdit,.kit,header,footer,.transport{display:flex;align-items:center;justify-content:space-between;gap:8px}
+nav a{text-decoration:none;font-size:14px}
+.brand,.eyebrow,.key{font:600 11px/1.4 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--green)}
+.brand{display:flex;align-items:center;gap:9px;letter-spacing:.22em;font-size:14px}
+.brand svg{width:38px;height:30px}
+h1{font:normal clamp(36px,3.3vw,49px)/1.04 Georgia,serif;letter-spacing:-.04em;margin:0 0 10px}
+h2{font:inherit;margin:0}
+p{margin:0}
+.sub{color:var(--muted);font-size:13px}
+#inputs{position:relative;display:grid;gap:11px;padding-right:36px}
+.field{display:grid;grid-template-columns:30px minmax(0,1fr);gap:9px;align-items:center;border-radius:9px;border:1px solid var(--rule);background:var(--card);padding:10px}
+.field:focus-within{border-color:var(--green)}
+.letter{display:grid;place-items:center;border-radius:50%;background:var(--green);color:#0a2526;font:bold 15px/1 var(--mono);height:28px;width:28px}
+.field:nth-child(2) .letter{background:var(--amber)}
+.label{font:11px/1.3 var(--mono);text-transform:uppercase;letter-spacing:.12em;color:var(--muted)}
+.field input{width:100%;display:block;font-size:16px;font-weight:550;line-height:1.55;padding:0;overflow:hidden;text-overflow:ellipsis;outline:none;background:none;border:none}
+.field small{display:block;color:var(--muted);white-space:nowrap;font-size:12px;overflow:hidden;text-overflow:ellipsis}
+#swap{position:absolute;right:0;top:50%;transform:translateY(-50%);width:30px;border:none;background:transparent;font-size:24px}
+#results{position:absolute;top:calc(100% + 6px);left:0;right:0;list-style:none;background:#142932;box-shadow:0 20px 40px #0009;border:1px solid #4c676c;border-radius:8px;padding:5px;margin:0;max-height:min(290px,40dvh);overflow:auto;z-index:8;scrollbar-width:thin}
+#results li{padding:8px 10px;border-radius:4px;cursor:pointer;line-height:1.3}
+#results li+li{border-top:1px solid #ffffff0e}
+#results li small{display:block;color:#c6d4d5;margin-top:3px}
+#results li[aria-selected=true],#results li:hover{background:#2d5053}
+#inputs:has(input:focus){z-index:5}
+.metrics{display:grid;grid-template-columns:1fr 1fr;border-block:1px solid var(--rule);padding:15px 0}
+.metrics b{font:normal 27px/1.3 Georgia,serif;letter-spacing:-.02em;display:block;font-variant-numeric:tabular-nums}
+.metrics>div+div{padding-left:18px;border-left:1px solid var(--rule)}
+.metrics small{color:var(--muted);font-size:12px}
+#summary{display:grid;gap:12px}
+#summary p{font-variant-numeric:tabular-nums}
+#summary em{font-style:normal;color:var(--amber)}
+.presets{display:grid;gap:7px}
+.presets button{border:0;background:none;text-align:left;display:flex;align-items:center;gap:13px;border-bottom:1px solid var(--rule);border-radius:0;font-size:14px;min-height:32px;padding-bottom:7px}
+.presets button span{font:11px var(--mono);color:var(--amber)}
+.presets button i{font-style:normal;margin-left:auto;color:var(--muted)}
+aside footer{margin-top:auto;display:block;color:var(--muted);font-size:12px}
+aside footer strong{color:var(--light);font-weight:600}
+#map{position:relative;isolation:isolate;overflow:hidden;background:#0d1d24}
+#view{display:block;position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;outline-offset:-4px}
+#view:active{cursor:grabbing}
+header{position:absolute;top:21px;left:22px;right:22px;pointer-events:none}
+header>*,.kit,#player,#credit{pointer-events:auto}
+.badge,.kit,header .row,#player{background:#0a181eef;box-shadow:0 4px 24px #030b0f42;border:1px solid #ffffff24;border-radius:11px}
+.badge{padding:11px 14px;font:12px var(--mono);letter-spacing:.05em;display:flex;align-items:center;gap:8px}
+.badge:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--green)}
+header .row{padding:5px;gap:2px}
+header button,.kit button{padding:0 12px;min-height:34px;font-size:13px;background:none;border:none}
+[aria-pressed=true]{background:#244d4b!important;color:var(--green)}
+.kit{flex-direction:column;position:absolute;right:22px;top:50%;transform:translateY(-50%);padding:4px;gap:3px}
+.kit button{font-size:22px;width:37px;height:37px;padding:0;line-height:1}
+.kit b{font:600 15px/1.15 var(--mono);color:var(--light);padding:6px 0 10px;text-align:center}
+#player{position:absolute;bottom:40px;left:50%;transform:translateX(-50%);width:min(630px,calc(100% - 44px));padding:15px 19px;display:grid;gap:11px}
+#player .bar{font-size:13px;color:var(--muted)}
+#travel{font-variant-numeric:tabular-nums;color:var(--light)}
+.transport{gap:15px}
+#play{background:var(--green);border:none;color:#0b282a;min-width:91px;font-weight:650;font-size:14px}
+#play:hover{background:#b8fbea}
+#progress{width:100%;min-width:50px;accent-color:var(--green);cursor:pointer}
+#speed{padding:0 7px;font-size:13px;flex:0 0 65px;min-width:65px}
+#credit{position:absolute;bottom:9px;right:15px;text-align:right;font-size:11px;text-shadow:0 1px 4px #000}
+#credit a{color:#dae8e8}
+#scale{position:absolute;bottom:10px;left:21px;text-align:center;border:1px solid #d4dfde;border-top:none;font:11px/1 var(--mono);text-shadow:0 1px 4px #000;white-space:nowrap;padding-bottom:2px}
+#hint{position:absolute;top:88px;left:50%;transform:translateX(-50%);padding:8px 13px;color:var(--amber);background:#0d1d24eb;border-radius:6px;white-space:nowrap;font-size:13px;pointer-events:none}
+@media(min-width:761px) and (max-height:790px){aside{gap:17px;padding-block:18px}h1{font-size:35px}.field{padding:7px}.metrics{padding:10px 0}.presets button{min-height:29px}.presets{gap:4px}}
+@media(max-width:960px){.badge{display:none}header{justify-content:flex-start}}
+@media(max-width:760px){
+main{grid-template-columns:1fr;grid-template-rows:auto minmax(385px,1fr);min-height:680px}
+aside{display:grid;grid-template-columns:1fr auto;align-items:center;overflow:visible;padding:14px 15px 10px;gap:11px;border-right:0;border-bottom:1px solid var(--rule)}
+nav{grid-column:1/-1}.brand svg{height:23px;width:32px}.brand{font-size:13px}.brand:after{content:"VALLEY ROUTES";font:10px var(--mono);letter-spacing:.07em;color:var(--muted)}
+#intro,.presets{display:none}
+#inputs{grid-column:1/-1;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:38px;padding:0}
+#swap{right:50%;transform:translate(50%,-50%) rotate(90deg)}
+.field{padding:7px 9px;grid-template-columns:1fr;gap:1px;min-width:0;position:relative}
+.field .letter{position:absolute;left:8px;top:7px;width:17px;height:17px;font-size:11px}
+.field .label{padding-left:22px;display:block;font-size:11px;height:20px;line-height:17px}
+.field input{font-size:16px}.field small{font-size:11px}
+#summary{grid-column:1/-1;gap:4px}.metrics{padding:0;display:flex;align-items:baseline;border:none;justify-content:flex-start;gap:12px}
+.metrics>div+div{padding-left:12px}.metrics b{display:inline;font-size:21px;margin-right:6px}.metrics small{font-size:11px}
+#summary p{font-size:12px}.extra{display:none}
+aside footer{grid-column:1/-1;font-size:11px;color:var(--muted)}aside footer strong{color:var(--amber)}
+header{top:11px;left:11px;right:11px}.kit{right:11px;top:45%}
+#player{padding:11px 12px;bottom:33px;width:calc(100% - 20px);gap:6px}
+#player .bar{font-size:12px}.transport{gap:8px}#play{min-width:76px;font-size:13px}
+#credit{right:11px;font-size:10px}#scale{left:13px}
+#hint{top:64px}
+}
+@media(max-width:380px){.metrics b{font-size:18px}.metrics{gap:8px}.metrics>div+div{padding-left:8px}aside footer{font-size:10px}#player .bar{font-size:11px}header button{padding:0 7px}.brand:after{display:none}}
+</style>
+</head>
+<body>
+<div id="loading" role="status">
+<span class="eyebrow">Kathmandu · Valley routes</span>
+<p id="message">Loading the city map, streets and lane connections…</p>
+<progress aria-label="Loading route explorer"></progress>
+<button id="retry" hidden>Try again</button>
+<a id="return" hidden>← City guide</a>
+<noscript>Enable JavaScript to explore the route model.</noscript>
+</div>
+<main inert>
+<aside>
+<nav><div class="brand"><svg viewBox="0 0 42 30" aria-hidden="true"><path d="M2 25 16 5l8 12 6-9 10 17H2Z" stroke="currentColor" stroke-width="2.3" fill="none" stroke-linejoin="round"/><path d="m10 14 6 2 4-4M14 25l10-8 4 8" stroke="currentColor" stroke-width="2" fill="none"/><circle cx="31" cy="4" r="2.5" fill="#ffc376"/></svg>KTDT</div><a href="../">← City guide</a></nav>
+<div id="intro"><h1>Valley routes</h1><p class="sub">Search 78 places and 1,948 streets in Kathmandu. Select a name or place a pin on the map.</p></div>
+<div id="inputs">
+<label class="field"><span class="letter">A</span><span><span class="label">From</span><input id="from" aria-label="From, search for a street or place" role="combobox" autocomplete="off" aria-autocomplete="list" aria-expanded="false" aria-controls="results"><small id="fromNe"></small></span></label>
+<label class="field"><span class="letter">B</span><span><span class="label">To</span><input id="to" aria-label="To, search for a street or place" role="combobox" autocomplete="off" aria-autocomplete="list" aria-expanded="false" aria-controls="results"><small id="toNe"></small></span></label>
+<button id="swap" aria-label="Reverse journey" title="Reverse journey">⇅</button>
+<ul id="results" role="listbox" hidden></ul>
+</div>
+<div id="summary" aria-live="polite">
+<div class="metrics"><div><b id="length">…</b><small>on lanes</small></div><div><b id="links">…</b><small>connections</small></div></div>
+<p class="sub">Pin to lane &nbsp; <em id="gaps"></em><span class="extra"><br>Dashed gaps are excluded from the route.</span></p>
+</div>
+<div class="presets"><h2 class="eyebrow">Journeys to try</h2>
+<button data-endpoints="3,0"><span>01</span>Patan to Boudhanath<i>↗</i></button>
+<button data-endpoints="2,1"><span>02</span>Swayambhu to Dharahara<i>↗</i></button>
+<button data-endpoints="7,4"><span>03</span>Thamel to Pashupatinath<i>↗</i></button>
+</div>
+<footer><p><strong>SUMO simulation only.</strong> Use for exploration, never for street navigation.</p><p class="extra" style="margin-top:7px">Pins connect to the nearest eligible lane. Traffic, closures and travel times are outside this preview.</p></footer>
+</aside>
+<section id="map" aria-label="Kathmandu route map">
+<canvas id="view" tabindex="0" aria-label="North-up model map. Use arrow keys to pan and plus or minus to zoom. Use the search fields for keyboard route selection."></canvas>
+<header><div class="badge">120.96 km² &nbsp; / &nbsp; MODEL</div>
+<div class="row"><button id="putA" aria-pressed="false">Set A</button><button id="putB" aria-pressed="true">Set B</button><button id="valley">All places</button><button id="fit">Fit route</button></div></header>
+<div id="hint" hidden></div>
+<div class="kit"><b aria-label="North is up">↑<br>N</b><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button></div>
+<div id="player">
+<div class="bar"><span class="key" title="Base animation speed is 10 m/s, with no modelled travel time">Preview · 10 m/s</span><span id="travel"></span></div>
+<div class="transport"><button id="play">▶ Play</button><input aria-label="Preview distance along route" id="progress" type="range" min="0" max="10000" step="1" value="0"><select id="speed" aria-label="Preview speed"><option value="1">1×</option><option value="5">5×</option><option selected value="20">20×</option><option value="50">50×</option></select></div>
+</div>
+<span id="scale"></span><div id="credit"><a href="https://www.openstreetmap.org/copyright" title="Map, places and lane network derived from OpenStreetMap">© OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a></div>
+</section>
+</main>
+<script>
+'use strict'
+const $=id=>document.getElementById(id),assets={"map":"map.webp","graph":{"url":"navigation.bin.gz","size":10227553,"sha256":"18c8f28b59120e0e006f0564b3f02aeeb642fbe3a6e67421a42594c82ea59a8c"},"places":{"url":"places.json.gz","size":283880,"sha256":"548b25df732f8556868894526c451dc885c3426fbe67c5e1d4c62777e1d5b86a"}},canvas=$('view'),ctx=canvas.getContext('2d'),photo=new Image()
+let list=null,graph,xs,zs,start,successors,next,junction,laneLength,costs,back
+photo.src=assets.map
+const west=-5823.94,north=3331.71
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
+const distance=d=>d>=1000?(d/1000).toFixed(2)+' km':Math.round(d)+' m'
+// Preserve the full directed transition table, including intersection connectors.
+function readGraph(buffer){
+ const v=new DataView(buffer),n=v.getUint32(4,true)
+ if(v.getUint32(0)!==0x4b545232||n>v.byteLength/5)throw Error('Invalid lane graph')
+ const start=new Uint32Array(n+1),successors=new Uint32Array(n+1),junction=new Uint8Array(n),length=new Float64Array(n)
+ let ptr=8
+ for(let i=0;i<n;i++){
+  junction[i]=v.getUint8(ptr)
+  const points=v.getUint16(ptr+1,true),edges=v.getUint16(ptr+3,true)
+  start[i+1]=start[i]+points;successors[i+1]=successors[i]+edges
+  ptr+=5+points*8+edges*4
+ }
+ if(ptr!==v.byteLength)throw Error('Lane file length')
+ const xs=new Float32Array(start[n]),zs=new Float32Array(start[n]),next=new Uint32Array(successors[n])
+ ptr=8
+ for(let i=0;i<n;i++){
+  ptr+=5
+  for(let j=start[i];j<start[i+1];j++){
+   xs[j]=v.getFloat32(ptr,true);zs[j]=v.getFloat32(ptr+4,true);ptr+=8
+   if(j>start[i])length[i]+=Math.hypot(xs[j]-xs[j-1],zs[j]-zs[j-1])
+  }
+  for(let j=successors[i];j<successors[i+1];j++){next[j]=v.getUint32(ptr,true);ptr+=4}
+ }
+ return {n,xs,zs,start,successors,next,junction,length}
+}
+function nearest(p){
+ let best=Infinity,stop
+ for(let i=0;i<graph.n;i++)if(!junction[i]){
+  for(let j=start[i]+1;j<start[i+1];j++){
+   const dx=xs[j]-xs[j-1],dz=zs[j]-zs[j-1]
+   const t=clamp(((p.x-xs[j-1])*dx+(p.z-zs[j-1])*dz)/Math.max(1e-12,dx*dx+dz*dz),0,1)
+   const x=xs[j-1]+dx*t,z=zs[j-1]+dz*t,r=(x-p.x)**2+(z-p.z)**2
+   if(r<best){best=r;stop={id:i,j,t,x,z}}
+  }
+ }
+ return stop
+}
+// A* uses the straight-line residual as a lower bound. An entry is expanded
+// only when its queued distance still equals the best distance to that lane.
+function findLanes(a,b){
+ costs.fill(Infinity)
+ const heap=[]
+ function push(id,cost,prior){
+  if(cost>=costs[id])return
+  costs[id]=cost;back[id]=prior
+  const entry={id,cost,f:cost+Math.hypot(xs[start[id]]-b.x,zs[start[id]]-b.z)}
+  let k=heap.length
+  while(k){const j=(k-1)>>1;if(heap[j].f<=entry.f)break;heap[k]=heap[j];k=j}
+  heap[k]=entry
+ }
+ function pop(){
+  const root=heap[0],tail=heap.pop()
+  if(heap.length){
+   let k=0
+   while(2*k+1<heap.length){
+    let j=2*k+1
+    if(j+1<heap.length&&heap[j+1].f<heap[j].f)j++
+    if(heap[j].f>=tail.f)break
+    heap[k]=heap[j];k=j
+   }
+   heap[k]=tail
+  }
+  return root
+ }
+ for(let j=successors[a.id];j<successors[a.id+1];j++)push(next[j],0,-1)
+ while(heap.length){
+  const {id,cost}=pop()
+  if(cost!==costs[id])continue
+  if(id===b.id){
+   const path=[]
+   for(let i=id;i!==-1;i=back[i])path.push(i)
+   return path.reverse()
+  }
+  for(let j=successors[id];j<successors[id+1];j++)push(next[j],cost+laneLength[id],id)
+ }
+ throw Error('No connection inside the model')
+}
+function plan(A,B){
+ const a=nearest(A),b=nearest(B),points=[],metres=[]
+ let total=0,lanes=[]
+ function add(p){
+  const d=points.length?dist(points.at(-1),p):0
+  if(points.length&&d<.000001)return
+  total+=d;points.push(p);metres.push(total)
+ }
+ function section(i,end){for(;i<end;i++)add({x:xs[i],z:zs[i]})}
+ add(a)
+ if(a.id===b.id&&(a.j<b.j||a.j===b.j&&a.t<=b.t))section(a.j,b.j)
+ else{
+  lanes=findLanes(a,b)
+  section(a.j,start[a.id+1])
+  for(let i=0;i<lanes.length-1;i++)section(start[lanes[i]],start[lanes[i]+1])
+  section(start[b.id],b.j)
+ }
+ add(b)
+ return {a,b,points,metres,total,lanes}
+}
+let pins,pick=1,trip,travel=0,playing=false,previous=0,raf=0
+const inputs=[$('from'),$('to')],native=[$('fromNe'),$('toNe')],results=$('results')
+function refresh(){
+ stop();closeSearch();travel=0
+ pins.forEach((p,i)=>{inputs[i].value=p.name;native[i].textContent=p.ne||p.category})
+ trip=plan(...pins)
+ $('length').textContent=distance(trip.total);$('links').textContent=trip.lanes.length.toLocaleString('en-US')
+ $('gaps').textContent='A '+distance(dist(pins[0],trip.a))+'  ·  B '+distance(dist(pins[1],trip.b))
+ $('progress').disabled=$('play').disabled=trip.total<.001
+ frame(false)
+}
+let current=-1,choices=[],selected=0
+function closeSearch(){
+ if(current>=0){
+  inputs[current].value=pins[current].name
+  inputs[current].setAttribute('aria-expanded','false')
+  inputs[current].removeAttribute('aria-activedescendant')
+ }
+ results.hidden=true;current=-1
+}
+function selectPlace(p){
+ const idx=current
+ closeSearch();inputs[idx].blur();pins[idx]=p
+ refresh()
+}
+function highlight(){
+ Array.from(results.children).forEach((row,i)=>row.setAttribute('aria-selected',i===selected))
+ const option=results.children[selected]
+ if(option){option.scrollIntoView({block:'nearest'});inputs[current].setAttribute('aria-activedescendant',option.id)}
+}
+function showSearch(term=''){
+ const q=term.toLowerCase().trim()
+ choices=list.filter(p=>[p.name,p.ne,p.aliases,p.category].some(s=>s&&s.toLowerCase().includes(q)))
+ if(q)choices.sort((a,b)=>Number(b.name.toLowerCase().startsWith(q))-Number(a.name.toLowerCase().startsWith(q)))
+ choices=choices.slice(0,75)
+ selected=0;results.replaceChildren()
+ choices.forEach((place,j)=>{
+  const item=document.createElement('li'),note=document.createElement('small')
+  item.id='suggestion'+j;item.setAttribute('role','option')
+  note.textContent=[place.ne,place.category].filter(Boolean).join('  ·  ')
+  item.append(place.name,note);item.onpointerdown=e=>e.preventDefault()
+  item.onclick=()=>selectPlace(place);results.append(item)
+ })
+ if(!choices.length){const row=document.createElement('li');row.textContent='No match. Try Patan or ठमेल.';results.append(row)}
+ results.hidden=false;inputs[current].setAttribute('aria-expanded','true')
+ if(choices.length)highlight()
+}
+inputs.forEach((input,i)=>{
+ input.onfocus=()=>{closeSearch();current=i;input.select();showSearch()}
+ input.oninput=()=>{current=i;showSearch(input.value)}
+ input.onkeydown=e=>{
+  if(e.isComposing)return
+  if(e.key==='Escape'){closeSearch();input.blur();return}
+  if(e.key==='Tab'){closeSearch();return}
+  if(e.key==='Enter'&&choices[selected]){e.preventDefault();selectPlace(choices[selected]);return}
+  if(['ArrowUp','ArrowDown'].includes(e.key)&&choices.length){
+   e.preventDefault();selected=(selected+(e.key==='ArrowDown'?1:-1)+choices.length)%choices.length;highlight()
+  }
+ }
+})
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#inputs'))closeSearch()})
+$('swap').onclick=()=>{pins.reverse();refresh()}
+document.querySelectorAll('[data-endpoints]').forEach(btn=>btn.onclick=()=>{
+ pins=btn.dataset.endpoints.split(',').map(i=>list[+i]);refresh()
+})
+let W,H,cx,cz,z,city=false,labels=[],level=1
+const middle=()=>H/2-29
+function project(p){return [W/2+(p.x-cx)*z,middle()+(cz-p.z)*z]}
+function unproject(x,y){return {x:cx+(x-W/2)/z,z:cz+(middle()-y)/z}}
+function frame(all){
+ city=all
+ const box=all?[{x:west,z:north},{x:west+12000,z:north-10080}]:[...pins,...trip.points]
+ let left=Infinity,right=-Infinity,top=-Infinity,bottom=Infinity
+ for(const p of box){left=Math.min(left,p.x);right=Math.max(right,p.x);top=Math.max(top,p.z);bottom=Math.min(bottom,p.z)}
+ cx=(left+right)/2;cz=(top+bottom)/2
+ z=Math.min((W-(all?25:115))/Math.max(600,right-left),(H-(all?225:280))/Math.max(650,top-bottom),1)
+ draw()
+}
+function zoomBy(k,x=W/2,y=middle()){
+ const before=unproject(x,y)
+ z=clamp(z*k,Math.min(W/12800,(H-185)/11000),1.8)
+ const after=unproject(x,y)
+ cx+=before.x-after.x;cz+=before.z-after.z
+ draw()
+}
+function pointAt(d){
+ if(d<=0)return trip.a
+ if(d>=trip.total)return trip.b
+ let lo=0,hi=trip.points.length-1
+ while(hi>lo+1){const mid=(lo+hi)>>1;if(trip.metres[mid]<=d)lo=mid;else hi=mid}
+ const a=trip.points[lo],b=trip.points[hi],q=(d-trip.metres[lo])/(trip.metres[hi]-trip.metres[lo])
+ return {x:a.x+(b.x-a.x)*q,z:a.z+(b.z-a.z)*q}
+}
+function dot(x,y,r,colour){
+ ctx.fillStyle=colour;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()
+}
+function stroke(points,colour,width){
+ ctx.lineWidth=width;ctx.strokeStyle=colour;ctx.beginPath()
+ for(const p of points)ctx.lineTo(...project(p))
+ ctx.stroke()
+}
+function draw(){
+ if(!trip||!W)return
+ cx=clamp(cx,west,west+12000);cz=clamp(cz,north-10080,north)
+ ctx.fillStyle='#0b1b22';ctx.fillRect(0,0,W,H)
+ if(12000*z>=W){
+  const lo=west+W/(2*z),hi=west+12000-W/(2*z)
+  const bounded=clamp(cx,lo,hi)
+  if(Math.abs(bounded-cx)*z<Math.min(95,W*.14))cx=bounded
+ }
+ const [l,t]=project({x:west,z:north})
+ if(photo.naturalWidth)ctx.drawImage(photo,l,t,12000*z,10080*z)
+ ctx.fillStyle='#06192322';ctx.fillRect(0,0,W,H)
+ const scale=[5,10,20,50,100,200,500,1000,2000,5000].filter(v=>v*z<95).at(-1)||5
+ $('scale').textContent=distance(scale);$('scale').style.width=scale*z+'px'
+ ctx.lineJoin=ctx.lineCap='round'
+ stroke(trip.points,'#061720',9);stroke(trip.points,'#63ebc6',4)
+ ctx.setLineDash([4,4]);stroke([pins[0],trip.a],'#fdd893',2);stroke([pins[1],trip.b],'#fdd893',2);ctx.setLineDash([])
+ const moving=pointAt(travel)
+ if(travel>0)stroke([...trip.points.slice(0,trip.metres.findIndex(d=>d>=travel)+1).filter((_,i)=>trip.metres[i]<=travel),moving],'#ffb865',4)
+ const reserved=[]
+ labels=[]
+ const mobile=W<590
+ ctx.textBaseline='middle'
+ for(let i=0;i<2;i++){
+  const [x,y]=project(pins[i])
+  reserved.push([x-20,y-20,x+20,y+20])
+ }
+ for(let i=0;i<2;i++){
+  const [x,y]=project(pins[i]),c=i?'#ffc376':'#83edcd'
+  dot(x,y,17,'#081821');dot(x,y,13,c)
+  ctx.font='bold 13px Segoe UI, sans-serif';ctx.fillStyle='#081821';ctx.textAlign='center'
+  ctx.fillText(i?'B':'A',x,y+.6)
+  if(x<0||x>W||y<0||y>H)continue
+  ctx.font='600 14px Segoe UI, sans-serif'
+  const name=pins[i].name.length>25?pins[i].name.slice(0,23)+'…':pins[i].name
+  const width=ctx.measureText(name).width+20,height=30
+  const beside=y>H-203||y<150
+  const left=clamp(beside?(x>W/2?x-22-width:x+22):x-width/2,6,W-width-6),top=beside?y-15:i?y-54:y+22
+  ctx.fillStyle='#07171ef5';ctx.beginPath();ctx.roundRect(left,top,width,height,6);ctx.fill()
+  ctx.fillStyle=c;ctx.fillText(name,left+width/2,top+height/2)
+  reserved.push([left-6,top-5,left+width+6,top+height+5])
+ }
+ ctx.font=(mobile?'11':'12')+'px Segoe UI, sans-serif';ctx.textAlign='left'
+ for(const p of list){
+  if(p.category==='Street')continue
+  const [x,y]=project(p)
+  if(pins.includes(p)||x<5||y<72||x>W-5||y>H-140)continue
+  if(reserved.some(a=>x>a[0]&&x<a[2]&&y>a[1]&&y<a[3]))continue
+  dot(x,y,3.8,'#081821');dot(x,y,2.6,'#e9e9d8')
+  let right=x+ctx.measureText(p.name).width+11,box=[x-6,y-13,right,y+13]
+  if(right>W-16||reserved.some(a=>box[2]>a[0]&&box[0]<a[2]&&box[1]<a[3]&&box[3]>a[1]))right=x+6
+  else{
+   ctx.strokeStyle='#07161cee';ctx.lineWidth=3.8;ctx.strokeText(p.name,x+7,y)
+   ctx.fillStyle='#e6eae6';ctx.fillText(p.name,x+7,y);reserved.push(box)
+  }
+  labels.push({p,x,y,right})
+ }
+ if(travel>0&&travel<trip.total){
+  const [x,y]=project(moving);dot(x,y,16,'#ffbf6844');dot(x,y,9,'#0a1c24');dot(x,y,6,'#ffbb66');dot(x,y,3,'#fff7e5')
+ }
+ $('progress').value=trip.total?Math.round(10000*travel/trip.total):0
+ $('travel').textContent=trip.total<.001?'Same lane point':distance(travel)+' of '+distance(trip.total)
+}
+function stop(){
+ cancelAnimationFrame(raf);playing=false;$('play').textContent='▶ Play'
+}
+function animate(now){
+ if(!playing)return
+ travel=Math.min(trip.total,travel+Math.min(.2,(now-previous)/1000)*10*Number($('speed').value))
+ previous=now
+ draw()
+ if(travel>=trip.total)stop();else raf=requestAnimationFrame(animate)
+}
+$('play').onclick=()=>{
+ if(playing)return stop()
+ if(travel>=trip.total)travel=0
+ playing=true;previous=performance.now();$('play').textContent='Ⅱ Pause';raf=requestAnimationFrame(animate)
+}
+$('progress').oninput=e=>{travel=e.target.value*trip.total/10000;draw()}
+for(const [id,k] of [['plus',1.45],['minus',1/1.45]])$(id).onclick=()=>zoomBy(k)
+$('fit').onclick=()=>frame(false);$('valley').onclick=()=>frame(true)
+let timer
+function setPick(i,tell){
+ pick=i
+ $('putA').setAttribute('aria-pressed',i===0);$('putB').setAttribute('aria-pressed',i===1)
+ clearTimeout(timer);$('hint').hidden=!tell
+ if(tell){
+  $('hint').textContent='Tap the map to place '+(i?'B':'A')
+  timer=setTimeout(()=>{$('hint').hidden=true},2400)
+ }
+}
+$('putA').onclick=()=>setPick(0,true);$('putB').onclick=()=>setPick(1,true)
+const pointers=new Map()
+let drag=false,anchor
+function local(e){const b=canvas.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top]}
+canvas.onpointerdown=e=>{
+ if(e.button!==0)return
+ canvas.setPointerCapture(e.pointerId)
+ const p=local(e);pointers.set(e.pointerId,p)
+ if(pointers.size===1){drag=false;anchor=p}
+ else drag=true
+}
+canvas.onpointermove=e=>{
+ const [x,y]=local(e)
+ if(!pointers.has(e.pointerId)){
+  canvas.style.cursor=labels.some(l=>Math.abs(y-l.y)<10&&x>l.x-10&&x<l.right)?'pointer':'grab';return
+ }
+ const prior=pointers.get(e.pointerId)
+ if(Math.hypot(x-anchor[0],y-anchor[1])>5)drag=true
+ if(!drag)return
+ if(pointers.size===2){
+  const other=[...pointers].find(p=>p[0]!==e.pointerId)[1]
+  zoomBy(Math.hypot(x-other[0],y-other[1])/Math.max(1,Math.hypot(prior[0]-other[0],prior[1]-other[1])),(x+other[0])/2,(y+other[1])/2)
+ }else{
+  cx-=(x-prior[0])/z;cz+=(y-prior[1])/z;draw()
+ }
+ pointers.set(e.pointerId,[x,y])
+}
+canvas.onpointerup=e=>{
+ if(!pointers.delete(e.pointerId)||drag)return
+ const [x,y]=local(e),p=unproject(x,y)
+ if(p.x<west||p.x>west+12000||p.z>north||p.z<north-10080)return
+ const hit=labels.find(l=>Math.abs(y-l.y)<10&&x>l.x-10&&x<l.right)
+ pins[pick]=hit?hit.p:{...p,name:'Map pin',category:Math.round(p.x+334488.94)+' E · '+Math.round(p.z+3066643.29)+' N'}
+ setPick(1-pick,false);refresh()
+}
+canvas.onlostpointercapture=canvas.onpointercancel=e=>pointers.delete(e.pointerId)
+canvas.addEventListener('wheel',e=>{e.preventDefault();zoomBy(Math.exp(-clamp(e.deltaY,-200,200)/430),...local(e))},{passive:false})
+canvas.onkeydown=e=>{
+ if(e.key==='+'||e.key==='=')zoomBy(1.3)
+ else if(e.key==='-')zoomBy(1/1.3)
+ else if(e.key==='0')frame(false)
+ else{
+  const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key]
+  if(!delta)return
+  cx+=delta[0]*72/z;cz+=delta[1]*72/z;draw()
+ }
+ e.preventDefault()
+}
+function resize(){
+ W=canvas.clientWidth;H=canvas.clientHeight;level=Math.min(2,devicePixelRatio||1)
+ canvas.width=Math.round(W*level);canvas.height=Math.round(H*level)
+ ctx.setTransform(level,0,0,level,0,0);if(trip)frame(city)
+}
+async function unpack(asset){
+ const response=await fetch(asset.url,{cache:'no-cache'})
+ if(!response.ok)throw Error(asset.url+' HTTP '+response.status)
+ // Hosts that set Content-Encoding: gzip have already asked the browser to decode.
+ const stream=response.headers.get('Content-Encoding')==='gzip'?response.body:
+   response.body.pipeThrough(new DecompressionStream('gzip'))
+ const buffer=await new Response(stream).arrayBuffer()
+ if(buffer.byteLength!==asset.size)throw Error('Truncated '+asset.url)
+ if(crypto.subtle){
+  const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',buffer))
+  if(Array.from(hash,x=>x.toString(16).padStart(2,'0')).join('')!==asset.sha256)
+   throw Error('Mismatched '+asset.url)
+ }
+ return buffer
+}
+async function load(){
+ let buffer
+ if(assets.inline){
+  const data=atob(assets.inline),bytes=new Uint8Array(data.length)
+  for(let i=0;i<bytes.length;i++)bytes[i]=data.charCodeAt(i)
+  buffer=bytes.buffer
+  await photo.decode()
+ }else{
+  const [lanes,places]=await Promise.all([unpack(assets.graph),unpack(assets.places),photo.decode()])
+  buffer=lanes
+  list=JSON.parse(new TextDecoder().decode(places))
+ }
+ graph=readGraph(buffer)
+ ;({xs,zs,start,successors,next,junction,length:laneLength}=graph)
+ costs=new Float64Array(graph.n);back=new Int32Array(graph.n)
+ pins=[list[3],list[0]]
+ resize();refresh()
+ new ResizeObserver(resize).observe(canvas)
+ document.querySelector('main').inert=false
+ $('loading').hidden=true
+}
+load().catch(error=>{
+ console.error(error)
+ $('message').textContent=assets.inline?'The map could not open. Check the local guide files and try again.':
+  !window.DecompressionStream?'Use a recent browser that supports gzip streams to open this map.':
+  'The city map or lane data could not load. Check your connection and try again.'
+ document.querySelector('#loading progress').hidden=true
+ $('return').href=document.querySelector('nav a').href
+ $('retry').hidden=$('return').hidden=false
+ $('retry').onclick=()=>location.reload()
+})
+</script>
+</body>
+</html>
