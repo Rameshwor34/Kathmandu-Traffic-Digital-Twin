@@ -51,6 +51,12 @@ FILES = [
     *("research/results/robustness/margin/" + name for name in (
         "README.md", "plan.md", "NOTICE.md", "count_errors.csv", "development.csv", "choice.json",
         "confirmation.csv", "summary.json", "margin.png")),
+    "scripts/analyse_open.py", "scripts/plot_open.py",
+    "research/results/robustness/r2/draws_medium.csv", "research/results/robustness/r2/draws_high.csv",
+    *("research/results/robustness/open/" + name for name in (
+        "README.md", "plan.md", "development.csv", "choice.json", "evaluation.csv", "mix.csv", "officer.csv",
+        "second_tune.csv", "second_choice.json", "second_confirm.csv", "second_lower.csv", "sharing.csv",
+        "second_pressure_check.json", "summary.json", "open.png")),
     "scripts/analyse_prospective.py",
     "scripts/referee_bounds.py",
     "scripts/review_disclosure.py",

@@ -26,7 +26,7 @@ Only the first row is a test. The others are descriptions. The means are pulled 
 * **Real counts seldom reach the cliff.** In 12 European cities, a weekday count compared with the same hour on a later weekday was off by 5% for the whole city and 13.5% for a single detector (median city standard deviations of the log ratio). Two cities, Augsburg and Madrid, had shared errors of 44% and 29%, so large errors do happen.
 * **The likely harm is in the split, which padding cannot repair.** The simulated curve says that the shared 5% alone costs nothing measurable (105.01 against 105.48 s). The counted plans still lost 5.58 s to the true flows. What is left is the error of each movement, which changes the green shares. No arm isolates that part, so this is the best explanation and not a tested one.
 
-For a planner this suggests counting turning movements on more days before adding a safety margin. It has not been checked outside this model.
+**Correction, 2 January 2027.** The [next study](../open/) isolated the error between movements on 144 new draws and found no clear cost (+1.15 s, −2.57 to 4.46). Counting more days did not clearly help either. The explanation above and the advice that followed from it are withdrawn.
 
 ## Limits
 

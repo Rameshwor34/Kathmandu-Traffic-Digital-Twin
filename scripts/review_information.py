@@ -9,6 +9,7 @@ from statistics import fmean
 import analyse_follow as follow
 import analyse_information as a
 import analyse_margin
+import analyse_open
 import partial_repair
 import review_signed_volume
 import review_timing
@@ -442,6 +443,20 @@ def ledger():
                                          "median_s", "open_trip_range_300s")}
                       for t in margin["tests"]],
         }, date="2027-01-01")
+    faults = json.loads((OUT.parent / "open/summary.json").read_text(encoding="utf8"))
+    if faults != json.loads(json.dumps(analyse_open.analyse())):
+        raise ValueError("open-question summary mismatch")
+    tests = faults["evaluation"]
+    add("Detector outages, retuning, motorcycle share, police takeover and a second corridor",
+        "../open/summary.json", "simulated", {
+            "means_s": tests["means_s"],
+            "tests": {q: {k: [t["mean_s"], *t["interval_s"], t["p_holm"]] for k, t in tests[q]["primary"].items()}
+                      for q in "ADEFI"},
+            "one_day_count": [tests["A"]["days"]["webster_days1 - webster_truth"][k] for k in ("mean_s", "interval_s")],
+            "share_gap_s": {k: v["mean_s"] for k, v in faults["H"]["actuated_minus_max_pressure"].items()},
+            "takeover_s": {k: {f: z["extra_delay"]["mean_s"] for f, z in v.items()} for k, v in faults["J"]["by_length"].items()},
+            "second_corridor_s": {"planned": faults["L"]["means_s"], "lower_demand": faults["L_lower_demand"]["means_s"]},
+        }, date="2027-01-02")
     return claims
 
 

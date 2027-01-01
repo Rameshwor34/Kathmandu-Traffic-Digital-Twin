@@ -36,6 +36,8 @@ Search 78 places and 1,948 street names, then swap the endpoints to see how dire
 
 [Reconstructing the green times](research/results/robustness/information/timing.md) showed when volume errors changed the programmed action. A separate decision test found no benefit from knowing the imposed miss rate if the possible values were 0, 10 and 20%. A wider range changed the result.
 
+**[What happens when traffic cameras fail?](research/results/robustness/open/)** In simulation, cameras that go dark for minutes do far more harm than cameras that miss the same share of vehicles at random. The same study covers motorcycle share, police takeovers and a second corridor.
+
 **[Should a signal plan assume extra traffic?](research/results/robustness/margin/)** Padding a one-day count by 30% changed simulated delay by −0.69 s (95% interval −2.92 to 1.60), which is no measurable gain. [Every finding and open question](research/findings.md).
 
 [Partial detector repair](research/results/robustness/information/partial.md) reduced missed detections by ten percentage points in a separate analysis of the existing simulations. Repair led in 40 of 60 held-out comparisons, timing in 19 and one tied. Unfinished trips can change these rankings.

@@ -1,6 +1,6 @@
 # What KTDT has found, and what it can still find
 
-1 January 2027. Every controller result here comes from simulation with synthetic demand on an uncalibrated four-junction map. None of them describes measured Kathmandu delay. Delay is seconds per scheduled vehicle. "Actuated" gives green while vehicles keep arriving. "Max-pressure" gives green to the heaviest queue difference.
+2 January 2027. Every controller result here comes from simulation with synthetic demand on an uncalibrated four-junction map. None of them describes measured Kathmandu delay. Delay is seconds per scheduled vehicle. "Actuated" gives green while vehicles keep arriving. "Max-pressure" gives green to the heaviest queue difference.
 
 ## Established
 
@@ -37,13 +37,33 @@
 | 17 | Knowing the miss rate is worth 11 to 17 s if it could be anywhere from 0 to 50%, and nothing if it is known to be below 20%. | [timing](results/robustness/information/timing.md) |
 | 18 | Planning for 30% too little traffic costs 14.92 s more than planning for 30% too much. | [signed errors](results/robustness/information/signed.md) |
 | 19 | On 15 UTD19 cities the last quarter hour predicts the next one better on average than a time-of-day profile. | [UTD19](results/robustness/information/utd19.md) |
-| 20 | **New, 1 January 2027.** Delay climbs steeply when a plan assumes too little traffic and is nearly flat when it assumes too much. This explains finding 18. | [margin](results/robustness/margin/) |
-| 21 | **New.** In 12 European cities a one-day weekday count was off by 5% for the whole city and 13.5% for a single detector (median city spread), far below the 30% errors used earlier. | [margin](results/robustness/margin/) |
-| 22 | **New.** Plans timed from such a count were 5.58 s worse than plans from the true flows. The likely cause is error between movements, which was not isolated. | [margin](results/robustness/margin/) |
+| 20 | Delay climbs steeply when a plan assumes too little traffic and is nearly flat when it assumes too much. This explains finding 18. | [margin](results/robustness/margin/) |
+| 21 | In 12 European cities a one-day weekday count was off by 5% for the whole city and 13.5% for a single detector (median city spread), far below the 30% errors used earlier. | [margin](results/robustness/margin/) |
+| 22 | Plans timed from such a count were 5.58 s worse than plans from the true flows. Finding 23 did not repeat this. | [margin](results/robustness/margin/) |
+
+### Added on 2 January 2027 ([all answers](results/robustness/open/), 8,802 runs)
+
+| # | Finding |
+|---|---|
+| 23 | One weekday of counting was enough at the error sizes measured abroad. One-day plans were 1.43 s worse than plans from the true flows (−2.25 to 4.91), and more days gave no clear gain. |
+| 24 | **Cameras that go dark for five-minute blocks do far more harm than random misses.** At 20% they add 24 s (actuated) and 37 s (max-pressure). At 40% they add 57 and 126 s. |
+| 25 | With 40% of vehicles missed, retuning gains 31 s for actuated and 7 s for max-pressure. At 20% it gains nothing. |
+| 26 | Missing only motorcycles does less overall harm than random misses under actuated control (by 7.4 s), but the motorcycles bear more of it. |
+| 27 | **The leader changes near 66% motorcycles.** JICA's surveyed median for Kathmandu is 69%, so the two best controllers may be nearly tied there. |
+| 28 | Weighting delay by people per vehicle, including 2011 Kathmandu survey values, keeps actuated in front overall. |
+| 29 | A police takeover of 5, 10 or 20 minutes adds about 10 to 13, 30 and 68 to 77 s of delay. Recovery after 20 minutes in heavy traffic takes a median of 13 to 16 minutes. |
+| 30 | **Rankings do not carry over to a second Kathmandu corridor.** Fixed Webster plans led there and max-pressure jammed. Part of this may be a map fault. |
+| 31 | A second max-pressure program gives identical pressures for identical counts (7,427 of 7,427 decisions). |
+| 32 | A betting rule keeps false alarms at 3.9% when results are checked after every draw. Repeating a t-test gives 47%. |
 
 ### Tests that did not work, kept on record
 
-- **New.** Padding a one-day count by 30% changed delay by −0.69 s (95% interval −2.92 to 1.60). The preregistered gain of 2 s was not met.
+- Setting the longest green from a forecast changed delay by +0.29 s. No gain.
+- Choosing a controller by gridlock risk made the same choices as the mean.
+- A third attempt at lane sharing no longer locks up, but vehicles still touch in 22 of 270 runs.
+- The planned 2 s equivalence of the two max-pressure programs was not shown (−1.8 s, −5.5 to 1.5).
+
+- Padding a one-day count by 30% changed delay by −0.69 s (95% interval −2.92 to 1.60). The preregistered gain of 2 s was not met.
 - A learned controller (DQN) did no better than a simple fixed-margin rule.
 - Closing an upstream gate on a five-minute forecast saved 3.61 s in the first sample and −0.22 s on new pairs. Stopped.
 - Motorcycle-only detector misses gave −1.25 s with an interval of −19.8 to 19.5 s. Too noisy to conclude anything.
@@ -52,24 +72,16 @@
 
 ## Still to find
 
-Question A of the first version of this list (how much extra traffic to assume) is answered by the margin study above. "Ready" needs only computing time.
+Every question on the earlier list that computing can answer now has an answer. What is left:
 
-| # | Question | Why it matters | Needs |
-|---|---|---|---|
-| A | How many days of turning counts are enough? Does error between movements cause the 5.58 s loss? | Follows from findings 21 and 22. Tells a city what to survey. | **Ready. Best next run** |
-| B | Does the best controller change once the demand matches real turning counts? | The main gap in the paper. Without it there is no claim about Kathmandu. | 3-hour count, then calibration |
-| C | Which demand features make one draw gridlock? Can the probability of gridlock choose the controller better than the mean? | Finding 7 rests on one draw. In the existing R2 runs at high uncertainty, the worst 10% of runs already hold 49% of actuated control's total delay and 51% of max-pressure's (read off the tables today, not a planned test). | Ready |
-| D | Do findings 10 and 15 survive if each controller is retuned for the detectors it really has? | Current settings assume perfect detection. A reviewer will ask. | Ready |
-| E | Do clustered detector failures, false calls and delays behave like independent misses? | Real cameras fail in bursts and by lane. | Ready |
-| F | Are motorcycles missed more often, and does that bias service? | Finding from the pilot is too noisy. | More runs, later labelled video |
-| G | Does weighting by people instead of vehicles change the choice? | Motorcycles carry fewer people than buses. | Occupancy survey |
-| H | At what motorcycle share does the leader change? | Two points exist (45% and 69%). A curve is needed. | Ready |
-| I | Can a short forecast set the longest green of an actuated signal? | Combines the two best ideas so far. | Ready |
-| J | How long does the corridor take to recover after a police officer takes over, by duration and demand? | Common in Kathmandu and little studied. | Ready, then observation |
-| K | Can a stopping rule carry a statistical guarantee on new demand? | Would turn finding 6 into a method. | Theory, then runs |
-| L | Do the rankings hold on a second Kathmandu corridor and more foreign networks? | One corridor is weak evidence. | Your approval |
-| M | Does an independent max-pressure implementation agree (R5)? | Guards against a coding error. | Your approval |
-| N | Can lane sharing by motorcycles be simulated without lock-up? | Needed for realistic discharge (finding 13). | Method work |
-| O | Does text seen by a language-model traffic controller let an attacker change the signal? | Joins KTDT and the agent-security project. Simulation only. | Separate paper |
-
-B decides how strong the paper can become. After A, the best computing jobs are C, D and E.
+| | Question | Needs |
+|---|---|---|
+| **B** | Does the best controller change once demand matches real turning counts? **This decides how strong the paper can be.** | A 3-hour count at Narayanhiti, then calibration |
+| **B2** | What is the motorcycle share on this corridor today? Finding 27 makes this the most useful single number to measure. | The same count, split by class |
+| **F2** | How often do real cameras miss motorcycles, and for how long do they go dark? | Labelled local video |
+| **G2** | How many people are in each vehicle today? | Roadside survey (last one 2011) |
+| **J2** | What do officers actually do, and for how long? | Observation |
+| **L2** | Is the Putalisadak map right? | Site visit |
+| **P** | Does falling back to a fixed plan when a camera goes dark remove the loss in finding 24? | Computing. **Best next run** |
+| **Q** | Does max-pressure still fail at Putalisadak if it checks for a blocked exit or limits the longest red? | Computing |
+| **O** | Can text attack a language-model traffic controller? | A language model and a separate paper |

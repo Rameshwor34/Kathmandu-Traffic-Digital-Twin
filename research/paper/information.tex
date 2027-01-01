@@ -294,7 +294,24 @@ In 12 European cities in UTD19, we compared a detector's weekday hour with the s
 \sub{The test}
 Plans timed from a count with both error parts had a mean delay of 117.78 s. Multiplying that count by 1.3 gave 117.09 s. The difference was $-0.69$ s with a 95\% interval from $-2.92$ to 1.60 s and a sign-flip $p$ of 0.58. The required gain of 2 s was not met. Charging each open trip up to 300 s leaves the sign open. % I22
 
-The counted plan trailed the plan from true flows by 5.58 s (1.81 to 9.43), while the curve attributes no cost to the shared error alone (105.01 against 105.48 s). This points to errors in individual movements, which change the green shares and which a common factor cannot repair. No arm isolates that part. Actuation with perfect detection stayed 38.08 s ahead of the padded plan on average and 11.21 s ahead at the median draw. % I22
+The counted plan trailed the plan from true flows by 5.58 s (1.81 to 9.43), while the curve attributes no cost to the shared error alone (105.01 against 105.48 s). We first read this as the cost of errors in individual movements. Section 10 isolates that part and does not support it. Actuation with perfect detection stayed 38.08 s ahead of the padded plan on average and 11.21 s ahead at the median draw. % I22
 
 \note{These are descriptions of one uncalibrated corridor, one timing formula and lognormal errors. The chosen factor depends on the assumed saturation flow of 1,200 vehicles per hour and lane. The \href{https://github.com/Rameshwor34/Kathmandu-Traffic-Digital-Twin/blob/main/research/results/robustness/margin/README.md}{full report} lists every run.}
+\newpage
+\titleline{10 \quad FAULTY CAMERAS AND OTHER TESTS}{What breaks detector-based control?}
+A \href{https://github.com/Rameshwor34/Kathmandu-Traffic-Digital-Twin/blob/main/research/results/robustness/open/plan.md}{plan committed before the runs} covered thirteen questions. We ran 8,802 simulations. Comparisons use 144 new demand draws, and $p$ values are adjusted within each question. % I23
+
+{\centering\includegraphics[width=.72\linewidth]{../results/robustness/open/open.png}\par}
+{\small a: mean delay with faulty detectors. Dashed line: Webster plan from true expected flows. b: 72 schedules per share. c: one signal under a fixed 25 s rotation from minute 15. All with 95\% intervals.}
+
+\sub{Outages are not random misses}
+Hiding each vehicle independently is the usual model of a weak detector. We compared it with roads whose detector is dark for whole five-minute blocks. At a rate of 20\%, outages added 24.17 s for actuation (14.54 to 34.98) and 37.25 s for max-pressure (28.48 to 47.39) beyond random misses. At 40\% they added 56.88 and 126.49 s. Neither controller was told. Retuning for 40\% random misses recovered 31.28 s for actuation and 7.27 s for max-pressure. % I23
+
+\sub{Motorcycles and takeovers}
+Actuation led by 2.63 s at a 45\% motorcycle share and max-pressure by 1.40 s at 75\%. Linear interpolation puts the change near 66\%. The surveyed Kathmandu median is 69\%, where the two are close to tied. A takeover of 20 minutes added 77.09 s under actuation and 68.47 s under max-pressure. % I23
+
+\sub{Null results and a failed transfer}
+One-day counts cost 1.43 s ($-2.25$ to 4.91) against true flows, and more days gave no clear gain. Forecast-based maximum greens changed delay by 0.29 s. On a second corridor the planned demand gridlocked. At lower demand, chosen afterwards, Webster plans led (73.84 s) and max-pressure jammed (647.09 s). The rankings in this supplement therefore belong to one corridor. % I23
+
+\note{Synthetic demand and uncalibrated maps. The \href{https://github.com/Rameshwor34/Kathmandu-Traffic-Digital-Twin/blob/main/research/results/robustness/open/README.md}{full report} gives all answers, both amendments and the limits. A fallback to a fixed plan during an outage was not tested.}
 \end{document}
