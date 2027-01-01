@@ -1,0 +1,16 @@
+# Second Kathmandu corridor, used only to test transfer (open/plan.md, question L).
+# Chosen by rule from the valley network v2, before any run: two or more signals on primary
+# roads, one controller per junction, at least three legs each, no other signal on the way,
+# and no change to the network. It was the only one of the 13 chains tried that met the rule.
+# field_status is "unverified": nobody has confirmed that these signals run.
+id: hattisar_putalisadak
+network: data/derived/valley_sumonet_v2/valley_v2.net.xml
+junctions:            # north to south
+  - id: "31151047"
+    name: Hattisar / Tin Dhara (27.71028, 85.32213)
+    signal_evidence: OSM highway=traffic_signals
+    field_status: unverified
+  - id: "1832460028"
+    name: Putalisadak (27.70104, 85.32214)
+    signal_evidence: OSM highway=traffic_signals
+    field_status: unverified

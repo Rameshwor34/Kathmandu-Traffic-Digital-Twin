@@ -1,0 +1,6 @@
+# Second corridor plus its surroundings. The limits keep every other signal out.
+parent: data/derived/valley_sumonet_v2/valley_v2.net.xml
+parent_manifest: data/derived/valley_sumonet_v2/build_manifest.json
+corridor: configs/experiments/putalisadak_corridor.yaml
+bounds: [7300, 11750, 8100, 13180]
+output: data/derived/putalisadak_subnet/corridor.net.xml
