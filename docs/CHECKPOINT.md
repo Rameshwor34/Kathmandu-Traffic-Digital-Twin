@@ -6,6 +6,15 @@ results, SUMO/Unity status, geographic coverage, measured storage,
 performance, publication state (origin hash), known issues, remaining tasks,
 next milestone. Unit-level history stays in `docs/PROGRESS.md`.
 
+## 1 January 2027 · Native 4K riding and junction clearance
+
+Main advanced from `ca3e6d0` to `78d669ad9bf1934931696105e7c3230793b9334c`. Pages deployed `09202ded7f13b327e22c1ebd7f8f7c8cb4daf623` and all four revised street previews matched the local images. [Details, controls and timing tables](Core120Riding.md#architecture-and-4k-rendering) cover the 120.96 km² viewer. The underlying data sources, MCP integrations, replay files and paper results are unchanged.
+
+- Added short-horizon crossing checks, tiled overhangs, projecting timber bays, shutters, parapets, and camera-specific rendering settings for riding. The 90 synthetic two-car trials all overlapped on their original paths. The response cleared all 90 at the sampled instants. A separate nine-case perpendicular test passed. The examples do not validate real driver behaviour.
+- Unity Check, Tour, Ride4K and Endurance passed. Across the matched 1,800-frame route, native UHD throughput changed from 33.39 to 42.14 fps. The separate 5,400-frame scripted test covered 4.32 km in 121.12 seconds of measured render time at 44.58 fps. The editor working set peaked at 2,354,728,960 bytes and device-wide sampled GPU memory at 3,289 MiB. The longest interval was 87.97 ms.
+- All 66 Core120 Python tests passed. The updated Desktop folder used 348,448,241 bytes. Its 20 checksums and the three Chrome layouts passed. The former stills and guide are in the local `.ktdt_cache/core120/before-crossings` folder. The film remains the earlier edition.
+- Remaining work includes isolating the 39 intervals above 50 ms, measuring hands-on input latency, evaluating merging and multi-vehicle gridlock and surveying façades. No accuracy or superiority claim follows from the controlled tests.
+
 ## 1 January 2027 · Street details, clearance and local traffic response
 
 The [riding update](Core120Riding.md) advanced main from `2b10312` to `83608ad359f8811740b3490d81247771a5ae75f6`. Site commit `0db7f1c475d51f0d30b7156ebb398c65799cf347` refreshes four preview images. The Desktop guide uses 348,317,138 bytes. It retains the original film and launcher. The previous gallery stills and controls are preserved locally in `.ktdt_cache/core120/first-guide`.
