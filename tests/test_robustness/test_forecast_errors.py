@@ -10,15 +10,15 @@ import forecast_errors as fe  # noqa: E402
 
 
 def write(folder, factor):
-    """12 detectors, 10 days, one clock hour. The last two days are scaled by `factor`."""
+    """12 detectors, 10 weekdays and a weekend, one clock hour. The last two weekdays are scaled."""
     lines = ["day,interval,detid,flow,occ,error,city,speed"]
-    for d in range(1, 11):
+    for d in range(2, 14):  # 2 January 2017 was a Monday
         for k in range(12):
             base = 200 + 50 * k
-            scale = factor * (1.1 if k % 2 else 1 / 1.1) if d > 8 else 1
+            scale = factor * (1.1 if k % 2 else 1 / 1.1) if d in (12, 13) else 5 if d in (7, 8) else 1
             for s in range(12):
                 lines.append(f"2017-01-{d:02d},{8 * 3600 + 300 * s},x{k},{base * scale},0,,t,")
-    lines.append(f"2017-01-10,{9 * 3600},x0,500,0,,t,")  # one reading is no full hour
+    lines.append(f"2017-01-13,{9 * 3600},x0,500,0,,t,")  # one reading is no full hour
     (folder / "utd19_u.csv").write_text("\n".join(lines) + "\n")
 
 

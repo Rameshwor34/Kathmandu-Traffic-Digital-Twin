@@ -1,7 +1,8 @@
 """How wrong is a timing volume? Hourly count ratios from UTD19 detectors.
 
-Two ways to obtain a timing volume for one detector and clock hour are scored on the last
-20% of each city's dates:
+Only Monday to Friday is used. A plan timed from a weekday count would not be judged on a
+Sunday. Public holidays stay in. Two ways to obtain a timing volume for one detector and clock
+hour are scored on the last 20% of each city's remaining dates:
   count    the same hour on one earlier date (the latest training date with a full record)
   profile  the mean of that hour over the training dates, at least three of them
 Each ratio is actual divided by timing volume. Its log is split into the part shared by all
@@ -29,7 +30,7 @@ def hourly(con, folder):
             FROM read_csv(?,header=true,all_varchar=true,strict_mode=true,quote='"',escape='"')
             WHERE try_cast("interval" AS int) BETWEEN ? AND ?)
         SELECT city,detid,dt,sec//3600 AS hr,avg(rate) AS volume FROM raw
-        WHERE dt IS NOT NULL
+        WHERE dt IS NOT NULL AND isodow(dt)<=5
         GROUP BY ALL
         HAVING count(*)=12 AND count(DISTINCT sec)=12 AND bool_and(sec%300=0)
         AND bool_and(flag IS NULL AND rate IS NOT NULL AND isfinite(rate) AND rate>=0)""",
