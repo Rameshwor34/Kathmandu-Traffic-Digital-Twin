@@ -1,0 +1,9 @@
+{
+ "runs": 9,
+ "decisions": 7427,
+ "same_stage": 7104,
+ "same_pressure": 4713,
+ "vehicles_first": 234323,
+ "vehicles_second": 244974,
+ "same_formula": 7427
+}
