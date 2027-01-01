@@ -337,12 +337,12 @@ public sealed partial class Core120World : MonoBehaviour
         return Geometry(label,transform,p,uv,new[]{idx},new[]{mat});
     }
 
-    GameObject Geometry(string label,Transform parent,Vector3[] points,Vector2[] uv,int[][] triangles,Material[] materials)
+    GameObject Geometry(string label,Transform parent,Vector3[] points,Vector2[] uv,int[][] triangles,Material[] materials,bool tangents=true)
     {
         var go=Node(label,parent);
         var mesh=new Mesh {name="Core "+label,indexFormat=IndexFormat.UInt32,vertices=points,uv=uv,subMeshCount=triangles.Length};
         for(int i=0;i<triangles.Length;i++) mesh.SetTriangles(triangles[i],i,false);
-        mesh.RecalculateBounds();mesh.RecalculateNormals();mesh.RecalculateTangents();
+        mesh.RecalculateBounds();mesh.RecalculateNormals();if(tangents)mesh.RecalculateTangents();
         mesh.UploadMeshData(true);
         go.AddComponent<MeshFilter>().sharedMesh=mesh;
         go.AddComponent<MeshRenderer>().sharedMaterials=materials;
@@ -351,6 +351,7 @@ public sealed partial class Core120World : MonoBehaviour
 
     void OnDestroy()
     {
+        building?.Dispose();building=null;
         foreach(var f in GetComponentsInChildren<MeshFilter>(true))
             if(f.sharedMesh&&f.sharedMesh.name.StartsWith("Core ")) DestroyImmediate(f.sharedMesh);
         foreach(var o in owned) if(o) DestroyImmediate(o);

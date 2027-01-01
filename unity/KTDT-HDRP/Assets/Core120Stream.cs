@@ -18,20 +18,43 @@ public sealed partial class Core120World
     // Each second has a fixed lookup table, reused across interpolated frames.
     int currentPatch=-1;
     int cx=-100,cz=-100;
-    readonly Queue<int> pendingRoads=new();
-    readonly Queue<(int key,Task<byte[]> data)> pendingBlocks=new();
+    sealed class StreetData
+    {
+        public Vector3[] points;
+        public Vector2[] uv;
+        public int[] triangles;
+    }
+    readonly Queue<(int key,Task<StreetData> data)> pendingRoads=new();
+    sealed class BlockData
+    {
+        public List<Trim> edges=new();
+        public List<(Vector2 a,Vector2 b,float r)> obstacles=new();
+        public Vector3[] mappedPoints,plantPoints;
+        public Vector2[] mappedUV,plantUV;
+        public int[][] mappedTris,plantTris;
+        public List<Vector3> points=new(),normals=new();
+        public List<Vector4> tangents=new();
+        public List<Vector2> uv=new();
+        public List<int>[] tris=new List<int>[20];
+        public void Basis(Vector3 normal,Vector4 tangent,int count)
+        {
+            for(int i=0;i<count;i++){normals.Add(normal);tangents.Add(tangent);}
+        }
+    }
+    readonly Queue<(int key,Task<BlockData> data)> pendingBlocks=new();
     void StreamStep()
     {
-        LoadLaneCell();
-        if(pendingRoads.Count>0)
+        if(pendingLanes.Count>0){LoadLaneCell();return;}
+        if(pendingRoads.Count>0&&pendingRoads.Peek().data.IsCompleted)
         {
-            var id=pendingRoads.Dequeue();
-            streets.Add(id,Street(id));
+            var road=pendingRoads.Dequeue();
+            if(road.data.IsFaulted){Debug.LogException(road.data.Exception);return;}
+            streets.Add(road.key,Street(road.key,road.data.Result));return;
         }
         if(pendingBlocks.Count==0||!pendingBlocks.Peek().data.IsCompleted)return;
         var part=pendingBlocks.Dequeue();
         if(part.data.IsFaulted){Debug.LogException(part.data.Exception);return;}
-        tiles.Add(part.key,Block(null,part.key,part.data.Result));
+        tiles.Add(part.key,Block(part.key,part.data.Result));
     }
     public int visible;
     public int Seconds=>replay.frames[Mathf.FloorToInt(cursor)%replay.frames.Length].time;
@@ -71,8 +94,9 @@ public sealed partial class Core120World
             }
             else if(keep)
             {
-                if(Interactive)pendingRoads.Enqueue(i);
-                else streets.Add(i,Street(i));
+                int key=i;
+                if(Interactive)pendingRoads.Enqueue((key,Task.Run(()=>DecodeStreet(key))));
+                else streets.Add(key,Street(key,DecodeStreet(key)));
             }
         }
         if(patch!=-1) return;
@@ -82,20 +106,22 @@ public sealed partial class Core120World
                 int id=i+j*25;
                 string path=Path.Combine(Data,"tiles",id+".bin");
                 if(tiles.ContainsKey(id)||!File.Exists(path)) continue;
-                if(Interactive)pendingBlocks.Enqueue((id,File.ReadAllBytesAsync(path)));
-                else tiles.Add(id,Block(path,id));
+                faceFlags??=ReadExposure();
+                faceFlags.TryGetValue(id,out var flags);
+                bool props=illustrative;
+                if(Interactive)pendingBlocks.Enqueue((id,Task.Run(()=>DecodeBlock(path,id,flags,props))));
+                else tiles.Add(id,Block(id,DecodeBlock(path,id,flags,props)));
             }
     }
 
-    GameObject Block(string path,int id,byte[] bytes=null)
+    BlockData DecodeBlock(string path,int id,byte[] flags,bool props)
     {
-        var edges=new List<Trim>();
-        nearWalls[id]=edges;wallRevision++;
-        var points=new List<Vector3>();
-        var uv=new List<Vector2>();
-        var tris=new List<int>[20];
+        // Pure CPU work. Unity objects and resident dictionaries stay on the main thread.
+        var data=new BlockData();
+        var edges=data.edges;var points=data.points;var uv=data.uv;var tris=data.tris;
+        int index=0;
         for(int k=0;k<tris.Length;k++) tris[k]=new List<int>();
-        using var r=new BinaryReader(bytes==null?(Stream)File.OpenRead(path):new MemoryStream(bytes,false));
+        using var r=new BinaryReader(File.OpenRead(path));
         while(r.BaseStream.Position<r.BaseStream.Length)
         {
             int walls=r.ReadInt32(),tops=r.ReadInt32();
@@ -105,13 +131,16 @@ public sealed partial class Core120World
                 float x=r.ReadSingle(),z=r.ReadSingle(),u=r.ReadSingle(),v=r.ReadSingle();
                 float a=r.ReadSingle(),b=r.ReadSingle(),y=r.ReadSingle();
                 int style=(int)r.ReadSingle(),k=points.Count;
+                byte face=flags==null?(byte)4:flags[index++];
                 if(HeritageProxy(id,x,z))continue;
+                var edge=new Vector3(u-x,0,v-z).normalized;
+                data.Basis(Vector3.Cross(Vector3.up,edge),new Vector4(edge.x,0,edge.z,-1),4);
                 points.Add(new Vector3(x,a,z));points.Add(new Vector3(x,y,z));
                 points.Add(new Vector3(u,b,v));points.Add(new Vector3(u,y,v));
                 float width=Mathf.Max(.5f,Mathf.Round(new Vector2(u-x,v-z).magnitude/3)*.5f);
                 float step=Mathf.Max(1,Mathf.Round((y-Mathf.Max(a,b)-.45f)/3));
                 if((u-x)*(u-x)+(v-z)*(v-z)>.0001f)
-                    edges.Add(new Trim{x=x,z=z,u=u,v=v,baseY=Mathf.Max(a,b),top=y,style=style%8});
+                    edges.Add(new Trim{x=x,z=z,u=u,v=v,baseY=Mathf.Max(a,b),top=y,style=style%8,exposure=face});
                 uv.Add(new Vector2(0,-step-.15f));uv.Add(Vector2.zero);
                 uv.Add(new Vector2(width,-step-.15f));uv.Add(new Vector2(width,0));
                 var t=tris[style%8];
@@ -126,22 +155,46 @@ public sealed partial class Core120World
                 int style=(int)r.ReadSingle()/8,k=points.Count;
                 if(HeritageProxy(id,a.x,a.y))continue;
                 points.Add(new Vector3(a.x,y,a.y));points.Add(new Vector3(b.x,y,b.y));points.Add(new Vector3(c.x,y,c.y));
+                float sign=Cross2(b-a,c-a)>0?-1:1;
+                data.Basis(Vector3.up*sign,new Vector4(1,0,0,-sign),3);
                 uv.Add(a/9);uv.Add(b/9);uv.Add(c/9);
                 var t=tris[8+style];t.Add(k);t.Add(k+1);t.Add(k+2);
             }
         }
-        var groups=new List<int[]>();var mats=new List<Material>();
-        for(int i=0;i<tris.Length;i++) if(tris[i].Count!=0)
+        if(flags!=null&&index!=flags.Length)throw new InvalidDataException(path);
+        DecodeObjects(id,data,props);
+        return data;
+    }
+
+    GameObject Block(int id,BlockData data)
+    {
+        nearWalls[id]=data.edges;wallRevision++;
+        var mats=new List<Material>();
+        var obj=Node("Core block "+id,transform);
+        var mesh=new Mesh{name="Core block "+id,indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};
+        mesh.SetVertices(data.points);mesh.SetUVs(0,data.uv);
+        mesh.SetNormals(data.normals);mesh.SetTangents(data.tangents);
+        foreach(var group in data.tris)if(group.Count>0)mats.Add(null);
+        mesh.subMeshCount=mats.Count;
+        int slot=0;
+        for(int i=0;i<data.tris.Length;i++)if(data.tris[i].Count!=0)
         {
-            groups.Add(tris[i].ToArray());mats.Add(i<8?fronts[i]:roofs[i-8]);
+            mats[slot]=i<8?fronts[i]:roofs[i-8];
+            mesh.SetTriangles(data.tris[i],slot++,false);
         }
-        var obj=Geometry("Core block "+id,transform,points.ToArray(),uv.ToArray(),groups.ToArray(),mats.ToArray());
-        Objects(id,obj.transform);
+        mesh.RecalculateBounds();mesh.UploadMeshData(true);
+        obj.AddComponent<MeshFilter>().sharedMesh=mesh;
+        obj.AddComponent<MeshRenderer>().sharedMaterials=mats.ToArray();
+        roadside[id]=data.obstacles;
+        if(data.mappedPoints!=null)
+            Geometry("Mapped objects",obj.transform,data.mappedPoints,data.mappedUV,data.mappedTris,new[]{mapped,water},false);
+        if(data.plantPoints!=null)
+            Geometry("Illustrative roadside",obj.transform,data.plantPoints,data.plantUV,data.plantTris,new[]{plants},false);
         Heritage(id,obj.transform);
         return obj;
     }
 
-    GameObject Street(int id)
+    StreetData DecodeStreet(int id)
     {
         var e=index[id];
         using var r=new BinaryReader(File.OpenRead(Path.Combine(Region,"streets.bin")));
@@ -163,8 +216,15 @@ public sealed partial class Core120World
             t[j]=k;t[j+1]=up?k+1:k+2;t[j+2]=up?k+2:k+1;
             t[j+3]=k+3;t[j+4]=t[j+2];t[j+5]=t[j+1];
         }
-        if(e.kind==0){rideRoads[id]=p;wallRevision++;}
-        return Geometry("Core road "+id,transform,p,uv,new[]{t},new[]{e.kind==0?asphalt:e.kind==1?paving:paint});
+        return new StreetData{points=p,uv=uv,triangles=t};
+    }
+
+    GameObject Street(int id,StreetData data)
+    {
+        int kind=index[id].kind;
+        if(kind==0){rideRoads[id]=data.points;wallRevision++;}
+        return Geometry("Core road "+id,transform,data.points,data.uv,new[]{data.triangles},
+            new[]{kind==0?asphalt:kind==1?paving:paint});
     }
 
     MeshRenderer Box(Transform owner,Vector3 centre,Vector3 size,Material material)
@@ -228,6 +288,7 @@ public sealed partial class Core120World
         lastFrame=f;
         int n=0,nearby=0;
         Halted=0;Buses=0;
+        if(local)PlanCrossings();
         foreach(var v in now.vehicles)
         {
             if(Mathf.Abs(v.x-eye.x)>1800||Mathf.Abs(v.z-eye.z)>1800)continue;
@@ -263,11 +324,18 @@ public sealed partial class Core120World
         for(;n<cars.Count;n++)cars[n].SetActive(false);
     }
 
+    public double StreamMs,DetailMs;
+    public int StreamWork,DetailWork;
     public void ReplayRide(float distance,float time)
     {
         SeekRide(distance);
         var p=cam.transform.position;
-        Focus(p.x,p.z);StreamStep();StreetLife();At(time);
+        double begin=Time.realtimeSinceStartupAsDouble;
+        Focus(p.x,p.z);StreamWork=pendingRoads.Count+pendingBlocks.Count;StreamStep();
+        double after=Time.realtimeSinceStartupAsDouble;
+        var prior=lastDetail;StreetLife(true);DetailWork=prior!=lastDetail||building!=null?1:0;
+        StreamMs=(after-begin)*1000;DetailMs=(Time.realtimeSinceStartupAsDouble-after)*1000;
+        At(time);
     }
     public bool scripted;
     void Update()
@@ -281,7 +349,7 @@ public sealed partial class Core120World
         Controls(dt);
         if(currentPatch<0)Focus(cam.transform.position.x,cam.transform.position.z);
         StreamStep();
-        StreetLife();
+        StreetLife(true);
         At(cursor+(replayPaused?0:dt));
     }
 

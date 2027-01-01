@@ -129,6 +129,7 @@ public sealed partial class Core120World
     }
     public bool ManualControl()
     {
+        stopTrial=0;
         if(!Riding||Loading)return false;
         if(manual)
         {

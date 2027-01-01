@@ -174,6 +174,11 @@ public sealed partial class Core120World
             if(Riding)
             {
                 var nextCue=itinerary.cues[cue];
+                if(!manual)
+                {
+                    Fill(new Rect(18,h-204,359,36),ink,8);
+                    Caption(new Rect(30,h-201,336,30),stopTrial==0?"J    Precision ride   /   Three stops":TrialLabel(),mint,14,true);
+                }
                 Fill(new Rect(w-205,242,187,33),ink,6);
                 Caption(new Rect(w-200,243,177,30),Responsive?(CrossingHolds>0?"B   Crossing   "+CrossingHolds:"B   Local yielding   "+Yielding):"B   Original replay",mint,13,true,TextAnchor.MiddleCenter);
                 Fill(new Rect(18,h-162,359,125),ink,10);

@@ -7,26 +7,44 @@ public sealed partial class Core120World
 {
     Material localFinish,lettering;
     GameObject streetscape;
-    struct Trim {public float x,z,u,v,baseY,top;public int style;}
+    struct Trim {public float x,z,u,v,baseY,top;public int style;public byte exposure;}
+    readonly DetailBatch batch=new();
+    readonly List<List<Trim>> wallSnapshot=new();
+    IEnumerator<int> building;
+    Mesh facadeMesh;
     readonly Dictionary<int,List<Trim>> nearWalls=new();
     bool awaitingBlocks;
     Vector2 lastDetail=new(90000,90000);
     public int StreetFronts {get;private set;}
     // The regional roadside bake supplies candidate wall points and outward normals.
     // This near-camera layer is illustrative and can be disabled with I.
-    public void StreetLife()
+    public void StreetLife(bool incremental=false)
     {
         Vector3 eye=cam.transform.position;
         var focus=new Vector2(eye.x,eye.z);
         if(!illustrative||currentPatch!=-1||eye.y-Ground(eye.x,eye.z)>170)
         {
+            building?.Dispose();building=null;
             if(streetscape)streetscape.SetActive(false);
             StreetFronts=0;lastDetail=new Vector2(90000,90000);return;
         }
-        if((focus-lastDetail).sqrMagnitude<30*30&&(!awaitingBlocks||Loading))return;
+        if(building!=null&&(!incremental||(focus-lastDetail).sqrMagnitude>60*60))
+        {
+            building.Dispose();building=null;lastDetail=new(90000,90000);
+        }
+        if(building==null)
+        {
+            if((focus-lastDetail).sqrMagnitude<30*30&&(!awaitingBlocks||Loading))return;
+            building=BuildFronts(eye,focus);
+        }
+        while(building.MoveNext())if(incremental&&streetscape)return;
+        building.Dispose();building=null;
+    }
+    IEnumerator<int> BuildFronts(Vector3 eye,Vector2 focus)
+    {
         awaitingBlocks=Loading;
         lastDetail=focus;
-        if(streetscape)Free(streetscape);
+        int budget=16000;
         if(!localFinish)
         {
             string[] hues={"352C2A","B66A46","283B42","E7D8BD","282828","95704B","416D56","DCAB4D",
@@ -42,7 +60,8 @@ public sealed partial class Core120World
             lettering=Lit(Color.white,.16f,ImageFile(Path.Combine(Region,"signs.png")));
         }
         StreetFronts=0;
-        var mesh=new DetailBatch();
+        var mesh=batch;
+        mesh.xyz.Clear();mesh.uv.Clear();mesh.tri.Clear();mesh.letters.Clear();mesh.normals.Clear();
         int ix=Mathf.FloorToInt((eye.x-x0)/240),iz=Mathf.FloorToInt((z0-eye.z)/240);
         var poles=new List<(Vector3 p,Vector3 dir)>();
         using var file=new BinaryReader(File.OpenRead(Path.Combine(Region,"details.bin")));
@@ -81,17 +100,22 @@ public sealed partial class Core120World
                 if(kind!=3||Mathf.Abs(width)<2.3f)continue;
                 StreetFronts++;
                 mesh.Front(width,code,d<92*92);
+                if(mesh.xyz.Count>=budget){budget=mesh.xyz.Count+16000;yield return 0;}
             }
         }
+        wallSnapshot.Clear();
         foreach(var block in nearWalls)
-        if(CloseTile(block.Key,focus,154))
-        foreach(var e in block.Value)
+            if(CloseTile(block.Key,focus,154))wallSnapshot.Add(block.Value);
+        foreach(var walls in wallSnapshot)
+        foreach(var e in walls)
         {
+            if(e.exposure==3||e.exposure==0)continue;
+            if(mesh.xyz.Count>=budget){budget=mesh.xyz.Count+16000;yield return 0;}
             var middle=new Vector3((e.x+e.u)*.5f,e.top,(e.z+e.v)*.5f);
             float range=(Horizontal(middle)-focus).sqrMagnitude;
             if(range>113*113)continue;
             var edge=new Vector3(e.u-e.x,0,e.v-e.z);
-            mesh.Basis(middle,Vector3.Cross(Vector3.up,edge).normalized);
+            mesh.Basis(middle,Vector3.Cross(Vector3.up,edge).normalized*(e.exposure==2?-1:1));
             float width=edge.magnitude;
             if(width<2)continue;
             int tint=e.style==0||e.style==5?0:3;
@@ -108,7 +132,7 @@ public sealed partial class Core120World
             int seed=Math.Abs((int)(e.x*23+e.z*71));
             if(floors>=2&&width>3.6f&&width<24)
             {
-                if(tint==0)mesh.Eaves(width,seed);
+                if(tint==0)mesh.Eaves(width,seed,e.exposure==4);
                 else mesh.Parapet(width,seed);
             }
             if(width>3.6f&&floors>=2)
@@ -164,14 +188,26 @@ public sealed partial class Core120World
             }
             if(reach<48*48)mesh.Wires(a.p,end,a.dir);
         }
-        if(mesh.xyz.Count>0)
-            streetscape=Geometry("Illustrative shopfronts and utility lines",transform,mesh.xyz.ToArray(),mesh.uv.ToArray(),
-                new[]{mesh.tri.ToArray(),mesh.letters.ToArray()},new[]{localFinish,lettering});
+        yield return 0;
+        if(!streetscape)
+        {
+            streetscape=Node("Illustrative shopfronts and utility lines",transform);
+            facadeMesh=new Mesh{name="Core frontage",indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};
+            facadeMesh.MarkDynamic();
+            streetscape.AddComponent<MeshFilter>().sharedMesh=facadeMesh;
+            streetscape.AddComponent<MeshRenderer>().sharedMaterials=new[]{localFinish,lettering};
+        }
+        streetscape.SetActive(mesh.xyz.Count>0);
+        facadeMesh.Clear();
+        facadeMesh.SetVertices(mesh.xyz);facadeMesh.SetUVs(0,mesh.uv);facadeMesh.SetNormals(mesh.normals);
+        facadeMesh.subMeshCount=2;
+        facadeMesh.SetTriangles(mesh.tri,0,false);facadeMesh.SetTriangles(mesh.letters,1,false);
+        facadeMesh.RecalculateBounds();
     }
 
     sealed class DetailBatch
     {
-        public readonly List<Vector3> xyz=new();
+        public readonly List<Vector3> xyz=new(),normals=new();
         public readonly List<Vector2> uv=new();
         public readonly List<int> tri=new(),letters=new();
         Vector3 origin,forward,right;
@@ -180,6 +216,8 @@ public sealed partial class Core120World
         void Quad(Vector3 p,Vector3 a,Vector3 b,int shade)
         {
             int k=xyz.Count;
+            var normal=Vector3.Cross(a,b).normalized;
+            for(int i=0;i<4;i++)normals.Add(normal);
             xyz.Add(p-a-b);xyz.Add(p+a-b);xyz.Add(p-a+b);xyz.Add(p+a+b);
             if(shade>=0)
             {
@@ -200,13 +238,12 @@ public sealed partial class Core120World
             Quad(p+c,a,b,shade);Quad(p-c,-a,b,shade);Quad(p+a,-c,b,shade);
             Quad(p-a,c,b,shade);Quad(p+b,a,-c,shade);Quad(p-b,a,c,shade);
         }
-        // Non-surveyed trim is symmetric about the wall plane. OSM rings can
-        // have either winding. The part behind the masonry is occluded.
-        public void Eaves(float width,int seed)
+        // Only legacy caches without roof probes need both orientations.
+        public void Eaves(float width,int seed,bool both)
         {
             float depth=.45f+.055f*(seed%4);
             Box(0,0,-.27f,0,width+.18f,.16f,.61f);
-            for(int sign=-1;sign<=1;sign+=2)
+            for(int sign=both?-1:1;sign<=1;sign+=2)
             {
                 var fall=forward*(sign*depth*.5f)-Vector3.up*.135f;
                 var centre=Point(0,-.15f,sign*depth*.5f);

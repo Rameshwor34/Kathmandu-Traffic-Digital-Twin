@@ -103,6 +103,7 @@ public sealed partial class Core120World
     }
     public void LeaveJourney()
     {
+        stopTrial=0;
         ResetFlow();
         StreetBudget(false);
         Riding=false;mapOpen=false;finished=false;manual=walking=false;
@@ -136,7 +137,7 @@ public sealed partial class Core120World
         StreetBudget(true);
         mapOpen=false;Riding=true;finished=false;manual=walking=false;
         activeDestination=chosen;
-        itinerary=plan;Travelled=0;cue=0;lean=0;look=0;Pace=0;
+        stopTrial=0;itinerary=plan;Travelled=0;cue=0;lean=0;look=0;Pace=0;
         cruise=true;GuidedView=view;
         Clouds(true);cam.nearClipPlane=.095f;
         var p=itinerary.Sample(0);
@@ -151,6 +152,7 @@ public sealed partial class Core120World
     }
     public void SeekRide(float distance)
     {
+        stopTrial=0;
         if(Mathf.Abs(distance-Travelled)>3)ResetFlow();
         Travelled=Mathf.Clamp(distance,0,itinerary.Length);
         cue=0;
@@ -265,11 +267,13 @@ public sealed partial class Core120World
             return true;
         }
         if(Input.GetKeyDown(KeyCode.R)){SeekRide(0);Pace=0;cruise=true;}
-        if(Input.GetKeyDown(KeyCode.P))cruise=!cruise;
+        if(Input.GetKeyDown(KeyCode.J))ToggleTrial();
+        if(Input.GetKeyDown(KeyCode.P)&&stopTrial==0)cruise=!cruise;
         if(Input.GetKeyDown(KeyCode.LeftArrow))SeekRide(Travelled-30);
         if(Input.GetKeyDown(KeyCode.RightArrow))SeekRide(Travelled+30);
         look=Mathf.Lerp(look,Input.GetAxisRaw("Horizontal")*65,dt*7);
         RideAdvance(dt,Input.GetAxisRaw("Vertical"),Input.GetKey(KeyCode.Space));
+        if(stopTrial>0)AdvanceTrial(dt,Input.GetKey(KeyCode.Space));
         return true;
     }
 }

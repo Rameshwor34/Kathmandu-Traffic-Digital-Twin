@@ -34,7 +34,7 @@ public sealed partial class Core120World
     static Vector2 Axis(float yaw)=>new Vector2(Mathf.Sin(yaw*Mathf.Deg2Rad),Mathf.Cos(yaw*Mathf.Deg2Rad));
     void ResetFlow()
     {
-        clocks.Clear();previousCars.Clear();currentCars.Clear();priorTime=-1;Yielding=0;CrossingHolds=0;
+        admission.Clear();clocks.Clear();previousCars.Clear();currentCars.Clear();priorTime=-1;Yielding=0;CrossingHolds=0;
     }
     static float RateLimit(Vector2 p,Vector2 axis,float half,float speed,Vector2 obstacle,float clearance)
     {
@@ -75,7 +75,7 @@ public sealed partial class Core120World
         foreach(var other in previousCars)
         {
             limit=Mathf.Min(limit,FollowRate(car,other,velocity));
-            crossing=Mathf.Min(crossing,Approach(car,other));
+            crossing=Mathf.Min(crossing,CoordinatedRate(car,other));
         }
         if(crossing<limit){limit=crossing;CrossingHolds++;}
         if(limit<.999f)

@@ -54,6 +54,8 @@ public static partial class Core120Studio
                 Explore();
                 world.CheckEncounter();
                 world.CheckConflictReplay();
+                world.CheckCrowds();
+                world.CheckTrial();
                 target=new RenderTexture(1280,720,24,RenderTextureFormat.ARGB32);
                 target.Create();
                 world.cam.targetTexture=target;

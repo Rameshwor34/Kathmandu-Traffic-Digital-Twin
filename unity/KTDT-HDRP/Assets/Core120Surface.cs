@@ -39,7 +39,8 @@ public sealed partial class Core120World
         }
     }
 
-    void Objects(int id,Transform parent)
+    // The terrain array and object indices are read-only once streaming starts.
+    void DecodeObjects(int id,BlockData data,bool props)
     {
         int col=18+id%25,row=24+id/25;
         if(objects.TryGetValue(84*row+col,out var e))
@@ -60,12 +61,12 @@ public sealed partial class Core120World
                 var color=new Vector2((r.ReadInt32()+.5f)/paletteCount,.5f);
                 for(int j=0;j<3;j++) uv[i*3+j]=color;
             }
-            Geometry("Mapped objects",parent,p,uv,tris,new[]{mapped,water});
+            data.mappedPoints=p;data.mappedUV=uv;data.mappedTris=tris;
         }
         // Optional illustrative vegetation and lamp posts use the Explorer's prepared
         // roadside samples. No generated shops, floors or unverified rooftop tanks.
-        if(!illustrative)return;
-        var obstacles=roadside[id]=new();
+        if(!props)return;
+        var obstacles=data.obstacles;
         var pts=new List<Vector3>();var uvs=new List<Vector2>();
         var sides=new List<int>();
         void Shape(Vector3 centre,float width,float height,int color,bool stem,int seed)
@@ -124,7 +125,10 @@ public sealed partial class Core120World
                 }
             }
         }
-        if(pts.Count>0)Geometry("Illustrative roadside",parent,pts.ToArray(),uvs.ToArray(),new[]{sides.ToArray()},new[]{plants});
+        if(pts.Count>0)
+        {
+            data.plantPoints=pts.ToArray();data.plantUV=uvs.ToArray();data.plantTris=new[]{sides.ToArray()};
+        }
     }
 
     public bool illustrative=true;

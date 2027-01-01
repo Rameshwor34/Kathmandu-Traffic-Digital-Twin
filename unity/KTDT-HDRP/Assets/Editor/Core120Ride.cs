@@ -8,6 +8,7 @@ public static partial class Core120Studio
     const string RideKey="KTDT.Core.Ride";
     static int sample=-20;
     static double[] cost=new double[360];
+    static readonly (double idle,double prep,double stream,double details,int queue,int rebuild,int gc)[] profileFrames=new (double,double,double,double,int,int,int)[5400];
     const string UHDKey="KTDT.Core.Ride4K";
     static bool uhd,endurance;
     const string EnduranceKey="KTDT.Core.Endurance";
@@ -35,7 +36,10 @@ public static partial class Core120Studio
                 return;
             }
             int i=Math.Max(sample,0);
+            double enter=EditorApplication.timeSinceStartup;
             world.ReplayRide(285+i*.8f,32+i/15f);
+            if(sample>=0)profileFrames[i]=((enter-previous)*1000,(EditorApplication.timeSinceStartup-enter)*1000,
+                world.StreamMs,world.DetailMs,world.StreamWork,world.DetailWork,GC.CollectionCount(0));
             if(sample<0&&world.Loading)return;
             world.cam.Render();
             var old=RenderTexture.active;RenderTexture.active=target;
@@ -54,6 +58,15 @@ public static partial class Core120Studio
                     {
                         total+=cost[j];if(cost[j]>50)slow++;
                         f.WriteLine(FormattableString.Invariant($"{j},{cost[j]:F4}"));
+                    }
+                }
+                using(var log=new StreamWriter(Path.Combine(Core120World.Data,"profile-"+file)))
+                {
+                    log.WriteLine("frame,ms,editor,prep,stream,details,queue,rebuild,gc");
+                    for(int j=0;j<cost.Length;j++)
+                    {
+                        var s=profileFrames[j];
+                        log.WriteLine(FormattableString.Invariant($"{j},{cost[j]:F4},{s.idle:F4},{s.prep:F4},{s.stream:F4},{s.details:F4},{s.queue},{s.rebuild},{s.gc}"));
                     }
                 }
                 if(uhd)
