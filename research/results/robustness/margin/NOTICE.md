@@ -1,0 +1,1 @@
+`count_errors.csv` holds city aggregates derived from UTD19 (Loder, Ambühl, Menendez and Axhausen, ETH Zürich, [10.3929/ethz-b-000437802](https://doi.org/10.3929/ethz-b-000437802)). Shared under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). The raw files stay outside Git. No endorsement by the authors is implied.
