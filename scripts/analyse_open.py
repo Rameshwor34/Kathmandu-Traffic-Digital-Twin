@@ -87,10 +87,13 @@ def evaluation():
     cases, x = panel(rows)
     if any(v.shape != (9, 16) for v in x.values()):
         raise ValueError("evaluation design")
+    # Up to 300 more seconds for every trip that had not finished, all charged to one side.
+    _, still = panel(rows, lambda r: 300 * (int(r["unfinished"]) + int(r["never_inserted"])) / int(r["cohort"]))
     out = dict(cases=[f"{p}_{v}" for p, v in cases], means_s={a: round(float(v.mean()), 3) for a, v in sorted(x.items())})
 
     def tests(pairs):
-        return {f"{a} - {b}": compare(x[a], x[b]) for a, b in pairs}
+        return {f"{a} - {b}": dict(compare(x[a], x[b]), open_trip_range_300s=[
+            round(float((x[a] - x[b] - still[b]).mean()), 3), round(float((x[a] - x[b] + still[a]).mean()), 3)]) for a, b in pairs}
     out["A"] = dict(primary=holm(tests([("webster_own", "webster_truth"), ("webster_shared", "webster_truth")])),
                     days=tests([(f"webster_days{d}", "webster_truth") for d in (1, 2, 3, 5)]),
                     more_days=tests([(f"webster_days{d}", "webster_days1") for d in (2, 3, 5)]))
@@ -200,8 +203,8 @@ def officer():
     return dict(primary_actuated_minus_max_pressure=primary, by_length=json.loads(text), quality=quality(rows))
 
 
-def second_corridor():
-    rows = read(OUT / "second_confirm.csv")
+def second_corridor(name="second_confirm.csv"):
+    rows = read(OUT / name)
     first = {}
     for r in rows:
         first.setdefault((r["pattern"], r["level_veh_h"]), []).append(int(r["seed"]))
@@ -348,7 +351,8 @@ def gridlock():
 def analyse():
     out = dict(C=gridlock(), K=stopping())
     for name, file, step in (("evaluation", "evaluation.csv", evaluation), ("H", "mix.csv", mix), ("J", "officer.csv", officer),
-                             ("L", "second_confirm.csv", second_corridor), ("N", "sharing.csv", sharing)):
+                             ("L", "second_confirm.csv", second_corridor), ("N", "sharing.csv", sharing),
+                             ("L_lower_demand", "second_lower.csv", lambda: second_corridor("second_lower.csv"))):
         if (OUT / file).exists():
             out[name] = step()
     return out
