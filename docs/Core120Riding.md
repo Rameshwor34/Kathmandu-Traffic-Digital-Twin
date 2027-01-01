@@ -6,6 +6,12 @@
 
 The desktop Unity project has two ways of viewing the same traffic. In a ride, **B** toggles between local yielding and the original SUMO replay. **L** restores extended shadows and building range. These changes apply to the desktop HDRP project. The separate browser driving simulation retains its own behaviour. The film records the earlier build.
 
+## Three precision stops
+
+Choose a guided route with at least 305 m remaining and press **J**. Steering stays automatic. Use **W** to accelerate, **S** to slow and **Space** to brake. Stop within 3 m of the target and keep Space held for a full second. The counter shows metres remaining. A negative value means you have passed the target. The next stop is 100 m farther along the route. Score up to 100 per stop, with zero for passing the window. Press J to cancel. Use P to resume automatic pace.
+
+[Read the paired junction study and frame-time audit](Core120Precision.md). The challenge runs in the desktop Unity project and its score stays out of the research data.
+
 ## Street appearance and clearance
 
 The model adds side racks to selected shops, drainpipes, louvred units, deeper timber window surrounds, rain streaks below sills and surface variation in the asphalt. These are procedural details. They establish neither the condition nor the use of any real building. The mapped footprints and street positions have not been moved to fit the motorcycle.

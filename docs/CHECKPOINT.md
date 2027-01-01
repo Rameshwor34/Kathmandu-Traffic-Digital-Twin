@@ -6,6 +6,16 @@ results, SUMO/Unity status, geographic coverage, measured storage,
 performance, publication state (origin hash), known issues, remaining tasks,
 next milestone. Unit-level history stays in `docs/PROGRESS.md`.
 
+## 1 January 2027 · Precision rides and multi-vehicle clearance
+
+Implementation advanced from `2d82714546a0ddb8ccb817314608fb8171a784f9` to `7fc31cf71fa89b4985e88b000be9969e1f3d2438`. [Riding controls](Core120Riding.md) and [engineering study](Core120Precision.md) describe the desktop HDRP project, test data and limitations.
+
+- J starts a three-stop challenge. B preserves access to the original traffic replay. SUMO results and the public web simulation are unchanged.
+- All 517 tiles verified across 120.96 km². The 1,211,412-byte exposure cache classifies 1,207,208 segments. Building heights remain mostly inferred.
+- Unity Check, Tour and Endurance passed. All 162 coordinated trials cleared without detected overlap. The pairwise policy left 72 trials uncleared. All 71 Core120 Python tests passed.
+- The final 5,400-frame UHD test averaged 39.87 fps with two frames above 50 ms. A concurrent GPU workload limits comparison. Next, trace CPU and GPU execution around frames 396 and 821 and extend held-out junction tests to turns and queues.
+- The updated Desktop guide uses 348,481,989 bytes. All 20 checksums and three Chrome layouts passed. Earlier images are in `.ktdt_cache/core120/before-challenge`. The film remains the earlier edition.
+
 ## 1 January 2027 · Native 4K riding and junction clearance
 
 Main advanced from `ca3e6d0` to `78d669ad9bf1934931696105e7c3230793b9334c`. Pages deployed `09202ded7f13b327e22c1ebd7f8f7c8cb4daf623` and all four revised street previews matched the local images. [Details, controls and timing tables](Core120Riding.md#architecture-and-4k-rendering) cover the 120.96 km² viewer. The underlying data sources, MCP integrations, replay files and paper results are unchanged.
