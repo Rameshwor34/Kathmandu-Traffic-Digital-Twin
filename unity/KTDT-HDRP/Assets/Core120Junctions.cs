@@ -54,7 +54,6 @@ public sealed partial class Core120World
         return proposed;
     }
 
-#if UNITY_EDITOR
     static bool Overlap(Body a,Body b)
     {
         // Test four separating axes independently of the approach calculation.
@@ -68,6 +67,7 @@ public sealed partial class Core120World
         return !Separated(a.axis)&&!Separated(b.axis)&&!Separated(new Vector2(-a.axis.y,a.axis.x))&&
                !Separated(new Vector2(-b.axis.y,b.axis.x));
     }
+#if UNITY_EDITOR
     public void CheckConflictReplay()
     {
         var saved=tracks;float savedTime=cursor;

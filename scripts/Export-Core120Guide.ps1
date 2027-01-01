@@ -23,7 +23,7 @@ $s = Get-GuideStream $movie
 if ($s.nb_frames -ne 600 -or $s.avg_frame_rate -ne '24/1') {throw 'Invalid journey sequence'}
 $dir = (New-Item -ItemType Directory -Path $Destination).FullName
 [void](New-Item -ItemType Directory -Path "$dir/previews")
-foreach ($name in 'Boudhanath','Dharahara','Swayambhu','Ride','Rider','Overhead','Shops','Sunset') {
+foreach ($name in 'Boudhanath','Dharahara','Swayambhu','Ride','Rider','Overhead','Shops','Sunset','Ridges','Crossing') {
     $png = "$base/tour/$name.png"
     [void](Get-GuideStream $png)
     Copy-Item -LiteralPath $png -Destination $dir

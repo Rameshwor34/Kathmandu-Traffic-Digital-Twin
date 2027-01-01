@@ -10,8 +10,8 @@ public static partial class Core120Studio
 {
     const string LaunchKey="KTDT.Core.Launch",TourKey="KTDT.Core.Tour";
     static int view,ticks;
-    static readonly string[] names={"Boudhanath","Dharahara","Swayambhu","Ride","Rider","Overhead","Shops","Sunset"};
-    static readonly int[] distanceAt={0,0,0,346,372,376,1930,0};
+    static readonly string[] names={"Boudhanath","Dharahara","Swayambhu","Ride","Rider","Overhead","Shops","Sunset","Ridges","Crossing"};
+    static readonly int[] distanceAt={0,0,0,346,372,376,1930,0,0,1748};
     [InitializeOnLoadMethod]
     static void Listen()
     {
@@ -94,6 +94,20 @@ public static partial class Core120Studio
             world.StreetBudget(false);
             world.CameraMode((view-3)%3);world.SeekRide(distanceAt[view]);
         }
+        if(view==8)
+        {
+            world.Hour(9.35f);
+            var p=new Vector3(1230,world.Ground(1230,-90),-90);
+            world.cam.transform.position=p+new Vector3(-35,48,-42);
+            world.cam.transform.LookAt(p+Vector3.up*6);
+            world.cam.fieldOfView=54;
+            world.Focus(p.x,p.z);
+        }
+        if(view==9)
+        {
+            world.SetView(0);world.Guide(true);world.SelectStop(0);world.StartRide();
+            world.CrosswalkView();
+        }
         if(view==7)
         {
             world.SeekRide(world.itinerary.Length);world.LeaveJourney();
@@ -124,8 +138,13 @@ public static partial class Core120Studio
             }
             if(world.Loading)return;
             if(world.Resident>25||world.Resident==0)throw new InvalidDataException("Tile budget");
-            world.At(32);
-            if(world.Riding)world.SeekRide(distanceAt[view]);
+            if(view==9&&ticks==0)
+            {
+                for(int i=0;i<141;i++)world.At(32+i/15f);
+                Debug.Log("KTDT walkers at mapped crossing "+world.ActiveWalkers);
+            }
+            else if(view!=9)world.At(32);
+            if(world.Riding&&view!=9)world.SeekRide(distanceAt[view]);
             world.StreetLife();
             world.cam.Render();
             if(++ticks<10)return;

@@ -34,7 +34,7 @@ public sealed partial class Core120World
     static Vector2 Axis(float yaw)=>new Vector2(Mathf.Sin(yaw*Mathf.Deg2Rad),Mathf.Cos(yaw*Mathf.Deg2Rad));
     void ResetFlow()
     {
-        admission.Clear();clocks.Clear();previousCars.Clear();currentCars.Clear();priorTime=-1;Yielding=0;CrossingHolds=0;
+        turning.Clear();previewTimes.Clear();admission.Clear();clocks.Clear();previousCars.Clear();currentCars.Clear();priorTime=-1;Yielding=0;CrossingHolds=0;
     }
     static float RateLimit(Vector2 p,Vector2 axis,float half,float speed,Vector2 obstacle,float clearance)
     {
@@ -72,10 +72,14 @@ public sealed partial class Core120World
         float limit=RateLimit(car.front,car.axis,car.half,velocity,user,.52f);
         if(!walking)limit=Mathf.Min(limit,RateLimit(car.front,car.axis,car.half,velocity,rear,.52f));
         float crossing=Riding?Approach(car,PlayerBody(user)):1;
+        crossing=Mathf.Min(crossing,WalkRate(car));
         foreach(var other in previousCars)
         {
             limit=Mathf.Min(limit,FollowRate(car,other,velocity));
-            crossing=Mathf.Min(crossing,CoordinatedRate(car,other));
+            if(!turning.Contains(other.id)||turning.Contains(car.id)||
+               other.Gap(car.front)<car.half+2||NearCrossing(car,other,out _,out float db)&&db<=other.half+car.half)
+                crossing=Mathf.Min(crossing,CoordinatedRate(car,other));
+            crossing=Mathf.Min(crossing,BendRate(car,other));
         }
         if(crossing<limit){limit=crossing;CrossingHolds++;}
         if(limit<.999f)
@@ -101,6 +105,8 @@ public sealed partial class Core120World
     bool RoadUserBlocked(Vector2 from,Vector2 to,float radius)
     {
         if(!LocalRide)return false;
+        foreach(var w in activeWalks)if(SegmentGap(w.pos,from,to)<(radius+.34f)*(radius+.34f)&&
+            (to-w.pos).sqrMagnitude<(from-w.pos).sqrMagnitude)return true;
         foreach(var other in previousCars)
         {
             float gap=other.Gap(to);
@@ -110,7 +116,9 @@ public sealed partial class Core120World
     }
     float ClearSpeed(float distance,float requested)
     {
-        if(!LocalRide||previousCars.Count==0)return requested;
+        if(!LocalRide)return requested;
+        if(activeWalks.Count>0)requested*=WalkRate(PlayerBody(RiderPosition),requested);
+        if(previousCars.Count==0)return requested;
         requested=IntersectionSpeed(requested);
         for(float m=.4f;m<26&&m<itinerary.Length-distance;m+=.6f)
         {

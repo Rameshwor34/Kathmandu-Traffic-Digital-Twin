@@ -42,8 +42,27 @@ public sealed partial class Core120World
         }
     }
     readonly Queue<(int key,Task<BlockData> data)> pendingBlocks=new();
+    // Start at most one new background job per ride frame, so crossing a cell
+    // boundary does not launch a whole row of mesh decoders during camera.Render.
+    readonly Queue<Task> starts=new();
+    Task<T> Schedule<T>(Func<T> decode)
+    {
+        if(!Riding)return Task.Run(decode);
+        var job=new Task<T>(decode);
+        starts.Enqueue(job);
+        return job;
+    }
+    readonly Queue<GameObject> retired=new();
+    void Retire(GameObject obj)
+    {
+        if(!Interactive||!Riding){Free(obj);return;}
+        obj.SetActive(false);retired.Enqueue(obj);
+    }
     void StreamStep()
     {
+        if(starts.Count>0)starts.Dequeue().Start(TaskScheduler.Default);
+        if(retired.Count>0&&(pendingBlocks.Count+pendingRoads.Count==0||retired.Count>32))
+            Free(retired.Dequeue());
         if(pendingLanes.Count>0){LoadLaneCell();return;}
         if(pendingRoads.Count>0&&pendingRoads.Peek().data.IsCompleted)
         {
@@ -62,7 +81,7 @@ public sealed partial class Core120World
     static void Free(GameObject obj)
     {
         if(!obj)return;
-        foreach(var f in obj.GetComponentsInChildren<MeshFilter>()) DestroyImmediate(f.sharedMesh);
+        foreach(var f in obj.GetComponentsInChildren<MeshFilter>(true)) DestroyImmediate(f.sharedMesh);
         DestroyImmediate(obj);
     }
 
@@ -73,7 +92,7 @@ public sealed partial class Core120World
         if(tx==cx&&tz==cz&&patch==currentPatch) return;
         if(patch!=currentPatch) SelectAerial(patch);
         cx=tx;cz=tz;currentPatch=patch;
-        pendingRoads.Clear();pendingBlocks.Clear();
+        starts.Clear();pendingRoads.Clear();pendingBlocks.Clear();
         PlanLanes(tx,tz,patch);
         traffic.SetActive(patch==-1);
         if(patch!=-1)visible=0;
@@ -81,7 +100,7 @@ public sealed partial class Core120World
         foreach(var pair in tiles)
             if(patch!=-1 || Mathf.Abs(pair.Key%25-tx)>reach || Mathf.Abs(pair.Key/25-tz)>reach)
                 discard.Add(pair.Key);
-        foreach(int key in discard){Free(tiles[key]);tiles.Remove(key);nearWalls.Remove(key);roadside.Remove(key);wallRevision++;}
+        foreach(int key in discard){Retire(tiles[key]);tiles.Remove(key);nearWalls.Remove(key);roadside.Remove(key);wallRevision++;}
         for(int i=0;i<index.Count;i++)
         {
             var entry=index[i];
@@ -90,12 +109,12 @@ public sealed partial class Core120World
             bool keep=patch==-1 && Mathf.Max(Mathf.Abs(dx),Mathf.Abs(dz))<reach*480+990;
             if(streets.TryGetValue(i,out var item))
             {
-                if(!keep){Free(item);streets.Remove(i);rideRoads.Remove(i);}
+                if(!keep){Retire(item);streets.Remove(i);rideRoads.Remove(i);}
             }
             else if(keep)
             {
                 int key=i;
-                if(Interactive)pendingRoads.Enqueue((key,Task.Run(()=>DecodeStreet(key))));
+                if(Interactive)pendingRoads.Enqueue((key,Schedule(()=>DecodeStreet(key))));
                 else streets.Add(key,Street(key,DecodeStreet(key)));
             }
         }
@@ -109,7 +128,7 @@ public sealed partial class Core120World
                 faceFlags??=ReadExposure();
                 faceFlags.TryGetValue(id,out var flags);
                 bool props=illustrative;
-                if(Interactive)pendingBlocks.Enqueue((id,Task.Run(()=>DecodeBlock(path,id,flags,props))));
+                if(Interactive)pendingBlocks.Enqueue((id,Schedule(()=>DecodeBlock(path,id,flags,props))));
                 else tiles.Add(id,Block(id,DecodeBlock(path,id,flags,props)));
             }
     }
@@ -118,10 +137,14 @@ public sealed partial class Core120World
     {
         // Pure CPU work. Unity objects and resident dictionaries stay on the main thread.
         var data=new BlockData();
+        ridges.TryGetValue(id,out var ridge);
         var edges=data.edges;var points=data.points;var uv=data.uv;var tris=data.tris;
         int index=0;
         for(int k=0;k<tris.Length;k++) tris[k]=new List<int>();
         using var r=new BinaryReader(File.OpenRead(path));
+        int records=checked((int)(r.BaseStream.Length/32));
+        points.Capacity=uv.Capacity=data.normals.Capacity=data.tangents.Capacity=4*records;
+        edges.Capacity=records;
         while(r.BaseStream.Position<r.BaseStream.Length)
         {
             int walls=r.ReadInt32(),tops=r.ReadInt32();
@@ -140,7 +163,8 @@ public sealed partial class Core120World
                 float width=Mathf.Max(.5f,Mathf.Round(new Vector2(u-x,v-z).magnitude/3)*.5f);
                 float step=Mathf.Max(1,Mathf.Round((y-Mathf.Max(a,b)-.45f)/3));
                 if((u-x)*(u-x)+(v-z)*(v-z)>.0001f)
-                    edges.Add(new Trim{x=x,z=z,u=u,v=v,baseY=Mathf.Max(a,b),top=y,style=style%8,exposure=face});
+                    edges.Add(new Trim{x=x,z=z,u=u,v=v,baseY=Mathf.Max(a,b),top=y,style=style%8,exposure=face,
+                        pitched=ridge!=null&&ridge.edges.Contains(new Vector2((x+u)*.5f,(z+v)*.5f))});
                 uv.Add(new Vector2(0,-step-.15f));uv.Add(Vector2.zero);
                 uv.Add(new Vector2(width,-step-.15f));uv.Add(new Vector2(width,0));
                 var t=tris[style%8];
@@ -153,7 +177,7 @@ public sealed partial class Core120World
                 var c=new Vector2(r.ReadSingle(),r.ReadSingle());
                 float y=r.ReadSingle();
                 int style=(int)r.ReadSingle()/8,k=points.Count;
-                if(HeritageProxy(id,a.x,a.y))continue;
+                if(HeritageProxy(id,a.x,a.y)||ridge!=null&&ridge.flat.Contains((a+b+c)/3))continue;
                 points.Add(new Vector3(a.x,y,a.y));points.Add(new Vector3(b.x,y,b.y));points.Add(new Vector3(c.x,y,c.y));
                 float sign=Cross2(b-a,c-a)>0?-1:1;
                 data.Basis(Vector3.up*sign,new Vector4(1,0,0,-sign),3);
@@ -162,6 +186,7 @@ public sealed partial class Core120World
             }
         }
         if(flags!=null&&index!=flags.Length)throw new InvalidDataException(path);
+        if(ridge!=null)AddRidges(data,ridge);
         DecodeObjects(id,data,props);
         return data;
     }
@@ -241,7 +266,7 @@ public sealed partial class Core120World
 
     void PrepareTraffic()
     {
-        PrepareModel();
+        PrepareModel();ReadWalks();
         traffic=Node("Synthetic SUMO replay");
         replay=JsonUtility.FromJson<Replay>(File.ReadAllText(Path.Combine(Data,"traffic.json")));
         tracks=new Dictionary<int,Vehicle>[replay.frames.Length];
@@ -288,7 +313,8 @@ public sealed partial class Core120World
         lastFrame=f;
         int n=0,nearby=0;
         Halted=0;Buses=0;
-        if(local)PlanCrossings();
+        if(local){PlanCrossings();PlanTurns(dt);}
+        Walkers(local,dt,user);
         foreach(var v in now.vehicles)
         {
             if(Mathf.Abs(v.x-eye.x)>1800||Mathf.Abs(v.z-eye.z)>1800)continue;

@@ -66,8 +66,14 @@ public sealed partial class Core120World : MonoBehaviour
         sun.GetComponent<HDAdditionalLightData>().SetShadowResolution(street?2048:4096);
         if(profile.TryGet<HDShadowSettings>(out var shadows))
             shadows.maxShadowDistance.Override(street?185:750);
+        // Limit screen-space samples in the street preset. Render targets stay native.
+        var level=(int)(street?ScalableSettingLevelParameter.Level.Low:ScalableSettingLevelParameter.Level.Medium);
+        if(profile.TryGet<ScreenSpaceAmbientOcclusion>(out var ao))ao.quality.Override(level);
         if(profile.TryGet<ContactShadows>(out var contacts))
+        {
+            contacts.quality.Override(level);
             contacts.maxDistance.Override(street?38:100);
+        }
         fog.enableVolumetricFog.Override(!street);
         if(profile.TryGet<ScreenSpaceReflection>(out var reflections))
             reflections.enabled.Override(!street);
@@ -248,6 +254,7 @@ public sealed partial class Core120World : MonoBehaviour
             ColorUtility.TryParseHtmlString("#"+codes[i],out var rgb);
             roofs[i]=Lit(rgb,i==2||i==9?.43f:.1f,Grain(i,true));
         }
+        ReadRidges();
         PrepareObjects();
         GroundCover();
         for(int j=0;j<nz;j+=128) for(int i=0;i<nx;i+=128)

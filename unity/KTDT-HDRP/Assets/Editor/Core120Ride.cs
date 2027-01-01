@@ -9,6 +9,7 @@ public static partial class Core120Studio
     static int sample=-20;
     static double[] cost=new double[360];
     static readonly (double idle,double prep,double stream,double details,int queue,int rebuild,int gc)[] profileFrames=new (double,double,double,double,int,int,int)[5400];
+    static readonly double[] renderMs=new double[5400],readMs=new double[5400];
     const string UHDKey="KTDT.Core.Ride4K";
     static bool uhd,endurance;
     const string EnduranceKey="KTDT.Core.Endurance";
@@ -41,10 +42,14 @@ public static partial class Core120Studio
             if(sample>=0)profileFrames[i]=((enter-previous)*1000,(EditorApplication.timeSinceStartup-enter)*1000,
                 world.StreamMs,world.DetailMs,world.StreamWork,world.DetailWork,GC.CollectionCount(0));
             if(sample<0&&world.Loading)return;
+            double beforeRender=EditorApplication.timeSinceStartup;
             world.cam.Render();
+            double beforeRead=EditorApplication.timeSinceStartup;
+            renderMs[i]=(beforeRead-beforeRender)*1000;
             var old=RenderTexture.active;RenderTexture.active=target;
             image.ReadPixels(new Rect(target.width/2,target.height/2,1,1),0,0,false);
             RenderTexture.active=old;
+            readMs[i]=(EditorApplication.timeSinceStartup-beforeRead)*1000;
             if(sample>=0)cost[sample]=(EditorApplication.timeSinceStartup-previous)*1000;
             if(uhd&&sample%300==299)Debug.Log($"KTDT UHD {sample+1} frames, {world.Resident} cells, {world.Travelled:F1} m");
             if(++sample>=cost.Length)
@@ -62,11 +67,11 @@ public static partial class Core120Studio
                 }
                 using(var log=new StreamWriter(Path.Combine(Core120World.Data,"profile-"+file)))
                 {
-                    log.WriteLine("frame,ms,editor,prep,stream,details,queue,rebuild,gc");
+                    log.WriteLine("frame,ms,editor,prep,stream,details,queue,rebuild,gc,render,readback");
                     for(int j=0;j<cost.Length;j++)
                     {
                         var s=profileFrames[j];
-                        log.WriteLine(FormattableString.Invariant($"{j},{cost[j]:F4},{s.idle:F4},{s.prep:F4},{s.stream:F4},{s.details:F4},{s.queue},{s.rebuild},{s.gc}"));
+                        log.WriteLine(FormattableString.Invariant($"{j},{cost[j]:F4},{s.idle:F4},{s.prep:F4},{s.stream:F4},{s.details:F4},{s.queue},{s.rebuild},{s.gc},{renderMs[j]:F4},{readMs[j]:F4}"));
                     }
                 }
                 if(uhd)

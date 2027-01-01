@@ -55,7 +55,7 @@ def build():
     previews = WEB / "previews"
     previews.mkdir(parents=True, exist_ok=True)
     page = browser_guide(GUIDE.read_text(encoding="utf8"))
-    for name in ("Boudhanath", "Ride", "Dharahara", "Swayambhu", "Rider", "Shops", "Overhead", "Sunset"):
+    for name in ("Boudhanath", "Ride", "Dharahara", "Swayambhu", "Rider", "Shops", "Overhead", "Sunset", "Ridges", "Crossing"):
         ffmpeg(BASE / "tour" / (name + ".png"), previews / (name + ".jpg"),
                "-vf", "scale=1600:-2:flags=lanczos", "-frames:v", "1", "-q:v", "3")
     movie = WEB / "Journey.mp4"

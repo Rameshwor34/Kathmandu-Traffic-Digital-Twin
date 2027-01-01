@@ -7,7 +7,7 @@ public sealed partial class Core120World
 {
     Material localFinish,lettering;
     GameObject streetscape;
-    struct Trim {public float x,z,u,v,baseY,top;public int style;public byte exposure;}
+    struct Trim {public float x,z,u,v,baseY,top;public int style;public byte exposure;public bool pitched;}
     readonly DetailBatch batch=new();
     readonly List<List<Trim>> wallSnapshot=new();
     IEnumerator<int> building;
@@ -133,7 +133,7 @@ public sealed partial class Core120World
             if(floors>=2&&width>3.6f&&width<24)
             {
                 if(tint==0)mesh.Eaves(width,seed,e.exposure==4);
-                else mesh.Parapet(width,seed);
+                else if(!e.pitched)mesh.Parapet(width,seed);
             }
             if(width>3.6f&&floors>=2)
             {

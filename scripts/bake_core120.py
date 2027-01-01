@@ -78,7 +78,7 @@ def publish(staging, destination):
     return backup
 
 
-def bake(staging):
+def bake(staging, pitched=None):
     from core120_data import VALLEY, BASE, BOUNDS, ORIGIN, houses, shp, np, pyproj
     from bake_regional_buildings import survey, height, finishes, elevation
 
@@ -125,10 +125,15 @@ def bake(staging):
             col = np.clip(((centre[:, 0]-west)/480).astype(int), 0, 24)
             row = np.clip(((north-centre[:, 1])/480).astype(int), 0, 20)
             key = col+25*row
-            for p, xy, code in zip(parent, centre, key, strict=True):
+            candidates = {}
+            for part, (p, xy, code) in enumerate(zip(parent, centre, key, strict=True)):
                 item = rows[select[p]]
                 h, label, wall, roof = params[p]
                 counts[label] += 1
+                if pitched is not None and label != "osm_height":
+                    meta = tags.get(str(item[0]), {})
+                    if meta.get("roof:shape") in ("gabled", "double_pitch"):
+                        candidates[part] = meta
                 writer.writerow([item[0], *np.round(xy+ORIGIN, 3), item[1], code, h, label, roof, wall])
             h, wall, roof = np.array([(params[i][0], params[i][2], params[i][3]) for i in parent]).T
             base = elevation(centre, dem)
@@ -151,6 +156,8 @@ def bake(staging):
             roofs = np.column_stack((corners.reshape(-1, 6), top[j], wall[j]+8*roof[j])).astype("<f4")
             if not np.isfinite(walls).all() or not np.isfinite(roofs).all():
                 raise ValueError("invalid geometry")
+            for part, meta in candidates.items():
+                pitched.add(key[part], roofs[j == part], walls[i == part], meta)
             for tile in np.unique(key):
                 a, b = walls[key[i] == tile], roofs[key[j] == tile]
                 file = out/f"{tile}.bin"
@@ -167,6 +174,7 @@ def bake(staging):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--verify-only", action="store_true", help="Read-only check of the active cache")
+    parser.add_argument("--gables-only", action="store_true", help="Match a fresh bake to active tiles before adding ridges")
     args = parser.parse_args()
     cache = Path(__file__).resolve().parents[1]/".ktdt_cache"
     destination, finishes_file = cache/"core120", cache/"explorer/finishes.json"
@@ -176,6 +184,19 @@ def main():
     destination.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=destination, prefix="baking-") as name:
         staging = Path(name)
+        if args.gables_only:
+            from gabled_roofs import Gables
+            pitched = Gables()
+            bake(staging, pitched)
+            if _sha(staging/"tiles.json") != _sha(destination/"tiles.json"):
+                raise ValueError("Regenerated building geometry differs from active tiles")
+            tmp = staging/"ridges.bin"
+            pitched.write(tmp)
+            with tmp.open("ab") as f:
+                f.write(bytes.fromhex(_sha(destination/"tiles.json")))
+            tmp.replace(destination/"ridges.bin")
+            print("Matched gabled parts", pitched.count, "faces", pitched.faces)
+            return
         bake(staging)
         print("Verified", verify(staging, finishes_file))
         backup = publish(staging, destination)
