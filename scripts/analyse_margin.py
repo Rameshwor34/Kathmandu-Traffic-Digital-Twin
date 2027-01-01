@@ -8,7 +8,7 @@ from collections import defaultdict
 
 import numpy as np
 
-from run_margin import GRID, OUT, TESTS, choose, curve, error_model, expected, read
+from margin_model import GRID, OUT, TESTS, choose, curve, error_model, expected, read
 
 BOOT, FLIPS, SEED = 10000, 100000, 270301
 

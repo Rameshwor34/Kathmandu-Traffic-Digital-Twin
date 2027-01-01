@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+import margin_model as model  # noqa: E402
 import run_margin as study  # noqa: E402
 
 from traffic_twin.experiments.webster import Link, plan, stage_flow_ratios  # noqa: E402
@@ -33,11 +34,11 @@ def test_ceiling_keeps_the_green_shares():
 
 def test_expected_delay_of_a_line_and_of_a_bend():
     line = [math.log(k) for k in study.GRID]
-    assert study.expected(line, 1.0, 0.0) == pytest.approx(0.0)
-    assert study.expected(line, 1.1, 0.05) == pytest.approx(math.log(1.1), abs=1e-3)
+    assert model.expected(line, 1.0, 0.0) == pytest.approx(0.0)
+    assert model.expected(line, 1.1, 0.05) == pytest.approx(math.log(1.1), abs=1e-3)
     bend = [max(0.0, -math.log(k)) for k in study.GRID]  # only too little traffic costs
-    assert study.expected(bend, 1.0, 0.2) == pytest.approx(0.2 / math.sqrt(2 * math.pi), abs=2e-3)
-    assert study.expected(bend, 1.5, 0.2) < study.expected(bend, 1.0, 0.2)
+    assert model.expected(bend, 1.0, 0.2) == pytest.approx(0.2 / math.sqrt(2 * math.pi), abs=2e-3)
+    assert model.expected(bend, 1.5, 0.2) < model.expected(bend, 1.0, 0.2)
 
 
 def test_count_errors_are_repeatable_and_have_the_asked_spread():
