@@ -27,6 +27,7 @@ public sealed partial class Core120World
     }
     public void EnableExplorer()
     {
+        PrepareGuide();
         Interactive=true;
         var hd=cam.GetComponent<HDAdditionalCameraData>();
         hd.allowDynamicResolution=false;
@@ -72,6 +73,7 @@ public sealed partial class Core120World
     public void SetView(int n)
     {
         if(n<0||n>4)throw new ArgumentOutOfRangeException(nameof(n));
+        LeaveJourney();
         int patch=n>=3?n-3:-1;
         var target=n==0?new Vector2(-576,-40):n==1?new Vector2(345,-4487):new Vector2(-5,-3001);
         if(patch>=0)
@@ -94,11 +96,11 @@ public sealed partial class Core120World
         if(Input.GetKeyDown(KeyCode.Y)){ClearWeather();skyCycle=!skyCycle;}
         if(Input.GetKey(KeyCode.T)||skyCycle){ClearWeather();hour=Mathf.Repeat(hour+dt*(skyCycle?.12f:1),24);Lighting();}
         if(Input.GetKeyDown(KeyCode.L)){radius=radius==1?2:1;cx=-100;}
-        if(Input.GetKeyDown(KeyCode.I)){illustrative=!illustrative;foreach(var tile in tiles.Values) Free(tile);tiles.Clear();cx=-100;}
+        if(Input.GetKeyDown(KeyCode.I)){illustrative=!illustrative;foreach(var tile in tiles.Values) Free(tile);tiles.Clear();nearWalls.Clear();cx=-100;}
         if(Input.GetKeyDown(KeyCode.F1))metric=!metric;
         if(Input.GetKeyDown(KeyCode.G))SetModelLanes(!modelLanes);
         if(Input.GetKeyDown(KeyCode.C))SpeedColours=!SpeedColours;
-        if(Input.GetKeyDown(KeyCode.Space))replayPaused=!replayPaused;
+        if(!Riding&&Input.GetKeyDown(KeyCode.Space))replayPaused=!replayPaused;
         if(Input.GetKeyDown(KeyCode.Comma)||Input.GetKeyDown(KeyCode.Period))
         {
             replayPaused=true;
@@ -112,24 +114,7 @@ public sealed partial class Core120World
     }
     void OnGUI()
     {
-        if(!Interactive)return;
-        var pos=cam.transform.position;
-        string layer=currentPatch<0?"Synthetic SUMO replay  /  "+Seconds+" s  /  "+visible+" nearby vehicles":
-            currentPatch==0?"Chakupat  ·  March 2026  ·  Rabi Shrestha / OpenAerialMap CC BY 4.0":
-                            "Dallu  ·  November 2020  ·  Raj / OpenAerialMap CC BY 4.0";
-        GUI.Box(new Rect(12,12,Mathf.Min(730,Screen.width-24),metric?186:119),"");
-        GUI.Label(new Rect(23,18,740,22),layer);
-        GUI.Label(new Rect(23,39,740,22),status+"   |   "+(automatic?"Adaptive target "+quality+"%":"Native camera")+"   |   F1 details");
-        GUI.Label(new Rect(23,60,740,22),"© OpenStreetMap contributors  ·  Copernicus Sentinel / WorldDEM-30  ·  Inferred architecture");
-        if(currentPatch<0)
-        {
-            string lanes=laneIndex.Count==0?"Lane layer unavailable":modelLanes?"Blue surface = modelled SUMO lanes":"Mapped road surface";
-            GUI.Label(new Rect(23,81,730,22),$"G  {lanes}   |   {Halted} halted   ·   {Buses} buses nearby");
-            GUI.Label(new Rect(23,102,730,22),SpeedColours?"C  Red < 0.1 m/s   ·   Yellow 0.1 to < 5 m/s   ·   Cyan ≥ 5 m/s":"C  Colour vehicles by simulated speed");
-        }
-        if(!metric)return;
-        GUI.Label(new Rect(23,123,710,22),$"UTM 45N  {pos.x+334488.94:F1} E  {pos.z+3066643.29:F1} N   |   {Resident} building tiles, {Batches} road batches");
-        GUI.Label(new Rect(23,144,710,22),"1–3 City    4–5 UAV    L Detail    I Roadside props    F2 Adaptive resolution    Space Pause");
-        GUI.Label(new Rect(23,165,710,22),"M Weather model    H Haze    T Sun    Y Day cycle    Q / E Altitude    Shift Fast");
+        if(!Interactive||hideHUD)return;
+        DrawGuide();
     }
 }

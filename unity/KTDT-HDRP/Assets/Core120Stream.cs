@@ -12,8 +12,7 @@ public sealed partial class Core120World
     [Serializable] public class Replay {public Frame[] frames;public Head[] heads;}
     Replay replay;
     GameObject traffic;
-    Material[] bodies;
-    Material glass,rubber,stop,go,amber;
+    Material rubber,stop,go,amber;
     readonly List<GameObject> cars=new();
     readonly List<MeshRenderer> lamps=new();
     readonly Dictionary<int,Vehicle> next=new();
@@ -58,7 +57,7 @@ public sealed partial class Core120World
         foreach(var pair in tiles)
             if(patch!=-1 || Mathf.Abs(pair.Key%25-tx)>radius || Mathf.Abs(pair.Key/25-tz)>radius)
                 discard.Add(pair.Key);
-        foreach(int key in discard){Free(tiles[key]);tiles.Remove(key);}
+        foreach(int key in discard){Free(tiles[key]);tiles.Remove(key);nearWalls.Remove(key);}
         for(int i=0;i<index.Count;i++)
         {
             var entry=index[i];
@@ -67,7 +66,7 @@ public sealed partial class Core120World
             bool keep=patch==-1 && Mathf.Max(Mathf.Abs(dx),Mathf.Abs(dz))<radius*480+990;
             if(streets.TryGetValue(i,out var item))
             {
-                if(!keep){Free(item);streets.Remove(i);}
+                if(!keep){Free(item);streets.Remove(i);rideRoads.Remove(i);}
             }
             else if(keep)
             {
@@ -89,6 +88,8 @@ public sealed partial class Core120World
 
     GameObject Block(string path,int id,byte[] bytes=null)
     {
+        var edges=new List<Trim>();
+        nearWalls[id]=edges;
         var points=new List<Vector3>();
         var uv=new List<Vector2>();
         var tris=new List<int>[20];
@@ -103,10 +104,13 @@ public sealed partial class Core120World
                 float x=r.ReadSingle(),z=r.ReadSingle(),u=r.ReadSingle(),v=r.ReadSingle();
                 float a=r.ReadSingle(),b=r.ReadSingle(),y=r.ReadSingle();
                 int style=(int)r.ReadSingle(),k=points.Count;
+                if(HeritageProxy(id,x,z))continue;
                 points.Add(new Vector3(x,a,z));points.Add(new Vector3(x,y,z));
                 points.Add(new Vector3(u,b,v));points.Add(new Vector3(u,y,v));
                 float width=Mathf.Max(.5f,Mathf.Round(new Vector2(u-x,v-z).magnitude/3)*.5f);
                 float step=Mathf.Max(1,Mathf.Round((y-Mathf.Max(a,b)-.45f)/3));
+                if((u-x)*(u-x)+(v-z)*(v-z)>4&&step>=1)
+                    edges.Add(new Trim{x=x,z=z,u=u,v=v,baseY=Mathf.Max(a,b),top=y,style=style%8});
                 uv.Add(new Vector2(0,-step-.15f));uv.Add(Vector2.zero);
                 uv.Add(new Vector2(width,-step-.15f));uv.Add(new Vector2(width,0));
                 var t=tris[style%8];
@@ -119,6 +123,7 @@ public sealed partial class Core120World
                 var c=new Vector2(r.ReadSingle(),r.ReadSingle());
                 float y=r.ReadSingle();
                 int style=(int)r.ReadSingle()/8,k=points.Count;
+                if(HeritageProxy(id,a.x,a.y))continue;
                 points.Add(new Vector3(a.x,y,a.y));points.Add(new Vector3(b.x,y,b.y));points.Add(new Vector3(c.x,y,c.y));
                 uv.Add(a/9);uv.Add(b/9);uv.Add(c/9);
                 var t=tris[8+style];t.Add(k);t.Add(k+1);t.Add(k+2);
@@ -131,6 +136,7 @@ public sealed partial class Core120World
         }
         var obj=Geometry("Core block "+id,transform,points.ToArray(),uv.ToArray(),groups.ToArray(),mats.ToArray());
         Objects(id,obj.transform);
+        Heritage(id,obj.transform);
         return obj;
     }
 
@@ -156,6 +162,7 @@ public sealed partial class Core120World
             t[j]=k;t[j+1]=up?k+1:k+2;t[j+2]=up?k+2:k+1;
             t[j+3]=k+3;t[j+4]=t[j+2];t[j+5]=t[j+1];
         }
+        if(e.kind==0)rideRoads[id]=p;
         return Geometry("Core road "+id,transform,p,uv,new[]{t},new[]{e.kind==0?asphalt:e.kind==1?paving:paint});
     }
 
@@ -176,10 +183,8 @@ public sealed partial class Core120World
         PrepareModel();
         traffic=Node("Synthetic SUMO replay");
         replay=JsonUtility.FromJson<Replay>(File.ReadAllText(Path.Combine(Data,"traffic.json")));
-        glass=Lit(new Color(.14f,.21f,.26f),.82f);
+        PrepareFleet();
         rubber=Lit(new Color(.12f,.12f,.125f));
-        bodies=new[]{Lit(new Color(.8f,.79f,.74f),.55f),Lit(new Color(.67f,.21f,.13f),.55f),
-            Lit(new Color(.19f,.37f,.52f),.55f),Lit(new Color(.83f,.58f,.21f),.5f)};
         stop=Lit(Color.red);go=Lit(Color.green);amber=Lit(Color.yellow);
         foreach(var head in replay.heads)
         {
@@ -217,42 +222,14 @@ public sealed partial class Core120World
                 x=Mathf.Lerp(x,b.x,fraction);z=Mathf.Lerp(z,b.z,fraction);
                 angle=Mathf.LerpAngle(angle,b.angle,fraction);
             }
-            if(n==cars.Count)
-            {
-                var item=Node("Scheduled vehicle",traffic.transform);
-                Box(item.transform,new Vector3(0,.34f,-.5f),new Vector3(1,.40f,1),rubber);
-                Box(item.transform,new Vector3(0,.69f,-.51f),new Vector3(.9f,.39f,.65f),glass);
-                Box(item.transform,new Vector3(0,.91f,-.51f),new Vector3(.9f,.08f,.66f),rubber);
-                Box(item.transform,new Vector3(0,.29f,-.001f),new Vector3(.54f,.14f,.022f),rubber);
-                foreach(float side in new[]{-1f,1f})
-                {
-                    Box(item.transform,new Vector3(.37f*side,.417f,-.001f),new Vector3(.18f,.095f,.021f),paint);
-                    Box(item.transform,new Vector3(.37f*side,.41f,-1),new Vector3(.21f,.116f,.022f),stop);
-                    Box(item.transform,new Vector3(.451f*side,.7f,-.47f),new Vector3(.03f,.4f,.028f),rubber);
-                    foreach(float along in new[]{-.2f,-.8f})
-                    {
-                        var wheel=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                        DestroyImmediate(wheel.GetComponent<Collider>());
-                        wheel.transform.SetParent(item.transform,false);
-                        wheel.transform.localRotation=Quaternion.Euler(0,0,90);
-                        wheel.transform.localScale=new Vector3(.38f,.061f,.145f);
-                        wheel.transform.localPosition=new Vector3(side*.456f,.19f,along);
-                        wheel.GetComponent<MeshRenderer>().sharedMaterial=rubber;
-                    }
-                }
-                cars.Add(item);
-            }
-            var car=cars[n++];car.SetActive(true);
-            var tr=car.transform;
-            tr.position=new Vector3(x,Ground(x,z)+(modelLanes?.395f:.23f),z);
-            tr.rotation=Quaternion.Euler(0,angle,0);
-            tr.localScale=v.kind=="bus"?new Vector3(2.45f,3.2f,10):v.kind=="motorcycle"?
-                new Vector3(.58f,1.33f,1.8f):new Vector3(1.74f,1.54f,4.1f);
+            var car=FleetVehicle(n++,v.kind,v.id,v.speed,x,z);
+            float y=Ground(x,z);
+            float span=v.kind=="bus"?6:v.kind=="motorcycle"?1.5f:3;
+            var forward=Quaternion.Euler(0,angle,0)*Vector3.forward;
+            float slope=Mathf.Atan2(Ground(x-forward.x*span,z-forward.z*span)-y,span)*Mathf.Rad2Deg;
+            car.transform.SetPositionAndRotation(new Vector3(x,y+(modelLanes?.395f:.23f),z),Quaternion.Euler(slope,angle,0));
             if(v.speed<.1f)Halted++;
             if(v.kind=="bus")Buses++;
-            var colour=SpeedColours?(v.speed<.1f?slow:v.speed<5?steady:fast):bodies[Math.Abs(v.id)%4];
-            tr.GetChild(0).GetComponent<MeshRenderer>().sharedMaterial=colour;
-            tr.GetChild(2).GetComponent<MeshRenderer>().sharedMaterial=colour;
         }
         visible=n;
         for(;n<cars.Count;n++)cars[n].SetActive(false);
@@ -262,6 +239,19 @@ public sealed partial class Core120World
     {
         if(!Interactive)return;
         float dt=Mathf.Min(.08f,Time.unscaledDeltaTime);
+        bool managed=GuideStep(dt);
+        if(engine)engine.Drive(engineEnabled&&Riding&&!walking&&!mapOpen,Mathf.Abs(Pace));
+        if(mapOpen)return;
+        if(!managed)FlyCamera(dt);
+        Controls(dt);
+        if(currentPatch<0)Focus(cam.transform.position.x,cam.transform.position.z);
+        StreamStep();
+        StreetLife();
+        At(cursor+(replayPaused?0:dt));
+    }
+
+    void FlyCamera(float dt)
+    {
         if(Input.GetMouseButton(1))
         {
             var a=cam.transform.eulerAngles;
@@ -274,9 +264,5 @@ public sealed partial class Core120World
         p.x=Mathf.Clamp(p.x,West,West+12000);p.z=Mathf.Clamp(p.z,North-10080,North);
         p.y=Mathf.Clamp(p.y,Ground(p.x,p.z)+2,14000);
         cam.transform.position=p;
-        Controls(dt);
-        if(currentPatch<0)Focus(cam.transform.position.x,cam.transform.position.z);
-        StreamStep();
-        At(cursor+(replayPaused?0:dt));
     }
 }

@@ -76,9 +76,9 @@ public sealed partial class Core120World
                 float theta=a*Mathf.PI*.25f+j*.15f;
                 float s=j/(float)rings;
                 float noise=Mathf.PerlinNoise(a*.91f+seed,j*.83f);
-                float r=stem?width:width*(.77f+noise*.47f)*Mathf.Sin(.045f+s*3.05f);
+                float r=stem?width:width*(.61f+noise*.69f+.11f*Mathf.Sin(a*27+j*2+seed))*Mathf.Sin(.045f+s*3.05f);
                 pts.Add(centre+new Vector3(Mathf.Sin(theta)*r,s*height,Mathf.Cos(theta)*r));
-                uvs.Add(new Vector2((color+.5f)/8,s));
+                uvs.Add(new Vector2((color+.5f)/8,Mathf.Clamp01(s+(noise-.5f)*.71f)));
                 if(j==rings)continue;
                 int k=start+j*8+a,l=start+j*8+(a+1)%8;
                 sides.Add(k);sides.Add(l);sides.Add(k+8);
@@ -99,10 +99,15 @@ public sealed partial class Core120World
                 var origin=new Vector3(x,Ground(x,z),z);
                 if(type==0)
                 {
-                    float h=Mathf.Clamp(w,4.7f,10.1f);
-                    Shape(origin,.12f,h*.63f,0,true,k);
-                    Shape(origin+Vector3.up*h*.32f,h*.29f,h*.8f,2+style%5,false,k);
-                    Shape(origin+new Vector3(dx*.9f,h*.33f,dz*.9f),h*.2f,h*.55f,2+(style+2)%5,false,k+4);
+                    float h=Mathf.Clamp(w*(5.2f+.34f*style),4.4f,9.4f);
+                    Shape(origin,.15f,h*.72f,0,true,k);
+                    Shape(origin+Vector3.up*h*.48f,h*.235f,h*.62f,2+style%5,false,k);
+                    for(int arm=0;arm<5;arm++)
+                    {
+                        float angle=arm*2.4f+k;
+                        var offset=new Vector3(Mathf.Cos(angle)*.18f,.395f+.048f*(arm%4),Mathf.Sin(angle)*.18f);
+                        Shape(origin+offset*h,h*(.126f+.033f*(arm%3)),h*(.38f+arm*.017f),2+(style+arm)%5,false,k+arm*13);
+                    }
                 }
                 if(type==1)
                 {
@@ -126,7 +131,8 @@ public sealed partial class Core120World
             if(roof)
             {
                 int edge=Math.Min(Math.Min(x,255-x),Math.Min(y,255-y));
-                a*=edge<4?1.19f:edge<10?.76f:1;
+                a*=edge<2?.94f:1;
+                a*=.88f+.23f*Mathf.PerlinNoise(x*.031f,y*.027f);
                 if(seed==2||seed==9)a*=x%12<4?.82f:1;
             }
             pixels[y*256+x]=new Color(a,a,a);
@@ -138,7 +144,7 @@ public sealed partial class Core120World
     void GroundCover()
     {
         var palette=Own(new Texture2D(8,32,TextureFormat.RGB24,false));
-        string[] codes={"594236","626167","37542C","355832","476232","536832","325138","DAD9D2"};
+        string[] codes={"594236","626167","475925","335534","617538","728139","335939","DAD9D2"};
         for(int x=0;x<8;x++)
         {
             ColorUtility.TryParseHtmlString("#"+codes[x],out var c);

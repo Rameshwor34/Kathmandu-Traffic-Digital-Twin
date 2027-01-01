@@ -1,6 +1,6 @@
 # Local native UHD rendering in the separate HDRP authoring project.
 param(
-    [ValidateSet('Fly','Render','Check')][string]$Mode = 'Render',
+    [ValidateSet('Fly','Render','Check','Tour','Journey')][string]$Mode = 'Render',
     [string]$Unity = 'C:/Program Files/Unity/Hub/Editor/2022.3.62f3/Editor/Unity.exe'
 )
 $ErrorActionPreference = 'Stop'
@@ -11,6 +11,11 @@ $python = Join-Path $root '.venv/Scripts/python.exe'
 if (!(Test-Path -LiteralPath $python)) { $python = 'python' }
 & $python (Join-Path $PSScriptRoot 'bake_core120.py') --verify-only
 if ($LASTEXITCODE -ne 0) {throw 'Rebuild or restore the complete set of verified building tiles first'}
+if ($Mode -in 'Check','Tour','Journey') {
+    $graph = Get-Content -Raw -LiteralPath (Join-Path $root 'research/results/explorer/routes.json') | ConvertFrom-Json
+    if ((Get-FileHash -LiteralPath (Join-Path $base 'navigation.bin')).Hash -ne $graph.sha256) {throw 'Use scripts/core120_routes.py first'}
+    foreach($name in 'map.png','places.json'){if(!(Test-Path -LiteralPath (Join-Path $base $name))){throw 'Use scripts/core120_places.py first'}}
+}
 if ($Mode -eq 'Check') {
     $verified = Get-Content -Raw -LiteralPath (Join-Path $root 'research/results/explorer/lanes.json') | ConvertFrom-Json
     if ((Get-FileHash -LiteralPath (Join-Path $base 'lanes.bin')).Hash -ne $verified.model_layer.sha256 -or

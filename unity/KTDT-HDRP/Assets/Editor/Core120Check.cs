@@ -19,7 +19,12 @@ public static partial class Core120Studio
             if(state!=PlayModeStateChange.EnteredPlayMode||!SessionState.GetBool(CheckKey,false))return;
             SessionState.EraseBool(CheckKey);
             start=EditorApplication.timeSinceStartup;
-            EditorApplication.update+=CheckTick;
+                if(SessionState.GetBool(TourKey,false))
+                {
+                    SessionState.EraseBool(TourKey);
+                    EditorApplication.update+=TourTick;
+                }
+                else EditorApplication.update+=CheckTick;
         };
     }
     public static void Check()
@@ -38,6 +43,7 @@ public static partial class Core120Studio
             last=Time.frameCount;
             if(!world)
             {
+                Core120Engine.CheckMotor();
                 Explore();
                 target=new RenderTexture(1280,720,24,RenderTextureFormat.ARGB32);
                 target.Create();

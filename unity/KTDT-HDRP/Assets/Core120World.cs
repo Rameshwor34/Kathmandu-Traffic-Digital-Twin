@@ -81,14 +81,15 @@ public sealed partial class Core120World : MonoBehaviour
         var tex=Own(new Texture2D(512,256,TextureFormat.RGBA32,true));
         var pixels=new Color32[512*256];
         var random=new System.Random(23+style);
-        var tints=new[]{"AE6247","E0CAB6","B7B8AE","C29273","AFA798","904E36","E4D5BB","BCA071"};
+        var tints=new[]{"A5553C","E1C6A4","B1C2BA","C78463","B5A294","95452E","E6D7B5","D5AD69"};
         ColorUtility.TryParseHtmlString("#"+tints[style],out var tint);
         for(int y=0;y<256;y++) for(int x=0;x<512;x++)
         {
             int u=x%256;
             float grain=(float)random.NextDouble();
             float edge=(u<10 || u>246)?.83f:1;
-            Color rgb=tint*((.88f+grain*.18f)*edge);
+            float wear=.92f+.12f*Mathf.PerlinNoise(.09f*x,.024f*y+style);
+            Color rgb=tint*((.88f+grain*.18f)*edge*wear);
             if(style==0||style==5)
             {
                 int bx=(x+((y/8)%2)*11)%23;
@@ -97,19 +98,24 @@ public sealed partial class Core120World : MonoBehaviour
             }
             if(y>236||u<9) rgb=Color.Lerp(rgb,new Color(.8f,.78f,.72f),.5f);
             if(y>219&&y<=236) rgb*=.55f+(236-y)*.022f;
-            if(u>52&&u<204&&y>62&&y<197)
+            int inset=style==1?33:style==4?65:style==2?27:52;
+            if(u>inset&&u<256-inset&&y>62&&y<197)
             {
                 rgb=new Color(.16f,.14f,.13f);
-                if(u>60&&u<196&&y>70&&y<188 && Mathf.Abs(u-128)>3 && Mathf.Abs(y-155)>3)
+                if(u>inset+8&&u<248-inset&&y>70&&y<188 && Mathf.Abs(u-128)>3 && Mathf.Abs(y-155)>3)
                 {
                     float glow=.75f+y*.003f+.09f*Mathf.PerlinNoise(x/22f,y/21f);
                     rgb=(x>=256?new Color(.22f,.30f,.34f):new Color(.13f,.19f,.22f))*glow;
                     if(u<67 || y>177) rgb*=.59f;
                     if(y<155 && u>150 && style%2==1) rgb=Color.Lerp(rgb,tint,.18f);
+                    if((style==0||style==5)&&(u%18<3||y%22<3))rgb=new Color(.24f,.126f,.077f);
+                    if(style==6&&u>128&&y<151)rgb=new Color(.61f,.49f,.39f)*(.76f+.23f*Mathf.Sin(u*.42f));
+                    if(style==1||style==2)rgb*=1.12f+.12f*Mathf.Sin(u*.3f);
                 }
             }
-            if(u>42&&u<214&&(y>=197&&y<204||y>56&&y<=62)) rgb=new Color(.78f,.73f,.66f);
-            if(u>42&&u<214&&y>48&&y<=56) rgb*=.66f;
+            if(u>inset-9&&u<265-inset&&(y>=197&&y<204||y>56&&y<=62))
+                rgb=(style==0||style==5)?new Color(.29f,.15f,.084f):new Color(.78f,.73f,.66f);
+            if(u>inset-9&&u<265-inset&&y>48&&y<=56) rgb*=.66f;
             pixels[x+512*y]=rgb;
         }
         tex.SetPixels32(pixels);
@@ -243,7 +249,7 @@ public sealed partial class Core120World : MonoBehaviour
         sun.GetComponent<HDAdditionalLightData>().SetIntensity(day*(haze?26000:85000),LightUnit.Lux);
         fill.transform.rotation=Quaternion.Euler(48,87+arc,0);
         fill.GetComponent<HDAdditionalLightData>().SetIntensity(Mathf.Max(3,day*(haze?9800:19500)),LightUnit.Lux);
-        fog.meanFreePath.Override(haze?1800:11500);
+        fog.meanFreePath.Override(haze?1800:6700);
         exposure.fixedExposure.Override(13.02f+Mathf.Log(Mathf.Max(.001f,day),2)-(haze?1:0));
     }
 

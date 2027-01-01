@@ -1,14 +1,14 @@
 # Kathmandu Traffic Digital Twin (KTDT)
 
-[**Open website**](https://rameshwor34.github.io/Kathmandu-Traffic-Digital-Twin/)
+[**Open website**](https://rameshwor34.github.io/Kathmandu-Traffic-Digital-Twin/) · [**City guide and film**](https://rameshwor34.github.io/Kathmandu-Traffic-Digital-Twin/city/) · [**Plan a route**](https://rameshwor34.github.io/Kathmandu-Traffic-Digital-Twin/city/map/)
 
 A research-oriented, data-driven urban traffic digital twin for Kathmandu Valley, Nepal.
 
 **[Explore the 120.96 km² Unity HDRP reconstruction](docs/Core120.md)** · [Inspect the aerial surveys](docs/Core120Survey.md) · [Compare lanes with drawn roads](docs/Core120Lanes.md) · [Regional 4K viewer](docs/Valley4K.md)
 
-![Unity view of the Bagmati corridor with mapped streets and estimated buildings](docs/core120-views/Bagmati.jpg)
+[![Boudhanath in Unity with a model of the surrounding city](docs/core120-views/Boudhanath.jpg)](https://rameshwor34.github.io/Kathmandu-Traffic-Digital-Twin/city/)
 
-*Bagmati River, rendered in Unity. [Source credits and limits](docs/Core120Export.md). The regional traffic replay is synthetic. Its simulation uses a different network from the four-junction study.*
+Search 78 places and 1,948 street names, then swap the endpoints to see how directed turns affect a route. [The city guide](docs/Core120Guide.md) explains the Unity motorcycle controls, building estimates and geographic limits. [Boudhanath and four other landmark profiles](docs/Core120Heritage.md) use mapped positions and interpretive geometry. [Source credits](docs/Core120Export.md). The regional replay uses synthetic traffic and a different network from the four-junction study.
 
 > **Current study.** How far does the best signal controller on the four-junction Narayanhiti North corridor depend on assumed demand, driver behaviour, simulator rules and lane counts? All demand is synthetic and uncalibrated. See the [paper draft](research/paper/draft.pdf), [robustness results](research/results/robustness/) and [current state](docs/STATE.md).
 

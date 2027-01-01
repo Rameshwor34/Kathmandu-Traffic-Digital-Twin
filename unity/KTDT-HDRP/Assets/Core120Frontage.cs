@@ -1,0 +1,235 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+
+public sealed partial class Core120World
+{
+    Material localFinish,lettering;
+    GameObject streetscape;
+    struct Trim {public float x,z,u,v,baseY,top;public int style;}
+    readonly Dictionary<int,List<Trim>> nearWalls=new();
+    bool awaitingBlocks;
+    Vector2 lastDetail=new(90000,90000);
+    public int StreetFronts {get;private set;}
+    // The regional roadside bake supplies candidate wall points and outward normals.
+    // This near-camera layer is illustrative and can be disabled with I.
+    public void StreetLife()
+    {
+        Vector3 eye=cam.transform.position;
+        var focus=new Vector2(eye.x,eye.z);
+        if(!illustrative||currentPatch!=-1||eye.y-Ground(eye.x,eye.z)>170)
+        {
+            if(streetscape)streetscape.SetActive(false);
+            StreetFronts=0;lastDetail=new Vector2(90000,90000);return;
+        }
+        if((focus-lastDetail).sqrMagnitude<30*30&&(!awaitingBlocks||Loading))return;
+        awaitingBlocks=Loading;
+        lastDetail=focus;
+        if(streetscape)Free(streetscape);
+        if(!localFinish)
+        {
+            string[] hues={"352C2A","B66A46","283B42","E7D8BD","282828","95704B","416D56","DCAB4D",
+                           "A34439","235C56","315084","BE5C39","54744C","635482","903658","2D766C"};
+            var tex=Own(new Texture2D(hues.Length,1,TextureFormat.RGB24,false));
+            tex.filterMode=FilterMode.Point;tex.wrapMode=TextureWrapMode.Clamp;
+            for(int i=0;i<hues.Length;i++)
+            {
+                ColorUtility.TryParseHtmlString("#"+hues[i],out var tone);tex.SetPixel(i,0,tone);
+            }
+            tex.Apply(false,true);
+            localFinish=Lit(Color.white,.25f,tex);
+            lettering=Lit(Color.white,.16f,ImageFile(Path.Combine(Region,"signs.png")));
+        }
+        StreetFronts=0;
+        var mesh=new DetailBatch();
+        int ix=Mathf.FloorToInt((eye.x-x0)/240),iz=Mathf.FloorToInt((z0-eye.z)/240);
+        var poles=new List<(Vector3 p,Vector3 dir)>();
+        using var file=new BinaryReader(File.OpenRead(Path.Combine(Region,"details.bin")));
+        for(int col=ix-1;col<=ix+1;col++)for(int row=iz-1;row<=iz+1;row++)
+        {
+            if(!details.TryGetValue(row*168+col,out var cell))continue;
+            file.BaseStream.Position=cell.offset;
+            for(int i=0;i<cell.count;i++)
+            {
+                int kind=(int)file.ReadSingle();
+                float x=file.ReadSingle(),z=file.ReadSingle(),dx=file.ReadSingle(),dz=file.ReadSingle();
+                float width=file.ReadSingle();file.ReadSingle();
+                int code=Math.Abs((int)file.ReadSingle())%8;
+                var at=new Vector2(x,z);
+                float d=(focus-at).sqrMagnitude;
+                if(d>180*180||kind<1||kind>3||at.x<West||at.x>West+12000||at.y>North||at.y<North-10080)continue;
+                if(HeritageProxy(145,x,z)||HeritageProxy(155,x,z)||HeritageProxy(260,x,z))continue;
+                var dir=new Vector3(dx,0,dz).normalized;
+                if(dir.sqrMagnitude<.9f)continue;
+                var origin=new Vector3(x,Ground(x,z)+.28f,z);
+                mesh.Basis(origin,dir);
+                if(kind==1)
+                {
+                    mesh.Box(4,0,4,0,.15f,8,.15f);
+                    mesh.Box(4,0,7.8f,0,1.8f,.11f,.1f);
+                    mesh.Box(2,0,5.2f,.12f,.38f,.6f,.2f);
+                    for(int j=-1;j<=1;j++)mesh.Box(3,.72f*j,7.96f,0,.105f,.19f,.105f);
+                    poles.Add((origin,dir));
+                }
+                if(kind==2)
+                {
+                    mesh.Box(5,0,.5f,0,1.7f,.1f,.5f);
+                    mesh.Box(5,0,.82f,-.23f,1.7f,.47f,.1f);
+                    for(int j=-1;j<=1;j+=2)mesh.Box(4,j*.68f,.24f,0,.13f,.48f,.42f);
+                }
+                if(kind!=3||Mathf.Abs(width)<2.3f)continue;
+                StreetFronts++;
+                mesh.Front(width,code,d<92*92);
+            }
+        }
+        foreach(var block in nearWalls.Values)
+        foreach(var e in block)
+        {
+            var middle=new Vector3((e.x+e.u)*.5f,e.top,(e.z+e.v)*.5f);
+            float range=(Horizontal(middle)-focus).sqrMagnitude;
+            if(range>113*113)continue;
+            var edge=new Vector3(e.u-e.x,0,e.v-e.z);
+            mesh.Basis(middle,Vector3.Cross(Vector3.up,edge).normalized);
+            float width=edge.magnitude;
+            int tint=e.style==0||e.style==5?0:3;
+            mesh.Box(tint,0,-.11f,0,width+.13f,.2f,.4f);
+            if(range>72*72)continue;
+            int floors=Mathf.Clamp(Mathf.RoundToInt((e.top-e.baseY-.45f)/3),1,15);
+            float step=(e.top-e.baseY)/(floors+.15f);
+            for(int level=1;level<floors;level++)
+            {
+                mesh.Box(tint,0,-level*step,0,width,.14f,.32f);
+                if(tint==0)mesh.Box(5,0,-level*step-.12f,0,width,.07f,.46f);
+            }
+            if(range>42*42)continue;
+            int bays=Mathf.Max(1,Mathf.RoundToInt(width/3));
+            float unit=width/bays;
+            for(int k=0;k<bays;k++)
+            {
+                float x=unit*(.5f+k)-width/2;
+                for(int j=0;j<Math.Min(5,floors);j++)
+                {
+                    mesh.Box(tint,x,-(j+.21f)*step,0,.8f*unit,.082f,.42f);
+                    mesh.Box(tint,x,-(j+.794f)*step,0,.72f*unit,.085f,.27f);
+                }
+            }
+        }
+        foreach(var a in poles)
+        {
+            float reach=48*48;
+            Vector3 end=default;
+            var right=Vector3.Cross(Vector3.up,a.dir);
+            foreach(var b in poles)
+            {
+                var delta=b.p-a.p;
+                if(delta.sqrMagnitude>=reach||delta.sqrMagnitude<81||Vector3.Dot(a.dir,b.dir)<.97f||
+                    Vector3.Dot(right,delta)<0||Mathf.Abs(Vector3.Dot(delta,a.dir))>1.8f)continue;
+                reach=delta.sqrMagnitude;end=b.p;
+            }
+            if(reach<48*48)mesh.Wires(a.p,end,a.dir);
+        }
+        if(mesh.xyz.Count>0)
+            streetscape=Geometry("Illustrative shopfronts and utility lines",transform,mesh.xyz.ToArray(),mesh.uv.ToArray(),
+                new[]{mesh.tri.ToArray(),mesh.letters.ToArray()},new[]{localFinish,lettering});
+    }
+
+    sealed class DetailBatch
+    {
+        public readonly List<Vector3> xyz=new();
+        public readonly List<Vector2> uv=new();
+        public readonly List<int> tri=new(),letters=new();
+        Vector3 origin,forward,right;
+        public void Basis(Vector3 p,Vector3 normal){origin=p;forward=normal;right=Vector3.Cross(Vector3.up,normal);}
+        Vector3 Point(float x,float y,float z)=>origin+right*x+Vector3.up*y+forward*z;
+        void Quad(Vector3 p,Vector3 a,Vector3 b,int shade)
+        {
+            int k=xyz.Count;
+            xyz.Add(p-a-b);xyz.Add(p+a-b);xyz.Add(p-a+b);xyz.Add(p+a+b);
+            if(shade>=0)
+            {
+                var u=new Vector2((shade+.5f)/16,.5f);
+                for(int j=0;j<4;j++)uv.Add(u);
+            }
+            else
+            {
+                float v=1-(-shade-1)*.125f;
+                uv.Add(new(1,v-.1245f));uv.Add(new(0,v-.1245f));uv.Add(new(1,v-.0005f));uv.Add(new(0,v-.0005f));
+            }
+            var t=shade<0?letters:tri;
+            t.Add(k);t.Add(k+1);t.Add(k+2);t.Add(k+2);t.Add(k+1);t.Add(k+3);
+        }
+        public void Box(int shade,float x,float y,float z,float w,float h,float depth)
+        {
+            var p=Point(x,y,z);var a=right*w*.5f;var b=Vector3.up*h*.5f;var c=forward*depth*.5f;
+            Quad(p+c,a,b,shade);Quad(p-c,-a,b,shade);Quad(p+a,-c,b,shade);
+            Quad(p-a,c,b,shade);Quad(p+b,a,-c,shade);Quad(p-b,a,c,shade);
+        }
+        public void Front(float size,int style,bool close)
+        {
+            bool shop=size>0;
+            float w=shop?Mathf.Min(size,5.8f):1.76f;
+            Box(0,0,1.42f,.028f,w,2.84f,.11f);
+            Box(2,0,1.32f,.099f,w-.19f,2.52f,.06f);
+            Box(3,0,-.12f,.3f,w+.12f,.32f,.75f);
+            Box(4,0,1.23f,.14f,.062f,2.43f,.06f);
+            if(shop)
+            {
+                Box(5,0,.42f,.16f,w-.18f,.8f,.32f);
+                for(int side=-1;side<=1;side+=2)
+                {
+                    Box(0,w*.23f*side,1.22f,.14f,.08f,2.43f,.06f);
+                    if(close)for(int j=0;j<4;j++)
+                        Box(7+(j+style)%8,side*(.5f+j*.16f),.91f,.25f,.13f,.17f,.12f);
+                }
+                for(int j=0;j<10;j++)
+                    Box(j%2==0?8+style:3,(j-4.5f)*w/10,2.28f,.56f,w*.101f,.07f,1.04f);
+                Box(8+style,0,2.19f,1.07f,w,.17f,.06f);
+                Quad(Point(0,2.65f,.154f),right*(w*.5f),Vector3.up*.326f,-1-style);
+            }
+            else
+            {
+                Box(5,0,1.08f,.17f,w-.22f,1.98f,.08f);
+                Box(0,0,1.04f,.22f,.05f,2,.08f);
+                Box(7,.16f,.98f,.27f,.04f,.24f,.08f);
+            }
+            if(style%3==0)return;
+            float span=Mathf.Min(Mathf.Abs(size)-.23f,4.0f);
+            Box(3,0,3.06f,.38f,span,.2f,.92f);
+            Box(4,0,4.12f,.84f,span,.052f,.055f);
+            Box(4,0,3.36f,.84f,span,.048f,.055f);
+            int n=close?12:5;
+            for(int j=0;j<=n;j++)Box(4,(j/(float)n-.5f)*(span-.095f),3.65f,.84f,.039f,.98f,.04f);
+            for(int j=-1;j<=1;j+=2)Box(4,(span-.055f)*.5f*j,4.12f,.42f,.05f,.06f,.89f);
+            Box(1,0,5.74f,.39f,span+.14f,.14f,.99f);
+            if(close)
+                for(int j=0;j<3;j++)
+                {
+                    float x=span*.45f-j*.34f;
+                    Box(1,x,3.31f,.61f,.26f,.27f,.26f);
+                    Box(6,x,3.54f,.61f,.33f,.23f,.33f);
+                }
+        }
+        public void Wires(Vector3 a,Vector3 b,Vector3 normal)
+        {
+            for(int line=0;line<4;line++)
+            {
+                Vector3 previous=default;
+                for(int i=0;i<=8;i++)
+                {
+                    float t=i/8f;
+                    var p=Vector3.Lerp(a,b,t)+Vector3.Cross(Vector3.up,normal)*(line==3?0:(line-1)*.72f)
+                        +Vector3.up*((line==3?5.41f:8.01f)-4*t*(1-t)*(b-a).magnitude*.025f);
+                    if(i!=0)
+                    {
+                        var axis=(p-previous)*.5f;
+                        var mid=(p+previous)*.5f;
+                        float r=line==3?.033f:.017f;
+                        Quad(mid,axis,Vector3.up*r,4);Quad(mid,axis,normal*r,4);
+                    }
+                    previous=p;
+                }
+            }
+        }
+    }
+}

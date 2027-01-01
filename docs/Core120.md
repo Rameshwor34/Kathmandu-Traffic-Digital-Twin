@@ -1,5 +1,7 @@
 # Kathmandu core • engineering checkpoint
 
+**1 January 2027** · The [street-level city guide](Core120Guide.md) adds the map, motorcycle, walking mode, landmark profiles, revised traffic meshes, a second film and eight additional captures. The measurements below document the preceding build.
+
 ## What is running
 
 This is a map-based reconstruction in the Unity Editor. The geographic extent is 120.96 km². The film and nine native UHD images were captured in the separate [Unity HDRP project](../unity/KTDT-HDRP). Simulated traffic, inferred heights and repeating window materials are visible in the captures. The [regional URP viewer](Valley4K.md) covers a wider area and has 14 separate captures.
@@ -45,6 +47,8 @@ Use PowerShell 7, Python 3.11 or newer with the project dependencies, libsumo 1.
 .venv/Scripts/python scripts/bake_core120.py --verify-only
 .venv/Scripts/python scripts/core120_survey.py
 .venv/Scripts/python scripts/core120_lanes.py
+.venv/Scripts/python scripts/core120_places.py
+.venv/Scripts/python scripts/core120_routes.py
 .venv/Scripts/python -I scripts/core120_mcp.py --index
 ./scripts/Render-Core120.ps1 -Mode Check
 ./scripts/Render-Core120.ps1 -Mode Render

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kathmandu · A street-level journey</title>
+<style>
+:root{color-scheme:dark;--bg:#0b181e;--sheet:#14262e;--line:#32494e;--light:#f4f3ec;--soft:#a8bdc0;--mint:#83edcd;--amber:#ffcc84}
+*{box-sizing:border-box}
+body{margin:auto;background:var(--bg);color:var(--light);font:16px/1.5 "Segoe UI",system-ui,sans-serif;width:min(93%,1530px)}
+a{color:inherit;text-underline-offset:.25em}a:hover{color:var(--mint)}
+nav,.split,.actions,footer,.legend,.row{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+nav{margin:0 0 1.65rem;padding:1.2rem 0;border-bottom:1px solid var(--line);font-size:.96rem}
+nav a{text-decoration:none}
+.logo{display:flex;gap:.6rem;align-items:center}
+.logo svg{width:37px;height:30px}
+b,.eyebrow{font:600 .76rem/1.5 Consolas,monospace;color:var(--mint);letter-spacing:.13em;text-transform:uppercase}
+nav b{font-size:1rem;letter-spacing:.2em}
+h1,h2,h3{font:normal clamp(2.1rem,4vw,4.25rem)/1.07 Georgia,serif;letter-spacing:-.035em;margin:.5rem 0 1rem}
+h1{font-size:clamp(3.7rem,7.2vw,8.4rem);margin:.35rem 0 .6rem}
+h3{font-size:clamp(1.5rem,2vw,2.3rem)}
+p{margin:.42rem 0;color:var(--soft);max-width:61ch}
+button{font:inherit;color:inherit;cursor:pointer}
+.cta{display:inline-flex;gap:2.4rem;align-items:center;padding:.92rem 1.25rem;border:1px solid var(--mint);border-radius:.4rem;color:#0b2223;background:var(--mint);text-decoration:none;font-weight:650}
+.cta:hover{background:#c9fff0;color:#123e3e}
+.secondary{color:var(--light);border:1px solid #d3f1e6aa;background:#10232988}
+.hero{display:flex;align-items:end;min-height:clamp(500px,68vh,870px);background:linear-gradient(0deg,#041116f2,transparent 69%),linear-gradient(90deg,#06151c99,transparent 69%),url('previews/Sunset.jpg') center 53%/cover;border-radius:8px;overflow:hidden;padding:clamp(1.5rem,4vw,4.5rem);position:relative}
+.hero p{color:#edf2eb;max-width:38rem;font-size:clamp(1.05rem,1.4vw,1.31rem)}
+.hero .eyebrow{color:var(--amber)}
+.actions{justify-content:flex-start;margin-top:1.65rem}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;padding:2.1rem 0}
+.stats p{font-size:.95rem}.stats strong{font-size:clamp(1.4rem,2.3vw,2.2rem);font-weight:500;font-variant-numeric:tabular-nums;color:var(--light);display:block}
+section,footer{border-top:1px solid var(--line);padding:2.6rem 0}
+.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5%}
+.split img,video{width:100%;display:block;border-radius:6px;aspect-ratio:16/9;object-fit:cover}
+video{background:#071114;max-height:76vh;object-fit:contain}
+.legend{margin:1.35rem 0}.legend h2{margin:.25rem 0}
+#chapter{display:grid;grid-template-columns:repeat(5,1fr);gap:.7rem;margin:1rem 0 0}
+#chapter button{background:transparent;border:none;border-top:2px solid var(--line);text-align:left;padding:.6rem .1rem}
+#chapter button.active,#chapter button:hover{color:var(--mint);border-color:var(--mint)}
+#chapter small{display:block;color:var(--soft);font-variant-numeric:tabular-nums}
+.images{display:grid;grid-template-columns:repeat(4,1fr);gap:1.8rem 1rem}
+.images img{width:100%;display:block;border-radius:5px;aspect-ratio:16/9;object-fit:cover;margin-bottom:.7rem}
+.images a{text-decoration:none}.images small{display:block;color:var(--soft)}
+kbd{display:inline-block;min-width:1.65rem;border:1px solid #50646d;border-radius:4px;padding:.08rem .4rem;color:var(--mint);font:14px/1.4 Consolas,monospace;text-align:center}
+dl{margin:0}dl div{display:grid;grid-template-columns:34% 66%;padding:.56rem 0;border-bottom:1px solid var(--line);align-items:center}
+dd{margin:0;color:var(--soft)}.highlight{color:var(--amber)}
+footer{display:block;font-size:.88rem}footer p{max-width:105ch}footer a{color:var(--mint)}
+:focus-visible{outline:3px solid var(--amber);outline-offset:4px}
+@media(max-width:840px){.split{display:flex;align-items:stretch;flex-direction:column;gap:1.2rem}.stats,.images,#chapter{grid-template-columns:1fr 1fr}nav{gap:.7rem;font-size:.9rem}.hero{background-position:62% center}.hero .cta{flex:1;white-space:nowrap;justify-content:space-between}.hero h1{font-size:clamp(2.65rem,12vw,4.8rem)}.hero{padding:1.3rem}section{padding:1.8rem 0}.hero p{font-size:1rem}nav .actions{margin:0;gap:.8rem}.stats{padding:1.2rem 0}dl div{grid-template-columns:39% 61%}dd,.images a{font-size:.9rem}}
+</style>
+<nav><div class="logo"><svg viewBox="0 0 42 30" aria-hidden="true"><path d="M2 25 16 5l8 12 6-9 10 17H2Z" fill="none" stroke="#83edcd" stroke-width="2"/><path d="m10 25 9-8 6 8" fill="none" stroke="#83edcd" stroke-width="2"/></svg><b>KTDT</b></div>
+<div class="row"><a href="map.html">Route explorer</a><a href="#film">Film</a><a href="#guide">Controls</a><a href="#frames">Gallery</a></div></nav>
+<header class="hero"><div>
+<div class="eyebrow">काठमाडौं &nbsp; / &nbsp; Kathmandu Valley, Nepal</div><h1>Kathmandu</h1>
+<p>Trace a street from Patan to Boudha. Ride through a model of the city, then rise above the valley to see how its roads connect.</p>
+<div class="actions"><a class="cta" href="map.html">Explore routes <span>↗</span></a><a class="cta secondary" href="#film">Watch the film <span>↓</span></a></div>
+</div></header>
+<div class="stats"><p><strong>120.96 km²</strong>Mapped study area</p><p><strong>78</strong>Places to visit</p><p><strong>1,948</strong>Named streets</p><p><strong>224,901</strong>Connected model lanes</p></div>
+<section class="split" id="guide"><div><b>01 &nbsp; / &nbsp; Interactive Unity viewer</b><h2>Take the handlebars</h2>
+<p>Open <span class="highlight">Launch Kathmandu in Unity</span> in this folder on the study laptop. Allow time for the editor to start. Click the Game view, press Tab, pick a destination, then choose Ride route.</p>
+<p>The ride starts with automatic steering and pace. Take control with F or stop to explore on foot with E. Return to the route from your new position with F.</p>
+<p>Traffic follows a repeating two-minute simulation. It cannot react to your rider. The model is for exploration only.</p>
+<div class="actions"><a href="map.html" class="cta">Plan in browser ↗</a></div></div>
+<dl>
+<div><dt><kbd>Tab</kbd></dt><dd>Search, jump or start a route</dd></div>
+<div><dt><kbd>F</kbd> / <kbd>E</kbd></dt><dd>Steer freely / walk or return</dd></div>
+<div><dt><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></dt><dd>Ride, turn, reverse or move on foot</dd></div>
+<div><dt><kbd>Space</kbd> / <kbd>P</kbd></dt><dd>Brake / toggle guided pace</dd></div>
+<div><dt><kbd>V</kbd> / <kbd>K</kbd></dt><dd>Switch viewpoint / toggle engine sound</dd></div>
+<div><dt><kbd>F4</kbd> – <kbd>F6</kbd></dt><dd>Stupas and tower</dd></div>
+<div><dt><kbd>C</kbd> / <kbd>G</kbd></dt><dd>Speed colours / model lane surfaces</dd></div>
+<div><dt><kbd>F1</kbd> / <kbd>F3</kbd></dt><dd>Help / hide interface</dd></div>
+<div><dt><kbd>Esc</kbd></dt><dd>Close map or leave the ride</dd></div>
+</dl></section>
+<section id="film"><div class="legend"><div><b>02 &nbsp; / &nbsp; 25 seconds &nbsp; · &nbsp; 4K</b><h2>From street to skyline</h2></div><a href="Kathmandu-Journey-4K.mp4" download>Save the film ↓</a></div>
+<video controls playsinline preload="metadata" poster="previews/Boudhanath.jpg" src="Kathmandu-Journey-4K.mp4" aria-label="Five views of Kathmandu in the Unity model"></video>
+<div id="chapter"><button class="active"><small>00:00</small>Boudhanath</button><button><small>00:05</small>Chase camera</button><button><small>00:10</small>Rider’s view</button><button><small>00:15</small>Dharahara</button><button><small>00:20</small>Swayambhunath</button></div>
+<p>Five separate Unity shots, rendered offline at native 3840 × 2160. Traffic is synthetic. The two street shots show different sections of one model route.</p></section>
+<section id="frames"><div class="legend"><div><b>03 &nbsp; / &nbsp; Native UHD</b><h2>Inside the model</h2></div><p>Open any view for the original full-resolution image.</p></div>
+<div class="images"></div></section>
+<footer><b>Sources &amp; limits</b>
+<p>Streets and building footprints follow mapped geometry. Most heights and the appearance of façades, prayer flags, shop signs, foliage, vehicles and landmarks are interpretations. The rider, camera and model do not measure local traffic, road safety or current conditions.</p>
+<p>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL. Contains modified Copernicus Sentinel data 2026. Produced using Copernicus WorldDEM-30 (c) DLR e.V. 2010–2014 and (c) Airbus Defence and Space GmbH 2014–2018 provided under COPERNICUS by the European Union and ESA. All rights reserved.</p>
+<p><a href="https://github.com/Rameshwor34/Kathmandu-Traffic-Digital-Twin/blob/main/docs/Core120Guide.md">Methods and reproduction</a> · <a href="https://github.com/Rameshwor34/Kathmandu-Traffic-Digital-Twin/blob/main/docs/Core120Heritage.md">Heritage references</a> · <a href="SHA256SUMS.txt">Checksums</a></p></footer>
+<script>
+const views=[['Boudhanath','Boudhanath','Terraces and dome'],['Ride','Junction approach','Third-person view'],['Dharahara','Dharahara','Tower and viewing deck'],['Swayambhu','Swayambhunath','Hilltop stupa and two shrines'],['Rider','At eye level','First-person view'],['Shops','Street frontage','Illustrative signs and balconies'],['Overhead','Above a junction','Pavement and lane markings'],['Sunset','Boudha at dusk','Simulated lighting']]
+for(const [file,title,caption] of views){
+ const a=document.createElement('a'),img=new Image(),detail=document.createElement('small')
+ img.src='previews/'+file+'.jpg';img.alt=title;img.loading='lazy';a.href=file+'.png';detail.textContent=caption;a.append(img,title+' ↗',detail);document.querySelector('.images').append(a)
+}
+const film=document.querySelector('video'),chapters=[...document.querySelectorAll('#chapter button')]
+chapters.forEach((node,i)=>node.onclick=()=>{film.currentTime=i*5;film.play().catch(()=>{})})
+film.ontimeupdate=()=>chapters.forEach((node,i)=>node.classList.toggle('active',i===Math.min(4,Math.floor(film.currentTime/5))))
+</script>
+</html>

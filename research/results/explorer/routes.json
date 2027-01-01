@@ -1,0 +1,14 @@
+{
+  "network_sha256": "053f1dd9a41e7e39dcc6026274ef0f31956e4e26d79e54c445522764215fa914",
+  "lanes": 224901,
+  "internal": 167646,
+  "links": 319860,
+  "excluded": {
+    "discontinuous": 29,
+    "outside_component": 3907
+  },
+  "vertices": 977950,
+  "max_join_m": 0.0,
+  "sha256": "18c8f28b59120e0e006f0564b3f02aeeb642fbe3a6e67421a42594c82ea59a8c",
+  "size": 10227553
+}
