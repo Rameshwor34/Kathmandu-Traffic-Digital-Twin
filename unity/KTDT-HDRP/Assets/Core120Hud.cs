@@ -175,7 +175,7 @@ public sealed partial class Core120World
             {
                 var nextCue=itinerary.cues[cue];
                 Fill(new Rect(w-205,242,187,33),ink,6);
-                Caption(new Rect(w-200,243,177,30),Responsive?"B   Local yielding   "+Yielding:"B   Original replay",mint,13,true,TextAnchor.MiddleCenter);
+                Caption(new Rect(w-200,243,177,30),Responsive?(CrossingHolds>0?"B   Crossing   "+CrossingHolds:"B   Local yielding   "+Yielding):"B   Original replay",mint,13,true,TextAnchor.MiddleCenter);
                 Fill(new Rect(18,h-162,359,125),ink,10);
                 Caption(new Rect(34,h-153,180,33),walking?"On foot":Mathf.RoundToInt(Mathf.Abs(Pace)*3.6f)+" km/h",paper,25,true);
                 Caption(new Rect(200,h-152,161,30),manual?"FREE EXPLORE":finished?"ARRIVED":cruise?"AUTO PACE":"MANUAL PACE",mint,12,true,TextAnchor.MiddleRight);

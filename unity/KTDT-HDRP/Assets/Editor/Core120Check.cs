@@ -50,8 +50,10 @@ public static partial class Core120Studio
             {
                 Core120Engine.CheckMotor();
                 Core120World.CheckFlow();
+                Core120World.TestJunctions();
                 Explore();
                 world.CheckEncounter();
+                world.CheckConflictReplay();
                 target=new RenderTexture(1280,720,24,RenderTextureFormat.ARGB32);
                 target.Create();
                 world.cam.targetTexture=target;

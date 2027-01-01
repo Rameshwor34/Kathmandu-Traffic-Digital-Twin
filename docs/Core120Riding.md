@@ -22,7 +22,36 @@ The system starts tracking vehicles within 65 m. A replay wrap, jump or mode swi
 
 In the deterministic check, a simulated car travelling at 6 m/s approached an obstacle 12 m ahead, stopped 1.42 m short and advanced 11.98 m in the two seconds after the obstacle moved aside. The test checked that the stored position stayed unchanged. Separate checks covered same-direction following, lateral and rear separation, wall intersection and end clearance. A 30-second guided run from metre 285 advanced 338.86 m in the model.
 
-## Moving-camera benchmark
+## Crossing conflicts in the desktop viewer
+
+The [junction code](../unity/KTDT-HDRP/Assets/Core120Junctions.cs) projects the two current headings onto the ground. For crossing paths it estimates entry and exit distances for the space occupied by both vehicles. Bus length matters because the back may still occupy the junction after the front has cleared. Overlapping arrival windows trigger a speed limit for the later arrival. A vehicle already inside the conflict zone is allowed to clear it. Arrival differences below 0.18 seconds use a deterministic ID tie break. The local clock can then resume along the original path. The guide uses the same conflict test to constrain the rider's approach speed.
+
+The look-ahead is about three seconds. Angular separations with an absolute sine below 0.39 bypass this test. Same-direction following and existing clearance checks are separate. The model uses the current heading, so sharp changes of direction, multi-party queues, narrow merges and near-parallel oncoming traffic remain difficult. The tie break has no legal interpretation. This feature cannot establish road safety or represent measured driver behaviour.
+
+The Unity Check command ran 90 two-car cases using the actual local playback code. Both vehicles began 17 m from the crossing before offsets, with a reference speed of 8 m/s. The combinations covered five angles (45°, 60°, 90°, 120°, 135°), three time steps (1/60, 1/30 and 0.08 seconds), three offsets (−2, 0 and 2 m) and both processing orders. An independent oriented-rectangle check tested overlap at sampled instants. All 90 deliberately conflicting reference cases overlapped. With local response, none overlapped at the sampled instants and all cleared the progress threshold. These are engineered stress tests, not independent observations or a collision reduction estimate for real streets.
+
+## Architecture and 4K rendering
+
+[Near-camera building detail](../unity/KTDT-HDRP/Assets/Core120Frontage.cs) adds projecting timber bays with narrow mullions, canopy brackets, tiled eaves, roof parapets and selected louvred shutters. Brick windows use a second lattice pattern, and plaster has darker weathering near slab joints. These are illustrative motifs. The detail follows the wall plane and is symmetric where the source winding is ambiguous. It does not supply independently verified façade geometry.
+
+For the native test, the editor renders directly into a 3840 × 2160 target with dynamic resolution disabled. The street profile skips unneeded transparent and refraction passes, decals, subsurface scattering, volumetric fog and several post effects. The model's window and windscreen materials are opaque. The street profile also uses a lower temporal antialiasing quality setting. Thin edges can shimmer. Press **L** to compare with the extended profile. For a hands-on check, select a fixed 3840 × 2160 Game resolution in Unity and leave F2 adaptive scaling off. The editor can scale the resulting image to fit the laptop display.
+
+| Same first 1,800 camera positions | Mean fps | p50 ms | p95 ms | p99 ms | Worst ms | Frames over 50 ms |
+|---|---:|---:|---:|---:|---:|---:|
+| Previous ride settings | 33.39 | 29.82 | 35.40 | 46.22 | 84.21 | 10 |
+| Updated details, response and settings | 42.14 | 21.86 | 33.12 | 44.99 | 83.25 | 9 |
+
+[Paired frame measurements](../research/results/explorer/ride_uhd.csv) cover metres 285 to 1,724.2, at 0.8 m per frame and 1/15 s of simulation time per frame. The baseline uses commit `ca3e6d0` with the UHD test harness added. The graphics and traffic changes were tested together. One run per version in fixed order limits attribution. The average improved more than the slowest frames. This is a synchronized batch-mode measurement in the Unity editor with a fixed path, including tile streaming and a one-pixel GPU readback each frame. It does not measure user input latency, display presentation, or performance throughout the entire study area.
+
+### Longer 4K test
+
+The [5,400-frame run](../research/results/explorer/ride_endurance.csv) covered 4,319.2 m between the first and last sample. The timed portion ran for 121.12 seconds of wall time. It advanced the synthetic clock by about six minutes and therefore repeated the two-minute traffic record. The average was **44.58 fps**, with 20.52 ms median, 30.57 ms p95 and 47.48 ms p99 frame times. The worst frame took 87.97 ms and 39 frames exceeded 50 ms. Rates over successive 300-frame windows ranged from 41.37 to 46.88 fps. There were still occasional visible hitches. This run ended farther along the route than the paired test above, so its average is a separate measurement.
+
+![Last frame of the 4K run in the street rendering profile](core120-views/Endurance.jpg)
+
+Unity saved the final frame after stopping the timer. The Endurance command writes `Endurance.png` and `endurance-times.csv` under `.ktdt_cache/core120`. Ride4K writes `Ride4K.png` and `ride4k-times.csv`. The report reads the checked-in data unless a new table is specified.
+
+## Earlier 720p moving-camera benchmark
 
 Unity 2022.3.62f3 on the RTX 5060 Laptop GPU, Direct3D 11, 1280 × 720. The camera advances from metre 285 to 572.2 on the Narayanhiti to Boudhanath route, 0.8 m per frame with a fixed replay time increment of 1/15 second. There are 20 warm-up frames followed by 360 timed renders. A one-pixel GPU readback synchronizes each render. The path is fixed across runs so braking cannot make one run easier by changing the scene. This measures editor rendering and streaming under scripted movement. It excludes interactive input handling, real-time pacing and sustained thermal effects.
 
@@ -41,9 +70,13 @@ Run the following from a [prepared checkout](Core120Guide.md#reproduce-on-window
 
 ~~~powershell
 ./scripts/Render-Core120.ps1 -Mode Ride
+./scripts/Render-Core120.ps1 -Mode Ride4K
+./scripts/Render-Core120.ps1 -Mode Endurance
 ./scripts/Render-Core120.ps1 -Mode Check
 ./scripts/Render-Core120.ps1 -Mode Tour
 .venv/Scripts/python scripts/core120_ride_report.py
+.venv/Scripts/python scripts/core120_ride_report.py --uhd
+.venv/Scripts/python scripts/core120_ride_report.py --endurance
 .venv/Scripts/python scripts/core120_ride_report.py --combine .ktdt_cache/core120/ride-times.csv --table .ktdt_cache/core120/new-comparison.csv
 ~~~
 

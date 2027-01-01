@@ -86,7 +86,7 @@ With Chrome and Node's `playwright-core` available, run `node scripts/core120_gu
 
 ## Capture measurements
 
-Windows 11, RTX 5060 Laptop GPU, Direct3D 11. The Play test at a stationary Narayanhiti camera forced a one-pixel readback after each render. The new build took 3.168 s for 120 frames at 1280 × 720, averaging 37.88 fps. The median interval was 27.53 ms and the 95th percentile 35.64 ms. The [earlier build](Core120.md) reached 49.95 fps in its run. Workload and background activity can differ. Sustained travel and 4K interactive performance remain unmeasured.
+Windows 11, RTX 5060 Laptop GPU, Direct3D 11. The Play test at a stationary Narayanhiti camera forced a one-pixel readback after each render. The first city guide build took 3.168 s for 120 frames at 1280 × 720, averaging 37.88 fps. The median interval was 27.53 ms and the 95th percentile 35.64 ms. The [earlier build](Core120.md) reached 49.95 fps in its run. Workload and background activity can differ. See the [native 4K moving-camera measurements and crossing tests](Core120Riding.md#architecture-and-4k-rendering) for the updated build.
 
 The 600 native 3840 × 2160 frames took 150.88 s in batch mode including startup. The peak editor working set was 2,426,843,136 bytes. Peak sampled device-wide GPU memory was 4,516 MiB during this render. FFmpeg decoded the complete 24 fps export. A separate Play test checked route selection, arrival and resumption, steering, braking, walking, remounting and replanning. An offline audio test checked the mute ramp, nonzero engine signal and amplitude bounds without changing device volume.
 

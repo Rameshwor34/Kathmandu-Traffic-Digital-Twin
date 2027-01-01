@@ -214,7 +214,7 @@ public sealed partial class Core120World
         bool local=LocalRide;
         if(!local||cursor<priorTime||cursor-priorTime>.25f)ResetFlow();
         float dt=priorTime<0?0:cursor-priorTime;
-        priorTime=cursor;Yielding=0;
+        priorTime=cursor;Yielding=0;CrossingHolds=0;
         Vector2 user=local?RiderPosition:default;
         var rear=local?user-Axis(manual?freeYaw:itinerary.Heading(Travelled,1.4f))*1.7f:default;
         var eye=cam.transform.position;

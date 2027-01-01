@@ -22,6 +22,18 @@ def test_reject_invalid_frame_intervals(bad):
         ride.validate(rows, "ms")
 
 
+@pytest.mark.parametrize("file,columns,count", [
+    ("ride_uhd.csv", ["uhd-original", "uhd-enhanced"], 1800),
+    ("ride_endurance.csv", ["endurance-times"], 5400),
+])
+def test_uhd_capture_lengths(file, columns, count):
+    rows = ride.series(ride.OUTPUT.with_name(file))
+    for key in columns:
+        assert len(ride.validate(rows, key, count)) == count
+        with pytest.raises(ValueError, match="ordered"):
+            ride.validate(rows, key)
+
+
 def test_reject_repeated_frame():
     rows = [dict(frame=i, ms=16) for i in range(360)]
     rows[-1] = rows[0]

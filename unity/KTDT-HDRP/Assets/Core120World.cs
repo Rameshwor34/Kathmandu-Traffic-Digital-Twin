@@ -44,6 +44,23 @@ public sealed partial class Core120World : MonoBehaviour
     {
         if(streetBudget==street||!Interactive)return;
         streetBudget=street;
+        var cameraData=cam.GetComponent<HDAdditionalCameraData>();
+        cameraData.customRenderingSettings=street;
+        // The ride uses opaque facades, windows and vehicle glass. No decals,
+        // diffusion profiles or refracting surfaces are submitted to this camera.
+        if(street)
+        {
+            foreach(var pass in new[]{FrameSettingsField.SubsurfaceScattering,FrameSettingsField.Decals,
+                FrameSettingsField.TransparentPrepass,FrameSettingsField.TransparentPostpass,
+                FrameSettingsField.TransparentObjects,FrameSettingsField.Distortion,FrameSettingsField.Refraction,
+                FrameSettingsField.MotionBlur,FrameSettingsField.DepthOfField,FrameSettingsField.Bloom,
+                FrameSettingsField.SSR,FrameSettingsField.Volumetrics,FrameSettingsField.SSGI})
+            {
+                cameraData.renderingPathCustomFrameSettingsOverrideMask.mask[(uint)pass]=true;
+                cameraData.renderingPathCustomFrameSettings.SetEnabled(pass,false);
+            }
+        }
+        cameraData.TAAQuality=street?HDAdditionalCameraData.TAAQualityLevel.Low:HDAdditionalCameraData.TAAQualityLevel.Medium;
         // Concentrate the directional shadow atlas near the rider. Keep the
         // authoring camera and aerial views at full range.
         sun.GetComponent<HDAdditionalLightData>().SetShadowResolution(street?2048:4096);
@@ -113,7 +130,10 @@ public sealed partial class Core120World : MonoBehaviour
                 if(bx==0||y%8==0) rgb=Color.Lerp(rgb,new Color(.61f,.55f,.48f),.6f);
                 else rgb*=.85f+.25f*Mathf.PerlinNoise((x-bx)*.18f,(y/8)*.6f);
             }
-            if(y>236||u<9) rgb=Color.Lerp(rgb,new Color(.8f,.78f,.72f),.5f);
+            if(y>236||u<9)rgb=Color.Lerp(rgb,new Color(.8f,.78f,.72f),style==0||style==5?.12f:.38f);
+            // Streaks below the projecting floor slab, strongest near joints.
+            float runoff=Mathf.PerlinNoise(.067f*x+style,.0045f*y);
+            rgb*=1-Mathf.Max(0,runoff-.43f)*Mathf.SmoothStep(0,.62f,(y-130)/108f);
             if(y>219&&y<=236) rgb*=.55f+(236-y)*.022f;
             int inset=style==1?33:style==4?65:style==2?27:52;
             if(u>inset&&u<256-inset&&y>62&&y<197)
@@ -125,7 +145,12 @@ public sealed partial class Core120World : MonoBehaviour
                     rgb=(x>=256?new Color(.22f,.30f,.34f):new Color(.13f,.19f,.22f))*glow;
                     if(u<67 || y>177) rgb*=.59f;
                     if(y<155 && u>150 && style%2==1) rgb=Color.Lerp(rgb,tint,.18f);
-                    if((style==0||style==5)&&(u%18<3||y%22<3))rgb=new Color(.24f,.126f,.077f);
+                    if(style==0||style==5)
+                    {
+                        bool lattice=style==5&&y>157?((u+y)%19<3||(u-y+256)%19<3):(u%18<3||y%22<3);
+                        if(lattice)rgb=new Color(.275f,.143f,.084f)*(.87f+grain*.23f);
+                        else if(y>157)rgb=Color.Lerp(rgb,new Color(.38f,.47f,.53f),.39f);
+                    }
                     if(style==6&&u>128&&y<151)rgb=new Color(.61f,.49f,.39f)*(.76f+.23f*Mathf.Sin(u*.42f));
                     if(style==1||style==2)rgb*=1.12f+.12f*Mathf.Sin(u*.3f);
                     float pane=(u-inset)/(256f-2*inset);

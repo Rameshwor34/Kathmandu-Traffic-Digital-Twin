@@ -9,10 +9,11 @@ public sealed partial class Core120World
     {
         public readonly int id;
         public readonly Vector2 front,tail,axis;
-        public readonly float half;
-        public Body(int key,Vector2 p,Vector2 direction,float length,float width)
+        public readonly float half,length,velocity;
+        public Body(int key,Vector2 p,Vector2 direction,float length,float width,float speed=0)
         {
             id=key;front=p;axis=direction;tail=p-direction*length;half=width;
+            this.length=length;velocity=speed;
         }
         public float Gap(Vector2 p)
         {
@@ -33,7 +34,7 @@ public sealed partial class Core120World
     static Vector2 Axis(float yaw)=>new Vector2(Mathf.Sin(yaw*Mathf.Deg2Rad),Mathf.Cos(yaw*Mathf.Deg2Rad));
     void ResetFlow()
     {
-        clocks.Clear();previousCars.Clear();currentCars.Clear();priorTime=-1;Yielding=0;
+        clocks.Clear();previousCars.Clear();currentCars.Clear();priorTime=-1;Yielding=0;CrossingHolds=0;
     }
     static float RateLimit(Vector2 p,Vector2 axis,float half,float speed,Vector2 obstacle,float clearance)
     {
@@ -48,10 +49,10 @@ public sealed partial class Core120World
         if(car.id==leader.id||Vector2.Dot(car.axis,leader.axis)<.75f)return 1;
         return RateLimit(car.front,car.axis,car.half,speed,leader.tail,leader.half);
     }
-    static Body CarBody(Vehicle v,Vector2 p,float yaw)
+    static Body CarBody(Vehicle v,Vector2 p,float yaw,float speed)
     {
         bool bus=v.kind=="bus",bike=v.kind=="motorcycle";
-        return new Body(v.id,p,Axis(yaw),bus?10:bike?2:4.2f,bus?1.28f:bike?.42f:.91f);
+        return new Body(v.id,p,Axis(yaw),bus?10:bike?2:4.2f,bus?1.28f:bike?.42f:.91f,speed);
     }
     void Respond(Vehicle v,float dt,Vector2 user,Vector2 rear,ref float x,ref float z,ref float yaw,ref float speed)
     {
@@ -66,11 +67,17 @@ public sealed partial class Core120World
         if(!tracks[j].TryGetValue(v.id,out var b))b=a;
         var start=new Vector2(a.x,a.z);var end=new Vector2(b.x,b.z);
         if((end-start).sqrMagnitude>45*45){clocks.Remove(v.id);return;}
-        var car=CarBody(v,Vector2.Lerp(start,end,time.at-frame),Mathf.LerpAngle(a.angle,b.angle,time.at-frame));
         float velocity=Mathf.Max(a.speed,(end-start).magnitude);
+        var car=CarBody(v,Vector2.Lerp(start,end,time.at-frame),Mathf.LerpAngle(a.angle,b.angle,time.at-frame),velocity);
         float limit=RateLimit(car.front,car.axis,car.half,velocity,user,.52f);
         if(!walking)limit=Mathf.Min(limit,RateLimit(car.front,car.axis,car.half,velocity,rear,.52f));
-        foreach(var other in previousCars)limit=Mathf.Min(limit,FollowRate(car,other,velocity));
+        float crossing=Riding?Approach(car,PlayerBody(user)):1;
+        foreach(var other in previousCars)
+        {
+            limit=Mathf.Min(limit,FollowRate(car,other,velocity));
+            crossing=Mathf.Min(crossing,Approach(car,other));
+        }
+        if(crossing<limit){limit=crossing;CrossingHolds++;}
         if(limit<.999f)
         {
             if(time.rate>=.999f)YieldEvents++;
@@ -87,7 +94,7 @@ public sealed partial class Core120World
         x=Mathf.Lerp(a.x,b.x,t);z=Mathf.Lerp(a.z,b.z,t);yaw=Mathf.LerpAngle(a.angle,b.angle,t);
         speed=Mathf.Lerp(a.speed,b.speed,t)*time.rate;
         pos=new Vector2(x,z);
-        if((pos-user).sqrMagnitude<=65*65)currentCars.Add(CarBody(v,pos,yaw));
+        if((pos-user).sqrMagnitude<=65*65)currentCars.Add(CarBody(v,pos,yaw,speed));
         if((pos-user).sqrMagnitude>90*90||time.at>=cursor&&time.rate>=1)clocks.Remove(v.id);
         else clocks[v.id]=time;
     }
@@ -104,6 +111,7 @@ public sealed partial class Core120World
     float ClearSpeed(float distance,float requested)
     {
         if(!LocalRide||previousCars.Count==0)return requested;
+        requested=IntersectionSpeed(requested);
         for(float m=.4f;m<26&&m<itinerary.Length-distance;m+=.6f)
         {
             var point=itinerary.Sample(distance+m);

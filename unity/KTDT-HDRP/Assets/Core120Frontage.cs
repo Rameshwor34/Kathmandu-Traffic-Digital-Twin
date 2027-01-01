@@ -106,6 +106,11 @@ public sealed partial class Core120World
             }
             if(range>42*42)continue;
             int seed=Math.Abs((int)(e.x*23+e.z*71));
+            if(floors>=2&&width>3.6f&&width<24)
+            {
+                if(tint==0)mesh.Eaves(width,seed);
+                else mesh.Parapet(width,seed);
+            }
             if(width>3.6f&&floors>=2)
             {
                 float height=e.top-e.baseY;
@@ -134,6 +139,13 @@ public sealed partial class Core120World
                         for(int side=-1;side<=1;side+=2)
                             mesh.Box(0,x+side*inset,-(j+.5f)*step,0,.068f,.53f*step,.16f);
                         if(tint==0)mesh.Box(5,x,-(j+.248f)*step,0,.79f*unit,.064f,.49f);
+                        if(unit>=2.1f&&j<floors-1&&j<3&&step>=2.3f)
+                        {
+                            if(tint==0&&j==0&&k==bays/2)
+                                mesh.TimberBay(x,-(j+.5f)*step,unit,step);
+                            else if(tint!=0&&(seed+k+3*j)%4==1)
+                                mesh.Shutters(x,-(j+.5f)*step,inset,step);
+                        }
                     }
                 }
             }
@@ -187,6 +199,69 @@ public sealed partial class Core120World
             var p=Point(x,y,z);var a=right*w*.5f;var b=Vector3.up*h*.5f;var c=forward*depth*.5f;
             Quad(p+c,a,b,shade);Quad(p-c,-a,b,shade);Quad(p+a,-c,b,shade);
             Quad(p-a,c,b,shade);Quad(p+b,a,-c,shade);Quad(p-b,a,c,shade);
+        }
+        // Non-surveyed trim is symmetric about the wall plane. OSM rings can
+        // have either winding. The part behind the masonry is occluded.
+        public void Eaves(float width,int seed)
+        {
+            float depth=.45f+.055f*(seed%4);
+            Box(0,0,-.27f,0,width+.18f,.16f,.61f);
+            for(int sign=-1;sign<=1;sign+=2)
+            {
+                var fall=forward*(sign*depth*.5f)-Vector3.up*.135f;
+                var centre=Point(0,-.15f,sign*depth*.5f);
+                Quad(centre,right*(.13f+width*.5f),fall,1);
+                Box(0,0,-.32f,sign*depth,width+.28f,.085f,.083f);
+                Box(5,0,-.365f,sign*depth,width+.23f,.035f,.092f);
+                int count=Mathf.Clamp((int)(width/.34f),4,46);
+                for(int j=0;j<count;j++)
+                {
+                    float x=width*((j+.5f)/count-.5f);
+                    Quad(centre+right*x+Vector3.up*.012f,right*.027f,fall,8);
+                }
+            }
+            int braces=Mathf.Clamp((int)(width/1.2f),2,14);
+            for(int j=0;j<braces;j++)
+                Box(0,width*((j+.5f)/braces-.5f),-.4f,0,.105f,.135f,depth*1.62f);
+        }
+        public void Parapet(float width,int seed)
+        {
+            if(seed%3==1)return;
+            float height=.39f+.11f*(seed%3);
+            Box(3,0,height*.5f,0,width,.5f*height+.19f,.19f);
+            Box(0,0,height,0,width+.09f,.063f,.29f);
+            int n=Mathf.Clamp((int)(width/3),1,7);
+            for(int i=0;i<=n;i++)Box(3,width*(i/(float)n-.5f),height*.5f,0,.22f,height+.13f,.29f);
+        }
+        public void Shutters(float x,float y,float h,float step)
+        {
+            float w=Mathf.Min(.23f,h*.32f);
+            for(int side=-1;side<=1;side+=2)
+            {
+                float a=x+side*(h+w*.54f);
+                Box(0,a,y,0,w,.53f*step,.144f);
+                for(int j=-4;j<=4;j++)Box(9,a,y+j*.051f*step,0,w*.86f,.038f*step,.18f);
+            }
+        }
+        public void TimberBay(float x,float y,float unit,float step)
+        {
+            float w=unit*.73f,h=step*.56f;
+            Box(0,x,y,0,w,h,.42f);
+            Box(2,x,y,0,w*.93f,h*.91f,.433f);
+            for(int j=-1;j<=1;j++)
+            {
+                Box(0,x+j*w*.31f,y-h*.59f,0,.118f,.26f,.55f);
+                Box(5,x+j*w*.31f,y-h*.69f,0,.085f,.09f,.37f);
+                for(int k=-2;k<=2;k++)Box(0,x+(j*.31f+.054f*k)*w,y,0,.021f,h*.92f,.47f);
+            }
+            for(int i=-3;i<=3;i++)Box(0,x,y+h*i*.116f,0,w*.94f,.027f,.48f);
+            for(int s=-1;s<=1;s+=2)
+            {
+                Box(0,x+s*w*.154f,y,0,.071f,h,.51f);
+                Box(0,x+s*w*.46f,y,0,.087f,h,.52f);
+                Box(0,x,y+s*h*.49f,0,w+.15f,.11f,.61f);
+                Box(5,x,y+s*h*.54f,0,w+.25f,.047f,.68f);
+            }
         }
         public void Front(float size,int style,bool close)
         {

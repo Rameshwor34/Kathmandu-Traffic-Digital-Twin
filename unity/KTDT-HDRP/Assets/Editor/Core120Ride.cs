@@ -8,19 +8,28 @@ public static partial class Core120Studio
     const string RideKey="KTDT.Core.Ride";
     static int sample=-20;
     static double[] cost=new double[360];
+    const string UHDKey="KTDT.Core.Ride4K";
+    static bool uhd,endurance;
+    const string EnduranceKey="KTDT.Core.Endurance";
+    public static void Endurance(){SessionState.SetBool(EnduranceKey,true);Ride4K();}
+    public static void Ride4K(){SessionState.SetBool(UHDKey,true);Ride();}
     public static void Ride(){SessionState.SetBool(RideKey,true);Check();}
     static void RideTick()
     {
         try
         {
-            if(EditorApplication.timeSinceStartup-start>240)throw new TimeoutException();
+            if(EditorApplication.timeSinceStartup-start>600)throw new TimeoutException();
             if(!Application.isPlaying||last==Time.frameCount)return;
             last=Time.frameCount;
             if(!world)
             {
                 Explore();world.scripted=true;world.Hour(9.25f);
                 world.SetView(0);world.Guide(true);world.SelectStop(0);world.StartRide();
-                target=new RenderTexture(1280,720,24,RenderTextureFormat.ARGB32);target.Create();
+                uhd=SessionState.GetBool(UHDKey,false);SessionState.EraseBool(UHDKey);
+                endurance=SessionState.GetBool(EnduranceKey,false);SessionState.EraseBool(EnduranceKey);
+                if(uhd)cost=new double[endurance?5400:1800];
+                target=new RenderTexture(uhd?3840:1280,uhd?2160:720,24,RenderTextureFormat.ARGB32);target.Create();
+                Debug.Log($"KTDT ride {target.width}x{target.height} samples {cost.Length}");
                 world.cam.enabled=false;world.cam.targetTexture=target;world.cam.aspect=16f/9;
                 image=new Texture2D(1,1,TextureFormat.RGB24,false);
                 return;
@@ -30,13 +39,15 @@ public static partial class Core120Studio
             if(sample<0&&world.Loading)return;
             world.cam.Render();
             var old=RenderTexture.active;RenderTexture.active=target;
-            image.ReadPixels(new Rect(640,360,1,1),0,0,false);
+            image.ReadPixels(new Rect(target.width/2,target.height/2,1,1),0,0,false);
             RenderTexture.active=old;
             if(sample>=0)cost[sample]=(EditorApplication.timeSinceStartup-previous)*1000;
-            if(++sample>=360)
+            if(uhd&&sample%300==299)Debug.Log($"KTDT UHD {sample+1} frames, {world.Resident} cells, {world.Travelled:F1} m");
+            if(++sample>=cost.Length)
             {
                 double total=0;int slow=0;
-                using(var f=new StreamWriter(Path.Combine(Core120World.Data,"ride-times.csv")))
+                string file=endurance?"endurance-times.csv":uhd?"ride4k-times.csv":"ride-times.csv";
+                using(var f=new StreamWriter(Path.Combine(Core120World.Data,file)))
                 {
                     f.WriteLine("frame,ms");
                     for(int j=0;j<cost.Length;j++)
@@ -44,6 +55,16 @@ public static partial class Core120Studio
                         total+=cost[j];if(cost[j]>50)slow++;
                         f.WriteLine(FormattableString.Invariant($"{j},{cost[j]:F4}"));
                     }
+                }
+                if(uhd)
+                {
+                    // Read the last displayed frame outside the timed interval.
+                    var capture=new Texture2D(3840,2160,TextureFormat.RGB24,false);
+                    RenderTexture.active=target;
+                    capture.ReadPixels(new Rect(0,0,3840,2160),0,0,false);capture.Apply(false);
+                    RenderTexture.active=old;
+                    File.WriteAllBytes(Path.Combine(Core120World.Data,endurance?"Endurance.png":"Ride4K.png"),capture.EncodeToPNG());
+                    UnityEngine.Object.DestroyImmediate(capture);
                 }
                 Debug.Log($"KTDT local yield events {world.YieldEvents}");
                 world.SeekRide(285);world.At(32);
@@ -56,7 +77,8 @@ public static partial class Core120Studio
                 if(world.Travelled-from<25)throw new InvalidDataException("Rider failed to advance");
                 Debug.Log($"KTDT unscripted pace moved {world.Travelled-from:F2} m in 30 model seconds");
                 Array.Sort(cost);
-                Debug.Log($"KTDT completed HDRP moving ride {360000/total:F2} fps p50 {cost[179]:F2} p95 {cost[341]:F2} p99 {cost[356]:F2} max {cost[359]:F2} over50 {slow}");
+                double Percent(int p)=>cost[(int)Math.Ceiling(cost.Length*p/100.0)-1];
+                Debug.Log($"KTDT completed HDRP moving ride {cost.Length*1000/total:F2} fps p50 {Percent(50):F2} p95 {Percent(95):F2} p99 {Percent(99):F2} max {Percent(100):F2} over50 {slow}");
                 EditorApplication.update-=RideTick; EditorApplication.Exit(0);
             }
             previous=EditorApplication.timeSinceStartup;
