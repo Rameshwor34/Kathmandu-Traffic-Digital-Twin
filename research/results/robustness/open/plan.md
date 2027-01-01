@@ -53,3 +53,13 @@ python scripts/analyse_open.py --write
 ```
 
 About 15,000 runs. A few jobs may run first to measure speed and to check the code. They write no table. Before this plan was committed, the code was tried on separate schedules (seeds 289001 to 289018). Moving a vehicle between its normal and hidden type changed no result when the detectors could see both. The calculations for C and K use R2 tables and simulated nulls only, and their output was seen before this commit.
+
+## Amendment 1, before any table existed
+
+1 January 2027, 20:15 in Kathmandu. The laptop's compute disk failed a few minutes into the development batch. No table was written and no delay was read. The work moved to a cloud machine with two processors. All 26 evaluation arms gave the same delay to 0.001 s on both machines for one trial schedule. To stay within four hours:
+
+* Development uses 4 draws per case instead of 8 (36 schedules).
+* Evaluation uses the first of the two schedules of each draw (144 schedules). The unit stays the draw, so the number of units is unchanged and each is noisier.
+* H uses 8 schedules per case and share instead of 16. L tunes on 2 seeds and confirms on 8.
+
+One input for G was found after the plan and before any run. A 2011 roadside survey reports people per vehicle in Kathmandu: motorcycle 1.1, tempo 7.8, car 1.9, taxi 2.0, light truck 1.8, heavy truck 1.9 ([JICA 2012, Table 6.2.2](https://openjicareport.jica.go.jp/pdf/12082459_02.pdf)). The report matches bus trips with about 15 people per bus, and counted 4 to 33 by bus type at two terminals. G is also reported at these values, with buses at 4, 15 and 33. The assumed ranges stay as planned.

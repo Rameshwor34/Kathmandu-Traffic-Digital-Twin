@@ -137,7 +137,12 @@ def people(rows):
     lost = np.einsum("cak,wk->wca", total[..., 0], w) / np.einsum("cak,wk->wca", total[..., 1], w)
     plain = total[..., 0].sum(axis=2) / total[..., 1].sum(axis=2)
     gap = lost.mean(axis=1)
-    return dict(vehicle_mean_s={a: round(float(v), 3) for a, v in zip(arms, plain.mean(axis=0))},
+    surveyed = {}
+    for bus in (4, 15, 33):  # JICA 2012, Table 6.2.2 and the bus counts of Table 6.3.3
+        v = np.array([1.1, 1.9, 7.8, bus, 1.9])
+        d = ((total[..., 0] @ v) / (total[..., 1] @ v)).mean(axis=0)
+        surveyed[f"bus_{bus}"] = {a: round(float(x), 3) for a, x in zip(arms, d)}
+    return dict(surveyed_people_s=surveyed, vehicle_mean_s={a: round(float(v), 3) for a, v in zip(arms, plain.mean(axis=0))},
                 person_mean_range_s={a: [round(float(q), 3) for q in np.quantile(gap[:, i], (0, 0.5, 1))] for i, a in enumerate(arms)},
                 overall_leader_share={a: round(float((gap.argmin(axis=1) == i).mean()), 4) for i, a in enumerate(arms)},
                 vehicle_leader_by_case=[arms[i] for i in plain.argmin(axis=1)],
@@ -155,7 +160,7 @@ def mix():
             first.setdefault((r["pattern"], r["level_veh_h"]), []).append(int(r["seed"]))
         part = [dict(r, unit=int(r["seed"]) - min(first[r["pattern"], r["level_veh_h"]])) for r in part]
         cases, x = panel(part, unit="unit")
-        if x["actuated"].shape != (9, 16):
+        if x["actuated"].shape != (9, 8):
             raise ValueError("mix design")
         out[share] = dict(compare(x["actuated"], x["max_pressure"]), actuated_s=round(float(x["actuated"].mean()), 3),
                           max_pressure_s=round(float(x["max_pressure"].mean()), 3),

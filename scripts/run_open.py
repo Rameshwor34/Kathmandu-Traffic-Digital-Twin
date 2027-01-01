@@ -2,7 +2,7 @@
 
 develop   choose detector-loss settings (D) and the green factor (I) on development schedules
 choose    write choice.json from the development table (no simulation)
-evaluate  every arm of A, D, E, F, I and M on the same 288 evaluation schedules
+evaluate  every arm of A, D, E, F, I and M on the same 144 evaluation schedules
 mix       the motorcycle-share curve (H)
 officer   police takeover by length (J)
 """
@@ -31,7 +31,7 @@ from traffic_twin.robustness import backend
 
 OUT = rm.OUT.parent / "open"
 CACHE = batch.CACHE / "open"
-STAGES = {"open_dev": dict(blocks=1, size=8, design=270401, first=282001),
+STAGES = {"open_dev": dict(blocks=1, size=4, design=270401, first=282001),
           "open_eval": dict(blocks=2, size=8, design=270501, first=283001)}
 TARGET = "31151322"
 CLASSES = tuple(DEFAULT_MIX)
@@ -276,7 +276,7 @@ def mix_tasks(pool):
     gates = find_gateways(parse_sumo_net(batch.PARENT), net, list(study.plan.gateway_weight))
     items = [(study, gates, p, v, share, 284001 + 16 * (3 * i + j) + r)
              for i, p in enumerate(study.patterns) for j, v in enumerate(rm.LEVELS)
-             for share in MIXES for r in range(16)]
+             for share in MIXES for r in range(8)]
     shares, settings, code = batch.design_shares(study), chosen_settings(), code_version()
     return [task(study, shares, code, dict(kind=f, values=settings[f]), f, head, path,
                  CACHE / "mix" / f"{round(100 * head['share'])}_{head['pattern']}_{head['level_veh_h']}")
@@ -323,7 +323,7 @@ def choose():
     cells = defaultdict(list)
     for r in csv.DictReader((OUT / "development.csv").open(encoding="utf8")):
         cells[r["arm"]].append(float(r["mean_delay_s"]))
-    if {len(v) for v in cells.values()} != {72}:
+    if {len(v) for v in cells.values()} != {36}:
         raise ValueError("incomplete development table")
     mean = {a: statistics.fmean(v) for a, v in cells.items()}
     record = {}
@@ -356,7 +356,7 @@ def main():
         if args.step == "develop":
             todo = drawn_tasks("open_dev", pool, None, 1)
         elif args.step == "evaluate":
-            todo = drawn_tasks("open_eval", pool, json.loads((OUT / "choice.json").read_text()), 2)
+            todo = drawn_tasks("open_eval", pool, json.loads((OUT / "choice.json").read_text()), 1)
         else:
             todo = mix_tasks(pool) if args.step == "mix" else officer_tasks(pool)
         if args.limit:

@@ -25,7 +25,7 @@ GRID = dict(fixed_time=[dict(cycle_s=c) for c in (70, 90, 130, 170)],
             webster=[dict(saturation_flow=s, max_cycle_s=c) for s, c in ((1200, 90), (1600, 120), (2000, 150))],
             actuated=[dict(max_green_s=g, gap_s=p) for g, p in ((60, 3), (90, 4), (180, 5))],
             max_pressure=[dict(interval_s=i) for i in (10, 20, 30)])
-SEEDS = dict(tune=range(285001, 285005), confirm=range(285101, 285113))
+SEEDS = dict(tune=range(285001, 285003), confirm=range(285101, 285109))
 KEEP = (*rm.KEEP, "p95_delay_s")
 
 
