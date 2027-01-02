@@ -76,7 +76,17 @@ The folder is about 1.3 GB and runs without Unity. `Kathmandu.exe -ktdt-shots <f
 
 ## Website squares
 
-`export <name> <x> <z> <radius>` in `ask.txt` writes one place as plain geometry. `scripts/pack_street_web.py` makes the small files, and `viewer/street` draws them with three.js. Basantapur, Patan, Boudhanath and a main road take 31 MB in all. A visitor downloads only the place they open. Lighting is simpler than in Unity, people stand still, and frame rate on phones is NOT VERIFIED.
+`export <name> <x> <z> <radius>` in `ask.txt` writes one place as plain geometry. `scripts/pack_street_web.py` makes the small files, `scripts/pack_street_people.py` packs the animated people, and `viewer/street` draws them with three.js. There are five places: Basantapur, Patan, Boudhanath, Swayambhu and a main road. A visitor downloads only the place they open and the people once (1.9 MB).
+
+| On foot or riding | How it works | What is invented |
+|---|---|---|
+| Walking people | Twelve Rocketbox figures, moved on the graphics card. They stroll, wander over open ground or walk clockwise round a stupa | Number, routes and clothes |
+| Traffic that stops | Each SUMO vehicle has its own clock, which slows when you or a waiting vehicle is ahead. After two seconds a driver sounds the horn | The yielding rule. It says nothing about real drivers |
+| Motorcycle (R) | Single-track steering with lean, up to 47 km/h | Handling |
+| Prayer wheels, butter lamps, namaste (N) | Wheels stand on the mapped wall round Boudhanath and round the Swayambhu dome | Their number, size and look |
+| Pigeons | Fly up when you walk into the flock | All of it |
+
+`viewer/street/life.mjs` holds the movement rules without any drawing. `tests/test_viewer/test_street_life.py` checks them in Node. On the exported main road, a visitor was placed in the path of 21 vehicles that would have driven over the spot: none touched the visitor and no queue locked up afterwards. Lighting is simpler than in Unity. Frame rate on phones is NOT VERIFIED.
 
 ## Speed
 
@@ -104,3 +114,27 @@ waiting for the graphics card after each one:
 | Main road | 2.6 | 3.4 |
 
 This is one computer with a fast graphics card. Phones and computers with built-in graphics are NOT VERIFIED.
+
+These timings are from before people walked and before Swayambhu was added. See [STATE](STATE.md) for the latest check.
+
+### Drivers and visitors on foot in the Windows app
+
+Nearby vehicles now yield to a visitor on foot (X), with the same rules as for the ride. The Play check puts a visitor in the
+path of moving vehicles. In all 40 cases of the busy scene and 26 of the regional scene the plain replay would drive over the
+visitor. With the response no vehicle touched the visitor and every driver stopped close by (nearest 0.89 m). N greets people,
+turns a prayer wheel or lights a butter lamp.
+
+## Compared with Yatra: Kathmandu
+
+[Yatra: Kathmandu](https://apps.apple.com/app/id6851872679) is a free iPhone game. Its features below come from its store page, read on 2 January 2027. The
+game itself was not played, so this table compares what is offered and not how good it looks.
+
+| | Yatra | This project |
+|---|---|---|
+| Where it runs | iPhone, 1.1 GB | Any browser with 3D graphics, and a Windows app (1.3 GB) |
+| Ads | Yes | None |
+| Ride a motorcycle, walk, prayer wheels, butter lamps, namaste | Yes | Yes |
+| Traffic | Buses and taxis | SUMO traffic on 224,901 mapped lanes. Drivers stop for a visitor, tested |
+| Area | Parts of Kathmandu, and Pokhara | 120.96 km² of the valley. No Pokhara |
+| Missions, stunts, choice of bikes, rain in the streets | Yes | No |
+| Source and limits published | Credits in the game | Code, data sources and limits are public |
