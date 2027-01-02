@@ -132,7 +132,7 @@ export class Roads {
       let j = i;
       while (j < n - 1 && this.kind[lanes[j]] & 1) j++;
       const at = (d, from, step) => { let k = from; while (k > 0 && k < n - 1 && Math.abs(s[k] - s[from]) < d) k += step; return p[k]; };
-      const a = at(9, i - 1, -1), b = p[i - 1], c = p[j], d = at(9, j, 1);
+      const a = at(9, i - 1, -1), b = p[i - 1], c = p[j - 1], d = at(6, j - 1, 1); // the junction's last point is where the next lane begins
       const bend = wrap(Math.atan2(d[0] - c[0], c[1] - d[1]) - Math.atan2(b[0] - a[0], a[1] - b[1])), name = this.names[this.name[lanes[Math.min(n - 1, j + 1)]]], big = Math.abs(bend);
       if (big > 0.6) {
         const last = out.at(-1), way = big > 2.6 ? "Turn round" : `${big < 1.05 ? "Bear" : big > 2.1 ? "Turn sharp" : "Turn"} ${bend > 0 ? "right" : "left"}`;
