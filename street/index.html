@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Walk through Kathmandu's old squares</title>
+<meta name="description" content="Walk through a 3D model of Kathmandu's durbar squares in the browser. Mapped streets and building outlines; facades, people and shops are illustrative.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="street.css">
+<script type="importmap">{"imports":{"three":"./three.module.js"}}</script>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="3D street view. Drag to look around. W A S D or the arrow keys walk, Shift runs."></canvas>
+<main id="gate">
+  <div>
+    <h1>Walk the old squares</h1>
+    <p>The same palaces, temples, shops and people as the desktop version, drawn live in this tab. Choose where to start.</p>
+    <div id="places"></div>
+    <progress id="progress" max="1" value="0" hidden></progress>
+    <p id="status" role="status"></p>
+    <p class="fine"><b>A likeness, not a survey.</b> Streets, outlines and courtyards come from OpenStreetMap. Facades, roofs, shops and people are invented.</p>
+  </div>
+</main>
+<section id="hud" hidden aria-label="Controls">
+  <p id="where"></p>
+  <div id="bar">
+    <button id="time">Evening</button>
+    <button id="leave">Other places</button>
+    <a href="../city/">Film and gallery</a>
+  </div>
+  <div id="foot"><p id="help">Drag to look. W A S D or arrow keys to walk, Shift to run.</p>
+  <p id="credit">© OpenStreetMap contributors (ODbL). People: Microsoft Rocketbox (MIT). Model: Rameshwor Poudel.</p></div>
+  <button id="go" aria-label="Walk forward">Walk</button>
+</section>
+<script type="module" src="street.mjs"></script>
+</body>
+</html>

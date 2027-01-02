@@ -1,0 +1,33 @@
+:root { color-scheme: dark; --ink: #10191d; --paper: #f5f1e6; --soft: #b9c3bf; --brick: #c9553a; --gold: #e8b44c; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--ink); color: var(--paper); font: 16px/1.5 "Segoe UI", system-ui, sans-serif; }
+#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; cursor: grab; }
+#view:active { cursor: grabbing; }
+#gate { position: fixed; inset: 0; overflow: auto; display: grid; align-items: end; padding: clamp(1.2rem, 5vw, 4.5rem);
+  background: linear-gradient(0deg, #0d1518f5 12%, #0d151866 75%), url(poster.jpg) center / cover; }
+#gate[hidden] { display: none; }
+#gate > div { max-width: 46rem; }
+h1 { font: 600 clamp(2.3rem, 6vw, 4.4rem)/1.05 Georgia, "Noto Serif", serif; letter-spacing: -.02em; margin: 0 0 .8rem; text-wrap: balance; }
+p { margin: 0 0 1.1rem; max-width: 60ch; }
+.fine { color: var(--soft); font-size: .9rem; margin: 1.1rem 0 0; }
+#places { display: flex; flex-wrap: wrap; gap: .7rem; }
+button, #bar a { font: inherit; font-weight: 600; color: var(--paper); background: #1d2b30e6; border: 1px solid #ffffff2b; border-radius: 6px; padding: .7rem 1.1rem; cursor: pointer; text-decoration: none; }
+button:hover, #bar a:hover { border-color: var(--gold); }
+#places button { background: var(--brick); border-color: transparent; }
+#places button:hover { background: #dd6547; }
+#places small { display: block; font-weight: 400; color: #ffe9dd; }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+progress { width: 100%; max-width: 30rem; height: 8px; accent-color: var(--gold); margin-top: 1rem; }
+#status:empty { display: none; }
+#status { margin-top: .8rem; }
+#hud[hidden] { display: none; }
+#hud p { margin: 0; text-shadow: 0 1px 4px #000c; pointer-events: none; }
+#where { position: fixed; left: 1.2rem; top: 1rem; font: 600 1.35rem/1.2 Georgia, serif; }
+#bar { position: fixed; right: 1.2rem; top: 1rem; display: flex; gap: .5rem; flex-wrap: wrap; justify-content: flex-end; }
+#bar button, #bar a { padding: .5rem .85rem; font-size: .92rem; }
+#foot { position: fixed; left: 1.2rem; right: 1.2rem; bottom: .7rem; pointer-events: none; }
+#credit { font-size: .76rem; color: #e9e4d6; max-width: none; }
+#go { display: none; position: fixed; right: 1.4rem; bottom: 3rem; width: 5.4rem; height: 5.4rem; border-radius: 50%; touch-action: none; user-select: none; }
+@media (pointer: coarse) { #go { display: block; } #help { display: none; } }
+@media (max-width: 640px) { #where { top: 4.2rem; } #bar { left: 1.2rem; justify-content: flex-start; } #bar button, #bar a { padding: .45rem .65rem; font-size: .84rem; } }
