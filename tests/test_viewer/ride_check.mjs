@@ -116,6 +116,10 @@ assert.ok(Math.abs(way.length - 445) < 12, `route of ${way.length} m`);
 assert.deepEqual(way.turns.map((t) => t.way), ["Turn right", "Turn right"]);
 assert.ok(Math.abs(follow(way, 3, -120, 60).at - 70) < 2);
 assert.ok(roads.way({ x: 0, z: -100 }, { x: 0, z: -50 }).length > 700, "lanes are one way");
+roads.shut = new Set([way.lanes.at(-1)]);
+const short = roads.way({ x: 0, z: -50 }, { x: 200, z: -100 });
+assert.ok(!short.lanes.includes(way.lanes.at(-1)) && short.length < way.length, "a walled-up lane is left out and the way ends as near as it can");
+roads.shut = undefined;
 
 let seed = 7;
 const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
