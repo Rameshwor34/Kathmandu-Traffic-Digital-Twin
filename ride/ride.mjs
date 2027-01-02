@@ -750,7 +750,7 @@ function view(dt, me) {
 
 /* ---------- the ride's progress: streets, guidance, jobs ---------- */
 const HEAD = ["north", "north-west", "west", "south-west", "south", "south-east", "east", "north-east"], far = (d) => (d >= 950 ? `${(d / 1000).toFixed(1)} km` : `${Math.round(d / 10) * 10} m`);
-let told = 0;
+let told = 0, lost = 0;
 function progress(dt, me) {
   told += dt;
   $("speed").textContent = walk ? "" : Math.round(Math.abs(bike.speed) * 3.6);
@@ -758,7 +758,8 @@ function progress(dt, me) {
   if (way) {
     const f = follow(way, me.x, me.z, along);
     along = f.at;
-    if (f.off > 45 && told > 0.9) { const again = roads.way(me, target, walk ? null : bike.yaw); if (again) { way = again; along = 0; } }
+    lost = f.off > 32 ? lost + dt : 0;
+    if (lost > 1.2) { lost = 0; const again = roads.way(me, target, walk ? null : bike.yaw); if (again) { way = again; along = 0; } }
     guide();
   }
   offer(me);
