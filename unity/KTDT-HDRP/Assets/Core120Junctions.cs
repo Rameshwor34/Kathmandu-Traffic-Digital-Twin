@@ -41,6 +41,7 @@ public sealed partial class Core120World
     }
     Body PlayerBody(Vector2 front)
     {
+        if(Strolling&&!Riding)return new Body(int.MinValue,front,Axis(footYaw),.45f,.31f,0);
         var axis=Axis(manual?freeYaw:itinerary.Heading(Travelled,1.4f));
         return new Body(int.MinValue,front,axis,walking?.45f:2,walking?.31f:.47f,walking?0:Mathf.Max(0,Pace));
     }

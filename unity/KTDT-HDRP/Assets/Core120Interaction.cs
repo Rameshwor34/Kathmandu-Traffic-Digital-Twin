@@ -28,9 +28,10 @@ public sealed partial class Core120World
     float priorTime=-1;
     int lastFrame=-1;
     public bool Responsive=true;
+    bool heldByVisitor;
     public int Yielding {get;private set;}
     public int YieldEvents {get;private set;}
-    bool LocalRide=>Interactive&&Riding&&Responsive;
+    bool LocalRide=>Interactive&&(Riding||Strolling)&&Responsive;
     static Vector2 Axis(float yaw)=>new Vector2(Mathf.Sin(yaw*Mathf.Deg2Rad),Mathf.Cos(yaw*Mathf.Deg2Rad));
     void ResetFlow()
     {
@@ -70,7 +71,8 @@ public sealed partial class Core120World
         float velocity=Mathf.Max(a.speed,(end-start).magnitude);
         var car=CarBody(v,TrackPoint(a,b,time.at-frame),Mathf.LerpAngle(a.angle,b.angle,time.at-frame),velocity);
         float limit=RateLimit(car.front,car.axis,car.half,velocity,user,.52f);
-        if(!walking)limit=Mathf.Min(limit,RateLimit(car.front,car.axis,car.half,velocity,rear,.52f));
+        if(Strolling&&limit<.15f)heldByVisitor=true;
+        if(!walking&&!Strolling)limit=Mathf.Min(limit,RateLimit(car.front,car.axis,car.half,velocity,rear,.52f));
         float crossing=Riding?Approach(car,PlayerBody(user)):1;
         crossing=Mathf.Min(crossing,WalkRate(car));
         foreach(var other in previousCars)

@@ -218,7 +218,7 @@ public sealed partial class Core120World
         yield return 0;
         ClearStage();
         foreach(var s in shops)StageShop(s.p,s.dir,s.width,s.code);
-        if(HasKit){StageTemples(focus);StageMarket(focus);}
+        if(HasKit){StageTemples(focus);StageMarket(focus);StageKora(focus);}
         Strollers(fronted,focus);
         roles.Sort((a,b)=>(Horizontal(a.at)-focus).sqrMagnitude.CompareTo((Horizontal(b.at)-focus).sqrMagnitude));
         wallRevision++;

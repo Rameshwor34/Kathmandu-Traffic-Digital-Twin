@@ -112,13 +112,20 @@ public sealed partial class Core120World
     }
 
     // ---- people beside shops, rebuilt with the near-camera frontage ----
-    struct Role {public Vector3 at,to;public float yaw;public Act act;public int pick;}
+    struct Role {public Vector3 at,to;public float yaw,ring;public Act act;public int pick;}
     readonly List<Role> roles=new();
     readonly List<Figure> extras=new();
     readonly List<(Vector2 a,Vector2 b,float r)> stageBlocks=new();
     Transform crowd;
     public int StreetPeople {get;private set;}
     readonly Dictionary<(int,int),List<(Vector2 a,Vector2 b,Vector2 c)>> stageRoad=new();
+    float stageReach=130;
+    bool OnRoad(Vector2 p)
+    {
+        if(stageRoad.TryGetValue((Bin(p.x),Bin(p.y)),out var near))
+            foreach(var t in near)if(TriangleGap(p,t.a,t.b,t.c)<.3f*.3f)return true;
+        return false;
+    }
     static int Bin(float v)=>Mathf.FloorToInt(v/8);
     void StageRoad(Vector2 focus)
     {
@@ -137,7 +144,7 @@ public sealed partial class Core120World
         for(int j=0;j<road.Length;j+=4)
         {
             var a=Horizontal(road[j]);
-            if((a-focus).sqrMagnitude>130*130)continue;
+            if((a-focus).sqrMagnitude>stageReach*stageReach)continue;
             var b=Horizontal(road[j+1]);var c=Horizontal(road[j+2]);var d=Horizontal(road[j+3]);
             Keep(a,b,c);Keep(d,c,b);
         }
@@ -266,6 +273,15 @@ public sealed partial class Core120World
             made++;
         }
     }
+    float koraClock;
+    static float KoraPace(Role r)=>.85f+r.pick%7*.05f;
+    Vector3 Kora(Role r,out float angle)
+    {
+        bool boudha=r.to.x>0;
+        angle=Mathf.Repeat(r.yaw+koraClock*KoraPace(r)/(boudha?51:16)*Mathf.Rad2Deg,360);
+        var a=Axis(angle)*(r.ring+WallAt(boudha,angle));
+        return new Vector3(a.x,0,a.y);
+    }
     void Bystanders(float dt)
     {
         StreetPeople=0;
@@ -276,10 +292,12 @@ public sealed partial class Core120World
         }
         if(!crowd)crowd=Node("Illustrative people near shops").transform;
         var eye=cam.transform.position;
-        int used=0;
+        int used=0;koraClock+=dt;
         foreach(var role in roles)
         {
-            float d=(role.at-eye).sqrMagnitude;
+            var stand=role.at;
+            if(role.ring>0)stand=new Vector3(role.to.x,0,role.to.z)+Kora(role,out _);
+            float d=(stand-new Vector3(eye.x,role.ring>0?0:eye.y,eye.z)).sqrMagnitude;
             if(d>95*95||used>=90)continue;
             Figure f=null;
             // Each slot keeps its person, so a figure is only rebuilt when the cast changes.
@@ -289,6 +307,14 @@ public sealed partial class Core120World
             used++;
             if(!f.root.gameObject.activeSelf)f.root.gameObject.SetActive(true);
             f.clock+=dt;
+            if(role.ring>0)
+            {
+                float angle;var p=new Vector3(role.to.x,0,role.to.z)+Kora(role,out angle);
+                p.y=Ground(p.x,p.z)+.16f;
+                f.root.SetPositionAndRotation(p,Quaternion.Euler(0,angle+90,0));
+                f.act=Act.Walk;Pose(f,Act.Walk,koraClock*KoraPace(role)*f.who.clips[0].frames/Mathf.Max(.5f,f.who.clips[0].stride)+role.pick);
+                continue;
+            }
             if(role.act==Act.Walk)
             {
                 var clip=f.who.clips[0];
@@ -303,7 +329,11 @@ public sealed partial class Core120World
                 f.act=Act.Walk;Pose(f,Act.Walk,walked*clip.frames/Mathf.Max(.5f,clip.stride));
                 continue;
             }
-            f.root.SetPositionAndRotation(role.at,Quaternion.Euler(0,role.yaw,0));
+            // People turn towards a visitor who stops beside them.
+            var facing=Quaternion.Euler(0,role.yaw,0);
+            if(Strolling&&d<3.6f*3.6f)facing=Quaternion.LookRotation(new Vector3(eye.x-role.at.x,0,eye.z-role.at.z));
+            bool same=(f.root.position-role.at).sqrMagnitude<.01f;
+            f.root.SetPositionAndRotation(role.at,same?Quaternion.RotateTowards(f.root.rotation,facing,140*dt):facing);
             if(d<45*45||Time.frameCount%3==used%3||f.act!=role.act){f.act=role.act;Pose(f,role.act,f.clock*10+role.pick%50);}
         }
         for(int i=used;i<extras.Count;i++)if(extras[i].root.gameObject.activeSelf)extras[i].root.gameObject.SetActive(false);

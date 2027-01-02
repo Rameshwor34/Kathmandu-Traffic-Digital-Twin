@@ -224,7 +224,7 @@ public sealed partial class Core120World
         AddKind(ReadShape("dog",Coat("dog")),90,24,140);
         AddKind(ReadShape("cow",Coat("cow")),140,30,260);
         AddKind(ReadShape("pigeon",Coat("pigeon")),40,14,70);
-        ReadTemples();ReadPalaces();MakeLampPost();OldSquares();Skyline();
+        ReadTemples();ReadPalaces();PrepareRitual();MakeLampPost();OldSquares();Skyline();
         Debug.Log($"KTDT detailed kit loaded in {Time.realtimeSinceStartupAsDouble-begin:F1} s");
     }
     // Grain in the second texture channel for palette-coloured geometry.

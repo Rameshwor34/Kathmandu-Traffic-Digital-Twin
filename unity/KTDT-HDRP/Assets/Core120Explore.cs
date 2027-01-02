@@ -57,6 +57,7 @@ public sealed partial class Core120World
     }
     bool Blocked(Vector2 p)
     {
+        foreach(var car in previousCars)if(car.Gap(p)<.32f&&car.Gap(p)<car.Gap(Horizontal(cam.transform.position)))return true;
         if(InPalace(p.x,p.y,.55f)||InTemple(p.x,p.y,.35f)||InsideBlock(p))return true;
         foreach(var pair in nearWalls)
             if(CloseTile(pair.Key,p,3))foreach(var e in pair.Value)
@@ -87,6 +88,7 @@ public sealed partial class Core120World
     {
         if(Riding)Strolling=false;
         if(!Riding&&!mapOpen&&Input.GetKeyDown(KeyCode.X))Foot(!Strolling);
+        RitualStep(dt);
         var at=Horizontal(cam.transform.position);
         if(cam.transform.position.y-Ground(at.x,at.y)>30)return;
         foreach(var s in sights)
@@ -123,18 +125,16 @@ public sealed partial class Core120World
         else Caption(new Rect(34,105,300,27),"All "+sights.Length+" places found",ember,13,true);
         if(ActionButton(new Rect(w-205,120,187,40),Strolling?"Fly    X":"Walk here    X",Strolling))Foot(!Strolling);
         if(!Strolling)return;
-        // The nearest person within a few steps says hello.
-        Role near=default;float best=3.4f*3.4f;var eye=cam.transform.position;
-        foreach(var r in roles)
+        if(footAction!="")
         {
-            if(r.act==Act.Walk)continue;
-            float d=(new Vector2(r.at.x,r.at.z)-at).sqrMagnitude;
-            if(d<best&&Vector3.Dot(r.at-eye,cam.transform.forward)>0){best=d;near=r;}
+            Fill(new Rect(w/2-130,h-118,260,38),ink,10);
+            Caption(new Rect(w/2-130,h-118,260,38),"N   "+footAction,ember,16,true,TextAnchor.MiddleCenter);
         }
-        if(near.act==Act.Walk)return;
-        var spot=cam.WorldToScreenPoint(near.at+Vector3.up*2.05f);
+        if(Time.realtimeSinceStartup-greetedAt>4)return;
+        var spot=cam.WorldToScreenPoint(greetedPerson+Vector3.up*2.05f);
+        if(spot.z<0)return;
         var bubble=new Rect(spot.x/factor-95,(Screen.height-spot.y)/factor-34,190,32);
         Fill(bubble,new Color(.97f,.96f,.91f,.95f),14);
-        Caption(bubble,hellos[near.pick%hellos.Length],ink,16,true,TextAnchor.MiddleCenter);
+        Caption(bubble,greeting,ink,16,true,TextAnchor.MiddleCenter);
     }
 }

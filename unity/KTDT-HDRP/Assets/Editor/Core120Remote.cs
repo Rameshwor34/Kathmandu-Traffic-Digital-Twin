@@ -10,6 +10,7 @@ using UnityEngine;
 // Only reads that one local file. Lines:
 //   refresh                                       compile changed scripts, then continue
 //   check                                         run the Play checks; the editor quits afterwards
+//   stroller                                    check that drivers stop for a visitor on foot
 //   plain                                         use the shapes without the detailed kit
 //   ride  <name> <mode 0-2> <distance> [turn] [hour]
 //   visit <name> <place index> [hour]
@@ -117,6 +118,7 @@ public static class Core120Remote
             {
                 if(todo.Count==0){Finish("done");return;}
                 now=todo.Dequeue();ticks=0;
+                if(now[0]=="stroller"){world.CheckStroller();Say("stroller checked");now=null;return;}
                 if(now[0]=="variants"){Say(Core120Build.KeepVariants()+" material set-ups kept");now=null;return;}
                 began=EditorApplication.timeSinceStartup;
                 Aim(true);

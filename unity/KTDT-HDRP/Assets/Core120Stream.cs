@@ -371,8 +371,9 @@ public sealed partial class Core120World
         if(!local||cursor<priorTime||cursor-priorTime>.25f)ResetFlow();
         float dt=priorTime<0?0:cursor-priorTime;
         priorTime=cursor;Yielding=0;CrossingHolds=0;
-        Vector2 user=local?RiderPosition:default;
-        var rear=local?user-Axis(manual?freeYaw:itinerary.Heading(Travelled,1.4f))*1.7f:default;
+        Vector2 user=local?Self:default;
+        heldByVisitor=false;
+        var rear=local&&Riding?user-Axis(manual?freeYaw:itinerary.Heading(Travelled,1.4f))*1.7f:user;
         var eye=cam.transform.position;
         bool street=Interactive&&Riding;
         if(lastFrame!=f)for(int i=0;i<lamps.Count;i++)
@@ -416,6 +417,7 @@ public sealed partial class Core120World
         if(local)
         {
             (previousCars,currentCars)=(currentCars,previousCars);currentCars.Clear();
+            HeldDriver(heldByVisitor,dt);
         }
         visible=nearby;
         for(;n<cars.Count;n++)cars[n].SetActive(false);

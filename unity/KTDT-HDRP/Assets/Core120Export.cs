@@ -101,22 +101,45 @@ public sealed partial class Core120World
         {
             var render=filter.GetComponent<MeshRenderer>();
             if(!render||!render.enabled||!filter.sharedMesh||filter.transform.IsChildOf(traffic.transform)||
-                skyline&&filter.transform.IsChildOf(skyline.transform)||rider&&filter.transform.IsChildOf(rider.transform))continue;
+                skyline&&filter.transform.IsChildOf(skyline.transform)||rider&&filter.transform.IsChildOf(rider.transform)||
+                crowd&&filter.transform.IsChildOf(crowd)||filter.name is "Prayer wheel" or "Flame" or "Lamp")continue;
             if(!filter.sharedMesh.isReadable)throw new InvalidOperationException("Set KeepMeshes before loading: "+filter.sharedMesh.name);
             Vector4? st=null;
             if(render.HasPropertyBlock()){var block=new MaterialPropertyBlock();render.GetPropertyBlock(block);if(block.HasVector("_BaseColorMap_ST"))st=block.GetVector("_BaseColorMap_ST");}
             bool ground=filter.name=="DEM"||filter.name=="Land use";
             Take(filter.sharedMesh,filter.transform.localToWorldMatrix,render.sharedMaterials,st,ground?reach*5:reach);
         }
-        int persons=0;
-        foreach(var f in extras)
+        // People are written as roles; the browser draws and moves them from people.ktp.
+        var people=new List<string>();
+        foreach(var r in roles)
         {
-            if(!f.root.gameObject.activeSelf)continue;
-            var skin=f.skins[1];
-            bool was=skin.gameObject.activeSelf;skin.gameObject.SetActive(true);
-            var still=new Mesh();skin.BakeMesh(still,true);
-            Take(still,skin.transform.localToWorldMatrix,skin.sharedMaterials,null,reach);
-            DestroyImmediate(still);skin.gameObject.SetActive(was);persons++;
+            var d=new Vector2(r.at.x-centre.x,r.at.z-centre.y);
+            if(d.magnitude>reach*.8f||r.ring>0)continue;
+            string to=r.act==Act.Walk?$",{F(r.to.x-centre.x)},{F(-(r.to.z-centre.y))}":"";
+            people.Add($"[{(int)r.act},{r.pick%cast.Length},{F(d.x)},{F(r.at.y)},{F(-d.y)},{F(-r.yaw*Mathf.Deg2Rad)}{to}]");
+        }
+        // Rings for the kora, prayer wheels and butter lamps near this place.
+        var rites=new List<string>();
+        foreach(var x in wheels)
+        {
+            var at=x.body.position;var d=new Vector2(at.x-centre.x,at.z-centre.y);
+            if(d.magnitude>reach*.8f)continue;
+            rites.Add($"[{F(d.x)},{F(at.y)},{F(-d.y)}]");
+        }
+        var lampsAt=new List<string>();
+        foreach(var x in butter)
+        {
+            var d=new Vector2(x.at.x-centre.x,x.at.z-centre.y);
+            if(d.magnitude<reach*.8f)lampsAt.Add($"[{F(d.x)},{F(x.at.y)},{F(-d.y)},{(x.flame.enabled?1:0)}]");
+        }
+        string kora="null";
+        foreach(bool boudha in new[]{true,false})
+        {
+            var site=boudha?BoudhaSite:SwayambhuSite;
+            if((site-centre).magnitude>30)continue;
+            var ring=new List<string>();
+            for(int i=0;i<120;i++)ring.Add(F(WallAt(boudha,i*3)));
+            kora=$"{{\"x\":{F(site.x-centre.x)},\"z\":{F(-(site.y-centre.y))},\"people\":{(boudha?72:12)},\"wall\":[{string.Join(",",ring)}]}}";
         }
         var meshes=new List<string>();int triangles=0;
         foreach(var g in groups)if(g.Value.tri.Count>0){meshes.Add(Part(g.Key,g.Value));triangles+=g.Value.tri.Count/3;}
@@ -188,7 +211,7 @@ public sealed partial class Core120World
             var parts=new List<string>();
             foreach(var g in groups)if(g.Value.tri.Count>6)parts.Add(Part(g.Key,g.Value));
             groups.Clear();foreach(var g in old)groups[g.Key]=g.Value;
-            models.Add($"{{\"parts\":[{string.Join(",",parts)}],\"at\":{Range(l.Value.ToArray(),4)}}}");copies+=l.Value.Count/7;
+            models.Add($"{{\"kind\":{l.Key.kind},\"parts\":[{string.Join(",",parts)}],\"at\":{Range(l.Value.ToArray(),4)}}}");copies+=l.Value.Count/7;
         }
         // Ground heights for walking, and half-metre cells that a visitor cannot enter.
         const int grid=97;var high=new float[grid*grid];
@@ -231,14 +254,17 @@ public sealed partial class Core120World
         for(int j=0;j<cells;j++)for(int i=0;i<cells;i++)if(!full[j*cells+i]&&Solid(new(west+(i+.5f)*.5f,north-(j+.5f)*.5f)))full[j*cells+i]=true;
         var walls=new byte[(cells*cells+7)/8];
         for(int k=0;k<full.Length;k++)if(full[k])walls[k>>3]|=(byte)(1<<(k&7));
+        var lanes=new byte[walls.Length];stageReach=reach+10;StageRoad(centre);stageReach=130;
+        for(int j=0;j<cells;j++)for(int i=0;i<cells;i++)
+            if(OnRoad(new(west+(i+.5f)*.5f,north-(j+.5f)*.5f))){int k=j*cells+i;lanes[k>>3]|=(byte)(1<<(k&7));}
         var head=new StringBuilder($"{{\"name\":\"{name}\",\"reach\":{F(reach)},\"x\":{F(centre.x)},\"z\":{F(centre.y)},\"materials\":[{string.Join(",",materials)}],");
-        head.Append($"\"seconds\":{replay.frames.Length},\"fleet\":[{string.Join(",",fleet)}],\"ways\":[{string.Join(",",ways)}],\"meshes\":[{string.Join(",",meshes)}],\"models\":[{string.Join(",",models)}],\"grid\":{grid},\"ground\":{Range(high,4)},\"cells\":{cells},\"walls\":{Range(walls,1)}}}");
+        head.Append($"\"people\":[{string.Join(",",people)}],\"wheels\":[{string.Join(",",rites)}],\"lamps\":[{string.Join(",",lampsAt)}],\"kora\":{kora},\"roads\":{Range(lanes,1)},\"seconds\":{replay.frames.Length},\"fleet\":[{string.Join(",",fleet)}],\"ways\":[{string.Join(",",ways)}],\"meshes\":[{string.Join(",",meshes)}],\"models\":[{string.Join(",",models)}],\"grid\":{grid},\"ground\":{Range(high,4)},\"cells\":{cells},\"walls\":{Range(walls,1)}}}");
         var text=Encoding.UTF8.GetBytes(head.ToString());
         using var file=new BinaryWriter(File.Create(Path.Combine(folder,name+".kts")));
         file.Write(Encoding.ASCII.GetBytes("KTS1"));file.Write(text.Length);file.Write(text);
         while(file.BaseStream.Position%4!=0)file.Write((byte)0);
         file.Write(blob.ToArray());
-        return $"{name}: {triangles} triangles, {copies} copies of {models.Count} models, {persons} people, {ways.Count} vehicle paths, {materials.Count} materials, {file.BaseStream.Length>>20} MB";
+        return $"{name}: {triangles} triangles, {copies} copies of {models.Count} models, {people.Count} people, {rites.Count} prayer wheels, {ways.Count} vehicle paths, {materials.Count} materials, {file.BaseStream.Length>>20} MB";
     }
 }
 #endif

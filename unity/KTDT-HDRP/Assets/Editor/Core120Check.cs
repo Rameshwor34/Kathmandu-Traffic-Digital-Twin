@@ -58,6 +58,7 @@ public static partial class Core120Studio
                 Core120World.TestJunctions();
                 Explore();
                 world.CheckEncounter();
+                world.CheckStroller();
                 world.CheckConflictReplay();
                 world.CheckCrowds();
                 world.CheckTrial();
