@@ -23,14 +23,12 @@
     <fieldset><legend>Motorcycle</legend><div data-pick="bike" class="wide"></div></fieldset>
     <div class="pair">
       <fieldset><legend>Rider</legend><div data-pick="rider"></div></fieldset>
-      <fieldset><legend>View</legend><div data-pick="view"></div></fieldset>
-      <fieldset><legend>Light</legend><div data-pick="hour"></div></fieldset>
-      <fieldset><legend>Weather</legend><div data-pick="rain"></div></fieldset>
+      <div><fieldset><legend>View</legend><div data-pick="view"></div></fieldset>
+      <fieldset><legend>Weather</legend><div data-pick="rain"></div></fieldset></div>
     </div>
-    <label for="where">Start at</label>
-    <select id="where"><option>Basantapur Durbar</option></select>
-    <button id="start" disabled>Start riding</button>
-    <div id="loading"><progress id="progress" max="1" value="0" aria-label="Loading the city"></progress><p id="status" role="status">Loading the city, about 23 MB</p></div>
+    <fieldset class="hours"><legend>Light</legend><div data-pick="hour"></div></fieldset>
+    <div class="depart"><div><label for="where">Start at</label><select id="where"><option>Basantapur Durbar</option></select></div><button id="start" disabled>Start riding</button>
+    <div id="loading"><progress id="progress" max="1" value="0" aria-label="Loading the city"></progress><p id="status" role="status">Loading the city, about 23 MB</p></div></div>
     <p class="fine">Streets, outlines and place names come from OpenStreetMap. Facades, shops, people and jobs are invented, and the traffic is simulated. Do not use this to find your way in the real city. <a href="../">About the project</a></p>
   </div>
 </main>

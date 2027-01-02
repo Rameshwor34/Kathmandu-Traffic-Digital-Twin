@@ -13,16 +13,19 @@ A motorcycle game on the project's mapped 120 km² core (Kathmandu, Patan, Kirti
 | Races | Five courses against the clock, with gold, silver and bronze times. Your best ride comes along as a pale ghost |
 | Find the way | Search 97 places and 2,086 streets, or click any point on the map. A blue line on the road, a direction board with the next turn and its street, and a small map that turns with you. Leave the line and it finds a new way. Or start straight from the chosen place |
 | Jobs | Ten errands and four tours, some against the clock or with a parcel that suffers from knocks. Game money buys engine, tyre and brake parts |
+| Phone calls | People ask for a lift or send a parcel between two of the 97 places, without end. A passenger sits behind the rider, and hard knocks lower the pay. The phone also holds a radio with three stations that the page composes while it plays, the clues of the mask hunt and your last twelve saved pictures |
+| Mask hunt | Twelve Lakhe masks, each near a known place and with a clue |
 | On foot | Greet people, eat momo, pani puri, sel roti or Bhaktapur's juju dhau at a stall, turn prayer wheels, light butter lamps, scare the pigeons |
 | People | Sixteen figures, four of them children, who cheer at tricks and answer a namaste |
+| Animals | Dogs, cows, and monkeys by Swayambhu and Pashupatinath. Dogs and monkeys run from the motorcycle; a cow does not. Kites fly over the old towns by day. Where they are is invented |
 | Bridges | Ride over the mapped bridges and flyovers, or under them |
-| Light and weather | Morning, golden hour, dusk, dry or rain. Wet roads have less grip |
+| Light and weather | Morning, golden hour, dusk, night, or a day that passes in 15 minutes; dry or rain. After dark, strings of lamps hang down some house fronts. Wet roads have less grip |
 | Pictures | Turn the camera round the rider, take a selfie, save a PNG |
 | Phone | Left and right buttons or a round stick |
 | Controller | Left stick, triggers and buttons of a standard game controller |
 | Without a connection | Options keeps the whole valley on the device (82 MB). Browsers that allow it can install the page as an app |
 
-Keys: W S A D or arrows, Space (rear brake), F (trick), 1 2 3 (hands free, namaste, stand), E (on and off), N (greet, eat), H (horn), V (view), C and X (photo, selfie), M, J, G (map, jobs, garage).
+Keys: W S A D or arrows, Space (rear brake), F (trick), 1 2 3 (hands free, namaste, stand), E (on and off), N (greet, eat), H (horn), V (view), C and X (photo, selfie), O, Y, R (phone, take the call, radio), M, J, G (map, jobs, garage).
 
 ## How it works
 
@@ -32,6 +35,7 @@ Keys: W S A D or arrows, Space (rear brake), F (trick), 1 2 3 (hands free, namas
 |---|---|
 | `city.mjs`, `worker.mjs` | Turn a tile into walls, shops, balconies, poles, roofs and roads, away from the page's own thread |
 | `land.mjs` | Heights of the land |
+| `animals.mjs`, `hunt.mjs`, `music.mjs` | Animals, the mask hunt and the radio. All models, pictures and notes are made by code in this project |
 | `roads.mjs` | 279,875 directed lanes: street names, shortest legal routes, turns, and traffic |
 | `moto.mjs` | The motorcycle |
 | `bridges.mjs` | 407 mapped bridges as surfaces to ride on |
