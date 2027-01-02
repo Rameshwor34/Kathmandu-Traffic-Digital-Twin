@@ -2,7 +2,7 @@
 import * as THREE from "three";
 import { Crowd, Flock, gap } from "../street/life.mjs";
 import { Sound } from "../street/sound.mjs";
-import { Land, fetchGz } from "./land.mjs";
+import { Land, fetchGz, DATA } from "./land.mjs";
 import { SIDE, WIDE, clear, noise, outdoors } from "./city.mjs";
 import { Roads, SORTS, Traffic, follow } from "./roads.mjs";
 import { BIKES, Moto, POSES } from "./moto.mjs";
@@ -10,7 +10,8 @@ import { Book, Errand, JOBS, TOURS, UPGRADES, price } from "./jobs.mjs";
 import { HOURS, cityMaterial, fronts, landMaterial, shared, skyDome, stack, windows } from "./paint.mjs";
 import { Models, Square } from "./square.mjs";
 import { Bridges } from "./bridges.mjs";
-import { LANDMARKS as SIGHTLINES, court, raise } from "./landmarks.mjs";
+import { Race, RACES, MEDALS, clockText, limits } from "./races.mjs";
+import { LANDMARKS as SIGHTLINES, court, raise, within } from "./landmarks.mjs";
 
 const $ = (id) => document.getElementById(id), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const touch = matchMedia("(pointer: coarse)").matches, canvas = $("view"), asked = new URLSearchParams(location.search);
@@ -21,11 +22,12 @@ if (!HOURS[set.hour]) set.hour = "morning";
 const book = new Book(store("ktdt.ride.book") ?? {});
 const save = () => { store("ktdt.ride.book", book); store("ktdt.ride.set", set); };
 const SQUARES = { basantapur: [-1420, 1075], patan: [318, 4500], boudha: [4031, -778], swayambhu: [-3036, -152], tridevi: [-600, 146] };
+const MOVES = ["stand", "free", "namaste", "foot", "left", "right", "tuck"]; // the order of the rider's poses
 const OLD = 260, sound = new Sound(), keys = new Set(), SAY = ["नमस्ते!", "नमस्कार!", "नमस्ते, कता जाने?", "चिया खानु भयो?", "स्वागत छ!", "आज मौसम राम्रो छ!"], SHOUT = ["ओई! बिस्तारै!", "बाटो हेर न!", "ए दाइ, सम्हालेर!"], CHEER = ["वाह!", "क्या बात!", "फेरि एक चोटि!"];
 const NEAR = 1, FAR = touch ? 2 : 3;
 
 let renderer, scene, camera, sun, hemi, sky, land, roads, traffic, places, tile, bike, city, head, hero, trees, lampGlow, cast, crowd, kit, rain, smoke, headlight, arrow, ready = false;
-let walk = null, playing = false, look = { yaw: 0, pitch: 0, idle: 9 }, way = null, along = 0, target = null, errand = null, doing = null, bubble = null, photo = false, place = "", last = 0, honk = 0, shake = 0, ratio = 1, slow = 0, clock = 0, toastAt = 0, fov = 62;
+let walk = null, playing = false, look = { yaw: 0, pitch: 0, idle: 9 }, way = null, along = 0, target = null, errand = null, race = null, doing = null, bubble = null, photo = false, place = "", last = 0, honk = 0, shake = 0, ratio = 1, slow = 0, clock = 0, toastAt = 0, fov = 62;
 const tiles = new Map(), wanted = new Map(), squares = new Map(), fetching = new Set(), close = { things: [], lamps: [], stalls: [], at: [1e9, 1e9] };
 
 /* ---------- starting ---------- */
@@ -55,11 +57,12 @@ async function load() {
   const [landData, placeData, laneData, modelData, heroData, bridgeData, pictures, glow, aerial, far] = await Promise.all([
     fetchGz("land.bin.gz", tell), fetchGz("places.json.gz", tell), fetchGz("lanes.bin.gz", tell), fetchGz("models.bin.gz", tell), fetchGz("hero.bin.gz", tell), fetchGz("bridges.bin.gz", tell),
     stack(art, size, () => tell(1.6e5)), stack(art2, touch ? 256 : 512, () => tell(4e4)),
-    new THREE.TextureLoader().loadAsync("ground.webp"), new THREE.TextureLoader().loadAsync("far.webp"),
+    new THREE.TextureLoader().loadAsync(`ground.webp?v=${DATA}`), new THREE.TextureLoader().loadAsync("far.webp"),
   ]);
   land = new Land(landData.slice(0));
   head = JSON.parse(new TextDecoder().decode(placeData));
   places = head.places.map(([name, ne, kind, x, z, more]) => ({ name, ne, kind, x, z, more }));
+  for (const l of SIGHTLINES) if (!places.some((p) => p.name === l.name || p.name === l.place)) places.unshift({ name: l.name, ne: "", kind: "Landmark", x: l.x, z: l.z, more: "" });
   tile = head.tile;
   roads = new Roads(laneData);
   bridges = new Bridges(bridgeData);
@@ -227,18 +230,35 @@ async function models(data, heroData) {
   cards();
   temples();
   // The rider's own motorcycle, in three paints, with a helmet that follows either head.
-  const own = new Models(heroData), { parts, heads } = own.head, tex = new THREE.TextureLoader();
+  const own = new Models(heroData), { parts, places: seats, wheels } = own.head, tex = new THREE.TextureLoader();
   const pic = async (n) => { const t = await tex.loadAsync(`../street/art/${n}.webp`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
   const [p0, p1, p2, him, her] = await Promise.all([pic("bike_0"), pic("bike_2"), pic("bike_4"), pic("Male_Adult_06"), pic("Female_Adult_05")]), paints = { 0: p0, 2: p1, 4: p2 };
-  hero = { group: new THREE.Group(), tilt: new THREE.Group(), paints, metal: new THREE.MeshStandardMaterial({ roughness: 0.38, metalness: 0.15 }), riders: [], extras: {} };
+  hero = { group: new THREE.Group(), tilt: new THREE.Group(), paints, metal: new THREE.MeshStandardMaterial({ roughness: 0.38, metalness: 0.15 }), riders: [], extras: {}, now: [0, 0, 0, 0, 0, 0, 0] };
   const mesh = (key, m) => { const o = new THREE.Mesh(own.shape(parts[key]), m); o.castShadow = o.receiveShadow = true; hero.tilt.add(o); return o; };
   hero.bike = mesh("bike", hero.metal);
-  const names = ["Male_Adult_06", "Female_Adult_05"], a = heads[names[0]];
-  const skins = [him, her].map((map) => new THREE.MeshStandardMaterial({ map, roughness: 0.82, alphaTest: 0.42, side: THREE.DoubleSide }));
-  hero.riders = names.map((n, i) => Object.fromEntries(["ride", ...Object.keys(POSES)].map((k) => [k, mesh(k === "ride" ? n : `${n} ${k}`, skins[i])])));
-  hero.worn = names.map((n) => Object.fromEntries(["ride", ...Object.keys(POSES)].map((k) => { const h = heads[k === "ride" ? n : `${n} ${k}`]; return [k, new THREE.Vector3(h[0] - a[0], h[2] - a[2], a[1] - h[1])]; })));
+  const names = ["Male_Adult_06", "Female_Adult_05"], skins = [him, her].map((map) => new THREE.MeshStandardMaterial({ map, roughness: 0.82, alphaTest: 0.42, side: THREE.DoubleSide }));
+  // Each pose is kept as its difference from the seated rider, so that one flows into another.
+  hero.riders = names.map((n, i) => {
+    const o = mesh(n, skins[i]), g = o.geometry, still = (Type, at, by) => { const a = own.slice(Type, at), out = new Float32Array(a.length); for (let k = 0; k < a.length; k++) out[k] = a[k] / by; return new THREE.BufferAttribute(out, 3); };
+    g.morphTargetsRelative = true;
+    g.morphAttributes.position = MOVES.map((k) => still(Int16Array, parts[`${n} ${k}`].p, 8192));
+    g.morphAttributes.normal = MOVES.map((k) => still(Int8Array, parts[`${n} ${k}`].n, 63));
+    o.updateMorphTargets();
+    o.frustumCulled = false;
+    return o;
+  });
+  const vec = (v) => new THREE.Vector3(...v), turn = (v) => new THREE.Quaternion(...v), base = seats[names[0]];
+  hero.worn = names.map((n) => Object.fromEntries(["ride", ...MOVES].map((k) => { const q = seats[k === "ride" ? n : `${n} ${k}`]; return [k, { head: vec(q.head), back: vec(q.back), headTurn: turn(q.headTurn).multiply(turn(base.headTurn).invert()), backTurn: turn(q.backTurn).multiply(turn(base.backTurn).invert()) }]; })));
+  hero.from = { head: vec(base.head), back: vec(base.back) };
   hero.helmet = mesh("helmet", hero.metal);
   hero.bag = mesh("bag", hero.metal);
+  hero.wheels = Object.entries(wheels).map(([k, [z, y]]) => { const o = mesh(k, hero.metal); o.geometry.translate(0, -y, -z); o.position.set(0, y, z); o.userData.radius = y; return o; });
+  // The best earlier ride, as a pale shape.
+  const pale = new THREE.MeshBasicMaterial({ color: 0x7fd4ff, transparent: true, opacity: 0.34, depthWrite: false });
+  hero.ghost = new THREE.Group();
+  for (const o of [hero.bike, hero.riders[0], ...hero.wheels]) { const g = new THREE.BufferGeometry(); g.setAttribute("position", o.geometry.attributes.position); g.setIndex(o.geometry.index); const c = new THREE.Mesh(g, pale); c.position.copy(o.position); hero.ghost.add(c); }
+  hero.ghost.visible = false;
+  scene.add(hero.ghost);
   // Each machine gets its own fittings.
   const dark = new THREE.MeshStandardMaterial({ color: 0x17191c, roughness: 0.6 }), steel = new THREE.MeshStandardMaterial({ color: 0xa8adb2, roughness: 0.3, metalness: 0.7 }), tin = new THREE.MeshStandardMaterial({ color: 0x8d9296, roughness: 0.45, metalness: 0.2 }), glass = new THREE.MeshStandardMaterial({ color: 0x30383f, roughness: 0.08, transparent: true, opacity: 0.55 });
   const add = (kind, geo, m, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.castShadow = true; (hero.extras[kind] ??= []).push(o); hero.tilt.add(o); };
@@ -293,7 +313,7 @@ function cards() {
 const shrines = [], landmarks = [];
 function temples() {
   for (const [x, z, w, d, yaw, levels, area] of head.temples) {
-    if (SIGHTLINES.some((l) => Math.hypot(l.x - x, l.z - z) < 7)) continue;
+    if (SIGHTLINES.some((l) => Math.hypot(l.x - x, l.z - z) < 7) || within(x, z)) continue;
     const p = noise(x, z), kind = area > 70 && levels > 2 ? 23 : area > 34 ? (p < 0.16 ? 26 : 22) : area > 12 ? (p < 0.25 ? 26 : 22) : p < 0.25 ? 28 : 27, k = Math.min(w, d) / 10;
     shrines.push({ kind, x, z, yaw: (-yaw * Math.PI) / 180, w: w / 10, d: d / 10, h: clamp(k * 1.05, 0.26, 1.7), r: Math.min(w, d) / 2 });
   }
@@ -379,10 +399,14 @@ function onRoad(x, z) {
   if (!t?.road) return false;
   return (t.road[(clamp(Math.floor((z - t.cz + 256) / 2), 0, 255) << 8) | clamp(Math.floor((x - t.cx + 256) / 2), 0, 255)] & 1) > 0;
 }
+/** What lies there: 1 road, 2 footpath, 4 water, added together. */
+const ground_ = (t, x, z) => t.road[(clamp(Math.floor((z - t.cz + 256) / 2), 0, 255) << 8) | clamp(Math.floor((x - t.cx + 256) / 2), 0, 255)];
 function blocked(x, z, r = 0.35) {
   for (const s of squares.values()) if (s.world && s.has(x, z)) return s.shut(x, z);
+  if (within(x, z, r)) return true;
   const t = tiles.get(tileAt(x, z));
   if (t?.seg && !clear(t, x, z, r)) return true;
+  if (t?.road && ground_(t, x, z) === 4 && level < height(x, z) + 0.9 && !roads.near(x, z, { reach: 4 })) return true;
   for (const [a, b, size] of close.things) if ((a - x) ** 2 + (b - z) ** 2 < (size + r * 0.6) ** 2) return true;
   const g = land.inner;
   return x < g.x + 90 || z < g.z + 90 || x > g.x + 30 * (g.n - 4) || z > g.z + 30 * (g.m - 4);
@@ -398,12 +422,13 @@ const bridged = (x, z, yaw) => Math.max(height(x, z), bridges.along(x, z, yaw));
 const overEdge = (x, z) => level > height(x, z) + 0.9 && floor(x, z) < level - 0.9;
 
 /** A place on the road near somewhere, facing along it. */
-const SIGHTS = { Boudhanath: ["boudha", -54.5, -21, 48], "Basantapur Durbar": ["basantapur", 20, 62, 20], "Patan Durbar Square": ["patan", -8, 55, 25], Swayambhunath: ["swayambhu", 17, -16, 228] },
-  VIEWS = { "Nyatapola Temple": [10592, 4891, 20], "Pashupatinath": [2681.5, 448, 40], Dharahara: [-861.2, 1431, 230] };
+const SIGHTS = { Boudhanath: ["boudha", -54.5, -21, 48], "Basantapur Durbar": ["basantapur", 20, 62, 20], "Patan Durbar Square": ["patan", -8, 55, 25], Swayambhunath: ["swayambhu", 17, -16, 228] };
 function spot(p) {
+  if (p.yaw !== undefined) return { x: p.x, z: p.z, yaw: p.yaw };
   const see = SIGHTS[p.name];
   if (see) return { x: SQUARES[see[0]][0] + see[1], z: SQUARES[see[0]][1] + see[2], yaw: (-see[3] * Math.PI) / 180 };
-  if (VIEWS[p.name]) { const [x, z, a] = VIEWS[p.name]; return { x, z, yaw: (-a * Math.PI) / 180 }; }
+  const clear_ = SIGHTLINES.find((l) => l.view && (l.name === p.name || l.place === p.name))?.view;
+  if (clear_) return { x: clear_[0], z: clear_[1], yaw: (-clear_[2] * Math.PI) / 180 };
   const main = roads.near(p.x, p.z, { reach: 170, test: (i) => (roads.kind[i] & 2) > 0 && roads.length[i] > 12 });
   if (main) return { x: main.x, z: main.z, yaw: main.yaw };
   const a = roads.near(p.x, p.z, { reach: 700, test: (i) => roads.length[i] > 6 });
@@ -579,9 +604,29 @@ function light() {
 
 /* ---------- each frame ---------- */
 const held = (...names) => (names.some((n) => keys.has(n)) ? 1 : 0), stick = { x: 0, y: 0 };
+/** A game controller: left stick steers, the triggers are throttle and brake. */
+const pad = { turn: 0, gas: 0, brake: 0, hard: false, lift: false, last: [] };
+function gamepad() {
+  const g = navigator.getGamepads?.().find?.((q) => q?.connected && q.mapping === "standard");
+  if (!g) { if (pad.last.length) Object.assign(pad, { turn: 0, gas: 0, brake: 0, hard: false, lift: false, last: [] }); return; }
+  const down = g.buttons.map((b) => b.pressed), once = (i) => down[i] && !pad.last[i], stick_ = (v) => (Math.abs(v) < 0.12 ? 0 : v);
+  Object.assign(pad, { turn: stick_(g.axes[0]) + (down[15] ? 1 : 0) - (down[14] ? 1 : 0), gas: g.buttons[7].value, brake: g.buttons[6].value, hard: down[0], lift: down[2] });
+  if (playing && !$("sheet").open && !photo) {
+    if (Math.abs(g.axes[2]) > 0.15 || Math.abs(g.axes[3]) > 0.15) { look.yaw -= g.axes[2] * 0.035; look.pitch = clamp(look.pitch + g.axes[3] * 0.02 * (walk ? -1 : 1), -0.9, 0.7); look.idle = 0; }
+    if (once(1)) horn();
+    if (once(3)) PRESS.KeyV();
+    if (once(4)) $("pose").onclick();
+    if (once(5)) doing?.[1]();
+    if (once(8)) mount(!!walk);
+    if (once(9)) open_("map");
+  } else if (once(9) && $("sheet").open) shut();
+  if (down.some(Boolean)) sound.wake();
+  pad.last = down;
+}
 function controls() {
-  const turn = clamp(held("KeyD", "ArrowRight", "right") - held("KeyA", "ArrowLeft", "left") + stick.x, -1, 1);
-  return { turn, gas: held("KeyW", "ArrowUp", "go"), brake: held("KeyS", "ArrowDown", "stop"), hard: !!held("Space", "slide"), lift: !!held("KeyF", "trick") };
+  const turn = clamp(held("KeyD", "ArrowRight", "right") - held("KeyA", "ArrowLeft", "left") + stick.x + pad.turn, -1, 1);
+  if (race?.wait > 0) return { turn: 0, gas: 0, brake: 1, hard: false, lift: false };
+  return { turn, gas: Math.max(pad.gas, held("KeyW", "ArrowUp", "go")), brake: Math.max(pad.brake, held("KeyS", "ArrowDown", "stop")), hard: pad.hard || !!held("Space", "slide"), lift: pad.lift || !!held("KeyF", "trick") };
 }
 function tick(now) {
   const dt = clamp((now - last) / 1000, 0.001, 0.06);
@@ -592,6 +637,7 @@ function tick(now) {
   const w = innerWidth, h = innerHeight, s = renderer.getSize(new THREE.Vector2());
   if (s.x !== w || s.y !== h || renderer.getPixelRatio() !== ratio) { renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
   pace(dt);
+  gamepad();
   const paused = !playing || $("sheet").open || !$("wait").hidden;
   const me = walk ?? bike, before = bike.speed;
   if (!paused && !photo) walk ? foot(dt) : ridden(dt);
@@ -732,15 +778,30 @@ function pose() {
   t.position.set(0, pivot * Math.sin(bike.pitch) * (bike.pitch > 0 ? 1 : 1), pivot * (1 - Math.cos(bike.pitch)));
   hero.group.rotation.z = 0;
   hero.group.rotateZ(bike.lean);
-  const now = bike.pose ?? "ride", shown = !walk && !first;
-  hero.riders.forEach((all, i) => { for (const k in all) all[k].visible = shown && i === set.rider && k === now; });
-  hero.helmet.visible = shown;
-  hero.helmet.position.copy(hero.worn[set.rider][now]);
-  hero.bag.position.copy(hero.worn[set.rider][now]).multiplyScalar(0.85);
-  hero.bag.visible = !walk && !first;
+  const shown = !walk && !first, fast = Math.abs(bike.speed), calm = bike.pose ? 0 : 1;
+  const into = bike.lean + (fast < 1.5 ? 0.22 * Math.sin(clock * 0.5) * Math.sin(clock * 0.23) : 0) + bike.steer * 0.4;
+  const want = { stand: bike.pose === "stand" ? 1 : bike.pitch < -0.1 ? 0.3 : 0, free: bike.pose === "free" ? 1 : 0, namaste: bike.pose === "namaste" ? 1 : 0, foot: calm && fast < 0.7 && !bike.pitch ? 1 : 0,
+    left: calm * clamp(into * 1.7, 0, 1), right: calm * clamp(-into * 1.7, 0, 1), tuck: calm * clamp((fast - 17) / 9, 0, 1) * (1 - Math.min(1, Math.abs(into) * 1.7)) };
+  const me = hero.riders[set.rider], worn = hero.worn[set.rider], head = hero.helmet, bag = hero.bag;
+  hero.riders.forEach((o, i) => { o.visible = shown && i === set.rider; });
+  head.visible = bag.visible = shown;
+  head.position.set(0, 0, 0); bag.position.set(0, 0, 0);
+  head.quaternion.copy(worn.ride.headTurn); bag.quaternion.copy(worn.ride.backTurn);
+  MOVES.forEach((k, i) => {
+    const w = (hero.now[i] += (want[k] - hero.now[i]) * 0.11);
+    for (const o of hero.riders) o.morphTargetInfluences[i] = w < 0.002 ? 0 : w;
+    head.position.addScaledVector(lean1.subVectors(worn[k].head, worn.ride.head), w); bag.position.addScaledVector(lean1.subVectors(worn[k].back, worn.ride.back), w);
+    head.quaternion.slerp(worn[k].headTurn, Math.min(1, w)); bag.quaternion.slerp(worn[k].backTurn, Math.min(1, w));
+  });
+  head.position.add(worn.ride.head).sub(lean1.copy(hero.from.head).applyQuaternion(head.quaternion));
+  bag.position.add(worn.ride.back).sub(lean1.copy(hero.from.back).applyQuaternion(bag.quaternion));
+  for (const o of hero.wheels) o.rotation.x = -(bike.travelled * Math.sign(bike.speed || 1)) / o.userData.radius;
+  const rival = race?.rival();
+  hero.ghost.visible = !!rival && race.wait <= 0 && Math.hypot(rival.x - bike.x, rival.z - bike.z) > 1.5;
+  if (rival) { hero.ghost.position.set(rival.x, bridged(rival.x, rival.z, rival.yaw), rival.z); hero.ghost.rotation.set(0, rival.yaw, rival.lean, "YXZ"); }
   if (HOURS[set.hour].night) { const fx = -Math.sin(bike.yaw), fz = -Math.cos(bike.yaw); headlight.position.set(bike.x - fx * 0.2, y + 1, bike.z - fz * 0.2); headlight.target.position.set(bike.x + fx * 20, y - 0.4, bike.z + fz * 20); }
 }
-const eye = new THREE.Vector3(), aim = new THREE.Vector3();
+const lean1 = new THREE.Vector3(), eye = new THREE.Vector3(), aim = new THREE.Vector3();
 function view(dt, me) {
   shake = Math.max(0, shake - dt * 2.2);
   const jolt = shake * 0.08 * Math.sin(clock * 47), y = (level = floor(me.x, me.z));
@@ -812,6 +873,7 @@ function progress(dt, me) {
     if (lost > 1.2) { lost = 0; const again = roads.way(me, target, walk ? null : bike.yaw); if (again) { way = again; along = 0; } }
     guide();
   }
+  if (race) racing(dt);
   offer(me);
   if (told < 0.25) return;
   told = 0;
@@ -827,7 +889,7 @@ function progress(dt, me) {
     $("arrow").dataset.way = t && t.at - along < left ? (t.side === 2 ? "back" : t.side > 0 ? "right" : t.side < 0 ? "left" : "on") : "on";
     $("turn").textContent = t ? `${far(t.at - along)}  ${t.way}${t.name ? `, ${t.name}` : ""}` : `Straight on for ${far(left)}`;
     $("goal").textContent = `${target.name}, ${far(left)}`;
-    if (!errand && left < 18) { toast(`You are at ${target.name}.`); aimFor(null); }
+    if (!errand && !race && left < 18) { toast(`You are at ${target.name}.`); aimFor(null); }
   } else $("sign").hidden = true;
   if (errand) {
     const r = errand.step(0.25, me.x, me.z, walk ? 0 : bike.speed);
@@ -836,7 +898,8 @@ function progress(dt, me) {
     else if (r === "done") finish(true);
     if (errand) $("job").textContent = `${errand.job.title}: ${errand.leg || errand.job.stops ? "ride to" : "collect at"} ${errand.goal.name}${errand.clock !== null ? `, ${Math.floor(errand.clock / 60)}:${String(Math.floor(errand.clock % 60)).padStart(2, "0")} left` : ""}${errand.leg && errand.job.care > 0.3 ? `, parcel ${Math.round(errand.care)}%` : ""}`;
   }
-  $("job").hidden = !errand;
+  if (race) { const g = race.gap, m = race.limits.find(([, t]) => race.time <= t); $("job").textContent = `${race.race.title}  ${clockText(race.time)}. To ${race.goal?.name ?? "the end"}${g === null ? "" : `, ${Math.abs(g).toFixed(1)} s ${g > 0 ? "behind" : "ahead of"} your best`}${m ? `. ${m[0]} until ${clockText(m[1])}` : ""}`; }
+  $("job").hidden = !errand && !race;
   $("money").textContent = `Rs ${book.money}`;
   mini(me);
 }
@@ -846,7 +909,38 @@ function aimFor(p) {
   if (p) { const me = walk ?? bike; way = roads.way(me, p, walk ? null : bike.yaw) ?? roads.way(me, p); if (!way) { toast("No road leads there in this map.", true); target = null; } else if (errand) [p.x, p.z] = way.end; }
   guide();
 }
+/** Races: start on the road facing the first stretch, count to three, and ride against the best earlier time. */
+async function enter(r) {
+  const stops = r.stops.map((n) => ({ ...places.find((p) => p.name === n) }));
+  errand = race = null;
+  let metres = 0, first = null, from = stops[0];
+  for (const s of stops.slice(1)) { const w = roads.way(from, s); if (!w) { toast("No road leads there in this map.", true); return; } first ??= w; metres += w.length; [s.x, s.z] = w.end; from = s; }
+  const [a, b] = first.p, yaw = Math.atan2(a[0] - b[0], a[1] - b[1]);
+  aimFor(null);
+  await jump({ name: "", x: a[0], z: a[1], yaw });
+  let ghost = store(`ktdt.ride.race.${r.id}`);
+  if (!(ghost?.time > 0)) ghost = null;
+  race = new Race(r, stops, metres, ghost);
+  aimFor(race.goal);
+  toast(`${r.title}, ${far(metres)}. Ready?`);
+}
+function racing(dt) {
+  if (walk) { race = null; aimFor(null); toast("You left the race."); return; }
+  const before = Math.ceil(race.wait), r = race.step(dt, bike), now = Math.ceil(race.wait);
+  if (now < before && now > 0) { toast(String(now)); sound.bell(0.3); }
+  if (r === "go") { toast("Go!"); sound.bell(1); }
+  if (r === "next") { const g = race.gap; toast(`${race.stops[race.leg - 1].name}  ${clockText(race.time)}${g === null ? "" : `, ${Math.abs(g).toFixed(1)} s ${g > 0 ? "behind" : "ahead"}`}`); sound.bell(0.5); aimFor(race.goal); }
+  if (r !== "done") return;
+  const { medal } = race, old = MEDALS.findIndex(([n]) => n === book.medals[race.race.id]), won = MEDALS.findIndex(([n]) => n === medal), better = won >= 0 && (old < 0 || won < old), pay = better ? MEDALS[won][2] - (old < 0 ? 0 : MEDALS[old][2]) : 0;
+  if (better) book.medals[race.race.id] = medal;
+  book.money += pay;
+  if (race.best) store(`ktdt.ride.race.${race.race.id}`, race.record());
+  toast(`${race.race.title}: ${clockText(race.time)}${medal ? `, ${medal} medal` : ""}${race.ghost && race.best ? ". Your best yet!" : ""}${pay ? ` Rs ${pay}` : ""}`);
+  sound.bell(1); save();
+  race = null; aimFor(null);
+}
 function begin(job) {
+  race = null;
   errand = new Errand(job, places);
   errand.stops = errand.stops.map((s) => ({ ...s }));
   if (job.light) { set.hour = job.light; light(); }
@@ -898,7 +992,7 @@ function toast(text, bad = false) { const t = $("toast"); t.textContent = text; 
 
 /* ---------- maps ---------- */
 const chart = new Image(), MAP = { west: -5823.94, north: -3331.71, scale: 5 };
-chart.src = "map.webp";
+chart.src = `map.webp?v=${DATA}`;
 const px = (x, z) => [(x - MAP.west) / MAP.scale, (z - MAP.north) / MAP.scale];
 function trail(g, k) {
   if (!way) return;
@@ -978,6 +1072,7 @@ function row(title, note, button, act, off = false) {
 function jobs() {
   $("joblist").replaceChildren(...JOBS.map((j) => row(j.title, `${j.from} to ${j.to}. ${j.ask} Rs ${j.pay}${j.hurry ? ", against the clock" : ""}${book.done[j.id] ? `. Done ${book.done[j.id]} time${book.done[j.id] > 1 ? "s" : ""}` : ""}`, errand?.job === j ? "Give up" : "Take it", () => { if (errand?.job === j) { errand = null; aimFor(null); jobs(); } else { begin(j); shut(); } })));
   $("tourlist").replaceChildren(...TOURS.map((j) => row(j.title, `${j.stops.join(", ")}. Rs ${j.pay}`, errand?.job === j ? "Give up" : "Start", () => { if (errand?.job === j) { errand = null; aimFor(null); jobs(); } else { begin(j); shut(); } })));
+  $("racelist").replaceChildren(...RACES.map((r) => { const old = store(`ktdt.ride.race.${r.id}`), medal = book.medals[r.id]; return row(r.title, `${r.stops.join(", ")}.${old?.time > 0 ? ` Your best ${clockText(old.time)}${medal ? `, ${medal}` : ""}. Your own ghost rides along.` : " Gold pays Rs 300."}`, race?.race === r ? "Give up" : "Race", () => { if (race?.race === r) { race = null; aimFor(null); jobs(); } else { shut(); enter(r); } }); }));
   const seen = Object.keys(book.seen).length, best = (n) => (book.best[n] ? Math.round(book.best[n]) : 0);
   $("record").textContent = `${seen} of ${LANDMARKS()} places found. ${(book.metres / 1000).toFixed(1)} km ridden. Longest wheelie ${best("Wheelie")} m, longest drift ${best("Drift")} m. ${book.greeted} people greeted, ${book.turned} prayer wheels turned, ${book.lit} lamps lit, ${book.eaten} snacks eaten.`;
 }
@@ -1139,4 +1234,23 @@ load().then(() => {
   if (asked.has("play")) play();
 }).catch((e) => { console.error(e); $("progress").hidden = true; $("status").textContent = renderer ? e.message : "This browser cannot draw 3D graphics here. Turn on hardware acceleration, or try Chrome, Edge or Firefox on a computer."; });
 // For checks.
-globalThis.ktdtRide = { blocked, play, jump, change, mount, snap, begin, aimFor, open: open_, shut, keys, JOBS, TOURS, get state() { return { bike, walk, errand, way, along, book, set, ratio, slow, tiles, squares, traffic, crowd, places, renderer, camera, close, place, scene, trees, kit }; }, frame: (ms = 16) => { byHand = true; tick(last + ms); }, go: () => { byHand = false; last = performance.now(); } };
+globalThis.ktdtRide = { blocked, play, jump, change, mount, snap, begin, aimFor, open: open_, shut, keys, JOBS, TOURS, RACES, enter, get state() { return { race, hero, bike, walk, errand, way, along, book, set, ratio, slow, tiles, squares, traffic, crowd, places, renderer, camera, close, place, scene, trees, kit }; }, frame: (ms = 16) => { byHand = true; tick(last + ms); }, go: () => { byHand = false; last = performance.now(); } };
+
+/* ---------- on the device ---------- */
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then((r) => r.active?.postMessage({ data: DATA })).catch(() => {});
+let invite = null;
+addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); invite = e; $("install").hidden = false; });
+addEventListener("appinstalled", () => { $("install").hidden = true; });
+$("install").onclick = async () => { await invite?.prompt(); invite = null; $("install").hidden = true; };
+$("keep").onclick = async () => {
+  const b = $("keep"), note = $("kept");
+  if (!navigator.serviceWorker?.controller) { note.textContent = "Open this page once more, then try again."; return; }
+  b.disabled = true;
+  const list = [...tile.ids.map((i) => `tiles/${i}.bin.gz?v=${DATA}`), ...performance.getEntriesByType("resource").map((e) => e.name).filter((n) => n.startsWith(location.origin) && !n.includes("/tiles/"))];
+  for (const key of Object.keys(SQUARES)) list.push(`../street/${key}.kts.gz?v=${DATA}`);
+  list.push("./");
+  let done = 0, failed = 0;
+  await Promise.all([0, 1, 2, 3, 4, 5].map(async () => { while (list.length) { try { const r = await fetch(list.pop()); if (!r.ok) failed++; await r.arrayBuffer(); } catch { failed++; } done++; if (done % 10 === 0) note.textContent = `Keeping the valley: ${done} files, ${list.length} to go`; } }));
+  note.textContent = failed ? `${failed} files did not arrive. Check the connection and try again.` : "The whole valley is on this device. You can ride without a connection.";
+  b.disabled = !failed;
+};

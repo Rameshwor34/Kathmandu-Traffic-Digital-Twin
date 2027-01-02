@@ -1,6 +1,8 @@
 // Heights of the land (KRL1 from scripts/pack_ride_web.py). x runs east and z south, in metres from the project's origin.
+/** Raise this when packed data or its format changes, so that no browser mixes old data with new code. */
+export const DATA = 4;
 export async function fetchGz(url, tell) {
-  const reply = await fetch(url);
+  const reply = await fetch(`${url}?v=${DATA}`);
   if (!reply.ok) throw new Error(`Part of the city could not be downloaded (${reply.status}). Check the connection and try again.`);
   let body = reply.body;
   if (tell) body = body.pipeThrough(new TransformStream({ transform(part, out) { tell(part.length); out.enqueue(part); } }));
