@@ -624,7 +624,10 @@ function lively(dt, me) {
   lively.heat = near && least < 200 ? warmth(least) : null;
   if (hidden.visible) {
     const [m, p] = near;
-    if (!m.at && least < 120) for (let k = 0; k < 90 && !m.at; k++) { const a = k * 2.399, r = 1.1 * Math.sqrt(k), x = p.x + m.dx + Math.cos(a) * r * 2, z = p.z + m.dz + Math.sin(a) * r * 2; if (!blocked(x, z, 0.9)) m.at = [x, z]; }
+    if (!m.at && least < 150) { // beside a lane that can be ridden, so that every mask can be reached
+      const l = roads.near(p.x + m.dx, p.z + m.dz, { reach: 90, test: (i) => !roads.shut.has(i) });
+      if (l) m.at = [2.4, -2.4, 1.2, -1.2, 0].map((o) => [l.x + Math.cos(l.yaw) * o, l.z - Math.sin(l.yaw) * o]).find(([x, z]) => !blocked(x, z, 0.7)) ?? [l.x, l.z];
+    }
     const [x, z] = m.at ?? [p.x + m.dx, p.z + m.dz];
     hidden.visible = !!m.at; hidden.position.set(x, bridged(x, z, 0) + 1.5 + 0.12 * Math.sin(clock * 2), z); hidden.rotation.y = clock * 1.1;
     if (m.at && playing && Math.hypot(x - me.x, z - me.z) < 2.4) {
@@ -1286,7 +1289,7 @@ function play() {
   sound.wake(); sound.place("tridevi");
   view.yaw = bike.yaw; lift = level = bridged(bike.x, bike.z, bike.yaw);
   clockFresh();
-  if (!asked.has("play") && !matchMedia("(prefers-reduced-motion: reduce)").matches) { intro = 1; document.body.dataset.intro = 1; $("town").textContent = places.find((p) => p.name === set.start)?.name ?? "Kathmandu"; $("title").hidden = false; }
+  if (!asked.has("play") && !matchMedia("(prefers-reduced-motion: reduce)").matches) { intro = 1; document.body.dataset.intro = 1; $("town").textContent = $("where").value || "Kathmandu"; $("title").hidden = false; }
   $("money").textContent = `Rs ${book.money}`;
   if (!store("ktdt.ride.told")) { toast(touch ? "Hold Go to ride. Left and right steer." : "W goes, A and D steer, S brakes. M opens the map."); store("ktdt.ride.told", 1); }
   canvas.focus();
@@ -1361,7 +1364,8 @@ $("where").onchange = (e) => { set.start = e.target.value; save(); if (ready) { 
 pickers();
 load().then(() => {
   const list = places.filter((p) => p.kind !== "Street").sort((a, b) => a.name.localeCompare(b.name)), sel = $("where");
-  sel.replaceChildren(...list.map((p) => { const o = document.createElement("option"); o.textContent = p.name; o.selected = p.name === (asked.get("place") ?? set.start); return o; }));
+  sel.replaceChildren(...list.map((p) => { const o = document.createElement("option"); o.textContent = p.name; return o; }));
+  sel.value = asked.get("place") ?? set.start;
   $("loading").hidden = true;
   $("start").disabled = false;
   if (asked.has("play")) play();
