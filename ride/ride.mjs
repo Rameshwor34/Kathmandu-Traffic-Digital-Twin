@@ -399,7 +399,7 @@ const overEdge = (x, z) => level > height(x, z) + 0.9 && floor(x, z) < level - 0
 
 /** A place on the road near somewhere, facing along it. */
 const SIGHTS = { Boudhanath: ["boudha", -54.5, -21, 48], "Basantapur Durbar": ["basantapur", 20, 62, 20], "Patan Durbar Square": ["patan", -8, 55, 25], Swayambhunath: ["swayambhu", 17, -16, 228] },
-  VIEWS = { "Nyatapola Temple": [10592, 4891, 20], "Pashupatinath": [2689, 439, 38], Dharahara: [-874, 1536, -30] };
+  VIEWS = { "Nyatapola Temple": [10592, 4891, 20], "Pashupatinath": [2681.5, 448, 40], Dharahara: [-861.2, 1431, 230] };
 function spot(p) {
   const see = SIGHTS[p.name];
   if (see) return { x: SQUARES[see[0]][0] + see[1], z: SQUARES[see[0]][1] + see[2], yaw: (-see[3] * Math.PI) / 180 };
