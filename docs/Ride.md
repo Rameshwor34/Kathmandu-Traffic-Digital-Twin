@@ -45,7 +45,7 @@ On 2 January 2027:
 
 - A scripted rider followed the routes of all eight jobs over the real tiles without traffic. Seven reached the goal, and the eighth kept circling 40 m before it. The script steers worse than a person and fell up to four times on a route.
 - On the published page with live traffic the script took the medicine job, was placed 500 m before its goal, delivered it and was paid.
-- On the RTX 5060 laptop at 1024×768, drawing a frame and waiting for it took a median of 3.8 to 8.1 ms and at most 12.4 ms in four places, with 80 vehicles. The page reported no errors. Loading and the first seconds were not part of this.
+- On the RTX 5060 laptop at 1024×768, drawing a frame and waiting for it took a median of 8.8 to 10.2 ms in three places, with 95% of frames within 11.4 ms. Single frames took up to 112 ms, most likely while new streets arrive. The page reported no errors. Loading was not part of this.
 - Phone layouts were checked at 844×390 and 390×844 in an emulator. **Speed on a real phone is NOT VERIFIED.**
 
 ## Beside Yatra: Kathmandu
