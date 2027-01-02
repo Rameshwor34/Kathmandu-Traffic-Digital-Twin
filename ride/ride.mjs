@@ -369,7 +369,7 @@ function blocked(x, z, r = 0.35) {
   const g = land.inner;
   return x < g.x + 90 || z < g.z + 90 || x > g.x + 30 * (g.n - 4) || z > g.z + 30 * (g.m - 4);
 }
-let lift = 0.1;
+let lift = 0.1, bumped = 0;
 const height = (x, z) => land.at(x, z) + (onRoad(x, z) ? 0.22 : 0.06);
 
 /** A place on the road near somewhere, facing along it. */
@@ -608,7 +608,7 @@ function ridden(dt) {
   const n = Math.max(1, Math.ceil(dt / 0.017));
   for (let i = 0; i < n; i++) {
     const out = bike.step(dt / n, way_, { free, grip: set.rain ? 0.72 : 1, rough: !road && !inSquare });
-    if (out.hit > 1.5) { sound.bump(); shake = Math.min(1, out.hit / 9); errand?.knock(out.hit * 2.2); }
+    if (out.hit > 2.5 && clock > bumped) { bumped = clock + 0.5; sound.bump(); shake = Math.min(1, out.hit / 9); errand?.knock(out.hit * 2.2); }
     if (out.fell) { sound.bump(); shake = 1; errand?.knock(35); toast(`${out.fell} Up you get.`, true); }
     if (out.done) { const r = book.trick(out.done); toast(`${out.done.name} ${r.text}${r.pay ? `, Rs ${r.pay}` : ""}${r.record ? ". Your best yet!" : ""}`); save(); }
   }
@@ -962,10 +962,10 @@ async function settled() {
   const done = () => { const t = tiles.get(tileAt(...at)); return (t?.detail === 1 || t?.empty) && (!need || squares.get(need)?.world); };
   while (!done() && performance.now() - t0 < 25000) await new Promise((r) => setTimeout(r, 100));
   for (let i = 1; i < 300 && blocked(bike.x, bike.z, 0.5); i++) { const a = i * 2.4, r = 0.5 * Math.sqrt(i); bike.x = at[0] + Math.cos(a) * r; bike.z = at[1] + Math.sin(a) * r; }
-  view.yaw = bike.yaw; lift = height(bike.x, bike.z); traffic.cars = []; clock = 0; pace.at = 0;
+  view.yaw = bike.yaw; lift = height(bike.x, bike.z); traffic.cars = []; clockFresh();
   $("wait").hidden = true;
 }
-const clockFresh = () => { clock = 0; pace.at = 0; bubble = null; };
+const clockFresh = () => { clock = 0; pace.at = 0; bubble = null; bumped = 0; };
 function mount(on) {
   if (on) { if (!walk) return; walk = null; look.yaw = look.pitch = 0; view.yaw = bike.yaw; }
   else {
@@ -1068,4 +1068,4 @@ load().then(() => {
   if (asked.has("play")) play();
 }).catch((e) => { console.error(e); $("progress").hidden = true; $("status").textContent = renderer ? e.message : "This browser cannot draw 3D graphics here. Turn on hardware acceleration, or try Chrome, Edge or Firefox on a computer."; });
 // For checks.
-globalThis.ktdtRide = { play, jump, change, mount, snap, begin, aimFor, open: open_, shut, keys, JOBS, TOURS, get state() { return { bike, walk, errand, way, along, book, set, ratio, slow, tiles, squares, traffic, crowd, places, renderer, camera, close, place, scene, trees, kit }; }, frame: (ms = 16) => tick(last + ms) };
+globalThis.ktdtRide = { blocked, play, jump, change, mount, snap, begin, aimFor, open: open_, shut, keys, JOBS, TOURS, get state() { return { bike, walk, errand, way, along, book, set, ratio, slow, tiles, squares, traffic, crowd, places, renderer, camera, close, place, scene, trees, kit }; }, frame: (ms = 16) => tick(last + ms) };

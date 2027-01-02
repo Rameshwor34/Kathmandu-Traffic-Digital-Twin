@@ -79,11 +79,23 @@ export class Moto {
     const course = this.yaw + this.slide, dx = -Math.sin(course) * this.speed * dt, dz = -Math.cos(course) * this.speed * dt;
     if (free(this.x + dx, this.z + dz)) { this.x += dx; this.z += dz; this.travelled += Math.hypot(dx, dz); }
     else {
-      out.hit = fast;
-      // Glance along a wall when only one direction is closed.
-      if (free(this.x + dx, this.z)) this.x += dx; else if (free(this.x, this.z + dz)) this.z += dz;
-      this.speed *= fast > 2 ? 0.25 : -0.2;
-      if (fast > 8.5) return fall("You hit something.");
+      // Slide along a wall met at an angle and let it turn the front wheel; only a square hit stops the machine.
+      const back = this.speed < 0 ? Math.PI : 0, go = Math.abs(this.speed) * dt, first = turn ? -Math.sign(turn) : 1;
+      let bent = 0;
+      for (const angle of [0.15, 0.35, 0.6, 0.9, 1.2, 1.45]) {
+        for (const side of [first, -first]) {
+          const c = course + back + side * angle, x = this.x - Math.sin(c) * go * Math.cos(angle), z = this.z - Math.cos(c) * go * Math.cos(angle);
+          if (!free(x, z)) continue;
+          this.x = x; this.z = z; bent = side * angle;
+          break;
+        }
+        if (bent) break;
+      }
+      const force = bent ? fast * Math.sin(Math.abs(bent)) : fast;
+      out.hit = force;
+      if (bent) { if (!back) this.yaw += Math.sign(bent) * Math.min(Math.abs(bent), 2.6 * dt); this.speed *= 1 - Math.min(0.5, Math.abs(bent) * 2.2 * dt); }
+      else this.speed *= fast > 2 ? 0.25 : -0.2;
+      if (force > 8.5) return fall("You hit something.");
     }
 
     // Name the trick under way and hand over its score when it ends.
