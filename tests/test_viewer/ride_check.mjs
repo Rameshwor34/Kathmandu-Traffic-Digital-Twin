@@ -5,7 +5,7 @@ import { Bridges } from "../../viewer/ride/bridges.mjs";
 import { Race, RACES, limits } from "../../viewer/ride/races.mjs";
 import { Land } from "../../viewer/ride/land.mjs";
 import { BIKES, Moto } from "../../viewer/ride/moto.mjs";
-import { Book, Errand, JOBS, TOURS, price } from "../../viewer/ride/jobs.mjs";
+import { Book, Errand, JOBS, TOURS, invent, price } from "../../viewer/ride/jobs.mjs";
 import { Roads, SORTS, Traffic, follow } from "../../viewer/ride/roads.mjs";
 
 function file(parts) { // the KRT1 layout that scripts/pack_ride_web.py writes
@@ -174,4 +174,16 @@ for (const job of [...JOBS, ...TOURS]) {
 const late = new Errand(JOBS.find((j) => j.hurry), places);
 late.start(1000);
 assert.equal(late.step(1e4, 1e5, 0, 9), "late");
+// Calls: always between two different known places a fair ride apart, paid by distance, and finished like any job.
+const spread = Array.from({ length: 30 }, (_, i) => ({ name: `Place ${i}`, kind: i > 27 ? "Street" : "Place", x: (i % 6) * 500, z: Math.floor(i / 6) * 500 }));
+for (let i = 0; i < 200; i++) {
+  const call = invent(spread, { x: 900, z: 900 }), [a, b] = [call.from, call.to].map((n) => spread.find((p) => p.name === n)), d = Math.hypot(a.x - b.x, a.z - b.z);
+  assert.ok(d > 700 && d < 4200 && a.kind !== "Street" && b.kind !== "Street" && call.pay >= 110, "a fair call");
+  const e = new Errand(call, spread);
+  assert.equal(e.step(1, a.x, a.z, 0), "next"); e.start(d); assert.equal(e.step(1, b.x, b.z, 0), "done");
+}
+assert.equal(invent([], { x: 0, z: 0 }), null);
+// Found masks survive a save.
+const kept = new Book(); kept.masks[4] = 1;
+assert.deepEqual(new Book(JSON.parse(JSON.stringify(kept))).masks, { 4: 1 });
 console.log("ride checks passed");

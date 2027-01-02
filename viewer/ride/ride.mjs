@@ -6,8 +6,11 @@ import { Land, fetchGz, DATA } from "./land.mjs";
 import { SIDE, WIDE, clear, noise, outdoors } from "./city.mjs";
 import { Roads, SORTS, Traffic, follow } from "./roads.mjs";
 import { BIKES, Moto, POSES } from "./moto.mjs";
-import { Book, Errand, JOBS, TOURS, UPGRADES, price } from "./jobs.mjs";
-import { HOURS, cityMaterial, fronts, landMaterial, shared, skyDome, stack, windows } from "./paint.mjs";
+import { Book, Errand, JOBS, TOURS, UPGRADES, invent, price } from "./jobs.mjs";
+import { Animals } from "./animals.mjs";
+import { MASKS, PRIZE, mask, warmth } from "./hunt.mjs";
+import { Radio, STATIONS } from "./music.mjs";
+import { HOURS, between, cityMaterial, fronts, landMaterial, shared, skyDome, stack, windows } from "./paint.mjs";
 import { Models, Square } from "./square.mjs";
 import { Bridges } from "./bridges.mjs";
 import { Race, RACES, MEDALS, clockText, limits } from "./races.mjs";
@@ -18,12 +21,16 @@ const touch = matchMedia("(pointer: coarse)").matches, canvas = $("view"), asked
 const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) ?? "null"); localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } return null; };
 const set = Object.assign({ bike: "bullet", rider: 0, view: "behind", hour: "morning", rain: false, steer: "buttons", start: "Basantapur Durbar" }, store("ktdt.ride.set"));
 if (!BIKES[set.bike]) set.bike = "bullet";
-if (!HOURS[set.hour]) set.hour = "morning";
+if (!HOURS[set.hour] && set.hour !== "passing") set.hour = "morning";
 const book = new Book(store("ktdt.ride.book") ?? {});
 const save = () => { store("ktdt.ride.book", book); store("ktdt.ride.set", set); };
 const SQUARES = { basantapur: [-1420, 1075], patan: [318, 4500], boudha: [4031, -778], swayambhu: [-3036, -152], tridevi: [-600, 146] };
 const MOVES = ["stand", "free", "namaste", "foot", "left", "right", "tuck"]; // the order of the rider's poses
 const OLD = 260, sound = new Sound(), keys = new Set(), SAY = ["नमस्ते!", "नमस्कार!", "नमस्ते, कता जाने?", "चिया खानु भयो?", "स्वागत छ!", "आज मौसम राम्रो छ!"], SHOUT = ["ओई! बिस्तारै!", "बाटो हेर न!", "ए दाइ, सम्हालेर!"], CHEER = ["वाह!", "क्या बात!", "फेरि एक चोटि!"];
+let animals = null, hidden = null, kites = null, beacon = null, intro = 0, time = 0.1, now_ = null, call = null, ring = 30;
+const radio = new Radio(sound), DAY = 900; // seconds for a passing day
+/** The light of this moment: one fixed hour, or a mixture while the day passes. */
+const hour = () => (set.hour === "passing" ? (now_ ??= between(time)) : HOURS[set.hour]);
 const NEAR = 1, FAR = touch ? 2 : 3;
 
 let renderer, scene, camera, sun, hemi, sky, land, roads, traffic, places, tile, bike, city, head, hero, trees, lampGlow, cast, crowd, kit, rain, smoke, headlight, arrow, ready = false;
@@ -81,6 +88,7 @@ async function load() {
   traffic = new Traffic(roads, touch ? 34 : 80);
   traffic.blocked = (x, z) => [...squares.values()].some((s) => s.world && s.has(x, z) && s.shut(x, z));
   extras();
+  living();
   const at = spot(places.find((p) => p.name === asked.get("place")) ?? places.find((p) => p.name === set.start) ?? places[0]);
   bike = new Moto(at.x, at.z, at.yaw, set.bike);
   bike.tuned = book.tuned;
@@ -167,7 +175,7 @@ async function square(key) {
   try {
     const made = new Square(key, await fetchGz(`../street/${key}.kts.gz`));
     await made.build();
-    made.night(HOURS[set.hour].night);
+    made.night(hour().night);
     scene.add(made.world);
     if (renderer.compileAsync) await renderer.compileAsync(made.world, camera, scene).catch(() => {});
     squares.set(key, made);
@@ -452,14 +460,15 @@ async function people(file) {
     g.setAttribute("bone", new THREE.BufferAttribute(slice(Uint8Array, who.bone), 4));
     g.setAttribute("weight", new THREE.BufferAttribute(slice(Uint8Array, who.weight), 4, true));
     g.setIndex(new THREE.BufferAttribute(slice(Uint16Array, who.i), 1));
-    const beat = new THREE.InstancedBufferAttribute(new Float32Array(room * 3), 3);
-    g.setAttribute("beat", beat);
+    const beat = new THREE.InstancedBufferAttribute(new Float32Array(room * 3), 3), was = new THREE.InstancedBufferAttribute(new Float32Array(room * 4), 4);
+    g.setAttribute("beat", beat); g.setAttribute("was", was);
     const move = (lit) => (sh) => {
       sh.uniforms.moves = { value: moves };
       sh.vertexShader = sh.vertexShader.replace("#include <common>", `#include <common>
-        attribute vec4 bone; attribute vec4 weight; attribute vec3 beat; uniform highp sampler2D moves;
+        attribute vec4 bone; attribute vec4 weight; attribute vec3 beat; attribute vec4 was; uniform highp sampler2D moves;
         mat3x4 jointAt(float j, float row) { int x = int(j + .5) * 3, y = int(row + .5); return mat3x4(texelFetch(moves, ivec2(x, y), 0), texelFetch(moves, ivec2(x + 1, y), 0), texelFetch(moves, ivec2(x + 2, y), 0)); }
-        mat3x4 pose() { mat3x4 m = mat3x4(0.); for (int i = 0; i < 4; i++) if (weight[i] > .004) m += weight[i] * (jointAt(bone[i], beat.x) * (1. - beat.z) + jointAt(bone[i], beat.y) * beat.z); return m; }`)
+        mat3x4 atBeat(vec3 b) { mat3x4 m = mat3x4(0.); for (int i = 0; i < 4; i++) if (weight[i] > .004) m += weight[i] * (jointAt(bone[i], b.x) * (1. - b.z) + jointAt(bone[i], b.y) * b.z); return m; }
+        mat3x4 pose() { mat3x4 m = atBeat(beat); return was.w > .01 ? m * (1. - was.w) + atBeat(was.xyz) * was.w : m; }`)
         .replace(lit ? "#include <beginnormal_vertex>" : "no normals", "#include <beginnormal_vertex>\n mat3x4 posed = pose(); objectNormal = vec4(objectNormal, 0.) * posed;")
         .replace("#include <begin_vertex>", `#include <begin_vertex>\n ${lit ? "" : "mat3x4 posed = pose();"} transformed = vec4(transformed, 1.) * posed;`);
     };
@@ -468,8 +477,17 @@ async function people(file) {
     paint.customProgramCacheKey = () => "people"; shade.customProgramCacheKey = () => "people in shadow";
     const many = new THREE.InstancedMesh(g, paint, room);
     many.customDepthMaterial = shade; many.castShadow = many.receiveShadow = true; many.frustumCulled = false;
-    return { ...who, many, beat, room };
+    return { ...who, many, beat, was, room };
   }));
+}
+/** Write one person's moment, and let the last movement fade out when another begins. */
+function blend(q, who, n, act, a, b, mix, dt) {
+  const l = (q.look ??= { act, now: [a, b, mix], old: [a, b, mix], fade: 0 });
+  if (l.act !== act) { l.old = l.now; l.act = act; l.fade = 1; }
+  l.fade = Math.max(0, l.fade - dt / 0.32);
+  l.now = [a, b, mix];
+  who.beat.setXYZ(n, a, b, mix);
+  who.was.setXYZW(n, l.old[0], l.old[1], l.old[2], l.fade * l.fade * (3 - 2 * l.fade));
 }
 function drawPeople(dt, me) {
   const p = camera.position, far = touch ? 45 : 100, ahead = [-Math.sin(camera.rotation.y), -Math.cos(camera.rotation.y)];
@@ -507,23 +525,25 @@ function drawPeople(dt, me) {
     let f = q.act === 0 ? ((q.beat * frames) / stride) % frames : q.beat * rate;
     if (q.act) { const loop = 2 * (frames - 1); f %= loop; if (f > frames - 1) f = loop - f; }
     const a = Math.min(frames - 1, Math.floor(f));
-    who.beat.setXYZ(n, first + a, first + ((a + 1) % frames), f - a);
-    body.position.set(q.x, bridged(q.x, q.z, q.yaw), q.z); body.rotation.set(0, q.yaw, 0); body.scale.setScalar(1); body.updateMatrix();
+    blend(q, who, n, q.act, first + a, first + ((a + 1) % frames), f - a, dt);
+    const turn = wrap(q.yaw - (q.faced ?? q.yaw)); q.faced = (q.faced ?? q.yaw) + turn * Math.min(1, dt * 7); // people turn, they do not snap round
+    q.tall ??= q.who > 11 ? 1 : 0.95 + Math.random() * 0.1;
+    body.position.set(q.x, bridged(q.x, q.z, q.yaw), q.z); body.rotation.set(0, q.faced, 0); body.scale.setScalar(q.tall); body.updateMatrix();
     who.many.setMatrixAt(n, body.matrix);
     who.many.count = n + 1;
   }
   if (walk && set.view === "behind" && !photo) { // the rider on foot
     const who = cast[set.rider ? 1 : 2], n = who.many.count;
     if (n < who.room) {
-      const [first, frames, rate, stride] = who.clips[walk.wave > 0 ? 2 : walk.pace > 0.2 ? 0 : 1];
+      const act = walk.wave > 0 ? 2 : walk.pace > 0.2 ? 0 : 1, [first, frames, rate, stride] = who.clips[act];
       let f = walk.pace > 0.2 ? ((walk.stride * frames) / stride) % frames : (clock * rate) % frames;
       const a = Math.min(frames - 1, Math.floor(f));
-      who.beat.setXYZ(n, first + a, first + ((a + 1) % frames), f - a);
-      body.position.set(walk.x, floor(walk.x, walk.z), walk.z); body.rotation.set(0, walk.yaw, 0); body.updateMatrix();
+      blend(walk, who, n, act, first + a, first + ((a + 1) % frames), f - a, dt);
+      body.position.set(walk.x, floor(walk.x, walk.z), walk.z); body.rotation.set(0, walk.yaw, 0); body.scale.setScalar(1); body.updateMatrix();
       who.many.setMatrixAt(n, body.matrix); who.many.count = n + 1;
     }
   }
-  for (const who of cast) { who.many.instanceMatrix.needsUpdate = true; who.beat.needsUpdate = true; }
+  for (const who of cast) { who.many.instanceMatrix.needsUpdate = true; who.beat.needsUpdate = who.was.needsUpdate = true; }
 }
 const speak = (who, list) => { if (!bubble || clock > bubble.until - 1.5) bubble = { who, text: list[Math.floor(Math.random() * list.length)], until: clock + 3 }; };
 
@@ -567,6 +587,52 @@ function extras() {
     const g = raise(l, y); scene.add(g); landmarks.push({ ...l, group: g }); shrines.push({ kind: 99, x: l.x, z: l.z, r: l.r, w: 0, d: 0, h: 0, yaw: 0 }); }
   kit.kinds[99] = { sets: [null, null] };
 }
+const KITES = [[2703, 422], [-1420, 1075], [-700, 700], [318, 4500], [10490, 4790], [4031, -778]];
+/** Kites over the old towns, the marker at a goal, the mask and the animals. */
+function living() {
+  animals = new Animals(scene, touch);
+  hidden = mask(); scene.add(hidden);
+  const sail = new THREE.BufferGeometry(), v = [0, 0.62, 0, -0.5, 0.05, 0.04, 0, 0, 0.1, 0.5, 0.05, 0.04, 0, -0.62, 0, 0, -1.5, 0.15, 0.1, -1.5, 0.15];
+  sail.setAttribute("position", new THREE.Float32BufferAttribute(v, 3)); sail.setIndex([0, 1, 2, 0, 2, 3, 1, 4, 2, 2, 4, 3, 4, 5, 6]); sail.computeVertexNormals();
+  kites = new THREE.InstancedMesh(sail, new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), 24);
+  kites.frustumCulled = false;
+  for (let i = 0; i < 24; i++) kites.setColorAt(i, new THREE.Color([0xe23b2e, 0xf6c21c, 0x1f7ed0, 0x19a06d, 0xf27ab0, 0xffffff][i % 6]));
+  scene.add(kites);
+  beacon = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, 14, 40, 1, true).translate(0, 7, 0), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { clock: shared.clock },
+    vertexShader: "varying float h; void main(){ h = position.y / 14.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
+    fragmentShader: "varying float h; uniform float clock; void main(){ float a = pow(1. - h, 3.) * (.42 + .2 * sin(h * 40. - clock * 5.)); gl_FragColor = vec4(vec3(.2, .62, 1.) * a, a); }" }));
+  beacon.visible = false; scene.add(beacon);
+}
+function lively(dt, me) {
+  animals.fill(me.x, me.z, (x, z) => roads.near(x, z, { reach: 20, test: (i) => !(roads.kind[i] & 2) }), (x, z) => !blocked(x, z, 0.5));
+  animals.step(dt, me, walk ? 0 : Math.abs(bike.speed), (x, z) => !blocked(x, z, 0.35), (x, z) => bridged(x, z, 0));
+  const q = walk ? null : animals.at_(bike.x, bike.z);
+  if (q && Math.abs(bike.speed) > 2 && !(q.met > clock)) { q.met = clock + 3; if (q.kind === "cow") { bike.speed *= 0.25; book.money = Math.max(0, book.money - 50); toast("Mind the cow. Rs 50 fine.", true); errand?.knock(12); sound.bump(); } }
+  const old = KITES.find(([x, z]) => Math.hypot(x - me.x, z - me.z) < 1500);
+  kites.visible = !!old && hour().night < 0.6 && !set.rain;
+  if (kites.visible) {
+    for (let i = 0; i < 24; i++) { const a = i * 2.399, r = 60 + 15 * i, s = clock * (0.25 + (i % 5) * 0.05) + i * 9; const x = old[0] + Math.cos(a) * r + Math.sin(s) * 14, z = old[1] + Math.sin(a) * r + Math.cos(s * 0.7) * 9; body.position.set(x, land.at(old[0], old[1]) + 42 + (i * 17) % 46 + Math.sin(s * 1.7) * 5, z); body.rotation.set(-0.6 + 0.2 * Math.sin(s * 2), a, 0.5 * Math.sin(s * 1.3)); body.scale.setScalar(1.25); body.updateMatrix(); kites.setMatrixAt(i, body.matrix); }
+    kites.instanceMatrix.needsUpdate = true;
+  }
+  const g = errand?.goal ?? (race ? race.goal : target);
+  beacon.visible = !!g && !photo && Math.hypot(g.x - me.x, g.z - me.z) < 420;
+  if (beacon.visible) beacon.position.set(g.x, land.at(g.x, g.z) + 0.1, g.z);
+  // The nearest mask that is still hidden.
+  let near = null, least = 1e9;
+  for (const m of MASKS) { if (book.masks[m.id]) continue; const p = places.find((k) => k.name === m.place); if (!p) continue; const d = Math.hypot(p.x + m.dx - me.x, p.z + m.dz - me.z); if (d < least) { least = d; near = [m, p]; } }
+  hidden.visible = !!near && least < 260;
+  lively.heat = near && least < 200 ? warmth(least) : null;
+  if (hidden.visible) {
+    const [m, p] = near;
+    if (!m.at && least < 120) for (let k = 0; k < 90 && !m.at; k++) { const a = k * 2.399, r = 1.1 * Math.sqrt(k), x = p.x + m.dx + Math.cos(a) * r * 2, z = p.z + m.dz + Math.sin(a) * r * 2; if (!blocked(x, z, 0.9)) m.at = [x, z]; }
+    const [x, z] = m.at ?? [p.x + m.dx, p.z + m.dz];
+    hidden.visible = !!m.at; hidden.position.set(x, bridged(x, z, 0) + 1.5 + 0.12 * Math.sin(clock * 2), z); hidden.rotation.y = clock * 1.1;
+    if (m.at && playing && Math.hypot(x - me.x, z - me.z) < 2.4) {
+      book.masks[m.id] = 1; const n = Object.keys(book.masks).length, all = n === MASKS.length;
+      book.money += all ? PRIZE : 100; sound.bell(1); sound.bell(0.6); save(); toast(all ? `All ${n} masks found! Rs ${PRIZE}` : `Lakhe mask found at ${m.place}. ${n} of ${MASKS.length}, Rs 100`); drawPhone();
+    }
+  }
+}
 function guide() {
   arrow.visible = false;
   if (!way) return;
@@ -586,7 +652,7 @@ function guide() {
 
 /* ---------- light ---------- */
 function light() {
-  const h = HOURS[set.hour], wet = set.rain ? 1 : 0, grey = (c) => (wet ? c.map((v) => v * 0.45 + (0.3 - 0.16 * h.night) * 0.55) : c);
+  const h = hour(), wet = set.rain ? 1 : 0, grey = (c) => (wet ? c.map((v) => v * 0.45 + (0.3 - 0.16 * h.night) * 0.55) : c);
   shared.wet.value = wet; shared.night.value = Math.max(h.night, wet * 0.35);
   for (const k of ["zenith", "facing", "behind"]) shared[k].value.setRGB(...grey(h[k]), THREE.LinearSRGBColorSpace);
   shared.sunWay.value.set(...h.way).normalize();
@@ -597,7 +663,7 @@ function light() {
   scene.fog.color.set(h.fog); if (wet) scene.fog.color.lerp(new THREE.Color(0x8b9299).multiplyScalar(1 - 0.6 * h.night), 0.6);
   scene.fog.near = wet ? 60 : 170; scene.fog.far = wet ? 900 : 2600;
   renderer.toneMappingExposure = h.expose;
-  for (const s of squares.values()) s.night?.(h.night);
+  if (Math.abs((light.lit ?? 9) - h.night) > 0.04) { light.lit = h.night; for (const s of squares.values()) s.night?.(h.night); }
   rain.visible = !!wet;
   headlight.intensity = h.night > 0.5 ? 260 : h.night > 0 ? 40 : 0;
   sound.weather?.(wet);
@@ -625,6 +691,7 @@ function gamepad() {
   pad.last = down;
 }
 function controls() {
+  if (intro > 0.12) { if (keys.size || stick.x || stick.y || pad.gas) skip(); return { turn: 0, gas: 0, brake: 0, hard: false, lift: false }; }
   const turn = clamp(held("KeyD", "ArrowRight", "right") - held("KeyA", "ArrowLeft", "left") + stick.x + pad.turn, -1, 1);
   if (race?.wait > 0) return { turn: 0, gas: 0, brake: 1, hard: false, lift: false };
   return { turn, gas: Math.max(pad.gas, held("KeyW", "ArrowUp", "go")), brake: Math.max(pad.brake, held("KeyS", "ArrowDown", "stop")), hard: pad.hard || !!held("Space", "slide"), lift: pad.lift || !!held("KeyF", "trick") };
@@ -638,6 +705,7 @@ function tick(now) {
   const w = innerWidth, h = innerHeight, s = renderer.getSize(new THREE.Vector2());
   if (s.x !== w || s.y !== h || renderer.getPixelRatio() !== ratio) { renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
   pace(dt);
+  if (set.hour === "passing") { if (playing && !$("sheet").open && !photo) time = (time + dt / DAY) % 1; if (!((tick.lit += dt) < 0.2)) { tick.lit = 0; now_ = between(time); light(); } }
   gamepad();
   const paused = !playing || $("sheet").open || !$("wait").hidden;
   const me = walk ?? bike, before = bike.speed;
@@ -645,7 +713,7 @@ function tick(now) {
   plan(me.x, me.z);
   while (landed.length) { unload(); if (!$("wait").hidden) continue; break; }
   furnish(me.x, me.z);
-  if (!paused || !playing) { cars(dt, me); drawPeople(dt, me); rites(dt, me); }
+  if (!paused || !playing) { cars(dt, me); drawPeople(dt, me); rites(dt, me); lively(dt, me); }
   puffs(dt);
   view(dt, me);
   pose();
@@ -658,7 +726,7 @@ function tick(now) {
   if (!paused) progress(dt, me, before);
   renderer.render(scene, camera);
   talk();
-  if (photo === "save") { photo = true; canvas.toBlob((b) => { const u = URL.createObjectURL(b), l = document.createElement("a"); l.href = u; l.download = `kathmandu-${place || "ride"}.png`.replace(/[^\w.-]+/g, "-"); l.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); }); }
+  if (photo === "save") { photo = true; keepPhoto(); canvas.toBlob((b) => { const u = URL.createObjectURL(b), l = document.createElement("a"); l.href = u; l.download = `kathmandu-${place || "ride"}.png`.replace(/[^\w.-]+/g, "-"); l.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); }); }
 }
 /** Lower or raise the picture's sharpness to keep the ride smooth. */
 function pace(dt) {
@@ -748,7 +816,7 @@ function puffs(dt) {
   a.position.needsUpdate = a.color.needsUpdate = true;
 }
 function lamps() {
-  const night = HOURS[set.hour].night, a = lampGlow.geometry.attributes;
+  const night = hour().night, a = lampGlow.geometry.attributes;
   let n = 0;
   lampGlow.visible = night > 0.5;
   if (lampGlow.visible) { // the sixteen nearest street lamps and shop fronts light the road
@@ -794,16 +862,31 @@ function pose() {
     head.position.addScaledVector(lean1.subVectors(worn[k].head, worn.ride.head), w); bag.position.addScaledVector(lean1.subVectors(worn[k].back, worn.ride.back), w);
     head.quaternion.slerp(worn[k].headTurn, Math.min(1, w)); bag.quaternion.slerp(worn[k].backTurn, Math.min(1, w));
   });
+  // Somebody who asked for a lift sits behind.
+  const guest = errand?.job.lift && errand.leg === 1 && shown, other = hero.riders[1 - set.rider];
+  hero.riders.forEach((o) => o.position.set(0, 0, 0));
+  if (guest) { other.visible = true; other.position.set(0, 0.075, 0.47); MOVES.forEach((k, i) => { other.morphTargetInfluences[i] = k === "left" || k === "right" ? hero.now[i] : 0; }); bag.visible = false; }
   head.position.add(worn.ride.head).sub(lean1.copy(hero.from.head).applyQuaternion(head.quaternion));
   bag.position.add(worn.ride.back).sub(lean1.copy(hero.from.back).applyQuaternion(bag.quaternion));
   for (const o of hero.wheels) o.rotation.x = -(bike.travelled * Math.sign(bike.speed || 1)) / o.userData.radius;
   const rival = race?.rival();
   hero.ghost.visible = !!rival && race.wait <= 0 && Math.hypot(rival.x - bike.x, rival.z - bike.z) > 1.5;
   if (rival) { hero.ghost.position.set(rival.x, bridged(rival.x, rival.z, rival.yaw), rival.z); hero.ghost.rotation.set(0, rival.yaw, rival.lean, "YXZ"); }
-  if (HOURS[set.hour].night) { const fx = -Math.sin(bike.yaw), fz = -Math.cos(bike.yaw); headlight.position.set(bike.x - fx * 0.2, y + 1, bike.z - fz * 0.2); headlight.target.position.set(bike.x + fx * 20, y - 0.4, bike.z + fz * 20); }
+  if (hour().night) { const fx = -Math.sin(bike.yaw), fz = -Math.cos(bike.yaw); headlight.position.set(bike.x - fx * 0.2, y + 1, bike.z - fz * 0.2); headlight.target.position.set(bike.x + fx * 20, y - 0.4, bike.z + fz * 20); }
 }
 const lean1 = new THREE.Vector3(), eye = new THREE.Vector3(), aim = new THREE.Vector3();
+/** The ride opens with a flight from over the roofs down to the motorcycle. */
 function view(dt, me) {
+  shot(dt, me);
+  if (!(intro > 0)) return;
+  intro = Math.max(0, intro - dt / 6.5);
+  const k = 1 - intro, e = k * k * k * (k * (6 * k - 15) + 10), a = camera.rotation.y + 0.95 * (1 - e), r = 330 * (1 - e) ** 1.5, px = camera.position.x + Math.sin(a) * r, pz = camera.position.z + Math.cos(a) * r, y = camera.position.y + 150 * (1 - e) ** 1.35;
+  camera.position.set(px, Math.max(y, land.at(px, pz) + 24 * Math.min(1, r / 30)), pz);
+  camera.rotation.set(camera.rotation.x * e - 0.4 * (1 - e), a, camera.rotation.z * e);
+  if (!intro) { document.body.dataset.intro = 0; $("title").hidden = true; }
+}
+const skip = () => { if (intro > 0.12) { intro = 0.12; $("title").hidden = true; } };
+function shot(dt, me) {
   shake = Math.max(0, shake - dt * 2.2);
   const jolt = shake * 0.08 * Math.sin(clock * 47), y = (level = floor(me.x, me.z));
   look.idle += dt;
@@ -875,6 +958,7 @@ function progress(dt, me) {
     guide();
   }
   if (race) racing(dt);
+  calling(dt, me);
   offer(me);
   if (told < 0.25) return;
   told = 0;
@@ -895,9 +979,9 @@ function progress(dt, me) {
   if (errand) {
     const r = errand.step(0.25, me.x, me.z, walk ? 0 : bike.speed);
     if (r === "late") { toast("Too late this time. Try the job again from the map.", true); finish(false); }
-    else if (r === "next") { toast(errand.job.stops ? `${errand.leg} of ${errand.stops.length} stops. Next: ${errand.goal.name}` : `${errand.job.ask}`); sound.bell(0.5); aimFor(errand.goal); if (!errand.job.stops) errand.start(way?.length ?? 4000); }
+    else if (r === "next") { toast(errand.job.stops ? `${errand.leg} of ${errand.stops.length} stops. Next: ${errand.goal.name}` : errand.job.lift ? `${errand.job.who} is on. Ride gently to ${errand.goal.name}.` : `${errand.job.ask}`); sound.bell(0.5); aimFor(errand.goal); if (!errand.job.stops) errand.start(way?.length ?? 4000); }
     else if (r === "done") finish(true);
-    if (errand) $("job").textContent = `${errand.job.title}: ${errand.leg || errand.job.stops ? "ride to" : "collect at"} ${errand.goal.name}${errand.clock !== null ? `, ${Math.floor(errand.clock / 60)}:${String(Math.floor(errand.clock % 60)).padStart(2, "0")} left` : ""}${errand.leg && errand.job.care > 0.3 ? `, parcel ${Math.round(errand.care)}%` : ""}`;
+    if (errand) $("job").textContent = `${errand.job.title}: ${errand.leg || errand.job.stops ? "ride to" : errand.job.lift ? "pick up at" : "collect at"} ${errand.goal.name}${errand.clock !== null ? `, ${Math.floor(errand.clock / 60)}:${String(Math.floor(errand.clock % 60)).padStart(2, "0")} left` : ""}${errand.leg && errand.job.care > 0.3 ? `, ${errand.job.lift ? "comfort" : "parcel"} ${Math.round(errand.care)}%` : ""}`;
   }
   if (race) { const g = race.gap, m = race.limits.find(([, t]) => race.time <= t); $("job").textContent = `${race.race.title}  ${clockText(race.time)}. To ${race.goal?.name ?? "the end"}${g === null ? "" : `, ${Math.abs(g).toFixed(1)} s ${g > 0 ? "behind" : "ahead of"} your best`}${m ? `. ${m[0]} until ${clockText(m[1])}` : ""}`; }
   $("job").hidden = !errand && !race;
@@ -944,13 +1028,13 @@ function begin(job) {
   race = null;
   errand = new Errand(job, places);
   errand.stops = errand.stops.map((s) => ({ ...s }));
-  if (job.light) { set.hour = job.light; light(); }
+  if (job.light) { set.hour = job.light; light.lit = undefined; light(); }
   aimFor(errand.goal);
-  toast(job.stops ? `${job.title}. First stop: ${errand.goal.name}` : `${job.title}. Collect it at ${errand.goal.name}`);
+  toast(job.stops ? `${job.title}. First stop: ${errand.goal.name}` : job.lift ? `${job.who} waits at ${errand.goal.name}` : `${job.title}. Collect it at ${errand.goal.name}`);
 }
 function finish(good) {
   const job = errand.job;
-  if (good) { const pay = errand.pay() + (book.fed ? 30 : 0); book.fed = 0; book.money += pay; book.done[job.id] = (book.done[job.id] ?? 0) + 1; toast(`${job.thanks ?? "All stops seen."} Rs ${pay}`); sound.bell(1); save(); }
+  if (good) { const pay = errand.pay() + (book.fed ? 30 : 0); book.fed = 0; book.money += pay; if (job.id === "call") book.calls++; else book.done[job.id] = (book.done[job.id] ?? 0) + 1; toast(`${job.thanks ?? "All stops seen."} Rs ${pay}`); sound.bell(1); save(); }
   errand = null;
   aimFor(null);
 }
@@ -1075,15 +1159,57 @@ function jobs() {
   $("tourlist").replaceChildren(...TOURS.map((j) => row(j.title, `${j.stops.join(", ")}. Rs ${j.pay}`, errand?.job === j ? "Give up" : "Start", () => { if (errand?.job === j) { errand = null; aimFor(null); jobs(); } else { begin(j); shut(); } })));
   $("racelist").replaceChildren(...RACES.map((r) => { const old = store(`ktdt.ride.race.${r.id}`), medal = book.medals[r.id]; return row(r.title, `${r.stops.join(", ")}.${old?.time > 0 ? ` Your best ${clockText(old.time)}${medal ? `, ${medal}` : ""}. Your own ghost rides along.` : " Gold pays Rs 300."}`, race?.race === r ? "Give up" : "Race", () => { if (race?.race === r) { race = null; aimFor(null); jobs(); } else { shut(); enter(r); } }); }));
   const seen = Object.keys(book.seen).length, best = (n) => (book.best[n] ? Math.round(book.best[n]) : 0);
-  $("record").textContent = `${seen} of ${LANDMARKS()} places found. ${(book.metres / 1000).toFixed(1)} km ridden. Longest wheelie ${best("Wheelie")} m, longest drift ${best("Drift")} m. ${book.greeted} people greeted, ${book.turned} prayer wheels turned, ${book.lit} lamps lit, ${book.eaten} snacks eaten.`;
+  $("record").textContent = `${seen} of ${LANDMARKS()} places found. ${(book.metres / 1000).toFixed(1)} km ridden. Longest wheelie ${best("Wheelie")} m, longest drift ${best("Drift")} m. ${book.greeted} people greeted, ${book.turned} prayer wheels turned, ${book.lit} lamps lit, ${book.eaten} snacks eaten, ${book.calls} calls answered, ${Object.keys(book.masks).length} of ${MASKS.length} masks found.`;
 }
 function garage() {
   $("upgrades").replaceChildren(...Object.entries(UPGRADES).map(([k, [t, n]]) => { const c = price(book.tuned[k]); return row(`${t}, level ${book.tuned[k]}`, n, c ? `Rs ${c}` : "Best fitted", () => { if (book.buy(k)) { sound.bell(0.6); save(); garage(); } }, !c || book.money < c); }));
   $("purse").textContent = `You have Rs ${book.money}. This is game money only.`;
 }
+/* ---------- the telephone ---------- */
+/** Somebody calls now and then. The ride goes on while the telephone is open. */
+function calling(dt, me) {
+  if (errand || race) { call = null; return; }
+  ring -= dt;
+  if (!call && ring < 0) { call = invent(places, me); ring = 60; if (call) { sound.tone?.(880, 0.06, 0, 0.14); sound.tone?.(1175, 0.06, 0.17, 0.14); sound.tone?.(880, 0.06, 0.4, 0.14); toast(`${call.who} ${call.lift ? "wants a lift" : "has a parcel"}, Rs ${call.pay}. ${touch ? "Open Phone" : "Y takes it, O opens the phone"}`); drawPhone(); } }
+  else if (call && ring < 0) { call = null; ring = 25; drawPhone(); }
+}
+function accept() { if (!call || errand) return; const job = call; call = null; ring = 40; begin(job); drawPhone(); }
+function tune() { const names = Object.keys(STATIONS), next = names[names.indexOf(radio.on) + 1] ?? null; radio.play(next ?? radio.on); toast(radio.on ? `Radio: ${STATIONS[radio.on]}` : "Radio off"); drawPhone(); }
+function keepPhoto() {
+  const c = document.createElement("canvas"), h = 180, w = Math.round((h * innerWidth) / innerHeight); c.width = w; c.height = h;
+  c.getContext("2d").drawImage(canvas, 0, 0, w, h);
+  const list = store("ktdt.ride.photos") ?? []; list.unshift({ place: place || "On the road", at: Date.now(), url: c.toDataURL("image/jpeg", 0.72) });
+  store("ktdt.ride.photos", list.slice(0, 12));
+}
+function phone(on = $("phone").hidden) { $("phone").hidden = !on; $("ring").setAttribute("aria-expanded", on); drawPhone(); canvas.focus(); }
+function drawPhone() {
+  $("ring").classList.toggle("calls", !!call);
+  if ($("phone").hidden) return;
+  const app = (phone.app ??= "calls"), box = $("screen"), add = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; box.append(e); return e; }, press = (text, act, cls) => { const b = add("button", text, cls); b.onclick = () => { act(); canvas.focus(); }; return b; };
+  for (const b of $("apps").children) b.setAttribute("aria-current", b.dataset.app === app);
+  box.replaceChildren();
+  if (app === "calls") {
+    if (errand) { add("h3", errand.job.title); add("p", `${errand.leg || errand.job.stops ? "Ride to" : "First go to"} ${errand.goal.name}.`); press("Give up", () => { errand = null; aimFor(null); drawPhone(); }, "no"); }
+    else if (call) { add("h3", call.who); add("p", call.ask, "said"); add("p", `Rs ${call.pay}${call.hurry ? ", against the clock" : ""}`); press("I am coming", accept, "yes"); press("Not now", () => { call = null; ring = 15; drawPhone(); }); }
+    else { add("h3", "No calls"); add("p", "Somebody will ring soon for a lift or a parcel. Keep riding."); press("Find work now", () => { ring = -1; calling(0, walk ?? bike); drawPhone(); }, "yes"); }
+  } else if (app === "radio") {
+    add("h3", radio.on ? STATIONS[radio.on] : "Radio");
+    for (const [k, name] of Object.entries(STATIONS)) press(radio.on === k ? `Stop ${name}` : name, () => { radio.play(k); drawPhone(); }, radio.on === k ? "yes" : "");
+    add("p", "Made by this page while it plays. No recordings.");
+  } else if (app === "masks") {
+    const n = Object.keys(book.masks).length;
+    add("h3", `Masks, ${n} of ${MASKS.length}`); add("p", lively.heat ? `${lively.heat}. One is near you.` : `Twelve Lakhe masks are hidden in the valley. Each pays Rs 100, the last Rs ${PRIZE}.`);
+    const list = add("ol"); for (const m of MASKS) { const li = document.createElement("li"); li.textContent = book.masks[m.id] ? `Found at ${m.place}` : m.clue; if (book.masks[m.id]) li.className = "got"; list.append(li); }
+  } else {
+    const list = store("ktdt.ride.photos") ?? [];
+    add("h3", "Photos"); if (!list.length) add("p", "Save a picture with C and it stays here, on this device only.");
+    for (const p of list) { const f = add("figure"), i = document.createElement("img"), c = document.createElement("figcaption"); i.src = p.url; i.alt = `Picture at ${p.place}`; c.textContent = p.place; f.append(i, c); }
+    press("Take a picture", () => { phone(false); snap("photo"); }, "yes");
+  }
+}
 const choices = {
   bike: Object.entries(BIKES).map(([k, b]) => [k, b.name, b.note]), rider: [[0, "He rides", ""], [1, "She rides", ""]], view: [["behind", "Behind the bike", ""], ["eyes", "Rider's eyes", ""]],
-  hour: Object.entries(HOURS).map(([k, h]) => [k, h.label, ""]), rain: [[false, "Dry", ""], [true, "Rain", ""]], steer: [["buttons", "Left and right buttons", ""], ["stick", "Round stick", ""]],
+  hour: [...Object.entries(HOURS).map(([k, h]) => [k, h.label, ""]), ["passing", "Day passes", ""]], rain: [[false, "Dry", ""], [true, "Rain", ""]], steer: [["buttons", "Left and right buttons", ""], ["stick", "Round stick", ""]],
 };
 function pickers() {
   for (const box of document.querySelectorAll("[data-pick]")) {
@@ -1092,6 +1218,7 @@ function pickers() {
       const b = document.createElement("button");
       b.type = "button"; b.textContent = label; b.setAttribute("aria-pressed", set[key] === v);
       if (note) { const s = document.createElement("small"); s.textContent = note; b.append(s); }
+      if (["bike", "rider", "hour"].includes(key)) { b.className = "card"; b.style.backgroundImage = `url(cards/${key}-${v}.webp)`; }
       b.onclick = () => { change(key, v); };
       return b;
     }));
@@ -1102,6 +1229,7 @@ function change(key, v) {
   set[key] = v;
   if (!ready) { pickers(); save(); return; }
   if (key === "bike") { bike.kind = v; dress(); }
+  if (key === "hour") { now_ = null; light.lit = undefined; }
   if (key === "hour" || key === "rain") light();
   pickers(); save();
 }
@@ -1158,6 +1286,7 @@ function play() {
   sound.wake(); sound.place("tridevi");
   view.yaw = bike.yaw; lift = level = bridged(bike.x, bike.z, bike.yaw);
   clockFresh();
+  if (!asked.has("play") && !matchMedia("(prefers-reduced-motion: reduce)").matches) { intro = 1; document.body.dataset.intro = 1; $("town").textContent = places.find((p) => p.name === set.start)?.name ?? "Kathmandu"; $("title").hidden = false; }
   $("money").textContent = `Rs ${book.money}`;
   if (!store("ktdt.ride.told")) { toast(touch ? "Hold Go to ride. Left and right steer." : "W goes, A and D steer, S brakes. M opens the map."); store("ktdt.ride.told", 1); }
   canvas.focus();
@@ -1171,7 +1300,7 @@ function strike(k) {
   bike.pose = bike.pose === k ? null : k;
 }
 const PRESS = {
-  Digit1: () => strike("free"), Digit2: () => strike("namaste"), Digit3: () => strike("stand"), KeyM: () => open_("map"), KeyJ: () => open_("jobs"), KeyG: () => open_("garage"), KeyP: () => open_("options"), Escape: () => open_("options"), KeyE: () => mount(!!walk && Math.hypot(walk.x - bike.x, walk.z - bike.z) < 400), KeyN: () => doing?.[1](), KeyH: horn, KeyV: () => change("view", set.view === "eyes" ? "behind" : "eyes"), KeyC: () => snap("photo"), KeyX: () => snap("selfie") };
+  Digit1: () => strike("free"), Digit2: () => strike("namaste"), Digit3: () => strike("stand"), KeyM: () => open_("map"), KeyJ: () => open_("jobs"), KeyG: () => open_("garage"), KeyP: () => open_("options"), Escape: () => open_("options"), KeyE: () => mount(!!walk && Math.hypot(walk.x - bike.x, walk.z - bike.z) < 400), KeyN: () => doing?.[1](), KeyH: horn, KeyV: () => change("view", set.view === "eyes" ? "behind" : "eyes"), KeyC: () => snap("photo"), KeyX: () => snap("selfie"), KeyO: () => phone(), KeyR: () => tune(), KeyY: () => accept() };
 addEventListener("keydown", (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || !playing || $("sheet").open) { if (e.code === "KeyM" && $("sheet").open && e.target.tagName !== "INPUT") shut(); return; }
   sound.wake();
@@ -1194,6 +1323,9 @@ for (const b of document.querySelectorAll("[data-key]")) {
 { const s = $("stick"), knob = s.firstElementChild, move = (e) => { const r = s.getBoundingClientRect(); let x = ((e.clientX - r.left) / r.width) * 2 - 1, y = ((e.clientY - r.top) / r.height) * 2 - 1; const l = Math.max(1, Math.hypot(x, y)); stick.x = x / l; stick.y = y / l; knob.style.transform = `translate(${stick.x * 34}px, ${stick.y * 34}px)`; };
   s.addEventListener("pointerdown", (e) => { s.setPointerCapture(e.pointerId); move(e); }); s.addEventListener("pointermove", (e) => { if (e.buttons) move(e); }); for (const t of ["pointerup", "pointercancel"]) s.addEventListener(t, () => { stick.x = stick.y = 0; knob.style.transform = ""; }); }
 $("horn").onclick = horn;
+$("ring").onclick = () => phone();
+$("title").onclick = skip;
+for (const b of $("apps").children) b.onclick = () => { phone.app = b.dataset.app; drawPhone(); };
 $("pose").onclick = () => { const k = Object.keys(POSES), i = k.indexOf(bike.pose); i === k.length - 1 ? (bike.pose = null) : strike(k[i + 1]); };
 $("act").onclick = () => { doing?.[1](); canvas.focus(); };
 $("off").onclick = () => { mount(!!walk); canvas.focus(); };
@@ -1235,7 +1367,7 @@ load().then(() => {
   if (asked.has("play")) play();
 }).catch((e) => { console.error(e); $("progress").hidden = true; $("status").textContent = renderer ? e.message : "This browser cannot draw 3D graphics here. Turn on hardware acceleration, or try Chrome, Edge or Firefox on a computer."; });
 // For checks.
-globalThis.ktdtRide = { blocked, play, jump, change, mount, snap, begin, aimFor, open: open_, shut, keys, JOBS, TOURS, RACES, enter, get state() { return { race, hero, bike, walk, errand, way, along, book, set, ratio, slow, tiles, squares, traffic, crowd, places, renderer, camera, close, place, scene, trees, kit }; }, frame: (ms = 16) => { byHand = true; tick(last + ms); }, go: () => { byHand = false; last = performance.now(); } };
+globalThis.ktdtRide = { phone, accept, tune, MASKS, between, set intro(v) { intro = v; }, get intro() { return intro; }, set time(v) { time = v; now_ = null; }, set call(v) { call = v; }, invent: () => invent(places, walk ?? bike), radio, get animals() { return animals; }, blocked, play, jump, change, mount, snap, begin, aimFor, open: open_, shut, keys, JOBS, TOURS, RACES, enter, get state() { return { race, hero, bike, walk, errand, way, along, book, set, ratio, slow, tiles, squares, traffic, crowd, places, renderer, camera, close, place, scene, trees, kit }; }, frame: (ms = 16) => { byHand = true; tick(last + ms); }, go: () => { byHand = false; last = performance.now(); } };
 
 /* ---------- on the device ---------- */
 if ("serviceWorker" in navigator && isSecureContext) navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then((r) => r.active?.postMessage({ data: DATA })).catch(() => {});

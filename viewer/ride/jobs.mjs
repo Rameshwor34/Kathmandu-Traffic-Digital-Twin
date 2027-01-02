@@ -22,7 +22,7 @@ export const price = (level) => [300, 800, 1800][level] ?? null;
 
 export class Book {
   constructor(saved = {}) {
-    this.money = 150; this.done = {}; this.seen = {}; this.best = {}; this.medals = {}; this.greeted = 0; this.turned = 0; this.lit = 0; this.eaten = 0; this.fed = 0; this.metres = 0; this.tuned = { engine: 0, tyres: 0, brakes: 0 };
+    this.money = 150; this.done = {}; this.seen = {}; this.masks = {}; this.calls = 0; this.best = {}; this.medals = {}; this.greeted = 0; this.turned = 0; this.lit = 0; this.eaten = 0; this.fed = 0; this.metres = 0; this.tuned = { engine: 0, tyres: 0, brakes: 0 };
     for (const k of Object.keys(this)) if (saved && typeof saved[k] === typeof this[k] && saved[k] !== null) this[k] = typeof this[k] === "object" ? { ...this[k], ...saved[k] } : saved[k];
   }
   buy(what) {
@@ -53,4 +53,20 @@ export class Errand {
     return ++this.leg >= this.stops.length ? "done" : "next";
   }
   pay() { return Math.round(this.job.pay * (this.job.stops ? 1 : 0.4 + (0.6 * this.care) / 100) + (this.clock ? Math.min(120, this.clock) : 0)); }
+}
+
+/* ---------- calls on the phone ---------- */
+const CALLERS = ["Sita", "Bikash", "Maya", "Rajan", "Anju", "Dipesh", "Laxmi", "Suman", "Pema", "Kiran", "Nirmala", "Ashok"];
+const GOODS = [["a tiffin of dal bhat", 0.6], ["a birthday cake", 1], ["two sacks of onions", 0.1], ["a box of sel roti", 0.3], ["a mended laptop", 0.9], ["wedding cards", 0.2], ["a brass lamp", 0.4], ["school books", 0.1], ["a pot of curd", 1], ["fresh flowers", 0.7]];
+/** A new errand between two real places near the rider: either something to carry or somebody who wants a lift. */
+export function invent(places, me, random = Math.random) {
+  const pick = (list) => list[Math.floor(random() * list.length)], far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), known = places.filter((p) => p.kind !== "Street");
+  const close = known.filter((p) => far(p, me) > 120).sort((a, b) => far(a, me) - far(b, me)).slice(0, 7), from = pick(close);
+  const ends = known.filter((p) => p !== from && far(p, from) > 700 && far(p, from) < 4200);
+  if (!from || !ends.length) return null;
+  const to = pick(ends), who = pick(CALLERS), lift = random() < 0.5, hurry = random() < 0.3, [thing, care] = pick(GOODS), long = far(from, to);
+  return { id: "call", who, lift, from: from.name, to: to.name, care: lift ? 0.4 : care, hurry: hurry ? 1.05 : undefined, pay: Math.round((60 + long * 0.085 + (hurry ? 70 : 0)) / 10) * 10,
+    title: lift ? `A lift for ${who}` : `${thing[0].toUpperCase()}${thing.slice(1)} for ${who}`,
+    ask: lift ? `Namaste dai! Can you take me from ${from.name} to ${to.name}?${hurry ? " I am late." : ""}` : `Can you bring ${thing} from ${from.name} to ${to.name}?${hurry ? " It is urgent." : ""}`,
+    thanks: lift ? "Dhanyabaad! That was quick." : "It came in one piece. Dhanyabaad!" };
 }

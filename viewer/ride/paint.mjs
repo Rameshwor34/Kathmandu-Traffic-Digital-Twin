@@ -7,7 +7,19 @@ export const HOURS = {
   morning: { label: "Morning", way: [0.62, 0.62, -0.5], zenith: [0.13, 0.3, 0.7], facing: [0.9, 0.92, 0.94], behind: [0.56, 0.7, 0.88], halo: [0.5, 0.44, 0.34], sun: [0xfff0d8, 4.1], sky: [0xdfeaff, 0xc4ab90, 2.7], fog: 0xbccbd6, expose: 0.94, night: 0, cover: 0.53 },
   golden: { label: "Golden hour", way: [-0.9, 0.27, 0.36], zenith: [0.12, 0.25, 0.56], facing: [1.25, 0.78, 0.42], behind: [0.5, 0.5, 0.62], halo: [1.3, 0.72, 0.28], sun: [0xffb066, 4.4], sky: [0xc4cdf0, 0xbd9674, 2.75], fog: 0xc4a78e, expose: 0.98, night: 0.25, cover: 0.5 },
   dusk: { label: "Dusk", way: [-0.95, 0.075, 0.3], zenith: [0.035, 0.06, 0.2], facing: [0.95, 0.34, 0.16], behind: [0.17, 0.15, 0.3], halo: [0.9, 0.3, 0.12], sun: [0xff7440, 1.1], sky: [0x979fdc, 0x6a555a, 2.3], fog: 0x57475a, expose: 1.1, night: 1, cover: 0.47 },
+  night: { label: "Night", way: [0.35, 0.62, 0.45], zenith: [0.007, 0.012, 0.04], facing: [0.05, 0.05, 0.085], behind: [0.05, 0.042, 0.06], halo: [0.12, 0.13, 0.17], sun: [0xa9bdf0, 0.85], sky: [0x7484c8, 0x5c4a48, 1.9], fog: 0x232840, expose: 1.36, night: 1, cover: 0.5 },
 };
+// A whole day: the hours in order and when each is reached. The days of this game are short and the nights shorter.
+const ROUND = [[0, "morning"], [0.42, "morning"], [0.56, "golden"], [0.66, "dusk"], [0.74, "night"], [0.9, "night"], [1, "morning"]];
+export function between(t) {
+  const i = Math.max(1, ROUND.findIndex(([at]) => at > t)), [a, from] = ROUND[i - 1], [b, to] = ROUND[i], k = (t - a) / (b - a), A = HOURS[from], B = HOURS[to];
+  const mix = (p, q) => p + (q - p) * k, hue = (p, q) => new THREE.Color(p).lerp(new THREE.Color(q), k), all = (p, q) => p.map((v, n) => mix(v, q[n]));
+  const h = { label: "Day passes", sun: [hue(A.sun[0], B.sun[0]), mix(A.sun[1], B.sun[1])], sky: [hue(A.sky[0], B.sky[0]), hue(A.sky[1], B.sky[1]), mix(A.sky[2], B.sky[2])], fog: hue(A.fog, B.fog) };
+  for (const n of ["way", "zenith", "facing", "behind", "halo"]) h[n] = all(A[n], B[n]);
+  for (const n of ["expose", "night", "cover"]) h[n] = mix(A[n], B[n]);
+  h.way[1] = Math.max(0.07, h.way[1]);
+  return h;
+}
 
 async function bitmap(url) {
   const reply = await fetch(url);
@@ -42,6 +54,10 @@ const SKYWARD = `uniform vec3 zenith, facing, behind, sunWay; uniform float wet,
   vec3 mirrored(vec3 look, float clean) { vec3 r = reflect(look, vec3(0., 1., 0.)); float near = .5 + .5 * dot(normalize(r.xz + 1e-5), normalize(sunWay.xz));
     vec3 rim = mix(behind, facing, near * near); return mix(rim, zenith, smoothstep(0., .8, r.y)) * (.03 + .97 * pow(1. - clamp(-look.y, 0., 1.), 5.)) * clean; }`;
 
+// Strings of small lamps hang down some house fronts after dark, as at Tihar. Which fronts have them is invented.
+const STRINGS = `if (night > .5 && layer < 15.5 && abs(vTex.x) < 1e5) { vec3 face = normalize(cross(dFdx(vWorld), dFdy(vWorld))); if (abs(face.y) < .3) { vec2 run = normalize(vec2(-face.z, face.x) + 1e-5); float u = dot(vWorld.xz, run), lot = floor(u / 9.) + floor(dot(vWorld.xz, normalize(face.xz)) / 6.) * 17.; float pick = fract(sin(lot * 12.9898) * 43758.5);
+  if (pick < .16) { float far = distance(vWorld, cameraPosition); vec2 g = vec2(u / .8, vWorld.y / .36); vec2 f = abs(fract(g) - .5) * vec2(.8, .36); float r = .05 + far * .0016, dotty = smoothstep(r, r * .35, length(f)) * smoothstep(170., 50., far); vec3 tone = pick < .1 ? vec3(1., .62, .22) : pick < .13 ? vec3(.35, .5, 1.) : vec3(1., .3, .22); lamp += tone * (dotty * 4.5 + .1) * (.8 + .2 * sin(clock * 2. + floor(g.y) * .7 + lot)); } } }
+`;
 export function cityMaterial(city, glow) {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.92, metalness: 0, side: THREE.DoubleSide });
   m.onBeforeCompile = (s) => {
@@ -51,7 +67,7 @@ export function cityMaterial(city, glow) {
       .replace("#include <begin_vertex>", `#include <begin_vertex>
       vTex = tex * vec4(vec2(1. / 1024.), 1., 1.); vAt = position * .02; vShade = shade * .001; vWorld = (modelMatrix * vec4(position, 1.)).xyz;`);
     s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>
-      varying vec4 vTex; varying vec3 vAt, vWorld; varying float vShade; uniform highp sampler2DArray city; uniform highp sampler2DArray glow; uniform vec3 holes[5]; const vec3 OLD[5] = vec3[5](vec3(2703., 422., 130.), vec3(-1420., 1075., 420.), vec3(318., 4500., 380.), vec3(10490., 4790., 420.), vec3(11150., 4600., 340.)); ${SKYWARD} ${POOLS}
+      varying vec4 vTex; varying vec3 vAt, vWorld; varying float vShade; uniform highp sampler2DArray city; uniform highp sampler2DArray glow; uniform float clock; uniform vec3 holes[5]; const vec3 OLD[5] = vec3[5](vec3(2703., 422., 130.), vec3(-1420., 1075., 420.), vec3(318., 4500., 380.), vec3(10490., 4790., 420.), vec3(11150., 4600., 340.)); ${SKYWARD} ${POOLS}
       float gloss = 0.; vec3 lamp = vec3(0.);
       float speck(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); vec4 h = fract(sin(vec4(0., 1., 57., 58.) + dot(i, vec2(1., 57.))) * 43758.5453); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }`)
       .replace("#include <clipping_planes_fragment>", "for (int i = 0; i < 5; i++) if (holes[i].z > 0. && distance(vWorld.xz, holes[i].xy) < holes[i].z) discard;")
@@ -66,9 +82,9 @@ export function cityMaterial(city, glow) {
       else if (flatTop) { picture *= .8 + .35 * speck(vWorld.xz * .07); gloss = .35 * wet; picture *= 1. - .25 * wet; }
       if (layer > 61.5 && layer < 62.5) { picture *= .75; gloss = .9; }
       diffuseColor.rgb = picture * vShade;
-      if (night > 0.) { if (layer < 15.5) lamp = texture(glow, vec3(vTex.xy, layer)).rgb * vec3(1.5, 1.1, .7); else if (layer > 29.5 && layer < 33.5) lamp = picture * vec3(1.5, 1.15, .8); else if (layer > 33.5 && layer < 34.5) lamp = picture * .8; }`)
+      if (night > 0.) { if (layer < 15.5) lamp = texture(glow, vec3(vTex.xy, layer)).rgb * vec3(2.1, 1.45, .85); else if (layer > 29.5 && layer < 33.5) lamp = picture * vec3(1.5, 1.15, .8); else if (layer > 33.5 && layer < 34.5) lamp = picture * .8; }`)
       .replace("#include <roughnessmap_fragment>", "float roughnessFactor = mix(roughness, flatTop ? .24 : .1, gloss * (flatTop ? wet * .9 + .1 : 1.));")
-      .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance += lamp * night; if (night > .5) totalEmissiveRadiance += diffuseColor.rgb * pools(vWorld, normalize(cross(dFdx(vWorld), dFdy(vWorld))));")
+      .replace("#include <emissivemap_fragment>", STRINGS + "totalEmissiveRadiance += lamp * night; if (night > .5) totalEmissiveRadiance += diffuseColor.rgb * pools(vWorld, normalize(cross(dFdx(vWorld), dFdy(vWorld))));")
       .replace("#include <opaque_fragment>", "outgoingLight += mirrored(normalize(vWorld - cameraPosition), gloss);\n#include <opaque_fragment>");
   };
   return m;
