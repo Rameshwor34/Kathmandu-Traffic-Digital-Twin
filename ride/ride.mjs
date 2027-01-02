@@ -66,6 +66,7 @@ async function load() {
   tile = head.tile;
   roads = new Roads(laneData);
   bridges = new Bridges(bridgeData);
+  roads.shut = new Set(await (await fetch(`shut.json?v=${DATA}`)).json());
   for (const t of [aerial, far]) { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; }
   city = cityMaterial(pictures, glow);
   const g = land.inner, edge = [g.x + 30, g.x + 30 * (g.n - 2), g.z + 30, g.z + 30 * (g.m - 2)];

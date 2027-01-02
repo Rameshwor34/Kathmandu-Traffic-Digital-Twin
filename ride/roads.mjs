@@ -70,14 +70,14 @@ export class Roads {
       if (best || r >= reach) return best;
     }
   }
-  /** The shortest legal way over the directed lanes, or null. */
+  /** The shortest legal way over the directed lanes, or null. Lanes in `shut` lead through a wall and are left out. */
   way(from, to, yaw = null) {
-    const a = this.near(from.x, from.z, { yaw, reach: 400 }), b = this.near(to.x, to.z, { reach: 600 });
+    const open = (i) => !this.shut?.has(i), a = this.near(from.x, from.z, { yaw, reach: 400, test: open }); let b = this.near(to.x, to.z, { reach: 600, test: open });
     if (!a || !b) return null;
     const cost = (this.cost ??= new Float64Array(this.n)), back = (this.back ??= new Int32Array(this.n)), heap = [];
     cost.fill(Infinity);
     const push = (id, c, prior) => {
-      if (c >= cost[id]) return;
+      if (c >= cost[id] || this.shut?.has(id)) return;
       cost[id] = c; back[id] = prior;
       const e = [c + Math.hypot(this.x[this.first[id]] - b.x, this.z[this.first[id]] - b.z), id, c];
       let k = heap.length;
@@ -103,7 +103,10 @@ export class Roads {
         if (id === b.lane) { found = true; break; }
         for (let k = this.out[id]; k < this.out[id + 1]; k++) push(this.next[k], c + this.length[id], id);
       }
-      if (!found) return null;
+      if (!found) { // one-way streets or walls keep the nearest lane out of reach: take the nearest that can be reached
+        b = this.near(to.x, to.z, { reach: 300, test: (i) => cost[i] < Infinity });
+        if (!b) return null;
+      }
       for (let i = b.lane; i !== -1; i = back[i]) path.push(i);
       path.reverse();
     }
@@ -198,11 +201,11 @@ export class Traffic {
       const c = r.next[a + i], e = r.out[c] < r.out[c + 1] ? r.next[r.out[c]] : c;
       if (r.kind[e] & 2 && this.random() < (sort ? 0.9 : 0.6)) { best = c; break; }
     }
-    return best;
+    return r.shut?.has(best) ? -1 : best;
   }
   add(x, z, near, far) {
     const r = this.roads, turn = this.random() * 6.283, d = near + this.random() * (far - near), px = x + Math.cos(turn) * d, pz = z + Math.sin(turn) * d;
-    const big = this.random() < 0.8, at = r.near(px, pz, { reach: 45, test: (i) => r.length[i] > 9 && (!big || (r.kind[i] & 2) > 0) });
+    const big = this.random() < 0.8, at = r.near(px, pz, { reach: 45, test: (i) => r.length[i] > 9 && !r.shut?.has(i) && (!big || (r.kind[i] & 2) > 0) });
     if (!at || (at.x - x) ** 2 + (at.z - z) ** 2 < near * near) return null;
     const main = r.kind[at.lane] & 2, p = this.random(), sort = !main ? (p < 0.86 ? 0 : 1) : p < 0.62 ? 0 : p < 0.92 ? 1 : 2, long = SORTS[sort].long;
     if (r.length[at.lane] < long + 2) return null;
