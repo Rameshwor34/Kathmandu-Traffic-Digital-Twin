@@ -50,6 +50,7 @@ export class Moto {
     this.steer += clamp(goal - this.steer, -b.turn * dt * (0.25 + most), b.turn * dt * (0.25 + most));
     const rate = (this.speed / BASE) * Math.tan(this.steer);
     this.yaw -= rate * dt;
+    if (fast < 1.4 && turn && (gas || brake) && !burn) this.yaw -= turn * 0.9 * dt; // feet down, turning on the spot
     this.lean += (-Math.atan((this.speed * rate) / G) - this.lean) * Math.min(1, dt * 8);
 
     // A locked or spinning rear wheel steps out while turning.
