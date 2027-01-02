@@ -1,5 +1,7 @@
 # STATE (update at every session end)
 
+**2 January 2027 · Palaces, evening, app and website** · [Details and limits](Core120Kit.md). Fifteen palace buildings stand on their mapped outlines and courtyards. Evenings have a clear sky, lit windows, street lamps and headlights. A denser synthetic scene fills the main roads. The HDRP city now builds as a Windows app (`builds/Kathmandu`, run and checked on the laptop), and the website has [four places to walk in 3D](https://rameshwor34.github.io/Kathmandu-Traffic-Digital-Twin/street/) plus a new film. All of this is illustrative. Research data, results and the paper are unchanged. Next for the viewer: moving people on the website, cars that stop for walkers.
+
 **2 January 2027 · Detailed street kit** · [What is mapped, what is illustrative, and how to rebuild](Core120Kit.md). The desktop HDRP build gains animated people, new vehicles, weathered surfaces, stocked shopfronts, 164 tiered temples on mapped footprints, trees, a durbar-square market and the snow peaks at their true bearings. All of it is illustrative detail on mapped geometry. Traffic data, tests of traffic behaviour and the main paper are unchanged.
 
 **1 January 2027 · Pulchowk comparison** · [Street photographs and the model](Core120Street.md#street-photographs-and-the-model). The local guide pairs ten Panoramax photographs with Unity views and includes the elevated footbridge. The camera audit preserves recorded positions. Bridge heights, stairs, headings and many façades are approximate. The 4K timing trials still contain slow frames. The main paper and traffic observations are unchanged.
@@ -59,7 +61,7 @@ Traffic research status through the M18 overload experiments
   [decision](DECISIONS.md#adr-2026-12-25-unity-runs-on-the-website)): the streamed city, live simulated traffic, a car to drive. Tested in Chrome on the
   owner's laptop and in software rendering. Phones, and frame rate in a visible tab, are NOT VERIFIED. **All 224 city blocks
   are on the website** since 1 January 2027 (site commit daa232e). Boudha loaded in a software-rendered browser test. Ten places are offered, Bhaktapur among them.
-- The Windows app was rebuilt 2026-12-25 with the houses, objects and the car. The build succeeded, but the app has not been run since.
+- The older Windows app (`builds/Valley`, 2026-12-25) keeps the previous graphics. `builds/Kathmandu` replaces it.
 - **Unity direction changed 2026-12-24 (owner):** Unity computes vehicle physics on top of SUMO. See the Unity track in PLAN. U1 is done and
   [vehicle physics](M20-M21.md#vehicle-physics) runs on the recorded regional traffic. Tracking still fails its limit at Narayanhiti, partly because
   SUMO's corners need more grip than tyres have. Use editor 2022.3.62f3. Version 6000.7 is installed too and would convert the project.

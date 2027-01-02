@@ -1,5 +1,9 @@
 # The detailed street kit of the Unity city
 
+![Basantapur: Gaddi Baithak, the palace wings and a generic nine-storey tower on mapped outlines](core120-views/KitPalace.jpg)
+
+Ways to see it: [walk four places in the browser](https://rameshwor34.github.io/Kathmandu-Traffic-Digital-Twin/street/), watch the [film](https://rameshwor34.github.io/Kathmandu-Traffic-Digital-Twin/city/#film), or build the [Windows app](#windows-app).
+
 ![Maju Dega's mapped footprint with a generic tiered temple, Basantapur](core120-views/KitSquare.jpg)
 
 The desktop HDRP viewer (`unity/KTDT-HDRP`) can load a local kit of models and textures. Without it the viewer keeps its plain shapes. Traffic, routes, collisions with traffic, the SUMO data and the paper are unchanged.
@@ -9,6 +13,9 @@ The desktop HDRP viewer (`unity/KTDT-HDRP`) can load a local kit of models and t
 | Item | From data | Interpretation |
 |---|---|---|
 | Temples (164 placed of 251 mapped buildings of worship) | Position, footprint size and direction from OpenStreetMap | All architecture. Generic Newar models stretched to the footprint. Tier counts of twelve named temples were typed in from general knowledge. The rest are guesses |
+| Fifteen palace buildings in Basantapur and Patan | Outlines and courtyards from OpenStreetMap, storeys where tagged | Wall heights, roofs, windows, doors, struts and all towers. Generic parts placed by rule |
+| Evening | Sun direction for the hour | Sky colours, lit windows, street lamps and headlights |
+| Busier traffic (viewer, app, film and website only) | Road network, lanes and signals of network v2 | Every trip. `core120_busy.py` invents 6,000 trips between main roads |
 | House fronts, roofs, road wear | Footprints, road surface and heights as before | Every window, colour, stain, crack and patch. Sixteen generated wall patterns |
 | Shops on road-facing ground floors | Wall position beside a mapped road | Trade, stock, sign and awning. They do not describe the real premises |
 | Brick and tile houses near the two durbar squares | Footprints | Walls, and two-sided roofs on four-walled houses |
@@ -39,18 +46,47 @@ python scripts\core120_kit_skyline.py  --out $raw
 python scripts\core120_kit_surfaces.py --out $raw --pack $kit
 Copy-Item $raw\*.kmd, $raw\people.bin, $raw\skyline.json $kit
 python scripts\core120_temples.py --pbf <nepal.osm.pbf>
+python scripts\core120_palaces.py --pbf <nepal.osm.pbf> --kit $kit     # needs osmium, pyproj, shapely 2.1
+python scripts\core120_busy.py --net data\derived\valley_sumonet_v2\valley_v2.net.xml --out .ktdt_cache\core120\traffic_busy.bin
 ```
+
+Run `core120_kit_palace.py --out $raw` with the other model scripts, before the surfaces script packs the textures.
 
 `Editor/Core120Remote.cs` renders views listed in `.ktdt_cache/core120/shots/ask.txt` while the editor is open. The file header gives the line format.
 
+## Evening, busier traffic and walking
+
+![Dusk over the old town](core120-views/KitDusk.jpg)
+
+HDRP 14's physical sky turns brown near sunset, so below a low sun the viewer draws its own evening sky. The colours are chosen by eye.
+
+The busier scene holds 3,990 to 5,180 vehicles instead of about a thousand. SUMO reported 186 vehicle-seconds in collision and 157 teleports while making it. That is acceptable for a picture and would not be for a result. The automatic checks and every audit still use the original regional replay.
+
+Press **X** to walk. People nearby greet you, and an arrow points to the next of 17 landmarks. Progress stays on your computer.
+
+## Windows app
+
+With the editor open, write `variants` and then `build builds/Kathmandu` into `ask.txt`, one file at a time. Then run
+
+```powershell
+python scripts\package_core120_app.py builds\Kathmandu
+```
+
+The folder is about 1.3 GB and runs without Unity. `Kathmandu.exe -ktdt-shots <folder>` saves four views and quits. On the study laptop that check showed 56 to 59 frames per second at 1920 × 1080, with the app limited to 60. Each view was timed for three seconds.
+
+## Website squares
+
+`export <name> <x> <z> <radius>` in `ask.txt` writes one place as plain geometry. `scripts/pack_street_web.py` makes the small files, and `viewer/street` draws them with three.js. Basantapur, Patan, Boudhanath and a main road take 31 MB in all. A visitor downloads only the place they open. Lighting is simpler than in Unity, people stand still, and frame rate on phones is NOT VERIFIED.
+
 ## Speed
 
-On the study laptop (RTX 5060 Laptop, 8 GB) the scripted ride took a median 19.5 ms per frame at 1920 × 1080 inside the Unity editor, 95th percentile 21.7 ms. This was one short trial of 120 frames with a one-pixel readback. It does not replace the longer UHD trials in [Core120Street.md](Core120Street.md), which used the plain shapes.
+On the study laptop (RTX 5060 Laptop, 8 GB) the scripted ride took a median 19.5 ms per frame at 1920 × 1080 inside the Unity editor, 95th percentile 21.7 ms. This was one short trial of 120 frames with a one-pixel readback. With palaces, lamps and the busier scene the same trial gave a median 22.9 ms, 95th percentile 25.6 ms. Neither replaces the longer UHD trials in [Core120Street.md](Core120Street.md), which used the plain shapes.
 
 ## Known gaps
 
-- Temple and palace architecture is generic. Hanuman Dhoka, Kumari Ghar and the Patan palace are ordinary brick blocks.
-- The dusk sky is too dark and brown.
-- Some roadside posts, signal heads and mapped park trees still use plain shapes.
-- The replay has about a thousand vehicles in the whole valley, so many streets carry little moving traffic.
+- Temple and palace architecture is generic. Palace towers stand near the right courtyard corners, not at surveyed positions.
+- Some roadside posts and signal heads still use plain shapes.
+- Lanes away from main roads still carry little moving traffic.
+- Cars do not stop for someone walking with **X**, and you can walk through people and stalls.
+- Traffic jumps when the 180-second scene repeats.
 - People slide slightly when they turn round at the end of a walk, and animals do not move.

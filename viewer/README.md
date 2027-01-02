@@ -127,3 +127,7 @@ Rebuild it on Windows with Unity 6000.7.0f1 and its Web module. The desktop expl
 4. Open `unity/KTDT-Web` in 6000.7.0f1 and choose **KTDT > Build web version**. It writes `Site/unity/Build`.
 5. Put `viewer/unity/*` in `Site/unity`, the `.ktc` files in `Site/unity/city`, and `live/` from the website in `Site/live`. Then choose
    **KTDT > Serve the site on this computer** and open http://localhost:8123/unity/.
+
+## Squares to walk in
+
+`viewer/street/` draws four places exported from the desktop Unity city: Basantapur, Patan, Boudhanath and a main road. On the website it sits at `street/` with `three.module.js` from `viewer/vendor`, the `.kts.gz` places and the `art/` pictures made by `scripts/pack_street_web.py`. See [the street kit](../docs/Core120Kit.md#website-squares) for what is mapped and what is invented.
