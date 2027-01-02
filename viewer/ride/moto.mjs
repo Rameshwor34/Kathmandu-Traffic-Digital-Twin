@@ -9,9 +9,12 @@ export const BIKES = {
   street: { name: "Arrow 250", note: "Quickest on the Ring Road. Lifts its front easily.", pull: 6.1, top: 40, hold: 1.04, turn: 2.6, lift: 1.25, tone: 1.35, paint: 4 },
 };
 
+/** What the rider can do in the saddle while rolling. */
+export const POSES = { free: "Hands free", namaste: "Namaste", stand: "Standing ride" };
+
 export class Moto {
   constructor(x, z, yaw, kind = "bullet") { Object.assign(this, { x, z, yaw, kind, tuned: { engine: 0, tyres: 0, brakes: 0 } }); this.reset(); }
-  reset() { Object.assign(this, { speed: 0, steer: 0, lean: 0, pitch: 0, spinUp: 0, slip: 0, slide: 0, down: 0, smoke: 0, trick: null, travelled: 0 }); }
+  reset() { Object.assign(this, { speed: 0, steer: 0, lean: 0, pitch: 0, spinUp: 0, slip: 0, slide: 0, down: 0, smoke: 0, trick: null, pose: null, travelled: 0 }); }
   get spec() { return BIKES[this.kind]; }
   /** way: gas 0..1, brake 0..1, turn -1 (left) to 1 (right), hard: rear brake, lift: pull the front up. free(x, z) says where wheels may go. */
   step(dt, { gas = 0, brake = 0, turn = 0, hard = false, lift = false }, { free = () => true, grip = 1, rough = false } = {}) {
@@ -28,7 +31,11 @@ export class Moto {
       return out;
     }
     const v = this.speed, fast = Math.abs(v), hold = b.hold * (1 + 0.05 * this.tuned.tyres) * grip * (rough ? b.rough ?? 0.66 : 1), pull = b.pull * (1 + 0.1 * this.tuned.engine), top = (b.top + 2 * this.tuned.engine) * (rough ? 0.5 + 0.25 * ((b.rough ?? 0.66) - 0.66) / 0.24 : 1);
-    const fall = (why) => { out.fell = why; this.down = 2.6; this.trick = null; this.lean = this.lean || turn * 0.1 || 0.1; return out; };
+    const fall = (why) => { out.fell = why; this.down = 2.6; this.trick = null; this.pose = null; this.lean = this.lean || turn * 0.1 || 0.1; return out; };
+
+    // Both hands off the bars, or standing on the pegs: only while rolling, and braking brings the hands back.
+    if (this.pose && (fast < 2.5 || ((brake || hard || lift) && this.pose !== "stand"))) this.pose = null;
+    const handsOff = this.pose && this.pose !== "stand";
 
     // Along the road.
     const burn = hard && gas > 0.3 && fast < 2.2;
@@ -46,7 +53,7 @@ export class Moto {
     if (v < 0 && !brake) this.speed = Math.min(0, this.speed + 2 * dt);
 
     // Steering: the handlebar at walking pace, leaning above it. The tyres set the limit.
-    const most = Math.min(0.6, Math.atan((BASE * hold * G * 0.78) / Math.max(1, v * v))), goal = turn * most * (this.pitch > 0.12 ? 0.35 : 1);
+    const most = Math.min(0.6, Math.atan((BASE * hold * G * 0.78) / Math.max(1, v * v))), goal = turn * most * (this.pitch > 0.12 ? 0.35 : handsOff ? 0.5 : 1);
     this.steer += clamp(goal - this.steer, -b.turn * dt * (0.25 + most), b.turn * dt * (0.25 + most));
     const rate = (this.speed / BASE) * Math.tan(this.steer);
     this.yaw -= rate * dt;
@@ -100,7 +107,7 @@ export class Moto {
     }
 
     // Name the trick under way and hand over its score when it ends.
-    const now = this.pitch > 0.16 ? "Wheelie" : this.pitch < -0.1 ? "Stoppie" : Math.abs(this.slide) > 0.16 && fast > 4 ? "Drift" : burn && this.smoke > 0.5 ? "Burnout" : null;
+    const now = this.pitch > 0.16 ? "Wheelie" : this.pitch < -0.1 ? "Stoppie" : Math.abs(this.slide) > 0.16 && fast > 4 ? "Drift" : burn && this.smoke > 0.5 ? "Burnout" : POSES[this.pose] ?? null;
     if (this.trick && this.trick.name !== now) { if (this.trick.time > 0.7) out.done = this.trick; this.trick = null; }
     if (now) { this.trick ??= { name: now, time: 0, metres: 0 }; this.trick.time += dt; this.trick.metres += fast * dt; }
     return out;

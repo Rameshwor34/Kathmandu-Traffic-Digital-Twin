@@ -228,8 +228,10 @@ def bend(root, goal, pole, first, second):
     return root + along * x + out * np.sqrt(max(1e-6, first**2 - x * x))
 
 
-def seated(source, name, ratio=1.0):
-    """A Rocketbox adult in riding pose: (arrays, head place, head turn, back place, back turn)."""
+def seated(source, name, ratio=1.0, pose="ride"):
+    """A Rocketbox adult in riding pose: (arrays, head place, head turn, back place, back turn).
+
+    Other poses are for tricks: "stand" on the pegs, "free" with both arms out and "namaste"."""
     folder = source / "Assets/Avatars/Adults" / name
     objects = people.read(folder / "Export" / (name + ".fbx"))
     rig = next(o for o in objects if o.type == "ARMATURE")
@@ -241,8 +243,12 @@ def seated(source, name, ratio=1.0):
     turn, spot = {}, {}
     lean = lambda d: Matrix.Rotation(np.radians(-d), 3, "X")
     bow = {"Pelvis": -6, "Spine": 6, "Spine1": 13, "Spine2": 18, "Neck": 9, "Head": 3}
+    if pose == "stand":
+        bow = {"Pelvis": 4, "Spine": 8, "Spine1": 12, "Spine2": 14, "Neck": -6, "Head": -10}
+    elif pose != "ride":
+        bow = {"Pelvis": -6, "Spine": 2, "Spine1": 3, "Spine2": 3, "Neck": 2, "Head": 2}
     fixed = {}
-    spot["Bip01 Pelvis"] = Vector((0, -1.245, 0.935))
+    spot["Bip01 Pelvis"] = Vector((0, -1.15, 1.21) if pose == "stand" else (0, -1.245, 0.935))
     for s, letter in ((1, "R"), (-1, "L")):
         if at["Bip01 R Hand"].x < 0:
             s = -s
@@ -271,6 +277,12 @@ def seated(source, name, ratio=1.0):
             pole = Vector((s * 0.75, -0.35, -0.55))
             knuckle = at[f"Bip01 {short[0]} Finger2"] - at[f"Bip01 {short[0]} Hand"]
             tip = aim(knuckle, Vector((s * 0.05, 0.9, -0.28)))
+            if pose == "free":
+                hand, pole = Vector((s * 0.78, -1.12, 1.44)), Vector((s * 0.5, -1.6, 0.9))
+                tip = aim(knuckle, Vector((s, 0.1, 0.12)))
+            elif pose == "namaste":
+                hand, pole = Vector((s * 0.035, -0.86, 1.3)), Vector((s * 1.2, -1.0, 0.5))
+                tip = aim(knuckle, Vector((-s * 0.06, 0.25, 1)))
             limb(k, k.replace("UpperArm", "Forearm"), k.replace("UpperArm", "Hand"), hand, pole, tip)
         elif short.endswith("Thigh"):
             s = fixed[short[0]]
@@ -280,7 +292,7 @@ def seated(source, name, ratio=1.0):
         elif "Finger" in short:
             s = fixed[short[0]]
             joint = 1 if len(short) == 9 else 2
-            curl = 0 if "Finger0" in short else (38 if joint == 1 else 58)
+            curl = 0 if "Finger0" in short or pose in ("free", "namaste") else (38 if joint == 1 else 58)
             turn[k] = Matrix.Rotation(np.radians(-curl), 3, Vector((1, 0, 0))) @ turn[p]
         else:
             turn[k] = turn[p]

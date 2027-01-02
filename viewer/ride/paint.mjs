@@ -51,12 +51,12 @@ export function cityMaterial(city, glow) {
       .replace("#include <begin_vertex>", `#include <begin_vertex>
       vTex = tex * vec4(vec2(1. / 1024.), 1., 1.); vAt = position * .02; vShade = shade * .001; vWorld = (modelMatrix * vec4(position, 1.)).xyz;`);
     s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>
-      varying vec4 vTex; varying vec3 vAt, vWorld; varying float vShade; uniform highp sampler2DArray city; uniform highp sampler2DArray glow; uniform vec3 holes[5]; ${SKYWARD} ${POOLS}
+      varying vec4 vTex; varying vec3 vAt, vWorld; varying float vShade; uniform highp sampler2DArray city; uniform highp sampler2DArray glow; uniform vec3 holes[5]; const vec3 OLD[4] = vec3[4](vec3(-1420., 1075., 420.), vec3(318., 4500., 380.), vec3(10490., 4790., 420.), vec3(11150., 4600., 340.)); ${SKYWARD} ${POOLS}
       float gloss = 0.; vec3 lamp = vec3(0.);
       float speck(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); vec4 h = fract(sin(vec4(0., 1., 57., 58.) + dot(i, vec2(1., 57.))) * 43758.5453); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }`)
       .replace("#include <clipping_planes_fragment>", "for (int i = 0; i < 5; i++) if (holes[i].z > 0. && distance(vWorld.xz, holes[i].xy) < holes[i].z) discard;")
       .replace("#include <map_fragment>", `
-      float layer = floor(vTex.z + .5); bool flatTop = layer > 15.5 && layer < 29.5, plain = layer > 61.5;
+      float layer = floor(vTex.z + .5); bool flatTop = layer > 15.5 && layer < 28.5, plain = layer > 61.5;
       vec2 at = flatTop ? (layer > 25.5 ? vAt.xz * .25 : vAt.xz * .125) : vTex.xy;
       vec3 picture = texture(city, vec3(at, plain ? 0. : layer)).rgb;
       if (layer > 25.5 && layer < 26.5) { mat2 r = mat2(.8, .6, -.6, .8); picture = mix(texture(city, vec3(r * vWorld.xz * .13, layer)).rgb, texture(city, vec3(vWorld.zx * .31 + .37, layer)).rgb, .2 + .6 * speck(vWorld.xz * .09)); }
@@ -81,7 +81,7 @@ export function landMaterial(map, city, inner) {
     Object.assign(s.uniforms, shared, { city: { value: city } });
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vWorld;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvWorld = position;");
     s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>
-      varying vec3 vWorld; uniform highp sampler2DArray city; uniform vec3 holes[5]; ${SKYWARD} ${POOLS}`)
+      varying vec3 vWorld; uniform highp sampler2DArray city; uniform vec3 holes[5]; const vec3 OLD[4] = vec3[4](vec3(-1420., 1075., 420.), vec3(318., 4500., 380.), vec3(10490., 4790., 420.), vec3(11150., 4600., 340.)); ${SKYWARD} ${POOLS}`)
       .replace("#include <emissivemap_fragment>", "if (night > .5) totalEmissiveRadiance += diffuseColor.rgb * pools(vWorld, vec3(0., 1., 0.));")
       .replace("#include <clipping_planes_fragment>", inner ? `if (vWorld.x > ${inner[0].toFixed(1)} && vWorld.x < ${inner[1].toFixed(1)} && vWorld.z > ${inner[2].toFixed(1)} && vWorld.z < ${inner[3].toFixed(1)}) discard;`
         : "for (int i = 0; i < 5; i++) if (holes[i].z > 0. && distance(vWorld.xz, holes[i].xy) < holes[i].z) discard;")
@@ -91,6 +91,10 @@ export function landMaterial(map, city, inner) {
         float green = smoothstep(.0, .05, diffuseColor.g - max(diffuseColor.r, diffuseColor.b) * .97);
         float turf = texture(city, vec3(vWorld.xz / 83., 16.)).g * .9 + texture(city, vec3(vWorld.zx / 29., 17.)).g * .5 + 1.2 * (dirt.g - .12);
         vec3 soil = mix(vec3(.15, .118, .082) * (.55 + 4. * dirt.g), vec3(.07, .1, .03) * (.6 + 5. * dirt.g), max(green, smoothstep(.27, .4, turf) * .9));
+        float old = 0., edge = texture(city, vec3(vWorld.xz / 61., 16.)).r * 90.; // brick paving round the old squares
+        for (int i = 0; i < 4; i++) old = max(old, 1. - smoothstep(OLD[i].z - 50., OLD[i].z, distance(vWorld.xz, OLD[i].xy) + edge));
+        vec3 laid = texture(city, vec3(vWorld.xz / 2.6, ${LAYER.paving + 1}.)).rgb * vec3(.95, .74, .62);
+        soil = mix(soil, laid, old * (1. - .75 * smoothstep(.62, .8, turf)));
         diffuseColor.rgb = mix(diffuseColor.rgb * vec3(.68, .72, .6), soil, close * .85) * (1. - .3 * wet);`);
   };
   m.customProgramCacheKey = () => (inner ? "far land" : "near land");

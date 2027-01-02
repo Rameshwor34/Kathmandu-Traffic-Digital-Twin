@@ -79,12 +79,13 @@ export class Square {
     this.walls = models.slice(Uint8Array, head.walls);
     this.roads = models.slice(Uint8Array, head.roads);
     this.birds = [];
+    this.stalls = [];
     const spot = new THREE.Object3D();
     for (const model of head.models) {
       const at = models.slice(Float32Array, model.at), n = at.length / 7;
       if (model.kind === 21) { for (let i = 0; i < n; i++) this.birds.push([at[7 * i], at[7 * i + 1], at[7 * i + 2], at[7 * i + 3], at[7 * i + 4]]); this.feathers ??= model.parts; continue; }
       const wide = { 8: 1.15, 9: 1.1, 10: 0.6, 11: 1, 12: 0.8, 13: 0.7, 14: 0.7, 15: 0.7, 20: 0.9 }[model.kind] ?? (model.kind < 6 ? 0.35 : 0), keep = [];
-      for (let i = 0; i < n; i++) if (Math.hypot(at[7 * i], at[7 * i + 2]) < edge) { keep.push(i); if (wide) this.fill(at[7 * i], at[7 * i + 2], wide); }
+      for (let i = 0; i < n; i++) if (Math.hypot(at[7 * i], at[7 * i + 2]) < edge) { keep.push(i); if (model.kind === 8 || model.kind === 9 || model.kind === 11) this.stalls.push({ x: this.x + at[7 * i], z: this.z + at[7 * i + 2] }); if (wide) this.fill(at[7 * i], at[7 * i + 2], wide); }
       if (!keep.length) continue;
       for (const part of model.parts) {
         const paint = paints[part.m].clone(); // instances sit at their own origin, so the circle does not apply to them

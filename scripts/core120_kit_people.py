@@ -161,10 +161,14 @@ def retarget(frame, rest, parents, order, hips):
 
 
 def person(source, name, clips, out):
-    folder = source / "Assets/Avatars/Adults" / name
+    folder = source / "Assets/Avatars" / ("Children" if "Child" in name else "Adults") / name
     objects = read(folder / "Export" / (name + ".fbx"))
     rig = next(o for o in objects if o.type == "ARMATURE")
     body = next(o for o in objects if o.type == "MESH")
+    for b in rig.data.bones:  # the children's skeletons carry another number
+        b.name = b.name.replace("Bip02", "Bip01")
+    for g in body.vertex_groups:
+        g.name = g.name.replace("Bip02", "Bip01")
     atlas(folder / "Textures", out / name)
     materials = [m.name for m in body.data.materials]
     parents = {b.name: b.parent.name if b.parent else None for b in rig.data.bones}
@@ -261,6 +265,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--source", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--people", nargs="+", default=PEOPLE, help="avatars to bake, such as Male_Child_01")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -274,8 +279,8 @@ def main():
             clips[sex].append(record(rig, n.startswith("xy")))
             for o in objects:
                 bpy.data.objects.remove(o)
-    data = b"KPL1" + struct.pack("<II", len(PEOPLE), len(KEEP))
-    for name in PEOPLE:
+    data = b"KPL1" + struct.pack("<II", len(args.people), len(KEEP))
+    for name in args.people:
         data += person(args.source, name, clips[name[0].lower()], args.out)
     (args.out / "people.bin").write_bytes(data)
     print("people.bin", len(data))

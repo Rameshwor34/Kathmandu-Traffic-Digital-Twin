@@ -1,6 +1,6 @@
 """Make the website's animated people (viewer/street) from the city kit's people.bin.
 
-    python scripts/pack_street_people.py <kit folder> <site/street>
+    python scripts/pack_street_people.py <kit folder> <site/street> [name of the file, such as children]
 
 Each figure keeps its full mesh. Joint movement becomes one 3x4 matrix per joint and frame in half floats,
 which the browser reads as a picture, so one draw call animates every copy of a figure.
@@ -62,7 +62,7 @@ def matrices(rest, pose):
     return out * flip[:3, None] * flip
 
 
-def main(kit, site):
+def main(kit, site, called="people"):
     blob, people = bytearray(), []
 
     def add(array):
@@ -93,10 +93,10 @@ def main(kit, site):
     head = json.dumps({"people": people}, separators=(",", ":")).encode()
     data = b"KTP1" + struct.pack("<i", len(head)) + head
     data += bytes(-len(data) % 4) + bytes(blob)
-    out = site / "people.ktp.gz"
+    out = site / f"{called}.ktp.gz"
     out.write_bytes(gzip.compress(data, 9, mtime=0))
     print(len(people), "people,", out.stat().st_size >> 10, "KB in", out)
 
 
 if __name__ == "__main__":
-    main(*map(Path, sys.argv[1:]))
+    main(Path(sys.argv[1]), Path(sys.argv[2]), *sys.argv[3:])

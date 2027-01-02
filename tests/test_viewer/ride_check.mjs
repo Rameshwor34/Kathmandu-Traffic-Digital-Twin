@@ -1,6 +1,7 @@
 // Checks of the browser ride without a page: tile format, lanes, traffic, motorcycle and jobs.
 import assert from "node:assert/strict";
 import { LAYER, WIDE, build, clear, outdoors, read } from "../../viewer/ride/city.mjs";
+import { Bridges } from "../../viewer/ride/bridges.mjs";
 import { Land } from "../../viewer/ride/land.mjs";
 import { BIKES, Moto } from "../../viewer/ride/moto.mjs";
 import { Book, Errand, JOBS, TOURS, price } from "../../viewer/ride/jobs.mjs";
@@ -10,9 +11,9 @@ function file(parts) { // the KRT1 layout that scripts/pack_ride_web.py writes
   const names = Object.keys(parts), head = new DataView(new ArrayBuffer(8 + 12 * names.length)), body = [];
   head.setUint32(0, 0x3154524b, true); head.setUint32(4, names.length, true);
   names.forEach((name, i) => {
-    const rows = parts[name], wide = !["look", "tile", "dye"].includes(name), cols = rows[0].length, data = wide ? new Int16Array(rows.length * cols) : new Uint8Array(rows.length * cols);
+    const rows = parts[name], wide = !["look", "tile", "dye", "sty"].includes(name), cols = rows[0].length, data = wide ? new Int16Array(rows.length * cols) : new Uint8Array(rows.length * cols);
     rows.forEach((row, r) => row.forEach((v, c) => { data[c * rows.length + r] = v; }));
-    [...name.padEnd(4, "\0")].forEach((ch, k) => head.setUint8(8 + 12 * i + k, ch.charCodeAt(0)));
+    [...name.padEnd(4, " ")].forEach((ch, k) => head.setUint8(8 + 12 * i + k, ch.charCodeAt(0)));
     head.setUint8(12 + 12 * i, wide ? 104 : 66); head.setUint16(14 + 12 * i, cols, true); head.setUint32(16 + 12 * i, rows.length, true);
     const raw = new Uint8Array(Math.ceil(data.byteLength / 4) * 4); raw.set(new Uint8Array(data.buffer)); body.push(raw);
   });
@@ -41,6 +42,40 @@ assert.equal(clear(tile, 0, 0.2, 0.35), false, "a wall stops a wheel");
 assert.equal(clear(tile, 0, -10, 0.35), true, "a passage under a house does not");
 assert.equal(clear(tile, 0, 3, 0.35), true);
 assert.notEqual(outdoors([170, 211, 223]), outdoors([40, 90, 30]));
+
+// A pitched roof: one slope and one brick end.
+const roofed = build(read(await file({ base: [[10]], rid: [[0, 0, 100, 400, 0, 100, 400, 200, 200], [0, 0, 100, 0, 400, 100, 0, 200, 200]], sty: [[3, 4], [3, 4]] })), land, 0, 0, 1, []);
+const faces = [...Array(roofed.near.v.length / WIDE).keys()].map((i) => roofed.near.v.subarray(i * WIDE, i * WIDE + WIDE));
+assert.ok(faces.some((p) => p[10] === LAYER.roof + 4 && p[5] > 20000), "the slope faces up and is tiled");
+assert.ok(faces.some((p) => p[10] === LAYER.brick && Math.abs(p[5]) < 400), "the end is a brick wall");
+
+// A bridge along x, 6 m up, that a road passes under.
+{
+  const b = new ArrayBuffer(8 + 12 + 36), w = new DataView(b);
+  w.setUint32(0, 0x3142524b, true); w.setInt32(4, 1, true); w.setInt32(8, 3, true); w.setFloat32(12, 4, true); w.setInt32(16, 0, true);
+  [0, 10, 0, 50, 16, 0, 100, 10, 0].forEach((n, i) => w.setFloat32(20 + 4 * i, n, true));
+  const bridges = new Bridges(b);
+  assert.equal(bridges.along(50, 0, -Math.PI / 2), 16, "traffic along it is on the deck");
+  assert.equal(bridges.along(50, 0, 0), -Infinity, "traffic across stays below");
+  assert.equal(bridges.from(50, 0, 10), -Infinity, "nobody jumps up six metres");
+  let level = 10;
+  for (let x = 0; x <= 50; x += 0.5) level = Math.max(10, bridges.from(x, 1, level));
+  assert.equal(level, 16, "a rider who comes from its end goes up");
+  assert.equal(bridges.from(50, 4.5, 16), -Infinity, "the deck ends at its side");
+}
+
+// Hands off the bars: only while rolling, and the brake ends it.
+{
+  const m = new Moto(0, 0, 0);
+  m.pose = "namaste"; m.step(0.016, {});
+  assert.equal(m.pose, null);
+  m.speed = 9; m.pose = "free";
+  let done = null;
+  for (let i = 0; i < 120; i++) done ??= m.step(0.016, { gas: 0.5 }).done;
+  assert.equal(m.trick.name, "Hands free");
+  for (let i = 0; i < 5; i++) done ??= m.step(0.016, { brake: 1 }).done;
+  assert.ok(done?.metres > 10 && m.pose === null);
+}
 
 // A square loop of four one-way lanes with a junction lane at each corner.
 function lanes() {

@@ -14,6 +14,7 @@ from core120_kit_shapes import arrays
 from core120_kit_vehicles import fresh, seated
 
 RIDERS = ["Male_Adult_06", "Female_Adult_05"]
+POSES = ["ride", "stand", "free", "namaste"]  # seated first; the others are for tricks
 
 
 def near(path):
@@ -30,10 +31,12 @@ def near(path):
 def main(source, kit, out):
     parts, heads = {"bike": near(Path(kit)/"bike.kmd")}, {}
     for name in RIDERS:
-        fresh()
-        rider, head, *_ = seated(Path(source), name)
-        parts[name] = arrays(rider)
-        heads[name] = [float(v) for v in head]
+        for pose in POSES:
+            fresh()
+            rider, head, *_ = seated(Path(source), name, pose=pose)
+            key = name if pose == "ride" else f"{name} {pose}"
+            parts[key] = arrays(rider)
+            heads[key] = [float(v) for v in head]
     print("heads", heads)
     # The helmet was modelled on the first rider; cut it off the motorcycle so that it can follow either head.
     p, n, uv, tri = parts.pop("bike")
@@ -48,7 +51,13 @@ def main(source, kit, out):
         p, n, uv, tri = p[used], n[used], uv[used], np.searchsorted(used, tri)
         full = np.zeros((len(n), 4), np.int8)
         full[:, :3] = np.round(n*[1, 1, -1]*127)
+        same = head.get(name.split()[0]) if " " in name else None  # a pose shares its triangles with the seated rider
+        if same and (len(tri)*3, len(uv)*2) != (same["i"][1], same["uv"][1]):
+            same = None
         for key, array in (("p", (p*[1, 1, -1]).astype("<f4")), ("n", full), ("uv", uv.astype("<f4")), ("i", tri[:, ::-1].astype("<u4"))):
+            if same and key in ("uv", "i"):
+                row[key] = same[key]
+                continue
             row[key] = [len(data), array.size]
             data += array.tobytes()
         head[name] = row
