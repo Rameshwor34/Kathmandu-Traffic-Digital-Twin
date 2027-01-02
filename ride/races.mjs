@@ -1,6 +1,6 @@
 // Races against the clock and against your own best ride. No drawing here. The medal times are a guess at a brisk ride.
 export const RACES = [
-  { id: "bazaar", title: "Bazaar dash", stops: ["Thamel", "Asan Tol", "Indra Chowk", "Basantapur Durbar"], pace: 9 },
+  { id: "bazaar", title: "Bazaar dash", stops: ["Thamel", "Asan Tol", "Indra Chowk", "Basantapur Durbar"], pace: 11 },
   { id: "stupa", title: "Stupa to mandala", stops: ["Boudhanath", "Chabahil", "Maitighar Mandala"], pace: 13 },
   { id: "river", title: "Over the Bagmati", stops: ["Ratna Park", "Patan Durbar Square", "Jawalakhel"], pace: 13 },
   { id: "ring", title: "Ring Road south", stops: ["Satdobato", "Balkhu", "Kalanki"], pace: 19 },
