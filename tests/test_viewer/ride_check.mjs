@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { LAYER, WIDE, build, clear, outdoors, read } from "../../viewer/ride/city.mjs";
 import { Bridges } from "../../viewer/ride/bridges.mjs";
+import { Race, RACES, limits } from "../../viewer/ride/races.mjs";
 import { Land } from "../../viewer/ride/land.mjs";
 import { BIKES, Moto } from "../../viewer/ride/moto.mjs";
 import { Book, Errand, JOBS, TOURS, price } from "../../viewer/ride/jobs.mjs";
@@ -62,6 +63,24 @@ assert.ok(faces.some((p) => p[10] === LAYER.brick && Math.abs(p[5]) < 400), "the
   for (let x = 0; x <= 50; x += 0.5) level = Math.max(10, bridges.from(x, 1, level));
   assert.equal(level, 16, "a rider who comes from its end goes up");
   assert.equal(bridges.from(50, 4.5, 16), -Infinity, "the deck ends at its side");
+}
+
+// A race: count down, two checkpoints, and the same ride again as a ghost.
+{
+  const stops = [{ x: 0, z: 0, name: "a" }, { x: 200, z: 0, name: "b" }, { x: 400, z: 0, name: "c" }], race = { id: "t", title: "t", stops: [], pace: 10 };
+  const ride = (speed, ghost) => {
+    const r = new Race(race, stops, 400, ghost), seen = [];
+    for (let t = 0; t < 200 && seen.at(-1) !== "done"; t += 0.05) { const e = r.step(0.05, { x: r.time * speed, z: 0, yaw: -1.57, lean: 0 }); if (e) seen.push(e); }
+    return [r, seen];
+  };
+  const [slow, seen] = ride(8);
+  assert.deepEqual(seen, ["go", "next", "done"]);
+  assert.ok(Math.abs(slow.time - 380 / 8) < 0.2 && slow.medal === "silver" && slow.gap === null);
+  const [fast] = ride(12, JSON.parse(JSON.stringify(slow.record())));
+  assert.equal(fast.medal, "gold");
+  assert.ok(fast.gap < -14 && fast.best, "ahead of the ghost");
+  assert.ok(Math.abs(fast.rival(20).x - 160) < 2, "the ghost is where the first ride was");
+  assert.ok(RACES.every((r) => { const l = limits(r, 5000).map((v) => v[1]); return l[0] < l[1] && l[1] < l[2]; }));
 }
 
 // Hands off the bars: only while rolling, and the brake ends it.

@@ -231,7 +231,8 @@ def bend(root, goal, pole, first, second):
 def seated(source, name, ratio=1.0, pose="ride"):
     """A Rocketbox adult in riding pose: (arrays, head place, head turn, back place, back turn).
 
-    Other poses are for tricks: "stand" on the pegs, "free" with both arms out and "namaste"."""
+    Other poses are for tricks: "stand" on the pegs, "free" with both arms out and "namaste". "foot" puts the
+    left foot on the road, "left" and "right" look and lean into a bend, and "tuck" lies low for speed."""
     folder = source / "Assets/Avatars/Adults" / name
     objects = people.read(folder / "Export" / (name + ".fbx"))
     rig = next(o for o in objects if o.type == "ARMATURE")
@@ -245,7 +246,9 @@ def seated(source, name, ratio=1.0, pose="ride"):
     bow = {"Pelvis": -6, "Spine": 6, "Spine1": 13, "Spine2": 18, "Neck": 9, "Head": 3}
     if pose == "stand":
         bow = {"Pelvis": 4, "Spine": 8, "Spine1": 12, "Spine2": 14, "Neck": -6, "Head": -10}
-    elif pose != "ride":
+    elif pose == "tuck":
+        bow = {"Pelvis": 2, "Spine": 13, "Spine1": 21, "Spine2": 24, "Neck": -8, "Head": -22}
+    elif pose in ("free", "namaste"):
         bow = {"Pelvis": -6, "Spine": 2, "Spine1": 3, "Spine2": 3, "Neck": 2, "Head": 2}
     fixed = {}
     spot["Bip01 Pelvis"] = Vector((0, -1.15, 1.21) if pose == "stand" else (0, -1.245, 0.935))
@@ -271,6 +274,11 @@ def seated(source, name, ratio=1.0, pose="ride"):
             continue
         if short in bow:
             turn[k] = lean(bow[short])
+            if pose in ("left", "right"):
+                side = 1 if pose == "left" else -1  # towards -x, which is the rider's left
+                roll = {"Spine": 4, "Spine1": 9, "Spine2": 13, "Neck": 8, "Head": 2}.get(short, 0)
+                look = {"Spine1": 3, "Spine2": 7, "Neck": 18, "Head": 34}.get(short, 0)
+                turn[k] = (Matrix.Rotation(np.radians(side * look), 3, "Z") @ Matrix.Rotation(np.radians(-side * roll), 3, "Y")) @ turn[k]
         elif short.endswith("UpperArm"):
             s = fixed[short[0]]
             hand = Vector((s * 0.335, -0.795, 1.155))
@@ -287,6 +295,8 @@ def seated(source, name, ratio=1.0, pose="ride"):
         elif short.endswith("Thigh"):
             s = fixed[short[0]]
             foot = Vector((s * 0.215, -1.09, 0.40))
+            if pose == "foot" and s < 0:
+                foot = Vector((s * 0.47, -0.98, 0.1))
             limb(k, k.replace("Thigh", "Calf"), k.replace("Thigh", "Foot"), foot, Vector((s * 0.34, 1, 0.55)),
                  Matrix.Rotation(np.radians(-4), 3, "X"))  # fmt: skip
         elif "Finger" in short:

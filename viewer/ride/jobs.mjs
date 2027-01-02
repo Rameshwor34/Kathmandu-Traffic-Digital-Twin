@@ -22,7 +22,7 @@ export const price = (level) => [300, 800, 1800][level] ?? null;
 
 export class Book {
   constructor(saved = {}) {
-    this.money = 150; this.done = {}; this.seen = {}; this.best = {}; this.greeted = 0; this.turned = 0; this.lit = 0; this.eaten = 0; this.fed = 0; this.metres = 0; this.tuned = { engine: 0, tyres: 0, brakes: 0 };
+    this.money = 150; this.done = {}; this.seen = {}; this.best = {}; this.medals = {}; this.greeted = 0; this.turned = 0; this.lit = 0; this.eaten = 0; this.fed = 0; this.metres = 0; this.tuned = { engine: 0, tyres: 0, brakes: 0 };
     for (const k of Object.keys(this)) if (saved && typeof saved[k] === typeof this[k] && saved[k] !== null) this[k] = typeof this[k] === "object" ? { ...this[k], ...saved[k] } : saved[k];
   }
   buy(what) {

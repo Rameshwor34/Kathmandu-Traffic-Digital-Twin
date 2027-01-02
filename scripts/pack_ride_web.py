@@ -29,6 +29,7 @@ COLUMNS, ROWS, CORE = 38, 21, 25
 WEST, NORTH = -5823.94, 3331.71  # corner of the core, in the project's local metres
 SQUARES = np.array([[-1420, -1075, 1], [318, -4500, 1], [10490, -4790, 1], [11150, -4600, 1], [2703, -422, 2.2]], float)  # old durbar squares: more brick and timber around them, within a smaller circle at Pashupatinath
 PROXIES = [(4031.07, 778.49, 49.2), (-911.0, -1472.73, 8.0), (-3036.56, 151.74, 14.0), (2702.9, -422.4, 27.0)]  # the last is the court of Pashupatinath
+PALACES = [(10502.2, -4757.4, 81.5, 19, -6.1), (279.9, -1776.1, 112, 106, 76.6), (-633.3, -670.6, 74, 6, -1.9)]  # long landmarks: x, z, width, depth, degrees
 GRASS, LEAF, BARK = 8, 9, 10
 EAST = [  # mapped places beyond the core: name, Nepali name, kind, longitude, latitude (OpenStreetMap)
     ("Nyatapola Temple", "न्यातपोल मन्दिर", "Temple", 85.42935, 27.67138),
@@ -209,6 +210,15 @@ def pitched(blob, where):
             shapes.append(np.column_stack([t, np.full(faces, style)]))
         if tile is not None and shapes:
             out[tile] = np.vstack(flat).astype(float), np.vstack(shapes).astype(float)
+    return out
+
+
+def built(x, z):
+    """Points where a landmark model of the ride stands in place of the mapped house."""
+    out = np.zeros(len(x), bool)
+    for px, pz, w, d, turn in PALACES:
+        a, dx, dz = np.radians(turn), x - px, z - pz
+        out |= (abs(dx*np.cos(a) + dz*np.sin(a)) < w/2) & (abs(dz*np.cos(a) - dx*np.sin(a)) < d/2)
     return out
 
 
@@ -494,7 +504,7 @@ def main(source, out):
             walls[kept, 4] = np.maximum(walls[kept, 4], foot)
             walls[kept, 5] = np.maximum(walls[kept, 5], foot)
             count["walls above a neighbour"] = count.get("walls above a neighbour", 0) + len(kept)
-            drop |= temples.inside(mx, mz, .35)
+            drop |= temples.inside(mx, mz, .35) | built(mx, mz)
             for x, z, r in PROXIES:
                 drop |= np.hypot(mx - x, mz - z) < r
             w = walls[~drop]
@@ -514,7 +524,7 @@ def main(source, out):
             parts["look"] = (look + 32*over).astype(np.uint8)[:, None]
             count["over lanes"] = count.get("over lanes", 0) + int(over.sum())
             x, z = tops[:, [0, 2, 4]], tops[:, [1, 3, 5]]
-            drop = temples.inside(x.mean(1), z.mean(1), .1)
+            drop = temples.inside(x.mean(1), z.mean(1), .1) | built(x.mean(1), z.mean(1))
             for px, pz, r in PROXIES:
                 drop |= np.hypot(x.mean(1) - px, z.mean(1) - pz) < r
             shapes = np.zeros((0, 10))
@@ -657,7 +667,8 @@ def main(source, out):
     (out/"places.json.gz").write_bytes(gzip.compress(json.dumps({
         "places": keep, "colours": [[int(v) for v in c[:3]] for c in palette],
         "temples": [[round(t["x"], 2), round(-t["z"], 2), round(t["w"], 2), round(t["d"], 2), round(t["yaw"], 1), t["levels"], round(t["area"])] for t in temples.items],
-        "tile": {"side": SIDE, "columns": COLUMNS, "rows": ROWS, "west": origin(0)[0], "north": -origin(0)[1]}}, ensure_ascii=False).encode(), 9, mtime=0))
+        "tile": {"side": SIDE, "columns": COLUMNS, "rows": ROWS, "west": origin(0)[0], "north": -origin(0)[1],
+                 "ids": sorted(int(p.name.split(".")[0]) for p in (out/"tiles").glob("*.bin.gz"))}}, ensure_ascii=False).encode(), 9, mtime=0))
     pack_models(out.parent/"street", out)
     for f in sorted(out.glob("*")):
         if f.is_file():

@@ -193,6 +193,10 @@ export function build(parts, land, cx, cz, detail, palette) {
     for (let r = 0; r < n; r++) {
       const p = []; for (let k = 0; k < 9; k++) p.push(O[k * n + r]);
       const e = [p[3] - p[0], p[5] - p[2], p[4] - p[1]], f = [p[6] - p[0], p[8] - p[2], p[7] - p[1]]; // stored as x, z, height
+      if (D[n + r]) { // water: wheels and feet keep out of it
+        const w = Math.ceil(Math.hypot(e[0], e[2]) / 70) + 1, h = Math.ceil(Math.hypot(f[0], f[2]) / 70) + 1;
+        for (let i = 0; i <= w; i++) for (let j = 0; j <= h; j++) { const u = i / w, v = j / h; if (u + v <= 1) road[cell(p[0] + e[0] * u + f[0] * v, p[1] + e[2] * u + f[2] * v)] |= 4; }
+      }
       let nx = e[1] * f[2] - e[2] * f[1], ny = e[2] * f[0] - e[0] * f[2], nz = e[0] * f[1] - e[1] * f[0];
       const l = 32767 / (Math.hypot(nx, ny, nz) || 1), c = palette[D[r]], a = near.n, t = D[n + r] ? LAYER.plain - 1 : LAYER.plain;
       for (let i = 0; i < 3; i++) near.point(p[3 * i], p[3 * i + 2], p[3 * i + 1], 1000, nx * l, ny * l, nz * l, 0, 0, t, c);
