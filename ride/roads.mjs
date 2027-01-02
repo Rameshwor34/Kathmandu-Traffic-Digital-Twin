@@ -27,7 +27,7 @@ export class Roads {
     this.length = new Float32Array(n);
     for (let i = 0; i < n; i++) for (let k = this.first[i] + 1; k < this.first[i + 1]; k++) this.length[i] += Math.hypot(this.x[k] - this.x[k - 1], this.z[k] - this.z[k - 1]);
     // Lanes by 48 m squares.
-    this.side = 48; this.wide = 280; this.west = -6700; this.north = -4200;
+    this.side = 48; this.wide = 412; this.west = -6700; this.north = -4200;
     const size = this.wide * 260, start = new Uint32Array(size + 1), hits = [];
     for (let i = 0; i < n; i++) {
       let last = -1;

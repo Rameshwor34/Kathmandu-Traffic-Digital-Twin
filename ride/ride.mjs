@@ -5,10 +5,12 @@ import { Sound } from "../street/sound.mjs";
 import { Land, fetchGz } from "./land.mjs";
 import { SIDE, WIDE, clear, noise, outdoors } from "./city.mjs";
 import { Roads, SORTS, Traffic, follow } from "./roads.mjs";
-import { BIKES, Moto } from "./moto.mjs";
+import { BIKES, Moto, POSES } from "./moto.mjs";
 import { Book, Errand, JOBS, TOURS, UPGRADES, price } from "./jobs.mjs";
 import { HOURS, cityMaterial, fronts, landMaterial, shared, skyDome, stack, windows } from "./paint.mjs";
 import { Models, Square } from "./square.mjs";
+import { Bridges } from "./bridges.mjs";
+import { LANDMARKS as SIGHTLINES, court, raise } from "./landmarks.mjs";
 
 const $ = (id) => document.getElementById(id), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const touch = matchMedia("(pointer: coarse)").matches, canvas = $("view"), asked = new URLSearchParams(location.search);
@@ -24,7 +26,7 @@ const NEAR = 1, FAR = touch ? 2 : 3;
 
 let renderer, scene, camera, sun, hemi, sky, land, roads, traffic, places, tile, bike, city, head, hero, trees, lampGlow, cast, crowd, kit, rain, smoke, headlight, arrow, ready = false;
 let walk = null, playing = false, look = { yaw: 0, pitch: 0, idle: 9 }, way = null, along = 0, target = null, errand = null, doing = null, bubble = null, photo = false, place = "", last = 0, honk = 0, shake = 0, ratio = 1, slow = 0, clock = 0, toastAt = 0, fov = 62;
-const tiles = new Map(), wanted = new Map(), squares = new Map(), fetching = new Set(), close = { things: [], lamps: [], at: [1e9, 1e9] };
+const tiles = new Map(), wanted = new Map(), squares = new Map(), fetching = new Set(), close = { things: [], lamps: [], stalls: [], at: [1e9, 1e9] };
 
 /* ---------- starting ---------- */
 async function load() {
@@ -50,8 +52,8 @@ async function load() {
   scene.add(sky, hemi, sun, sun.target);
   scene.fog = new THREE.Fog(0xffffff, 200, 2400);
   const size = touch ? 512 : 1024, art = fronts(touch), art2 = windows;
-  const [landData, placeData, laneData, modelData, heroData, pictures, glow, aerial, far] = await Promise.all([
-    fetchGz("land.bin.gz", tell), fetchGz("places.json.gz", tell), fetchGz("lanes.bin.gz", tell), fetchGz("models.bin.gz", tell), fetchGz("hero.bin.gz", tell),
+  const [landData, placeData, laneData, modelData, heroData, bridgeData, pictures, glow, aerial, far] = await Promise.all([
+    fetchGz("land.bin.gz", tell), fetchGz("places.json.gz", tell), fetchGz("lanes.bin.gz", tell), fetchGz("models.bin.gz", tell), fetchGz("hero.bin.gz", tell), fetchGz("bridges.bin.gz", tell),
     stack(art, size, () => tell(1.6e5)), stack(art2, touch ? 256 : 512, () => tell(4e4)),
     new THREE.TextureLoader().loadAsync("ground.webp"), new THREE.TextureLoader().loadAsync("far.webp"),
   ]);
@@ -60,6 +62,7 @@ async function load() {
   places = head.places.map(([name, ne, kind, x, z, more]) => ({ name, ne, kind, x, z, more }));
   tile = head.tile;
   roads = new Roads(laneData);
+  bridges = new Bridges(bridgeData);
   for (const t of [aerial, far]) { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; }
   city = cityMaterial(pictures, glow);
   const g = land.inner, edge = [g.x + 30, g.x + 30 * (g.n - 2), g.z + 30, g.z + 30 * (g.m - 2)];
@@ -68,7 +71,7 @@ async function load() {
   const palette = head.colours.map(outdoors);
   for (let i = 0; i < (touch ? 2 : 3); i++) { const w = new Worker("worker.mjs", { type: "module" }); w.postMessage({ land: landData, palette }); w.busy = 0; w.onmessage = ({ data }) => arrive(w, data); workers.push(w); }
   await models(modelData, heroData);
-  cast = await people();
+  cast = [...await people("people"), ...await people("children")];
   for (const who of cast) scene.add(who.many);
   crowd = new Crowd({ open: (x, z) => !blocked(x, z, 0.3) && !onRoad(x, z) });
   traffic = new Traffic(roads, touch ? 34 : 80);
@@ -137,8 +140,11 @@ function solid({ v, i }, t) {
   scene.add(m);
   return m;
 }
-function arrive(w, { id, out, error }) {
-  w.busy--;
+const landed = [];
+function arrive(w, data) { w.busy--; landed.push(data); }
+/** Only one tile goes to the graphics card in a frame, so that new streets do not make the ride stutter. */
+function unload() {
+  const { id, out, error } = landed.shift();
   fetching.delete(id);
   if (error) { console.warn(error); tiles.set(id, { ...tiles.get(id), failed: (tiles.get(id)?.failed ?? 0) + 1, detail: tiles.get(id)?.detail ?? -1, empty: (tiles.get(id)?.failed ?? 0) > 2 }); return; }
   const old = tiles.get(id);
@@ -227,9 +233,11 @@ async function models(data, heroData) {
   hero = { group: new THREE.Group(), tilt: new THREE.Group(), paints, metal: new THREE.MeshStandardMaterial({ roughness: 0.38, metalness: 0.15 }), riders: [], extras: {} };
   const mesh = (key, m) => { const o = new THREE.Mesh(own.shape(parts[key]), m); o.castShadow = o.receiveShadow = true; hero.tilt.add(o); return o; };
   hero.bike = mesh("bike", hero.metal);
-  const names = ["Male_Adult_06", "Female_Adult_05"], a = heads[names[0]], b = heads[names[1]];
-  hero.riders = names.map((n, i) => mesh(n, new THREE.MeshStandardMaterial({ map: i ? her : him, roughness: 0.82, alphaTest: 0.42, side: THREE.DoubleSide })));
-  hero.helmets = [0, 1].map((i) => { const o = mesh("helmet", hero.metal); if (i) o.position.set(b[0] - a[0], b[2] - a[2], -(b[1] - a[1])); return o; });
+  const names = ["Male_Adult_06", "Female_Adult_05"], a = heads[names[0]];
+  const skins = [him, her].map((map) => new THREE.MeshStandardMaterial({ map, roughness: 0.82, alphaTest: 0.42, side: THREE.DoubleSide }));
+  hero.riders = names.map((n, i) => Object.fromEntries(["ride", ...Object.keys(POSES)].map((k) => [k, mesh(k === "ride" ? n : `${n} ${k}`, skins[i])])));
+  hero.worn = names.map((n) => Object.fromEntries(["ride", ...Object.keys(POSES)].map((k) => { const h = heads[k === "ride" ? n : `${n} ${k}`]; return [k, new THREE.Vector3(h[0] - a[0], h[2] - a[2], a[1] - h[1])]; })));
+  hero.helmet = mesh("helmet", hero.metal);
   hero.bag = mesh("bag", hero.metal);
   // Each machine gets its own fittings.
   const dark = new THREE.MeshStandardMaterial({ color: 0x17191c, roughness: 0.6 }), steel = new THREE.MeshStandardMaterial({ color: 0xa8adb2, roughness: 0.3, metalness: 0.7 }), tin = new THREE.MeshStandardMaterial({ color: 0x8d9296, roughness: 0.45, metalness: 0.2 }), glass = new THREE.MeshStandardMaterial({ color: 0x30383f, roughness: 0.08, transparent: true, opacity: 0.55 });
@@ -282,9 +290,10 @@ function cards() {
   trees.frustumCulled = false;
   scene.add(trees);
 }
-const shrines = [];
+const shrines = [], landmarks = [];
 function temples() {
   for (const [x, z, w, d, yaw, levels, area] of head.temples) {
+    if (SIGHTLINES.some((l) => Math.hypot(l.x - x, l.z - z) < 7)) continue;
     const p = noise(x, z), kind = area > 70 && levels > 2 ? 23 : area > 34 ? (p < 0.16 ? 26 : 22) : area > 12 ? (p < 0.25 ? 26 : 22) : p < 0.25 ? 28 : 27, k = Math.min(w, d) / 10;
     shrines.push({ kind, x, z, yaw: (-yaw * Math.PI) / 180, w: w / 10, d: d / 10, h: clamp(k * 1.05, 0.26, 1.7), r: Math.min(w, d) / 2 });
   }
@@ -296,6 +305,7 @@ function furnish(x, z) {
   close.at = [x, z];
   close.things = [];
   close.lamps = [];
+  close.stalls = [];
   for (const k of Object.values(kit.kinds)) for (const s of k.sets) if (s) for (const m of s) m.count = 0;
   trees.count = 0;
   const live = [...squares.values()].filter((s) => s.world), put = (kind, level, px, py, pz, yaw, sx, sy, sz) => {
@@ -314,6 +324,7 @@ function furnish(x, z) {
       if (kind < 6 ? d > 760 : d > r[1]) continue;
       if (kind < 6 && d > (touch ? 110 : r[1])) { cards_.push([d, kind, a[i + 1], a[i + 2], a[i + 3], a[i + 4], a[i + 5]]); continue; }
       put(kind, d < r[0] && !touch ? 0 : 1, a[i + 1], a[i + 2], a[i + 3], a[i + 4], a[i + 5], a[i + 5], a[i + 5]);
+      if (kind === 8 || kind === 9) close.stalls.push({ x: a[i + 1], z: a[i + 3] });
       if (r[2] && d < 60) close.things.push([a[i + 1], a[i + 3], r[2]]);
       if (kind === 52 && d < 260) close.lamps.push([a[i + 1] + Math.sin(a[i + 4]) * 1.5, a[i + 2] + 6.6, a[i + 3] + Math.cos(a[i + 4]) * 1.5]);
     }
@@ -328,6 +339,7 @@ function furnish(x, z) {
   }
   for (const k of Object.values(kit.kinds)) for (const s of k.sets) if (s) for (const m of s) m.instanceMatrix.needsUpdate = true;
   trees.instanceMatrix.needsUpdate = trees.slot.needsUpdate = true;
+  for (const l of landmarks) { const d = Math.hypot(l.x - x, l.z - z); l.group.visible = d < 2600 && !(l.square && squares.get(l.square)?.world); }
   for (const [key, [sx, sz]] of Object.entries(SQUARES)) {
     const d = Math.hypot(sx - x, sz - z), s = squares.get(key);
     if (d < 720 && !s) square(key);
@@ -335,6 +347,8 @@ function furnish(x, z) {
   }
   peopleNear(x, z, live);
 }
+/** Twelve grown-ups and four children; about one in five is a child. */
+const anybody = () => (Math.random() < 0.2 ? 12 + Math.floor(Math.random() * 4) : Math.floor(Math.random() * 12));
 /** Invented passers-by along the footpaths, added and removed as the rider moves. */
 function peopleNear(x, z, live) {
   crowd.people = crowd.people.filter((p) => p.square || (p.x - x) ** 2 + (p.z - z) ** 2 < 120 * 120);
@@ -344,12 +358,16 @@ function peopleNear(x, z, live) {
     if (!t.sides || Math.max(Math.abs(t.cx - x), Math.abs(t.cz - z)) > 400) continue;
     for (let i = 0; i < t.sides.length; i += 4) { const d = Math.hypot(t.sides[i] - x, t.sides[i + 1] - z); if (d > 14 && d < 105) spots.push(t.sides.subarray(i, i + 4)); }
   }
+  for (let tries = 0; now < most && tries < 24; tries++) { // along lanes too small to have a footpath
+    const g = Math.random() * 6.283, far = 16 + Math.random() * 80, at = roads.near(x + Math.sin(g) * far, z + Math.cos(g) * far, { reach: 20, test: (i) => !(roads.kind[i] & 2) });
+    if (at) { const s = Math.random() < 0.5 ? 1 : -1, off = s * (1.5 + Math.random() * 1.2); spots.push([at.x + Math.cos(at.yaw) * off, at.z - Math.sin(at.yaw) * off, Math.cos(at.yaw) * s, -Math.sin(at.yaw) * s]); }
+  }
   for (let tries = 0; now < most && spots.length && tries < 60; tries++) {
     const [px, pz, dx, dz] = spots[Math.floor(Math.random() * spots.length)], l = Math.hypot(dx, dz) || 1, tx = dz / l, tz = -dx / l, side = Math.random() * 0.8 - 0.4, wx = px + (dx / l) * side, wz = pz + (dz / l) * side;
     if (live.some((s) => s.has(wx, wz)) || !crowd.open(wx, wz)) continue;
     const a = 5 + Math.random() * 12, b = 5 + Math.random() * 12, A = [wx - tx * a, wz - tz * a], B = [wx + tx * b, wz + tz * b];
-    if (Math.random() < 0.72 && crowd.clear(wx, wz, ...A) && crowd.clear(wx, wz, ...B)) crowd.people.push({ kind: "stroll", who: Math.floor(Math.random() * 12), x: wx, z: wz, a: A, b: B, way: Math.random() < 0.5 ? 1 : 0, along: 0.4, pace: 1 + Math.random() * 0.5, yaw: 0, act: 0, beat: Math.random() * 9 });
-    else { const yaw = Math.atan2(-dx, -dz) + Math.PI * (Math.random() < 0.5); crowd.people.push({ kind: "stand", who: Math.floor(Math.random() * 12), x: wx, z: wz, home: yaw, yaw, act: 1 + Math.floor(Math.random() * 4), beat: Math.random() * 8 }); }
+    if (Math.random() < 0.72 && crowd.clear(wx, wz, ...A) && crowd.clear(wx, wz, ...B)) crowd.people.push({ kind: "stroll", who: anybody(), x: wx, z: wz, a: A, b: B, way: Math.random() < 0.5 ? 1 : 0, along: 0.4, pace: 1 + Math.random() * 0.5, yaw: 0, act: 0, beat: Math.random() * 9 });
+    else { const yaw = Math.atan2(-dx, -dz) + Math.PI * (Math.random() < 0.5); crowd.people.push({ kind: "stand", who: anybody(), x: wx, z: wz, home: yaw, yaw, act: 1 + Math.floor(Math.random() * 4), beat: Math.random() * 8 }); }
     now++;
   }
 }
@@ -370,13 +388,22 @@ function blocked(x, z, r = 0.35) {
   return x < g.x + 90 || z < g.z + 90 || x > g.x + 30 * (g.n - 4) || z > g.z + 30 * (g.m - 4);
 }
 let lift = 0.1, bumped = 0, byHand = false;
-const height = (x, z) => land.at(x, z) + (onRoad(x, z) ? 0.22 : 0.06);
+const height = (x, z) => Math.max(land.at(x, z) + (onRoad(x, z) ? 0.22 : 0.06), court(x, z));
+
+/** What the rider stands on: the ground, or a bridge that they have ridden or stepped onto. */
+let level = 0, bridges;
+const floor = (x, z) => Math.max(height(x, z), bridges.from(x, z, level));
+const bridged = (x, z, yaw) => Math.max(height(x, z), bridges.along(x, z, yaw));
+/** A bridge has rails: no way off its side. */
+const overEdge = (x, z) => level > height(x, z) + 0.9 && floor(x, z) < level - 0.9;
 
 /** A place on the road near somewhere, facing along it. */
-const SIGHTS = { Boudhanath: ["boudha", -54.5, -21, 48], "Basantapur Durbar": ["basantapur", 20, 62, 20], "Patan Durbar Square": ["patan", -8, 55, 25], Swayambhunath: ["swayambhu", 17, -16, 228] };
+const SIGHTS = { Boudhanath: ["boudha", -54.5, -21, 48], "Basantapur Durbar": ["basantapur", 20, 62, 20], "Patan Durbar Square": ["patan", -8, 55, 25], Swayambhunath: ["swayambhu", 17, -16, 228] },
+  VIEWS = { "Nyatapola Temple": [10592, 4891, 20], "Pashupatinath": [2689, 439, 38], Dharahara: [-874, 1536, -30] };
 function spot(p) {
   const see = SIGHTS[p.name];
   if (see) return { x: SQUARES[see[0]][0] + see[1], z: SQUARES[see[0]][1] + see[2], yaw: (-see[3] * Math.PI) / 180 };
+  if (VIEWS[p.name]) { const [x, z, a] = VIEWS[p.name]; return { x, z, yaw: (-a * Math.PI) / 180 }; }
   const main = roads.near(p.x, p.z, { reach: 170, test: (i) => (roads.kind[i] & 2) > 0 && roads.length[i] > 12 });
   if (main) return { x: main.x, z: main.z, yaw: main.yaw };
   const a = roads.near(p.x, p.z, { reach: 700, test: (i) => roads.length[i] > 6 });
@@ -384,8 +411,8 @@ function spot(p) {
 }
 
 /* ---------- people ---------- */
-async function people() {
-  const buffer = await fetchGz("../street/people.ktp.gz"), long = new DataView(buffer).getInt32(4, true), base = Math.ceil((8 + long) / 4) * 4;
+async function people(file) {
+  const buffer = await fetchGz(`../street/${file}.ktp.gz`), long = new DataView(buffer).getInt32(4, true), base = Math.ceil((8 + long) / 4) * 4;
   const slice = (Type, [at, n]) => new Type(buffer, base + at, n), loader = new THREE.TextureLoader(), room = touch ? 14 : 34;
   return Promise.all(JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 8, long))).people.map(async (who) => {
     const map = await loader.loadAsync(`../street/art/${who.name}.webp`);
@@ -442,7 +469,10 @@ function drawPeople(dt, me) {
       }
       if (d < 0.75 && fast > 3 && !(q.hit > clock)) { q.hit = clock + 4; book.money = Math.max(0, book.money - 20); bike.speed *= 0.5; speak(q, SHOUT); toast("Too close to people. Rs 20 fine.", true); errand?.knock(8); sound.bump(); }
     }
-    if (bike.trick?.name === "Wheelie" && d < 22 && Math.random() < dt * 0.5) { q.greet = 2; speak(q, CHEER); }
+    if (bike.trick && d < 22 && bike.trick.name !== "Burnout") {
+      if (bike.pose === "namaste") { if (!(q.met > clock)) { q.met = clock + 40; if (Math.random() < 0.6) { q.greet = 2.5; book.greeted++; speak(q, SAY); } } }
+      else if (Math.random() < dt * (q.who > 11 ? 1.8 : 0.5)) { q.greet = 2; speak(q, CHEER); }
+    }
     const dx = q.x - p.x, dz = q.z - p.z, seen = Math.hypot(dx, dz);
     if (seen > far || (seen > 12 && dx * ahead[0] + dz * ahead[1] < -4)) continue;
     const who = cast[q.who % cast.length], n = who.many.count;
@@ -452,7 +482,7 @@ function drawPeople(dt, me) {
     if (q.act) { const loop = 2 * (frames - 1); f %= loop; if (f > frames - 1) f = loop - f; }
     const a = Math.min(frames - 1, Math.floor(f));
     who.beat.setXYZ(n, first + a, first + ((a + 1) % frames), f - a);
-    body.position.set(q.x, height(q.x, q.z), q.z); body.rotation.set(0, q.yaw, 0); body.scale.setScalar(1); body.updateMatrix();
+    body.position.set(q.x, bridged(q.x, q.z, q.yaw), q.z); body.rotation.set(0, q.yaw, 0); body.scale.setScalar(1); body.updateMatrix();
     who.many.setMatrixAt(n, body.matrix);
     who.many.count = n + 1;
   }
@@ -463,7 +493,7 @@ function drawPeople(dt, me) {
       let f = walk.pace > 0.2 ? ((walk.stride * frames) / stride) % frames : (clock * rate) % frames;
       const a = Math.min(frames - 1, Math.floor(f));
       who.beat.setXYZ(n, first + a, first + ((a + 1) % frames), f - a);
-      body.position.set(walk.x, height(walk.x, walk.z), walk.z); body.rotation.set(0, walk.yaw, 0); body.updateMatrix();
+      body.position.set(walk.x, floor(walk.x, walk.z), walk.z); body.rotation.set(0, walk.yaw, 0); body.updateMatrix();
       who.many.setMatrixAt(n, body.matrix); who.many.count = n + 1;
     }
   }
@@ -504,16 +534,11 @@ function extras() {
     fragmentShader: "varying float s, e; uniform float clock, from; void main(){ float c = fract((s - clock * 5. + abs(e) * 1.4) / 7.); float a = smoothstep(.0, .05, c) * smoothstep(.5, .45, c); float f = s - from; a = max(a * .95, .42) * smoothstep(1., 6., f) * smoothstep(230., 90., f) * smoothstep(1., .8, abs(e)); gl_FragColor = vec4(vec3(.1, .55, 1.) * 1.3, a); }" }));
   arrow.frustumCulled = false; arrow.visible = false; arrow.renderOrder = 3;
   scene.add(arrow);
-  // Dharahara, the white tower in the middle of the city.
-  const t = new THREE.Group(), white = new THREE.MeshStandardMaterial({ color: 0xe9e4d8, roughness: 0.7 }), x = -911, z = 1472.7;
-  const stone = new THREE.Mesh(new THREE.LatheGeometry([[6.2, 0], [6.2, 1.4], [5.1, 1.6], [4.6, 8], [4.05, 30], [3.5, 52], [4.5, 52.6], [4.5, 53.6], [3.3, 53.8], [3.1, 60], [3.8, 60.4], [3.6, 61], [2.9, 63.2], [1.2, 65.6], [0.25, 66.2], [0.18, 71], [0, 71.4]].map(([a, b]) => new THREE.Vector2(a, b)), 28), white);
-  stone.castShadow = true;
-  t.add(stone);
-  const dark = new THREE.MeshStandardMaterial({ color: 0x2b2420, roughness: 0.8 });
-  for (let y = 6; y < 50; y += 6.2) for (let a = 0; a < 4; a++) { const w = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.5, 0.3), dark), r2 = 4.66 - y * 0.023; w.position.set(Math.sin(a * 1.571 + y) * r2, y, Math.cos(a * 1.571 + y) * r2); w.rotation.y = a * 1.571 + y; t.add(w); }
-  t.position.set(x, land.at(x, z), z);
-  scene.add(t);
-  shrines.push({ kind: 99, x, z, r: 6.4, w: 0, d: 0, h: 0, yaw: 0 });
+  const ground_ = (x, z) => land.at(x, z);
+  for (const l of SIGHTLINES) {
+    let y = ground_(l.x, l.z);
+    if (l.floor) { for (const a of [0, 1, 2, 3, 4, 5, 6, 7]) y = Math.max(y, ground_(l.x + Math.sin(a * 0.785) * l.floor, l.z + Math.cos(a * 0.785) * l.floor)); l.base = y + 0.36; }
+    const g = raise(l, y); scene.add(g); landmarks.push({ ...l, group: g }); shrines.push({ kind: 99, x: l.x, z: l.z, r: l.r, w: 0, d: 0, h: 0, yaw: 0 }); }
   kit.kinds[99] = { sets: [null, null] };
 }
 function guide() {
@@ -571,6 +596,7 @@ function tick(now) {
   const me = walk ?? bike, before = bike.speed;
   if (!paused && !photo) walk ? foot(dt) : ridden(dt);
   plan(me.x, me.z);
+  while (landed.length) { unload(); if (!$("wait").hidden) continue; break; }
   furnish(me.x, me.z);
   if (!paused || !playing) { cars(dt, me); drawPeople(dt, me); rites(dt, me); }
   puffs(dt);
@@ -600,6 +626,7 @@ function ridden(dt) {
   const road = onRoad(bike.x, bike.z), inSquare = [...squares.values()].some((s) => s.world && s.has(bike.x, bike.z)), way_ = controls();
   const free = (x, z) => {
     const bx = x + Math.sin(bike.yaw) * 1.5, bz = z + Math.cos(bike.yaw) * 1.5;
+    if (overEdge(x, z)) return false;
     if (blocked(x, z) && !blocked(bike.x, bike.z)) return false;
     if (blocked(bx, bz, 0.25) && !blocked(bike.x + Math.sin(bike.yaw) * 1.5, bike.z + Math.cos(bike.yaw) * 1.5, 0.25)) return false;
     const c = carNear(x, z, 0.38);
@@ -607,7 +634,7 @@ function ridden(dt) {
   };
   const n = Math.max(1, Math.ceil(dt / 0.017));
   for (let i = 0; i < n; i++) {
-    const out = bike.step(dt / n, way_, { free, grip: set.rain ? 0.72 : 1, rough: !road && !inSquare });
+    const out = bike.step(dt / n, way_, { free, grip: set.rain ? 0.72 : 1, rough: !road && !inSquare && level < height(bike.x, bike.z) + 0.3 });
     if (out.hit > 2.5 && clock > bumped) { bumped = clock + 0.5; sound.bump(); shake = Math.min(1, out.hit / 9); errand?.knock(out.hit * 2.2); }
     if (out.fell) { sound.bump(); shake = 1; errand?.knock(35); toast(`${out.fell} Up you get.`, true); }
     if (out.done) { const r = book.trick(out.done); toast(`${out.done.name} ${r.text}${r.pay ? `, Rs ${r.pay}` : ""}${r.record ? ". Your best yet!" : ""}`); save(); }
@@ -624,7 +651,7 @@ function foot(dt) {
   if (want) {
     const a = look.yaw + Math.atan2(-way_.turn, ahead || 0.0001), dx = -Math.sin(a) * walk.pace * dt, dz = -Math.cos(a) * walk.pace * dt;
     walk.yaw += clamp(wrap(a - walk.yaw), -9 * dt, 9 * dt);
-    const can = (x, z) => (!blocked(x, z, 0.28) || blocked(walk.x, walk.z, 0.28)) && !carNear(x, z, 0.35);
+    const can = (x, z) => !overEdge(x, z) && (!blocked(x, z, 0.28) || blocked(walk.x, walk.z, 0.28)) && !carNear(x, z, 0.35);
     if (can(walk.x + dx, walk.z + dz)) { walk.x += dx; walk.z += dz; } else if (can(walk.x + dx, walk.z)) walk.x += dx; else if (can(walk.x, walk.z + dz)) walk.z += dz;
     walk.stride += walk.pace * dt;
     sound.steps(walk.pace, dt);
@@ -637,7 +664,7 @@ function cars(dt, me) {
   traffic.step(dt, me.x, me.z, things, clock < 4 ? 25 : touch ? 90 : 150, touch ? 200 : 330);
   for (const type of kit.fleet) for (const l of type) for (const p of l) p.count = 0;
   for (const c of traffic.cars) {
-    const back = SORTS[c.sort].long, y = land.at(c.x, c.z), y2 = land.at(c.x - c.dx * back, c.z - c.dz * back);
+    const back = SORTS[c.sort].long, y = bridged(c.x, c.z, c.yaw) - 0.22, y2 = bridged(c.x - c.dx * back, c.z - c.dz * back, c.yaw) - 0.22;
     body.position.set(c.x, y + 0.22, c.z); body.rotation.set(Math.atan2(y - y2, back), c.yaw, 0, "YXZ"); body.scale.setScalar(1); body.updateMatrix();
     kit.fleet[c.sort][c.look].forEach((p, i, all) => {
       if (p.count >= p.instanceMatrix.count) return;
@@ -695,7 +722,7 @@ function lamps() {
   a.position.needsUpdate = a.color.needsUpdate = true;
 }
 function pose() {
-  const first = set.view === "eyes" && !walk && !photo && playing, y = height(bike.x, bike.z), bx = bike.x + Math.sin(bike.yaw) * 1.35, bz = bike.z + Math.cos(bike.yaw) * 1.35, y2 = height(bx, bz);
+  const first = set.view === "eyes" && !walk && !photo && playing, y = floor(bike.x, bike.z), bx = bike.x + Math.sin(bike.yaw) * 1.35, bz = bike.z + Math.cos(bike.yaw) * 1.35, y2 = floor(bx, bz);
   lift += (y - lift) * 0.35;
   hero.group.position.set(bike.x, Math.abs(y - lift) > 2 ? (lift = y) : lift, bike.z);
   hero.group.rotation.set(0, bike.yaw + bike.slide * 0.9, 0);
@@ -705,15 +732,18 @@ function pose() {
   t.position.set(0, pivot * Math.sin(bike.pitch) * (bike.pitch > 0 ? 1 : 1), pivot * (1 - Math.cos(bike.pitch)));
   hero.group.rotation.z = 0;
   hero.group.rotateZ(bike.lean);
-  hero.riders.forEach((o, i) => { o.visible = !walk && !first && i === set.rider; });
-  hero.helmets.forEach((o, i) => { o.visible = !walk && !first && i === set.rider; });
+  const now = bike.pose ?? "ride", shown = !walk && !first;
+  hero.riders.forEach((all, i) => { for (const k in all) all[k].visible = shown && i === set.rider && k === now; });
+  hero.helmet.visible = shown;
+  hero.helmet.position.copy(hero.worn[set.rider][now]);
+  hero.bag.position.copy(hero.worn[set.rider][now]).multiplyScalar(0.85);
   hero.bag.visible = !walk && !first;
   if (HOURS[set.hour].night) { const fx = -Math.sin(bike.yaw), fz = -Math.cos(bike.yaw); headlight.position.set(bike.x - fx * 0.2, y + 1, bike.z - fz * 0.2); headlight.target.position.set(bike.x + fx * 20, y - 0.4, bike.z + fz * 20); }
 }
 const eye = new THREE.Vector3(), aim = new THREE.Vector3();
 function view(dt, me) {
   shake = Math.max(0, shake - dt * 2.2);
-  const jolt = shake * 0.08 * Math.sin(clock * 47), y = height(me.x, me.z);
+  const jolt = shake * 0.08 * Math.sin(clock * 47), y = (level = floor(me.x, me.z));
   look.idle += dt;
   if (!playing) { // a slow flight round the starting place behind the menu
     const a = clock * 0.035 + 2.2, r = 74;
@@ -724,7 +754,7 @@ function view(dt, me) {
   if (photo) {
     const a = bike.yaw + Math.PI + look.yaw, r = photo === "selfie" ? 1.5 : 4.6, hy = y + 1.45 + Math.sin(look.pitch) * r * 0.8;
     const px = me.x + Math.sin(a) * r * Math.cos(look.pitch), pz = me.z + Math.cos(a) * r * Math.cos(look.pitch);
-    camera.position.set(px, Math.max(hy, height(px, pz) + 0.4), pz);
+    camera.position.set(px, Math.max(hy, floor(px, pz) + 0.4), pz);
     camera.rotation.set(Math.atan2(y + 1.25 - camera.position.y, r), a, 0);
     return;
   }
@@ -755,10 +785,17 @@ function view(dt, me) {
   for (let d = 1.8; d <= r0; d += 0.4) if (blocked(bike.x + Math.sin(a) * d, bike.z + Math.cos(a) * d, 0.12) && d > 2) { r = Math.max(2.3, d - 0.3); break; }
   view.r = view.r === undefined ? r : view.r + (r - view.r) * Math.min(1, dt * (r < view.r ? 14 : 3));
   eye.set(bike.x + Math.sin(a) * view.r, 0, bike.z + Math.cos(a) * view.r);
-  eye.y = Math.max(lift + up + (r0 - view.r) * 0.32, height(eye.x, eye.z) + 0.5) + jolt;
+  eye.y = Math.max(lift + up + (r0 - view.r) * 0.32, floor(eye.x, eye.z) + 0.5) + jolt;
   camera.position.copy(eye);
   aim.set(bike.x - Math.sin(a) * 2.4, lift + 1.25, bike.z - Math.cos(a) * 2.4);
-  camera.rotation.set(Math.atan2(aim.y - eye.y, Math.hypot(aim.x - eye.x, aim.z - eye.z)), a, bike.lean * 0.16);
+  // Standing before a tall landmark, the view tilts up until its top is in the picture.
+  let tilt = 0;
+  if (fast < 3) for (const l of landmarks) {
+    const dx = l.x - eye.x, dz = l.z - eye.z, d = Math.hypot(dx, dz);
+    if (d < 90 && d > l.r && -Math.sin(a) * dx - Math.cos(a) * dz > 0.85 * d) tilt = Math.max(tilt, clamp(Math.atan2(l.group.position.y + l.h - eye.y, d) - 0.36, 0, 0.42));
+  }
+  view.tilt = (view.tilt ?? 0) + (tilt - (view.tilt ?? 0)) * Math.min(1, dt * 1.6);
+  camera.rotation.set(Math.atan2(aim.y - eye.y, Math.hypot(aim.x - eye.x, aim.z - eye.z)) + view.tilt, a, bike.lean * 0.16);
 }
 
 /* ---------- the ride's progress: streets, guidance, jobs ---------- */
@@ -818,7 +855,7 @@ function begin(job) {
 }
 function finish(good) {
   const job = errand.job;
-  if (good) { const pay = errand.pay(); book.money += pay; book.done[job.id] = (book.done[job.id] ?? 0) + 1; toast(`${job.thanks ?? "All stops seen."} Rs ${pay}`); sound.bell(1); save(); }
+  if (good) { const pay = errand.pay() + (book.fed ? 30 : 0); book.fed = 0; book.money += pay; book.done[job.id] = (book.done[job.id] ?? 0) + 1; toast(`${job.thanks ?? "All stops seen."} Rs ${pay}`); sound.bell(1); save(); }
   errand = null;
   aimFor(null);
 }
@@ -831,16 +868,28 @@ function offer(me) {
       if (dark) doing = ["Light a butter lamp", () => { dark.lit = true; book.lit++; sound.bell(0.4); }];
       else if (wheel) doing = ["Turn the prayer wheel", () => { wheel.speed = Math.min(15, wheel.speed + 7.5); book.turned++; sound.bell(1); }];
     }
+    const stall = doing ? null : reach(close.stalls, 2.9) ?? [...squares.values()].map((s) => reach(s.stalls, 2.9)).find(Boolean);
+    if (stall) { const [food, cost] = dish(stall); doing = [`Eat ${food}, Rs ${cost}`, () => eat(food, cost)]; }
     const friend = doing ? null : crowd.nearest(walk.x, walk.z, -Math.sin(look.yaw), -Math.cos(look.yaw));
     if (friend) doing = ["Say namaste", () => { crowd.greet(friend); walk.wave = 3; book.greeted++; speak(friend, SAY); bubble = { who: friend, text: SAY[Math.floor(Math.random() * SAY.length)], until: clock + 4 }; }];
   }
   $("act").hidden = !doing;
   if (doing && $("act").dataset.now !== doing[0]) { $("act").dataset.now = doing[0]; $("act").lastElementChild.textContent = doing[0]; }
 }
+/** Every stall sells one thing; Bhaktapur has its own curd. */
+function dish({ x, z }) {
+  if (x > 9500 && noise(x, z) < 0.5) return ["juju dhau", 60];
+  return [["momo", 50], ["pani puri", 30], ["sel roti", 20], ["chatpate", 25], ["milk tea", 15]][Math.floor(noise(z, x) * 5)];
+}
+function eat(food, cost) {
+  if (book.money < cost) { toast("Not enough money. Take a job first.", true); return; }
+  book.money -= cost; book.eaten++; book.fed = 1; sound.bell(0.3); save();
+  toast(`${food[0].toUpperCase()}${food.slice(1)}. Mitho! Your next job pays Rs 30 more.`);
+}
 function talk() {
   const b = $("says");
   if (!bubble || clock > bubble.until || !playing) { b.hidden = true; return; }
-  const q = bubble.who, at = aim.set(q.x, height(q.x, q.z) + 2, q.z).project(camera);
+  const q = bubble.who, at = aim.set(q.x, bridged(q.x, q.z, q.yaw) + 2, q.z).project(camera);
   b.hidden = at.z > 1 || Math.abs(at.x) > 1;
   b.textContent = bubble.text;
   b.style.transform = `translate(${((at.x + 1) / 2) * innerWidth}px, ${((1 - at.y) / 2) * innerHeight}px) translate(-50%, -100%)`;
@@ -848,8 +897,8 @@ function talk() {
 function toast(text, bad = false) { const t = $("toast"); t.textContent = text; t.classList.toggle("bad", bad); t.hidden = false; clearTimeout(toastAt); toastAt = setTimeout(() => { t.hidden = true; }, 4200); }
 
 /* ---------- maps ---------- */
-const chart = new Image(), MAP = { west: -5823.94, north: -3331.71, scale: 8 };
-chart.src = "../city/map/map.webp";
+const chart = new Image(), MAP = { west: -5823.94, north: -3331.71, scale: 5 };
+chart.src = "map.webp";
 const px = (x, z) => [(x - MAP.west) / MAP.scale, (z - MAP.north) / MAP.scale];
 function trail(g, k) {
   if (!way) return;
@@ -860,13 +909,13 @@ function trail(g, k) {
   g.strokeStyle = "#1a84f0"; g.lineWidth = 4 / k; g.stroke();
 }
 function mini(me) {
-  const c = $("mini"), g = c.getContext("2d"), s = c.width, yaw = walk ? look.yaw : bike.yaw, k = s / 62, [x, y] = px(me.x, me.z);
+  const c = $("mini"), g = c.getContext("2d"), s = c.width, yaw = walk ? look.yaw : bike.yaw, k = s / 96, [x, y] = px(me.x, me.z);
   g.save();
   g.fillStyle = "#14222e"; g.fillRect(0, 0, s, s);
   g.translate(s / 2, s * 0.6); g.rotate(yaw); g.scale(k, k); g.translate(-x, -y);
-  if (chart.complete && chart.naturalWidth) g.drawImage(chart, x - 60, y - 60, 120, 120, x - 60, y - 60, 120, 120);
+  if (chart.complete && chart.naturalWidth) g.drawImage(chart, x - 95, y - 95, 190, 190, x - 95, y - 95, 190, 190);
   trail(g, k);
-  for (const p of places) { if (p.kind === "Street") break; const [a, b] = px(p.x, p.z); if (Math.hypot(a - x, b - y) > 55) continue; g.fillStyle = book.seen[p.name] ? "#2fb98a" : "#f6c21c"; g.beginPath(); g.arc(a, b, 5 / k, 0, 7); g.fill(); }
+  for (const p of places) { if (p.kind === "Street") break; const [a, b] = px(p.x, p.z); if (Math.hypot(a - x, b - y) > 88) continue; g.fillStyle = book.seen[p.name] ? "#2fb98a" : "#f6c21c"; g.beginPath(); g.arc(a, b, 5 / k, 0, 7); g.fill(); }
   if (target) { const [a, b] = px(target.x, target.z); g.fillStyle = "#1269c7"; g.beginPath(); g.arc(a, b, 9 / k, 0, 7); g.fill(); }
   g.restore();
   g.save(); g.translate(s / 2, s * 0.6); g.fillStyle = "#10233a"; g.strokeStyle = "#fff"; g.lineWidth = 3; g.beginPath(); g.moveTo(0, -15); g.lineTo(11, 12); g.lineTo(0, 6); g.lineTo(-11, 12); g.closePath(); g.stroke(); g.fill(); g.restore();
@@ -898,7 +947,7 @@ function paper() {
 function choose(p) {
   big.pick = p;
   $("picked").hidden = !p;
-  if (p) { const me = walk ?? bike; $("pickname").textContent = `${p.name}${p.ne ? `  ${p.ne}` : ""}`; $("picknote").textContent = `${p.kind}, ${far(Math.hypot(p.x - me.x, p.z - me.z))} away in a straight line`; [big.x, big.y] = px(p.x, p.z); big.k = Math.max(big.k, 1.6); }
+  if (p) { const me = walk ?? bike; $("pickname").textContent = `${p.name}${p.ne ? `  ${p.ne}` : ""}`; $("picknote").textContent = `${p.kind}, ${far(Math.hypot(p.x - me.x, p.z - me.z))} away in a straight line`; [big.x, big.y] = px(p.x, p.z); big.k = Math.max(big.k, 1); }
   paper();
 }
 function search(text) {
@@ -915,7 +964,7 @@ function open_(name) {
   for (const b of $("tabs").children) b.setAttribute("aria-current", b.dataset.to === name);
   if (!d.open) d.showModal();
   sound.engine(-1);
-  if (name === "map") { const me = walk ?? bike; [big.x, big.y] = px(me.x, me.z); big.k = Math.max(0.9, big.k); choose(null); requestAnimationFrame(paper); }
+  if (name === "map") { const me = walk ?? bike; [big.x, big.y] = px(me.x, me.z); big.k = Math.max(0.6, big.k); choose(null); requestAnimationFrame(paper); }
   if (name === "jobs") jobs();
   if (name === "garage") garage();
 }
@@ -930,7 +979,7 @@ function jobs() {
   $("joblist").replaceChildren(...JOBS.map((j) => row(j.title, `${j.from} to ${j.to}. ${j.ask} Rs ${j.pay}${j.hurry ? ", against the clock" : ""}${book.done[j.id] ? `. Done ${book.done[j.id]} time${book.done[j.id] > 1 ? "s" : ""}` : ""}`, errand?.job === j ? "Give up" : "Take it", () => { if (errand?.job === j) { errand = null; aimFor(null); jobs(); } else { begin(j); shut(); } })));
   $("tourlist").replaceChildren(...TOURS.map((j) => row(j.title, `${j.stops.join(", ")}. Rs ${j.pay}`, errand?.job === j ? "Give up" : "Start", () => { if (errand?.job === j) { errand = null; aimFor(null); jobs(); } else { begin(j); shut(); } })));
   const seen = Object.keys(book.seen).length, best = (n) => (book.best[n] ? Math.round(book.best[n]) : 0);
-  $("record").textContent = `${seen} of ${LANDMARKS()} places found. ${(book.metres / 1000).toFixed(1)} km ridden. Longest wheelie ${best("Wheelie")} m, longest drift ${best("Drift")} m. ${book.greeted} people greeted, ${book.turned} prayer wheels turned, ${book.lit} lamps lit.`;
+  $("record").textContent = `${seen} of ${LANDMARKS()} places found. ${(book.metres / 1000).toFixed(1)} km ridden. Longest wheelie ${best("Wheelie")} m, longest drift ${best("Drift")} m. ${book.greeted} people greeted, ${book.turned} prayer wheels turned, ${book.lit} lamps lit, ${book.eaten} snacks eaten.`;
 }
 function garage() {
   $("upgrades").replaceChildren(...Object.entries(UPGRADES).map(([k, [t, n]]) => { const c = price(book.tuned[k]); return row(`${t}, level ${book.tuned[k]}`, n, c ? `Rs ${c}` : "Best fitted", () => { if (book.buy(k)) { sound.bell(0.6); save(); garage(); } }, !c || book.money < c); }));
@@ -964,7 +1013,7 @@ function jump(p) {
   const at = spot(p);
   if (walk) mount(true);
   bike.reset(); Object.assign(bike, { x: at.x, z: at.z, yaw: at.yaw }); bike.down = 0;
-  view.yaw = bike.yaw; lift = height(at.x, at.z); traffic.cars = []; clockFresh(); look.yaw = look.pitch = 0;
+  view.yaw = bike.yaw; lift = level = bridged(at.x, at.z, at.yaw); traffic.cars = []; clockFresh(); look.yaw = look.pitch = 0;
   if (way) aimFor(target);
   close.at = [1e9, 1e9];
   return settled();
@@ -976,7 +1025,7 @@ async function settled() {
   const done = () => { const t = tiles.get(tileAt(...at)); return (t?.detail === 1 || t?.empty) && (!need || squares.get(need)?.world); };
   while (!done() && performance.now() - t0 < 25000) await new Promise((r) => setTimeout(r, 100));
   for (let i = 1; i < 300 && blocked(bike.x, bike.z, 0.5); i++) { const a = i * 2.4, r = 0.5 * Math.sqrt(i); bike.x = at[0] + Math.cos(a) * r; bike.z = at[1] + Math.sin(a) * r; }
-  view.yaw = bike.yaw; lift = height(bike.x, bike.z); traffic.cars = []; clockFresh();
+  view.yaw = bike.yaw; lift = level = bridged(bike.x, bike.z, bike.yaw); traffic.cars = []; clockFresh();
   $("wait").hidden = true;
 }
 const clockFresh = () => { clock = 0; pace.at = 0; bubble = null; bumped = 0; };
@@ -1011,7 +1060,7 @@ function play() {
   $("gate").hidden = true;
   $("hud").hidden = false;
   sound.wake(); sound.place("tridevi");
-  view.yaw = bike.yaw; lift = height(bike.x, bike.z);
+  view.yaw = bike.yaw; lift = level = bridged(bike.x, bike.z, bike.yaw);
   clockFresh();
   $("money").textContent = `Rs ${book.money}`;
   if (!store("ktdt.ride.told")) { toast(touch ? "Hold Go to ride. Left and right steer." : "W goes, A and D steer, S brakes. M opens the map."); store("ktdt.ride.told", 1); }
@@ -1019,7 +1068,14 @@ function play() {
 }
 
 /* ---------- input ---------- */
-const PRESS = { KeyM: () => open_("map"), KeyJ: () => open_("jobs"), KeyG: () => open_("garage"), KeyP: () => open_("options"), Escape: () => open_("options"), KeyE: () => mount(!!walk && Math.hypot(walk.x - bike.x, walk.z - bike.z) < 400), KeyN: () => doing?.[1](), KeyH: horn, KeyV: () => change("view", set.view === "eyes" ? "behind" : "eyes"), KeyC: () => snap("photo"), KeyX: () => snap("selfie") };
+/** Hands free, namaste or standing, while rolling. The same key again takes the bars. */
+function strike(k) {
+  if (walk) return;
+  if (Math.abs(bike.speed) < 3) { toast("Ride a little faster first."); return; }
+  bike.pose = bike.pose === k ? null : k;
+}
+const PRESS = {
+  Digit1: () => strike("free"), Digit2: () => strike("namaste"), Digit3: () => strike("stand"), KeyM: () => open_("map"), KeyJ: () => open_("jobs"), KeyG: () => open_("garage"), KeyP: () => open_("options"), Escape: () => open_("options"), KeyE: () => mount(!!walk && Math.hypot(walk.x - bike.x, walk.z - bike.z) < 400), KeyN: () => doing?.[1](), KeyH: horn, KeyV: () => change("view", set.view === "eyes" ? "behind" : "eyes"), KeyC: () => snap("photo"), KeyX: () => snap("selfie") };
 addEventListener("keydown", (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || !playing || $("sheet").open) { if (e.code === "KeyM" && $("sheet").open && e.target.tagName !== "INPUT") shut(); return; }
   sound.wake();
@@ -1042,6 +1098,7 @@ for (const b of document.querySelectorAll("[data-key]")) {
 { const s = $("stick"), knob = s.firstElementChild, move = (e) => { const r = s.getBoundingClientRect(); let x = ((e.clientX - r.left) / r.width) * 2 - 1, y = ((e.clientY - r.top) / r.height) * 2 - 1; const l = Math.max(1, Math.hypot(x, y)); stick.x = x / l; stick.y = y / l; knob.style.transform = `translate(${stick.x * 34}px, ${stick.y * 34}px)`; };
   s.addEventListener("pointerdown", (e) => { s.setPointerCapture(e.pointerId); move(e); }); s.addEventListener("pointermove", (e) => { if (e.buttons) move(e); }); for (const t of ["pointerup", "pointercancel"]) s.addEventListener(t, () => { stick.x = stick.y = 0; knob.style.transform = ""; }); }
 $("horn").onclick = horn;
+$("pose").onclick = () => { const k = Object.keys(POSES), i = k.indexOf(bike.pose); i === k.length - 1 ? (bike.pose = null) : strike(k[i + 1]); };
 $("act").onclick = () => { doing?.[1](); canvas.focus(); };
 $("off").onclick = () => { mount(!!walk); canvas.focus(); };
 $("mini").onclick = () => open_("map");
@@ -1068,8 +1125,8 @@ $("mute").onclick = () => { $("mute").textContent = sound.toggle() ? "Sound is o
     const wx = MAP.west + x * MAP.scale, wz = MAP.north + y * MAP.scale;
     choose(best ?? { name: roads.street(wx, wz) || "Dropped pin", ne: "", kind: "Pin", x: wx, z: wz });
   });
-  c.addEventListener("wheel", (e) => { e.preventDefault(); big.k = clamp(big.k * Math.exp(-e.deltaY * 0.0016), 0.5, 7); paper(); }, { passive: false });
-  $("zoom-in").onclick = () => { big.k = Math.min(7, big.k * 1.5); paper(); }; $("zoom-out").onclick = () => { big.k = Math.max(0.5, big.k / 1.5); paper(); };
+  c.addEventListener("wheel", (e) => { e.preventDefault(); big.k = clamp(big.k * Math.exp(-e.deltaY * 0.0016), 0.25, 5); paper(); }, { passive: false });
+  $("zoom-in").onclick = () => { big.k = Math.min(5, big.k * 1.5); paper(); }; $("zoom-out").onclick = () => { big.k = Math.max(0.25, big.k / 1.5); paper(); };
 }
 $("start").onclick = play;
 $("where").onchange = (e) => { set.start = e.target.value; save(); if (ready) { jump(places.find((p) => p.name === set.start)); } };
