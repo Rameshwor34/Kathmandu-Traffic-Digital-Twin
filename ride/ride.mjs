@@ -79,7 +79,7 @@ async function load() {
   bike.tuned = book.tuned;
   light();
   ready = true;
-  renderer.setAnimationLoop(tick);
+  renderer.setAnimationLoop((t) => { if (!byHand) tick(t); });
   // Wait for the streets round the start before the first ride.
   await settled();
   $("progress").value = 1;
@@ -369,7 +369,7 @@ function blocked(x, z, r = 0.35) {
   const g = land.inner;
   return x < g.x + 90 || z < g.z + 90 || x > g.x + 30 * (g.n - 4) || z > g.z + 30 * (g.m - 4);
 }
-let lift = 0.1, bumped = 0;
+let lift = 0.1, bumped = 0, byHand = false;
 const height = (x, z) => land.at(x, z) + (onRoad(x, z) ? 0.22 : 0.06);
 
 /** A place on the road near somewhere, facing along it. */
@@ -501,7 +501,7 @@ function extras() {
   r.setIndex(idx);
   arrow = new THREE.Mesh(r, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { clock: shared.clock, from: { value: 0 } },
     vertexShader: "attribute float run; varying float s, e; void main(){ s = run; e = float(gl_VertexID % 2) * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
-    fragmentShader: "varying float s, e; uniform float clock, from; void main(){ float c = fract((s - clock * 5. + abs(e) * 1.4) / 7.); float a = smoothstep(.0, .05, c) * smoothstep(.5, .45, c); float f = s - from; a = max(a * .85, .2) * smoothstep(1., 6., f) * smoothstep(230., 90., f) * smoothstep(1., .8, abs(e)); gl_FragColor = vec4(vec3(.1, .55, 1.) * 1.3, a); }" }));
+    fragmentShader: "varying float s, e; uniform float clock, from; void main(){ float c = fract((s - clock * 5. + abs(e) * 1.4) / 7.); float a = smoothstep(.0, .05, c) * smoothstep(.5, .45, c); float f = s - from; a = max(a * .95, .42) * smoothstep(1., 6., f) * smoothstep(230., 90., f) * smoothstep(1., .8, abs(e)); gl_FragColor = vec4(vec3(.1, .55, 1.) * 1.3, a); }" }));
   arrow.frustumCulled = false; arrow.visible = false; arrow.renderOrder = 3;
   scene.add(arrow);
   // Dharahara, the white tower in the middle of the city.
@@ -559,7 +559,7 @@ function controls() {
   return { turn, gas: held("KeyW", "ArrowUp", "go"), brake: held("KeyS", "ArrowDown", "stop"), hard: !!held("Space", "slide"), lift: !!held("KeyF", "trick") };
 }
 function tick(now) {
-  const dt = Math.min(0.06, (now - last) / 1000 || 0.016);
+  const dt = clamp((now - last) / 1000, 0.001, 0.06);
   last = now;
   if (!ready) return;
   clock += dt;
@@ -1069,4 +1069,4 @@ load().then(() => {
   if (asked.has("play")) play();
 }).catch((e) => { console.error(e); $("progress").hidden = true; $("status").textContent = renderer ? e.message : "This browser cannot draw 3D graphics here. Turn on hardware acceleration, or try Chrome, Edge or Firefox on a computer."; });
 // For checks.
-globalThis.ktdtRide = { blocked, play, jump, change, mount, snap, begin, aimFor, open: open_, shut, keys, JOBS, TOURS, get state() { return { bike, walk, errand, way, along, book, set, ratio, slow, tiles, squares, traffic, crowd, places, renderer, camera, close, place, scene, trees, kit }; }, frame: (ms = 16) => tick(last + ms) };
+globalThis.ktdtRide = { blocked, play, jump, change, mount, snap, begin, aimFor, open: open_, shut, keys, JOBS, TOURS, get state() { return { bike, walk, errand, way, along, book, set, ratio, slow, tiles, squares, traffic, crowd, places, renderer, camera, close, place, scene, trees, kit }; }, frame: (ms = 16) => { byHand = true; tick(last + ms); }, go: () => { byHand = false; last = performance.now(); } };
