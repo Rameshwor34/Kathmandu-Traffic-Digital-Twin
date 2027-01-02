@@ -34,7 +34,10 @@ export async function stack(urls, size, tell = () => {}) {
 export const shared = {
   wet: { value: 0 }, night: { value: 0 }, holes: { value: Array.from({ length: 5 }, () => new THREE.Vector3(0, 0, 0)) },
   zenith: { value: new THREE.Color() }, facing: { value: new THREE.Color() }, behind: { value: new THREE.Color() }, sunWay: { value: new THREE.Vector3() }, clock: { value: 0 },
+  lights: { value: Array.from({ length: 16 }, () => new THREE.Vector4(0, 0, 0, 0)) },
 };
+const POOLS = `uniform vec4 lights[16];
+  vec3 pools(vec3 at, vec3 n) { float sum = 0.; for (int i = 0; i < 16; i++) { if (lights[i].w <= 0.) continue; vec3 to = lights[i].xyz - at; float d2 = dot(to, to); if (d2 < 260.) sum += lights[i].w * max(0., dot(n, to) / sqrt(d2) * .8 + .2) / (1.2 + d2 * .32) * smoothstep(260., 60., d2); } return vec3(1., .64, .3) * sum; }`;
 const SKYWARD = `uniform vec3 zenith, facing, behind, sunWay; uniform float wet, night;
   vec3 mirrored(vec3 look, float clean) { vec3 r = reflect(look, vec3(0., 1., 0.)); float near = .5 + .5 * dot(normalize(r.xz + 1e-5), normalize(sunWay.xz));
     vec3 rim = mix(behind, facing, near * near); return mix(rim, zenith, smoothstep(0., .8, r.y)) * (.03 + .97 * pow(1. - clamp(-look.y, 0., 1.), 5.)) * clean; }`;
@@ -48,7 +51,7 @@ export function cityMaterial(city, glow) {
       .replace("#include <begin_vertex>", `#include <begin_vertex>
       vTex = tex * vec4(vec2(1. / 1024.), 1., 1.); vAt = position * .02; vShade = shade * .001; vWorld = (modelMatrix * vec4(position, 1.)).xyz;`);
     s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>
-      varying vec4 vTex; varying vec3 vAt, vWorld; varying float vShade; uniform highp sampler2DArray city; uniform highp sampler2DArray glow; uniform vec3 holes[5]; ${SKYWARD}
+      varying vec4 vTex; varying vec3 vAt, vWorld; varying float vShade; uniform highp sampler2DArray city; uniform highp sampler2DArray glow; uniform vec3 holes[5]; ${SKYWARD} ${POOLS}
       float gloss = 0.; vec3 lamp = vec3(0.);
       float speck(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); vec4 h = fract(sin(vec4(0., 1., 57., 58.) + dot(i, vec2(1., 57.))) * 43758.5453); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }`)
       .replace("#include <clipping_planes_fragment>", "for (int i = 0; i < 5; i++) if (holes[i].z > 0. && distance(vWorld.xz, holes[i].xy) < holes[i].z) discard;")
@@ -56,6 +59,7 @@ export function cityMaterial(city, glow) {
       float layer = floor(vTex.z + .5); bool flatTop = layer > 15.5 && layer < 29.5, plain = layer > 61.5;
       vec2 at = flatTop ? (layer > 25.5 ? vAt.xz * .25 : vAt.xz * .125) : vTex.xy;
       vec3 picture = texture(city, vec3(at, plain ? 0. : layer)).rgb;
+      if (layer > 25.5 && layer < 26.5) { mat2 r = mat2(.8, .6, -.6, .8); picture = mix(texture(city, vec3(r * vWorld.xz * .13, layer)).rgb, texture(city, vec3(vWorld.zx * .31 + .37, layer)).rgb, .2 + .6 * speck(vWorld.xz * .09)); }
       if (plain) { int t = int(floor(vTex.w + .5)) & 65535; vec3 c = vec3(float(t >> 11) / 31., float((t >> 5) & 63) / 63., float(t & 31) / 31.); picture = pow(c, vec3(2.2)) * (.9 + .2 * speck(vWorld.xz * 1.7 + vWorld.y)); }
       if (layer > 25.5 && layer < 28.5) { float worn = speck(vWorld.xz * .11) * .6 + speck(vWorld.xz * .031) * .4; picture *= .78 + .5 * worn; if (layer < 26.5) picture = mix(picture, vec3(.2, .165, .125), .28 * smoothstep(.45, .8, worn));
         gloss = mix(.1, smoothstep(.25, .62, speck(vWorld.xz * .23) * .7 + speck(vWorld.xz * 1.9) * .3), wet); picture *= 1. - .48 * wet; }
@@ -64,7 +68,7 @@ export function cityMaterial(city, glow) {
       diffuseColor.rgb = picture * vShade;
       if (night > 0.) { if (layer < 15.5) lamp = texture(glow, vec3(vTex.xy, layer)).rgb * vec3(1.5, 1.1, .7); else if (layer > 29.5 && layer < 33.5) lamp = picture * vec3(1.5, 1.15, .8); else if (layer > 33.5 && layer < 34.5) lamp = picture * .8; }`)
       .replace("#include <roughnessmap_fragment>", "float roughnessFactor = mix(roughness, flatTop ? .24 : .1, gloss * (flatTop ? wet * .9 + .1 : 1.));")
-      .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance += lamp * night;")
+      .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance += lamp * night; if (night > .5) totalEmissiveRadiance += diffuseColor.rgb * pools(vWorld, normalize(cross(dFdx(vWorld), dFdy(vWorld))));")
       .replace("#include <opaque_fragment>", "outgoingLight += mirrored(normalize(vWorld - cameraPosition), gloss);\n#include <opaque_fragment>");
   };
   return m;
@@ -77,7 +81,8 @@ export function landMaterial(map, city, inner) {
     Object.assign(s.uniforms, shared, { city: { value: city } });
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vWorld;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvWorld = position;");
     s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>
-      varying vec3 vWorld; uniform highp sampler2DArray city; uniform vec3 holes[5]; ${SKYWARD}`)
+      varying vec3 vWorld; uniform highp sampler2DArray city; uniform vec3 holes[5]; ${SKYWARD} ${POOLS}`)
+      .replace("#include <emissivemap_fragment>", "if (night > .5) totalEmissiveRadiance += diffuseColor.rgb * pools(vWorld, vec3(0., 1., 0.));")
       .replace("#include <clipping_planes_fragment>", inner ? `if (vWorld.x > ${inner[0].toFixed(1)} && vWorld.x < ${inner[1].toFixed(1)} && vWorld.z > ${inner[2].toFixed(1)} && vWorld.z < ${inner[3].toFixed(1)}) discard;`
         : "for (int i = 0; i < 5; i++) if (holes[i].z > 0. && distance(vWorld.xz, holes[i].xy) < holes[i].z) discard;")
       .replace("#include <map_fragment>", inner ? "#include <map_fragment>\n diffuseColor.rgb *= vec3(.86, .95, .9);" : `#include <map_fragment>
@@ -124,7 +129,7 @@ export function skyDome() {
         vec3 rim = mix(behind, facing, near * near), c = mix(zenith, rim, pow(1. - up, 4.2));
         float angle = acos(clamp(dot(n, normalize(way)), -1., 1.)); c += halo * (exp(-angle * 3.6) * .5 + smoothstep(.014, .010, angle) * 6.) * (1. - wet);
         if(night > .6 && n.y > .05){ vec2 q = n.xz / (n.y + .4) * 130.; float s = hash(floor(q)); c += step(.9965, s) * smoothstep(.5, .1, length(fract(q) - .5)) * (1. - wet) * .5; }
-        float north = atan(n.x, -n.z); vec2 p = vec2(north / 2.5 + .5, (n.y + .004) / .105);
+        float north = atan(n.x, -n.z); vec2 p = vec2(north / 2.5 + .5, (n.y + .004) / .14);
         if(p.x > 0. && p.x < 1. && p.y > 0. && p.y < 1. && wet < .9){ vec4 s = texture2D(peaks, p); vec3 snow = mix(mix(behind, zenith, .35) * .8, mix(vec3(1.), facing, .55) * (1. - night * .55), s.r); snow = mix(snow, rim, .18 + .72 * s.g); c = mix(c, snow, s.a * (1. - wet)); }
         if(n.y > .02){ vec2 q = n.xz / (n.y + .12) * 1.15; float k = smoothstep(cover - wet * .3, cover + .26 - wet * .1, cloud(q + 3. + clock * .004)) * smoothstep(.05, .2, n.y); c = mix(c, mix(rim * 1.2 + halo * .22 * near, rim * .55, wet), k * mix(.8, 1., wet)); }
         gl_FragColor = vec4(c, 1.);

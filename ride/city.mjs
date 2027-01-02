@@ -66,7 +66,7 @@ class Mesh {
  */
 export function build(parts, land, cx, cz, detail, palette) {
   const base = parts.base.data[0];
-  const near = new Mesh(), trim = new Mesh(), M = 1 / STEP, things = [], sides = [];
+  const near = new Mesh(), trim = new Mesh(), M = 1 / STEP, things = [], sides = [], glows = [];
   const road = new Uint8Array(256 * 256), cell = (x, z) => (Math.min(255, Math.max(0, Math.floor((z * STEP + 256) / 2))) << 8) | Math.min(255, Math.max(0, Math.floor((x * STEP + 256) / 2)));
   const high = (x, z) => (land.at(cx + x * STEP, cz + z * STEP) - base) * M;
 
@@ -111,6 +111,7 @@ export function build(parts, land, cx, cz, detail, palette) {
         const sign = Math.floor(noise(az + i * 17, ax) * 8), [ox, oz] = out(0.16), y = low + 30 + 2.72 * M;
         near.quad([p[0] + ox, y, p[2] + oz], e, [0, 0.58 * M, 0], LAYER.sign, 0, [0, sign * 128 + 2, 1024, sign * 128 + 126]);
         if (!detail) continue;
+        if (!SHUT.has(c) && (i & 1) === 0) { const [gx, gz] = out(1.3); glows.push(cx + (p[0] + e[0] / 2 + gx) * STEP, base + (low + 2.3 * M) * STEP, cz + (p[2] + e[2] / 2 + gz) * STEP); }
         trim.quad([p[0], y + 0.58 * M, p[2]], [ox, 0, oz], e, LAYER.plain, CONCRETE);
         if (SHUT.has(c) && pick > 0.5) continue;
         const reach = 0.8 + 0.5 * noise(i, ax), [qx, qz] = out(0.1 + reach), drop = reach * 0.38 * M, tone = AWNING[Math.floor(noise(ax, i + az) * 8)], y0 = low + 30 + 2.66 * M;
@@ -232,7 +233,7 @@ export function build(parts, land, cx, cz, detail, palette) {
   for (let i = 0; i < 1024; i++) start[i + 1] += start[i];
   const fill = start.slice(), ids = new Uint16Array(hits.length / 2);
   for (let i = 0; i < hits.length; i += 2) ids[fill[hits[i]]++] = hits[i + 1];
-  return { near: near.done(), trim: trim.done(), seg, start, ids, road, things: new Float32Array(things), sides: new Float32Array(sides), cx, cz, base, detail };
+  return { near: near.done(), trim: trim.done(), seg, start, ids, road, things: new Float32Array(things), sides: new Float32Array(sides), glows: new Float32Array(glows), cx, cz, base, detail };
 }
 
 /** Colours of mapped things, calmed from map colours to outdoor ones. */

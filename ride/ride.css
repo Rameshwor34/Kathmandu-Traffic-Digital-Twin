@@ -108,9 +108,16 @@ dd { margin: 0; }
   #pedals [data-key=stop] { background: var(--red); color: #fff; grid-column: 2; grid-row: 2; }
   #corner { left: 1rem; top: 1rem; bottom: auto; align-items: flex-start; }
   #mini { width: 96px; height: 96px; } #street { font-size: 1.1rem; } #area { font-size: .84rem; }
-  #sign { top: auto; left: 50%; transform: translateX(-50%); top: .8rem; padding: .45rem .9rem; } #job { left: 50%; transform: translateX(-50%); top: 5rem; font-size: .88rem; }
+  #corner > div { max-width: 15rem; }
+  #sign { top: 7.5rem; padding: .4rem .8rem; max-width: 19rem; gap: .5rem; } #arrow { width: 1.9rem; } #turn { font-size: .98rem; } #goal { font-size: .84rem; }
+  #job { top: 11.6rem; font-size: .84rem; max-width: 19rem; padding: .25rem .6rem; } #toast { top: 22%; font-size: .95rem; }
   #gauge { right: 50%; transform: translateX(50%); bottom: 1.4rem; width: 4.8rem; height: 4.8rem; border-width: .45rem; } #speed { font-size: 1.5rem; } #gauge small { font-size: .66rem; }
   kbd, #credit { display: none; }
 }
 @media (max-width: 640px) { .pair { grid-template-columns: 1fr; } [data-pick].wide { grid-template-columns: 1fr; } .board { padding: 1.2rem; } #top #camera { display: none; } #sheet { width: 100vw; height: 100dvh; border-radius: 0; } }
+@media (pointer: coarse) and (orientation: portrait) {
+  #corner { top: 4.6rem; } #sign { top: 11.4rem; } #job { top: 15.6rem; } #toast { top: 36%; }
+  #gauge { right: auto; left: 1rem; transform: none; bottom: 8.4rem; } #arrows { gap: .4rem; } #arrows button { width: 4.3rem; height: 4.3rem; }
+  #touch #pedals button { width: 3.9rem; height: 3.9rem; } #touch #pedals [data-key=go] { width: 5rem; height: 5rem; }
+}
 @media (prefers-reduced-motion: no-preference) { #toast { animation: in .18s ease-out; } @keyframes in { from { transform: translate(-50%, -.6rem); opacity: 0; } } }

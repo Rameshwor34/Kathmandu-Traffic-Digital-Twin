@@ -24,7 +24,7 @@ const NEAR = 1, FAR = touch ? 2 : 3;
 
 let renderer, scene, camera, sun, hemi, sky, land, roads, traffic, places, tile, bike, city, head, hero, trees, lampGlow, cast, crowd, kit, rain, smoke, headlight, arrow, ready = false;
 let walk = null, playing = false, look = { yaw: 0, pitch: 0, idle: 9 }, way = null, along = 0, target = null, errand = null, doing = null, bubble = null, photo = false, place = "", last = 0, honk = 0, shake = 0, ratio = 1, slow = 0, clock = 0, toastAt = 0, fov = 62;
-const tiles = new Map(), wanted = new Map(), squares = new Map(), fetching = new Set(), close = { things: [], at: [1e9, 1e9] };
+const tiles = new Map(), wanted = new Map(), squares = new Map(), fetching = new Set(), close = { things: [], lamps: [], at: [1e9, 1e9] };
 
 /* ---------- starting ---------- */
 async function load() {
@@ -639,12 +639,18 @@ function cars(dt, me) {
   for (const c of traffic.cars) {
     const back = SORTS[c.sort].long, y = land.at(c.x, c.z), y2 = land.at(c.x - c.dx * back, c.z - c.dz * back);
     body.position.set(c.x, y + 0.22, c.z); body.rotation.set(Math.atan2(y - y2, back), c.yaw, 0, "YXZ"); body.scale.setScalar(1); body.updateMatrix();
-    for (const p of kit.fleet[c.sort][c.look]) if (p.count < p.instanceMatrix.count) p.setMatrixAt(p.count++, body.matrix);
+    kit.fleet[c.sort][c.look].forEach((p, i, all) => {
+      if (p.count >= p.instanceMatrix.count) return;
+      const list = TINTS[c.sort];
+      p.setColorAt(p.count, tint.set(c.sort === 1 && c.look === 3 || (c.sort === 0 && !i && all.length > 1) ? 0xffffff : list[c.id % list.length]));
+      p.setMatrixAt(p.count++, body.matrix);
+    });
   }
-  for (const type of kit.fleet) for (const l of type) for (const p of l) p.instanceMatrix.needsUpdate = true;
+  for (const type of kit.fleet) for (const l of type) for (const p of l) { p.instanceMatrix.needsUpdate = true; if (p.instanceColor) p.instanceColor.needsUpdate = true; }
   honk += traffic.held ? dt : -honk;
   if (honk > 2.6) { honk = -5; sound.horn(); }
 }
+const TINTS = { 0: [0xffffff, 0xb9c6e8, 0x9fbf9f, 0xd8c9a0, 0x8d93a0, 0xe0b0b8], 1: [0xffffff, 0xe8e8e4, 0xb8bec6, 0xc2605a, 0x6f8fc0, 0x54585e, 0xd9c88a], 2: [0xffffff] }, tint = new THREE.Color();
 const turnBy = new THREE.Object3D();
 function rites(dt, me) {
   for (const s of squares.values()) {
@@ -671,6 +677,13 @@ function lamps() {
   const night = HOURS[set.hour].night, a = lampGlow.geometry.attributes;
   let n = 0;
   lampGlow.visible = night > 0.5;
+  if (lampGlow.visible) { // the sixteen nearest street lamps and shop fronts light the road
+    const me = walk ?? bike, near = [], ahead = camera.rotation.y, ox = me.x - Math.sin(ahead) * 9, oz = me.z - Math.cos(ahead) * 9;
+    for (const [x, y, z] of close.lamps) near.push([(x - ox) ** 2 + (z - oz) ** 2, x, y, z, 15]);
+    for (const t of tiles.values()) if (t.glows) for (let i = 0; i < t.glows.length; i += 3) { const d = (t.glows[i] - ox) ** 2 + (t.glows[i + 2] - oz) ** 2; if (d < 4200) near.push([d, t.glows[i], t.glows[i + 1], t.glows[i + 2], 3.4]); }
+    near.sort((p, q) => p[0] - q[0]);
+    shared.lights.value.forEach((v, i) => { const q = near[i]; q ? v.set(q[1], q[2], q[3], q[4] * Math.min(1, Math.max(0, (4200 - q[0]) / 1500))) : v.set(0, 0, 0, 0); });
+  }
   if (!lampGlow.visible) return;
   const put = (x, y, z, r, g, b) => { if (n < 900) { a.position.setXYZ(n, x, y, z); a.color.setXYZ(n++, r, g, b); } };
   for (const [x, y, z] of close.lamps) put(x, y, z, 1, 0.72, 0.36);
