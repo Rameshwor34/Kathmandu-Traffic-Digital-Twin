@@ -27,8 +27,8 @@ STEP = 0.02
 SIDE = 480.0
 COLUMNS, ROWS, CORE = 38, 21, 25
 WEST, NORTH = -5823.94, 3331.71  # corner of the core, in the project's local metres
-SQUARES = np.array([[-1420, -1075], [318, -4500], [10490, -4790], [11150, -4600]], float)  # old durbar squares: more brick and timber around them
-PROXIES = [(4031.07, 778.49, 49.2), (-911.0, -1472.73, 8.0), (-3036.56, 151.74, 14.0), (2702.9, -422.4, 20.0)]  # the last is the court of Pashupatinath
+SQUARES = np.array([[-1420, -1075, 1], [318, -4500, 1], [10490, -4790, 1], [11150, -4600, 1], [2703, -422, 2.2]], float)  # old durbar squares: more brick and timber around them, within a smaller circle at Pashupatinath
+PROXIES = [(4031.07, 778.49, 49.2), (-911.0, -1472.73, 8.0), (-3036.56, 151.74, 14.0), (2702.9, -422.4, 27.0)]  # the last is the court of Pashupatinath
 GRASS, LEAF, BARK = 8, 9, 10
 EAST = [  # mapped places beyond the core: name, Nepali name, kind, longitude, latitude (OpenStreetMap)
     ("Nyatapola Temple", "न्यातपोल मन्दिर", "Temple", 85.42935, 27.67138),
@@ -119,7 +119,7 @@ def fold(tops, taken):
     """Give the plain oblong houses of the old towns the tiled two-sided roofs that most of them have. This is a
     guess from the outline: the map rarely says what a roof looks like. Returns the flat triangles to leave out and the new ones."""
     mid = tops[:, :6].reshape(-1, 3, 2).mean(1)
-    gap = np.min(np.hypot(mid[:, :1] - SQUARES[:, 0], mid[:, 1:] - SQUARES[:, 1]), axis=1)
+    gap = np.min(np.hypot(mid[:, :1] - SQUARES[:, 0], mid[:, 1:] - SQUARES[:, 1])*SQUARES[:, 2], axis=1)
     drop, out = np.zeros(len(tops), bool), []
     for top in np.unique(tops[(gap < 700) & ~taken, 6]):
         who = np.flatnonzero(np.abs(tops[:, 6] - top) < .005)
@@ -214,7 +214,7 @@ def pitched(blob, where):
 
 def finish(x, z, top, style):
     """One of sixteen painted fronts for a house; the same for all its walls because they share their top."""
-    gap = np.min(np.hypot(x[:, None] - SQUARES[:, 0], z[:, None] - SQUARES[:, 1]), axis=1)
+    gap = np.min(np.hypot(x[:, None] - SQUARES[:, 0], z[:, None] - SQUARES[:, 1])*SQUARES[:, 2], axis=1)
     pick, other = spread(top, np.floor(gap/400))*10, spread(top)
     base = style % 8
     near, mid = gap < 260, (gap >= 260) & (gap < 620)

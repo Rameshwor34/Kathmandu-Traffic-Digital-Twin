@@ -138,6 +138,8 @@ const BUILD = {
   /** Two gilded roofs over silver doors, in a paved court with a golden bull. */
   pashupati(m) {
     m.box("stone", 30, 7.5, 30, 0, -7, 0); m.box("stone", 20.5, 0.7, 20.5, 0, 0.5, 0);
+    for (let i = 0; i < 16; i++) m.box("stone", 9, 3.2, 0.36, 0, 0.3 - 0.19 * i - 3.2, 15.15 + 0.34 * i);
+    for (const s of [-1, 1]) m.box("stone", 0.6, 7.9, 6, s * 4.8, -7.2, 17.6);
     const top = pagoda(m, 1.2, [[17.4, 10.8, 6.2, 4.1], [10.6, 6.2, 3, 4.6]], 1, "gold");
     for (let s = 0; s < 4; s++) { const q = new THREE.Vector3(0, 0, 5.55).applyAxisAngle(new THREE.Vector3(0, 1, 0), (s * Math.PI) / 2), turn = (s * Math.PI) / 2; m.box("silver", 3.4, 4, 0.2, q.x, 1.2, q.z, { turn }); m.box("dark", 1.4, 2.7, 0.24, q.x, 1.25, q.z, { turn }); m.box("gold", 2, 1.1, 0.26, q.x, 4, q.z, { turn }); }
     m.box("stone", 2.6, 1.3, 4.2, 0, 0.5, 12.6); // the bull Nandi
