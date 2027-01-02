@@ -69,6 +69,8 @@ public sealed partial class Core120World
         float dx=x-camera.x,dz=z-camera.z,dy=Ground(x,z)-camera.y;
         float cutoff=type==0?85:type==1?140:260;
         var mesh=fleetGeometry[type,dx*dx+dz*dz+dy*dy<cutoff*cutoff?0:1];
+        if(KitVehicle(parts,type,id,dx*dx+dz*dz+dy*dy<(type==0?30*30:type==1?42*42:70*70),
+            SpeedColours?(speed<.1f?8:speed<5?9:10):-1))return car;
         var colour=liveries[SpeedColours?(speed<.1f?8:speed<5?9:10):(id&7)];
         if(parts.filter.sharedMesh!=mesh)parts.filter.sharedMesh=mesh;
         if(parts.renderer.sharedMaterial!=colour)parts.renderer.sharedMaterial=colour;
@@ -78,6 +80,12 @@ public sealed partial class Core120World
     public GameObject CreateRider(int paintIndex=0)
     {
         var rider=Node("Rider");
+        if(HasKit)
+        {
+            rider.AddComponent<MeshFilter>().sharedMesh=bike.lods[0];
+            rider.AddComponent<MeshRenderer>().sharedMaterials=riderSets[paintIndex&7,0];
+            return rider;
+        }
         rider.AddComponent<MeshFilter>().sharedMesh=fleetGeometry[0,0];
         rider.AddComponent<MeshRenderer>().sharedMaterial=liveries[paintIndex&7];
         return rider;

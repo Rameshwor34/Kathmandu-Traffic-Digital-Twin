@@ -17,6 +17,7 @@ public sealed partial class Core120World
         public float Speed=>1.13f+.08f*((way+lane+5)%5);
         [NonSerialized] public Transform model;
         [NonSerialized] public Transform[] limbs;
+        [NonSerialized] public Figure figure;
         public void Reset()
         {
             start=new Vector2(x,z);end=new Vector2(u,v);
@@ -53,6 +54,12 @@ public sealed partial class Core120World
     }
     void Person(WalkPath w)
     {
+        if(HasKit)
+        {
+            w.figure=MakeFigure((int)((w.way*5+w.lane+7)%997),traffic.transform,"Illustrative walker "+w.way);
+            w.model=w.figure.root;w.model.localScale=Vector3.one*(1+w.lane*.03f);
+            return;
+        }
         var root=w.model=Node("Illustrative walker "+w.way,traffic.transform).transform;
         var coat=fabrics[w.lane+1];
         root.localScale=Vector3.one*(1+w.lane*.048f);
@@ -146,7 +153,13 @@ public sealed partial class Core120World
             var dir=w.end-w.start;
             w.model.SetPositionAndRotation(new(w.pos.x,Ground(w.pos.x,w.pos.y)+.34f,w.pos.y),
                 Quaternion.LookRotation(new(dir.x,0,dir.y)));
-            for(int i=0;i<4;i++)w.limbs[i].localRotation=Quaternion.Euler(
+            if(w.figure!=null)
+            {
+                var clip=w.figure.who.clips[0];w.figure.clock+=dt;
+                if(w.moving)Pose(w.figure,Act.Walk,w.phase/5*clip.frames/Mathf.Max(.5f,clip.stride));
+                else Pose(w.figure,Act.Stand,w.figure.clock*10);
+            }
+            else for(int i=0;i<4;i++)w.limbs[i].localRotation=Quaternion.Euler(
                 (i==0||i==3?1:-1)*Mathf.Sin(w.phase)*23,0,0);
             activeWalks.Add(w);
         }

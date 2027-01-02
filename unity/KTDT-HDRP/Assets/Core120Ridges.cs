@@ -35,7 +35,8 @@ public sealed partial class Core120World
                 r.BaseStream.Position+=8L*(edges+tops);
                 var vertices=new Vector3[checked(faces*3)];
                 for(int k=0;k<vertices.Length;k++)vertices[k]=new Vector3(r.ReadSingle(),r.ReadSingle(),r.ReadSingle());
-                if(HeritageProxy(id,vertices[0].x,vertices[0].z))continue;
+                var mid=(vertices[0]+vertices[1]+vertices[2])/3;
+                if(HeritageProxy(id,vertices[0].x,vertices[0].z)||InTemple(mid.x,mid.z,.4f))continue;
                 var end=r.BaseStream.Position;
                 r.BaseStream.Position=at;
                 for(int k=0;k<edges+tops;k++)

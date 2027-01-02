@@ -51,7 +51,7 @@ public sealed partial class Core120World : MonoBehaviour
         var hd=cam.GetComponent<HDAdditionalCameraData>();
         hd.antialiasing=fast?HDAdditionalCameraData.AntialiasingMode.FastApproximateAntialiasing:
             HDAdditionalCameraData.AntialiasingMode.TemporalAntialiasing;
-        if(profile.TryGet<ScreenSpaceAmbientOcclusion>(out var ao))ao.intensity.Override(fast?0:1.1f);
+        if(profile.TryGet<ScreenSpaceAmbientOcclusion>(out var ao))ao.intensity.Override(fast?0:HasKit?.75f:1.1f);
         if(profile.TryGet<ContactShadows>(out var contact))contact.enable.Override(!fast);
     }
     public void StreetBudget(bool street)
@@ -71,6 +71,8 @@ public sealed partial class Core120World : MonoBehaviour
                 FrameSettingsField.MotionBlur,FrameSettingsField.DepthOfField,FrameSettingsField.Bloom,
                 FrameSettingsField.SSR,FrameSettingsField.Volumetrics,FrameSettingsField.SSGI})
             {
+                // The distant snow peaks are the one blended surface of the detailed kit.
+                if(HasKit&&pass==FrameSettingsField.TransparentObjects)continue;
                 cameraData.renderingPathCustomFrameSettingsOverrideMask.mask[(uint)pass]=true;
                 cameraData.renderingPathCustomFrameSettings.SetEnabled(pass,false);
             }
@@ -222,6 +224,15 @@ public sealed partial class Core120World : MonoBehaviour
         light.EnableShadows(true);
         light.SetShadowResolution(4096);
         RenderSettings.sun=sun;
+        if(HasKitFiles)for(int i=0;i<5;i++)
+        {
+            // Four sky directions and one ground bounce stand in for baked indirect light.
+            var part=sky[i]=Node(i<4?"Sky shade "+i:"Ground bounce").AddComponent<Light>();
+            part.type=LightType.Directional;
+            part.color=i==4?new Color(1,.90f,.76f):i%2==0?new Color(.80f,.89f,1):new Color(1,.96f,.90f);
+            var extra=part.gameObject.AddComponent<HDAdditionalLightData>();
+            extra.EnableShadows(false);extra.interactsWithSky=false;extra.affectSpecular=false;
+        }
         // Weak sky fill approximates the missing indirect bounce in this unbaked scene.
         fill=Node("Diffuse sky approximation").AddComponent<Light>();
         fill.type=LightType.Directional;
@@ -247,6 +258,16 @@ public sealed partial class Core120World : MonoBehaviour
         profile.Add<ScreenSpaceReflection>().enabled.Override(true);
         var shadows=profile.Add<HDShadowSettings>();
         shadows.maxShadowDistance.Override(750);
+        if(HasKitFiles)
+        {
+            // Softer sky shade and a little warmth, closer to a hazy Kathmandu morning.
+            if(profile.TryGet<VisualEnvironment>(out var air))air.skyAmbientMode.Override(SkyAmbientMode.Dynamic);
+            softShade=profile.Add<IndirectLightingController>();
+            var tone=profile.Add<ColorAdjustments>();
+            tone.contrast.Override(-11);tone.saturation.Override(-2);tone.postExposure.Override(.18f);
+            if(profile.TryGet<WhiteBalance>(out var balance))balance.temperature.Override(-5);
+            ao.intensity.Override(.75f);
+        }
         fog=profile.Add<Fog>();fog.enabled.Override(true);
         fog.enableVolumetricFog.Override(true);fog.baseHeight.Override(0);
         fog.maximumHeight.Override(1400);fog.depthExtent.Override(350);
@@ -262,7 +283,7 @@ public sealed partial class Core120World : MonoBehaviour
         }
         land=Lit(Color.white,.04f,ImageFile(Path.Combine(Region,"satellite.jpg")));
         asphalt=Lit(new Color(.29f,.29f,.30f),.14f,Grain(4,false));
-        paint=Lit(new Color(.86f,.84f,.76f));paving=Lit(new Color(.53f,.49f,.44f));
+        paint=HasKitFiles?Lit(new Color(.93f,.91f,.84f),.2f,Grain(4,false)):Lit(new Color(.86f,.84f,.76f));paving=Lit(new Color(.53f,.49f,.44f));
         for(int i=0;i<8;i++) fronts[i]=Lit(Color.white,.19f,Finish(i));
         var codes=new[]{"968D84","A9A299","8CA3A8","B16348","AE4D3A","77493A","78342D","EEEBDD","858580","527E9B","443F39","AF9050"};
         for(int i=0;i<codes.Length;i++)
@@ -270,6 +291,7 @@ public sealed partial class Core120World : MonoBehaviour
             ColorUtility.TryParseHtmlString("#"+codes[i],out var rgb);
             roofs[i]=Lit(rgb,i==2||i==9?.43f:.1f,Grain(i,true));
         }
+        PrepareKit();
         ReadRidges();ReadDoors();LoadPhotos();ReadBridge();
         PrepareObjects();
         GroundCover();
@@ -315,6 +337,8 @@ public sealed partial class Core120World : MonoBehaviour
     }
 
     Light fill;
+    readonly Light[] sky=new Light[5];
+    IndirectLightingController softShade;
     public void Clouds(bool enabled)
     {
         if(profile.TryGet<VolumetricClouds>(out var clouds)) clouds.enable.Override(enabled);
@@ -325,10 +349,22 @@ public sealed partial class Core120World : MonoBehaviour
         sun.transform.rotation=Quaternion.Euler(62*Mathf.Sin(arc*Mathf.Deg2Rad),-93+arc,0);
         float day=Mathf.Clamp01(Mathf.Sin(arc*Mathf.Deg2Rad)*1.35f);
         sun.color=Color.Lerp(new Color(1,.62f,.4f),new Color(1,.964f,.905f),day);
-        sun.GetComponent<HDAdditionalLightData>().SetIntensity(day*(haze?26000:85000),LightUnit.Lux);
+        sun.GetComponent<HDAdditionalLightData>().SetIntensity(day*(haze?26000:HasKitFiles?76000:85000),LightUnit.Lux);
         fill.transform.rotation=Quaternion.Euler(48,87+arc,0);
-        fill.GetComponent<HDAdditionalLightData>().SetIntensity(Mathf.Max(3,day*(haze?9800:19500)),LightUnit.Lux);
-        fog.meanFreePath.Override(haze?1800:6700);
+        fill.GetComponent<HDAdditionalLightData>().SetIntensity(Mathf.Max(3,day*(haze?9800:19500)*(HasKitFiles?.1f:1)),LightUnit.Lux);
+        for(int i=0;i<5;i++)if(sky[i])
+        {
+            sky[i].transform.rotation=Quaternion.Euler(i==4?-62:34,-93+arc+50+90*i,0);
+            sky[i].GetComponent<HDAdditionalLightData>().SetIntensity(Mathf.Max(1.5f,day*(i==4?8000:15500)*(haze?.6f:1)),LightUnit.Lux);
+        }
+        if(stock)
+        {
+            // Shop lamps take over as daylight falls; brightness is in the camera's exposure scale.
+            float lamps=Mathf.Clamp01((.62f-day)*2.4f);
+            stock.SetColor("_EmissiveColor",new Color(1,.80f,.56f)*(lamps*.62f*Mathf.Pow(2,13.02f+Mathf.Log(Mathf.Max(.001f,day),2))));
+        }
+        if(softShade)softShade.indirectDiffuseLightingMultiplier.Override(Mathf.Lerp(1.1f,1.35f,day));
+        fog.meanFreePath.Override(haze?1800:HasKitFiles?4300:6700);
         exposure.fixedExposure.Override(13.02f+Mathf.Log(Mathf.Max(.001f,day),2)-(haze?1:0));
     }
 
@@ -368,12 +404,13 @@ public sealed partial class Core120World : MonoBehaviour
         return obj;
     }
 
-    GameObject Geometry(string label,Transform parent,Vector3[] points,Vector2[] uv,int[][] triangles,Material[] materials,bool tangents=true)
+    GameObject Geometry(string label,Transform parent,Vector3[] points,Vector2[] uv,int[][] triangles,Material[] materials,bool tangents=true,bool flat=false)
     {
         var go=Node(label,parent);
         var mesh=new Mesh {name="Core "+label,indexFormat=IndexFormat.UInt32,vertices=points,uv=uv,subMeshCount=triangles.Length};
         for(int i=0;i<triangles.Length;i++) mesh.SetTriangles(triangles[i],i,false);
         mesh.RecalculateBounds();mesh.RecalculateNormals();if(tangents)mesh.RecalculateTangents();
+        if(flat&&HasKit)mesh.uv2=Array.ConvertAll(points,p=>new Vector2(p.x+p.y*.37f,p.z+p.y*.71f)/4);
         mesh.UploadMeshData(true);
         go.AddComponent<MeshFilter>().sharedMesh=mesh;
         go.AddComponent<MeshRenderer>().sharedMaterials=materials;

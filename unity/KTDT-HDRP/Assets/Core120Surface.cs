@@ -17,10 +17,21 @@ public sealed partial class Core120World
         int count=r.ReadInt32();
         paletteCount=r.ReadInt32();
         var tex=Own(new Texture2D(paletteCount,1,TextureFormat.RGBA32,false));
-        tex.LoadRawTextureData(r.ReadBytes(paletteCount*4));
+        var colours=r.ReadBytes(paletteCount*4);
+        if(HasKit)for(int i=0;i<paletteCount;i++)
+        {
+            // Map colours are signs, not surfaces: bring them to outdoor strength.
+            Color.RGBToHSV(new Color32(colours[4*i],colours[4*i+1],colours[4*i+2],255),out float hue,out float s,out float v);
+            bool lawn=hue>.17f&&hue<.45f;
+            if(hue>=.45f&&hue<.68f){hue=.17f;s*=.52f;v*=.62f;} // valley rivers run grey-brown
+            Color32 c=Color.HSVToRGB(lawn?Mathf.Lerp(hue,.225f,.8f):hue,s*(lawn?.56f:.66f),v*(lawn?.44f:.80f));
+            colours[4*i]=c.r;colours[4*i+1]=c.g;colours[4*i+2]=c.b;
+        }
+        tex.LoadRawTextureData(colours);
         tex.filterMode=FilterMode.Point;tex.wrapMode=TextureWrapMode.Clamp;tex.Apply(false,true);
         mapped=Lit(Color.white,.11f,tex);
         water=Lit(Color.white,.86f,tex);
+        if(HasKit)OverDetail(mapped,.75f,.22f);
         for(int i=0;i<count;i++)
         {
             int cell=r.ReadInt32(),dry=r.ReadInt32(),wet=r.ReadInt32();
@@ -108,7 +119,8 @@ public sealed partial class Core120World
                     var arm=new Vector2(dz,-dx).normalized*.82f;
                     obstacles.Add((basePoint-arm,basePoint+arm,.26f));
                 }
-                if(type==0)
+                if(type==0&&HasKit)data.planted.Add(Tree(origin,w,style,k));
+                else if(type==0)
                 {
                     float h=Mathf.Clamp(w*(5.2f+.34f*style),4.4f,9.4f);
                     Shape(origin,.15f,h*.72f,0,true,k);
@@ -185,7 +197,7 @@ public sealed partial class Core120World
             }
             return rows;
         }
-        var landuse=crop("landcover.bin");var river=crop("channels.bin");
+        landuse=crop("landcover.bin");var river=crop("channels.bin");
         var tex=Own(new Texture2D(w,h,TextureFormat.RGBA32,true));
         Color32[] px=new Color32[w*h];
         var rng=new System.Random(43);
@@ -193,13 +205,15 @@ public sealed partial class Core120World
         {
             int id=landuse[i];
             if(id==0&&river[i]==0)continue;
-            Color c=river[i]>200?new Color(.22f,.4f,.42f):river[i]>0?new Color(.53f,.49f,.41f):
-                id==130?new Color(.21f,.33f,.19f):id==129?new Color(.39f,.52f,.25f):
+            Color c=river[i]>200?(HasKit?new Color(.25f,.27f,.20f):new Color(.22f,.4f,.42f)):river[i]>0?new Color(.53f,.49f,.41f):
+                id==130?(HasKit?new Color(.17f,.21f,.12f):new Color(.21f,.33f,.19f)):
+                id==129?(HasKit?new Color(.30f,.36f,.18f):new Color(.39f,.52f,.25f)):
                 id>=131?new Color(.59f,.51f,.39f):new Color(.51f,.52f,.31f);
             c*=.84f+.27f*(float)rng.NextDouble();c.a=1;px[i]=c;
         }
         tex.SetPixels32(px);tex.wrapMode=TextureWrapMode.Clamp;tex.Apply(true,true);
         var mat=Lit(Color.white,.07f,tex);
+        Roughen(mat,groundDetail,new(600,672));
         mat.SetFloat("_AlphaCutoffEnable",1);mat.SetFloat("_AlphaCutoff",.5f);
         UnityEngine.Rendering.HighDefinition.HDMaterial.ValidateMaterial(mat);
         // Keep the channel/land mask below the road deck. Use the same 30 m triangles.

@@ -145,6 +145,7 @@ public sealed partial class Core120World
         RidePose(0);
         Notify("Guided route   /   W accelerate    S brake    V camera");
     }
+    public void LookAside(float degrees){look=degrees;}
     public void CameraMode(int mode)
     {
         GuidedView=mode%3;

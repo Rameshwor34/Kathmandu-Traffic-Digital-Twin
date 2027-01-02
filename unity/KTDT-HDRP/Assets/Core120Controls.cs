@@ -55,6 +55,7 @@ public sealed partial class Core120World
             if(profile.TryGet<VolumetricClouds>(out var clouds))
                 clouds.densityMultiplier.Override(.06f+.6f*w.cloud_pct/100);
             asphalt.SetFloat("_Smoothness",w.precipitation_mm>0?.58f:.14f);
+            asphalt.SetFloat("_SmoothnessRemapMin",w.precipitation_mm>0?.4f:0);
             status="Open-Meteo model (CC BY 4.0) / "+w.temp_c.ToString("F1")+" °C / "+(w.visibility_m/1000).ToString("F1")+" km";
         }
         catch(Exception){ClearWeather();status="Unreadable weather snapshot";}
@@ -64,7 +65,7 @@ public sealed partial class Core120World
         if(forecast!=null)
         {
             forecast=null;haze=false;hour=10;
-            asphalt.SetFloat("_Smoothness",.14f);
+            asphalt.SetFloat("_Smoothness",.14f);asphalt.SetFloat("_SmoothnessRemapMin",0);
             if(profile.TryGet<VolumetricClouds>(out var clouds))clouds.densityMultiplier.Override(.18f);
             Lighting();
         }
@@ -104,7 +105,7 @@ public sealed partial class Core120World
         {
             illustrative=!illustrative;
             foreach(var tile in tiles.Values)Free(tile);
-            tiles.Clear();nearWalls.Clear();roadside.Clear();wallRevision++;cx=-100;
+            tiles.Clear();planted.Clear();ClearStage();nearWalls.Clear();roadside.Clear();wallRevision++;cx=-100;
         }
         if(Input.GetKeyDown(KeyCode.F1))metric=!metric;
         if(Input.GetKeyDown(KeyCode.G))SetModelLanes(!modelLanes);

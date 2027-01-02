@@ -12,6 +12,8 @@ public sealed partial class Core120World
     readonly List<List<Trim>> wallSnapshot=new();
     IEnumerator<int> building;
     Mesh facadeMesh;
+    readonly List<Vector2> surfaceUV=new();
+    Material stock;
     readonly Dictionary<int,List<Trim>> nearWalls=new();
     bool awaitingBlocks;
     Vector2 lastDetail=new(90000,90000);
@@ -54,6 +56,15 @@ public sealed partial class Core120World
             }
             tex.Apply(false,true);
             localFinish=Lit(Color.white,.25f,tex);
+            if(HasKit)
+            {
+                stock=Painted("shops","shops_n","shops_m",.9f);
+                stock.SetTexture("_EmissiveColorMap",stock.GetTexture("_BaseColorMap"));
+                stock.SetFloat("_EmissiveExposureWeight",1);
+                UnityEngine.Rendering.HighDefinition.HDMaterial.ValidateMaterial(stock);
+                Lighting();
+            }
+            if(HasKit)OverDetail(localFinish,.5f,.10f);
             lettering=Lit(Color.white,.16f,ImageFile(Path.Combine(Region,"signs.png")));
         }
     }
@@ -65,9 +76,12 @@ public sealed partial class Core120World
         PrepareFinish();
         StreetFronts=0;
         var mesh=batch;
-        mesh.xyz.Clear();mesh.uv.Clear();mesh.tri.Clear();mesh.letters.Clear();mesh.normals.Clear();
+        mesh.xyz.Clear();mesh.uv.Clear();mesh.tri.Clear();mesh.letters.Clear();mesh.goods.Clear();mesh.normals.Clear();
+        StageRoad(focus);
         int ix=Mathf.FloorToInt((eye.x-x0)/240),iz=Mathf.FloorToInt((z0-eye.z)/240);
         var poles=new List<(Vector3 p,Vector3 dir)>();
+        var fronted=new List<(Vector3 p,Vector3 dir)>();
+        var shops=new List<(Vector3 p,Vector3 dir,float width,int code)>();
         using var file=new BinaryReader(File.OpenRead(Path.Combine(Region,"details.bin")));
         for(int col=ix-1;col<=ix+1;col++)for(int row=iz-1;row<=iz+1;row++)
         {
@@ -103,7 +117,10 @@ public sealed partial class Core120World
                 }
                 if(kind!=3||Mathf.Abs(width)<2.3f||OverDoor(at,Mathf.Min(Mathf.Abs(width),5.8f)))continue;
                 StreetFronts++;
-                mesh.Front(width,code,d<92*92);
+                if(d<100*100)fronted.Add((origin,dir));
+                if(width>0&&d<100*100)shops.Add((origin,dir,width,code));
+                if(HasKit&&width>0)mesh.Bay(Mathf.Min(width,5.8f),Mix(x,z),d<60*60);
+                else mesh.Front(width,code,d<92*92);
                 if(mesh.xyz.Count>=budget){budget=mesh.xyz.Count+16000;yield return 0;}
             }
         }
@@ -125,7 +142,12 @@ public sealed partial class Core120World
             if(width<2)continue;
             int tint=e.style==0||e.style==5?0:3;
             mesh.Box(tint,0,-.11f,0,width+.13f,.2f,.4f);
-            if(range>72*72)continue;
+            if(range>72*72)
+            {
+                GroundFloor(mesh,e,edge,width,range,fronted,shops);continue;
+            }
+            GroundFloor(mesh,e,edge,width,range,fronted,shops);
+            mesh.Basis(middle,Vector3.Cross(Vector3.up,edge).normalized*(e.exposure==2?-1:1));
             int floors=Mathf.Clamp(Mathf.RoundToInt((e.top-e.baseY-.45f)/3),1,15);
             float step=(e.top-e.baseY)/(floors+.15f);
             for(int level=1;level<floors;level++)
@@ -137,7 +159,7 @@ public sealed partial class Core120World
             int seed=Math.Abs((int)(e.x*23+e.z*71));
             if(floors>=2&&width>3.6f&&width<24)
             {
-                if(tint==0)mesh.Eaves(width,seed,e.exposure==4);
+                if(tint==0&&!(HasKit&&e.pitched))mesh.Eaves(width,seed,e.exposure==4);
                 else if(!e.pitched)mesh.Parapet(width,seed);
             }
             if(width>3.6f&&floors>=2)
@@ -158,21 +180,21 @@ public sealed partial class Core120World
             for(int k=0;k<bays;k++)
             {
                 float x=unit*(.5f+k)-width/2;
-                for(int j=0;j<Math.Min(5,floors);j++)
+                for(int j=0;j<Math.Min(5,HasKit&&streetWall?floors-1:floors);j++)
                 {
-                    mesh.Box(tint,x,-(j+.21f)*step,0,.8f*unit,.082f,.42f);
-                    mesh.Box(tint,x,-(j+.794f)*step,0,.72f*unit,.085f,.27f);
+                    mesh.Box(tint,x,-(j+(HasKit?.186f:.21f))*step,0,(HasKit?.7f:.8f)*unit,.082f,HasKit?.62f:.42f);
+                    mesh.Box(tint,x,-(j+(HasKit?.752f:.794f))*step,0,(HasKit?.6f:.72f)*unit,.07f,.27f);
                     if(range<32*32&&unit>1.6f)
                     {
                         float inset=(e.style==1?95:e.style==4?63:e.style==2?101:76)/256f*unit;
-                        for(int side=-1;side<=1;side+=2)
+                        if(!HasKit)for(int side=-1;side<=1;side+=2)
                             mesh.Box(0,x+side*inset,-(j+.5f)*step,0,.068f,.53f*step,.16f);
-                        if(tint==0)mesh.Box(5,x,-(j+.248f)*step,0,.79f*unit,.064f,.49f);
+                        if(tint==0&&!HasKit)mesh.Box(5,x,-(j+.248f)*step,0,.79f*unit,.064f,.49f);
                         if(unit>=2.1f&&j<floors-1&&j<3&&step>=2.3f)
                         {
                             if(tint==0&&j==0&&k==bays/2)
                                 mesh.TimberBay(x,-(j+.5f)*step,unit,step);
-                            else if(tint!=0&&(seed+k+3*j)%4==1)
+                            else if(!HasKit&&tint!=0&&(seed+k+3*j)%4==1)
                                 mesh.Shutters(x,-(j+.5f)*step,inset,step);
                         }
                     }
@@ -194,24 +216,114 @@ public sealed partial class Core120World
             if(reach<48*48)mesh.Wires(a.p,end,a.dir);
         }
         yield return 0;
+        ClearStage();
+        foreach(var s in shops)StageShop(s.p,s.dir,s.width,s.code);
+        if(HasKit){StageTemples(focus);StageMarket(focus);}
+        Strollers(fronted,focus);
+        roles.Sort((a,b)=>(Horizontal(a.at)-focus).sqrMagnitude.CompareTo((Horizontal(b.at)-focus).sqrMagnitude));
+        wallRevision++;
         if(!streetscape)
         {
             streetscape=Node("Illustrative shopfronts and utility lines",transform);
             facadeMesh=new Mesh{name="Core frontage",indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};
             facadeMesh.MarkDynamic();
             streetscape.AddComponent<MeshFilter>().sharedMesh=facadeMesh;
-            streetscape.AddComponent<MeshRenderer>().sharedMaterials=new[]{localFinish,lettering};
+            streetscape.AddComponent<MeshRenderer>().sharedMaterials=HasKit?new[]{localFinish,lettering,stock}:new[]{localFinish,lettering};
         }
         streetscape.SetActive(mesh.xyz.Count>0);
         facadeMesh.Clear();
         facadeMesh.SetVertices(mesh.xyz);facadeMesh.SetUVs(0,mesh.uv);facadeMesh.SetNormals(mesh.normals);
-        facadeMesh.subMeshCount=2;
+        if(HasKit)
+        {
+            surfaceUV.Clear();
+            for(int i=0;i<mesh.xyz.Count;i++)
+            {
+                var p=mesh.xyz[i];var n=mesh.normals[i];
+                surfaceUV.Add(Mathf.Abs(n.y)>.7f?new Vector2(p.x,p.z)*.6f:new Vector2(p.x+p.z,p.y)*.6f);
+            }
+            facadeMesh.SetUVs(1,surfaceUV);
+        }
+        facadeMesh.subMeshCount=HasKit?3:2;
         facadeMesh.SetTriangles(mesh.tri,0,false);facadeMesh.SetTriangles(mesh.letters,1,false);
+        if(HasKit)facadeMesh.SetTriangles(mesh.goods,2,false);
+        if(HasKit)facadeMesh.RecalculateTangents();
         facadeMesh.RecalculateBounds();
+    }
+
+    bool streetWall;
+    // Most ground floors on Kathmandu streets hold shops. Road-facing walls get illustrative
+    // bays; their trade, stock and signs are invented and do not describe the real premises.
+    void GroundFloor(DetailBatch mesh,Trim e,Vector3 edge,float width,float range,
+        List<(Vector3 p,Vector3 dir)> fronted,List<(Vector3 p,Vector3 dir,float width,int code)> shops)
+    {
+        streetWall=false;
+        if(!HasKit||width<3.4f||width>60||e.top-e.baseY<3.2f)return;
+        var normal=Vector3.Cross(Vector3.up,edge).normalized*(e.exposure==2?-1:1);
+        var centre=new Vector2((e.x+e.u)*.5f,(e.z+e.v)*.5f);
+        bool road=false;
+        for(float reach=2.5f;reach<9&&!road;reach+=2)road=!ClearOfRoad(centre+Horizontal(normal)*reach,1.1f);
+        if(!road||OverDoor(centre,width))return;
+        int bays=Mathf.Max(1,Mathf.RoundToInt((width-.3f)/3.6f));
+        float unit=(width-.3f)/bays;
+        var right=Vector3.Cross(Vector3.up,normal);
+        for(int i=0;i<bays;i++)
+        {
+            var p=new Vector3(centre.x,0,centre.y)+right*((i+.5f)*unit-(width-.3f)*.5f);
+            int pick=Mix(p.x,p.z);
+            if(pick%9==0)continue;
+            p.y=Mathf.Max(Ground(p.x,p.z)+.25f,e.baseY-.2f);
+            if(p.y>Ground(p.x,p.z)+1.2f)continue;
+            streetWall=true;
+            mesh.Basis(p,normal);mesh.Bay(unit-.12f,pick,range<45*45);StreetFronts++;
+            fronted.Add((p,normal));
+            shops.Add((p,normal,unit,pick%8));
+        }
+    }
+    bool ClearOfRoad(Vector2 p,float reach)
+    {
+        if(stageRoad.TryGetValue((Bin(p.x),Bin(p.y)),out var near))
+            foreach(var t in near)if(TriangleGap(p,t.a,t.b,t.c)<reach*reach)return false;
+        return true;
     }
 
     sealed partial class DetailBatch
     {
+        public readonly List<int> goods=new();
+        void Stock(Vector3 p,Vector3 a,Vector3 b,int cell)
+        {
+            int k=xyz.Count;
+            var normal=Vector3.Cross(a,b).normalized;
+            for(int i=0;i<4;i++)normals.Add(normal);
+            xyz.Add(p-a-b);xyz.Add(p+a-b);xyz.Add(p-a+b);xyz.Add(p+a+b);
+            float u=cell%4*.25f+.002f,v=.75f-cell/4*.25f+.002f;
+            uv.Add(new(u+.246f,v));uv.Add(new(u,v));uv.Add(new(u+.246f,v+.246f));uv.Add(new(u,v+.246f));
+            goods.Add(k);goods.Add(k+1);goods.Add(k+2);goods.Add(k+2);goods.Add(k+1);goods.Add(k+3);
+        }
+        // One shop bay: stocked or shuttered recess, plinth, sloped awning, sign and side posts.
+        public void Bay(float w,int pick,bool close)
+        {
+            int cell=pick%16;
+            bool shut=cell==2||cell==7||cell==12;
+            Stock(Point(0,1.38f,.075f),right*(w*.5f),Vector3.up*1.32f,cell);
+            Box(3,0,-.06f,.20f,w+.10f,.26f,.46f);
+            for(int s=-1;s<=1;s+=2)Box(pick/16%3==0?5:3,s*(w*.5f+.02f),1.38f,.09f,.13f,2.70f,.22f);
+            int sign=pick/5%8;
+            Box(0,0,3.02f,.15f,w*.98f,.60f,.10f);
+            Quad(Point(0,3.02f,.206f),right*(w*.475f),Vector3.up*.27f,-1-sign);
+            if(shut&&pick%2==0)return;
+            int tone=new[]{8,9,10,11,13,14,15,1}[pick/7%8];
+            float reach=.75f+pick/11%3*.16f;
+            var fall=forward*(reach*.5f)-Vector3.up*(reach*.20f);
+            int strips=close?8:1;
+            if(pick/3%4!=0)for(int i=0;i<strips;i++)
+            {
+                float x=w*((i+.5f)/strips-.5f);
+                int shade=i%2==0||pick/13%2==0?tone:3;
+                Quad(Point(x,2.66f-reach*.20f,.12f+reach*.5f),right*(w*.5f/strips),-fall,shade);
+                if(close)Quad(Point(x,2.66f-reach*.40f-.07f,.12f+reach),right*(w*.5f/strips),Vector3.up*.075f,shade);
+            }
+            if(close&&!shut)for(int s=-1;s<=1;s+=2)Box(4,s*w*.47f,2.45f,.12f+reach*.5f,.025f,.03f,reach);
+        }
         public readonly List<Vector3> xyz=new(),normals=new();
         public readonly List<Vector2> uv=new();
         public readonly List<int> tri=new(),letters=new();

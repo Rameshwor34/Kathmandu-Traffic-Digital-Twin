@@ -35,7 +35,8 @@ public sealed partial class Core120World
         public List<Vector3> points=new(),normals=new();
         public List<Vector4> tangents=new();
         public List<Vector2> uv=new();
-        public List<int>[] tris=new List<int>[20];
+        public List<int>[] tris=new List<int>[28]; // 8 fronts, 12 roofs, 8 more fronts
+        public List<Placed> planted=new();
         public void Basis(Vector3 normal,Vector4 tangent,int count)
         {
             for(int i=0;i<count;i++){normals.Add(normal);tangents.Add(tangent);}
@@ -101,7 +102,7 @@ public sealed partial class Core120World
         foreach(var pair in tiles)
             if(patch!=-1 || Mathf.Abs(pair.Key%25-tx)>reach || Mathf.Abs(pair.Key/25-tz)>reach)
                 discard.Add(pair.Key);
-        foreach(int key in discard){Retire(tiles[key]);tiles.Remove(key);nearWalls.Remove(key);roadside.Remove(key);wallRevision++;}
+        foreach(int key in discard){Retire(tiles[key]);tiles.Remove(key);planted.Remove(key);nearWalls.Remove(key);roadside.Remove(key);wallRevision++;}
         for(int i=0;i<index.Count;i++)
         {
             var entry=index[i];
@@ -142,6 +143,7 @@ public sealed partial class Core120World
         var edges=data.edges;var points=data.points;var uv=data.uv;var tris=data.tris;
         int index=0;
         for(int k=0;k<tris.Length;k++) tris[k]=new List<int>();
+        var tops2=new Dictionary<float,(float area,Vector2 at,Vector2 along)>();
         using var r=new BinaryReader(File.OpenRead(path));
         int records=checked((int)(r.BaseStream.Length/32));
         points.Capacity=uv.Capacity=data.normals.Capacity=data.tangents.Capacity=4*records;
@@ -155,8 +157,9 @@ public sealed partial class Core120World
                 float x=r.ReadSingle(),z=r.ReadSingle(),u=r.ReadSingle(),v=r.ReadSingle();
                 float a=r.ReadSingle(),b=r.ReadSingle(),y=r.ReadSingle();
                 int style=(int)r.ReadSingle(),k=points.Count;
+                if(HasKit)style=OldStyle(x,z,y,style%8);
                 byte face=flags==null?(byte)4:flags[index++];
-                if(HeritageProxy(id,x,z))continue;
+                if(HeritageProxy(id,x,z)||InTemple((x+u)*.5f,(z+v)*.5f,.35f))continue;
                 var edge=new Vector3(u-x,0,v-z).normalized;
                 data.Basis(Vector3.Cross(Vector3.up,edge),new Vector4(edge.x,0,edge.z,-1),4);
                 points.Add(new Vector3(x,a,z));points.Add(new Vector3(x,y,z));
@@ -166,9 +169,12 @@ public sealed partial class Core120World
                 if((u-x)*(u-x)+(v-z)*(v-z)>.0001f)
                     edges.Add(new Trim{x=x,z=z,u=u,v=v,baseY=Mathf.Max(a,b),top=y,style=style%8,exposure=face,
                         pitched=ridge!=null&&ridge.edges.Contains(new Vector2((x+u)*.5f,(z+v)*.5f))});
-                uv.Add(new Vector2(0,-step-.15f));uv.Add(Vector2.zero);
-                uv.Add(new Vector2(width,-step-.15f));uv.Add(new Vector2(width,0));
-                var t=tris[style%8];
+                // One of two palettes per roof height; the window pattern starts at another bay and floor.
+                int look=HasKit?Mix(y):0;
+                var shift=HasKit?new Vector2(Mix(x,z)%2,-(look/2%4)):Vector2.zero;
+                uv.Add(new Vector2(0,-step-.15f)+shift);uv.Add(shift);
+                uv.Add(new Vector2(width,-step-.15f)+shift);uv.Add(new Vector2(width,0)+shift);
+                var t=tris[look%2==0?style%8:20+style%8];
                 t.Add(k);t.Add(k+1);t.Add(k+2);t.Add(k+2);t.Add(k+1);t.Add(k+3);
             }
             for(int j=0;j<tops;j++)
@@ -178,9 +184,15 @@ public sealed partial class Core120World
                 var c=new Vector2(r.ReadSingle(),r.ReadSingle());
                 float y=r.ReadSingle();
                 int style=(int)r.ReadSingle()/8,k=points.Count;
-                if(HeritageProxy(id,a.x,a.y)||ridge!=null&&ridge.flat.Contains((a+b+c)/3))continue;
+                if(HeritageProxy(id,a.x,a.y)||InTemple((a.x+b.x+c.x)/3,(a.y+b.y+c.y)/3,.1f)||ridge!=null&&ridge.flat.Contains((a+b+c)/3))continue;
                 points.Add(new Vector3(a.x,y,a.y));points.Add(new Vector3(b.x,y,b.y));points.Add(new Vector3(c.x,y,c.y));
-                float sign=Cross2(b-a,c-a)>0?-1:1;
+                float cross=Cross2(b-a,c-a);
+                if(HasKit&&props&&y-Ground(a.x,a.y)>5)
+                {
+                    float size=Mathf.Abs(cross)*.5f;
+                    if(!tops2.TryGetValue(y,out var best)||size>best.area)tops2[y]=(size,(a+b+c)/3,(a+b)/2-(a+b+c)/3);
+                }
+                float sign=cross>0?-1:1;
                 data.Basis(Vector3.up*sign,new Vector4(1,0,0,-sign),3);
                 uv.Add(a/9);uv.Add(b/9);uv.Add(c/9);
                 var t=tris[8+style];t.Add(k);t.Add(k+1);t.Add(k+2);
@@ -188,6 +200,8 @@ public sealed partial class Core120World
         }
         if(flags!=null&&index!=flags.Length)throw new InvalidDataException(path);
         if(ridge!=null)AddRidges(data,ridge);
+        RoofKit(data.planted,tops2);
+        if(HasKit&&props){OldRoofs(data);PlantTemples(id,data);PlantWoods(id,data);}
         DecodeObjects(id,data,props);
         return data;
     }
@@ -205,15 +219,15 @@ public sealed partial class Core120World
         int slot=0;
         for(int i=0;i<data.tris.Length;i++)if(data.tris[i].Count!=0)
         {
-            mats[slot]=i<8?fronts[i]:roofs[i-8];
+            mats[slot]=i<8?fronts[i]:i<20?roofs[i-8]:otherFronts[i-20];
             mesh.SetTriangles(data.tris[i],slot++,false);
         }
         mesh.RecalculateBounds();mesh.UploadMeshData(true);
         obj.AddComponent<MeshFilter>().sharedMesh=mesh;
         obj.AddComponent<MeshRenderer>().sharedMaterials=mats.ToArray();
-        roadside[id]=data.obstacles;
+        roadside[id]=data.obstacles;planted[id]=data.planted.ToArray();
         if(data.mappedPoints!=null)
-            Geometry("Mapped objects",obj.transform,data.mappedPoints,data.mappedUV,data.mappedTris,new[]{mapped,water},false);
+            Geometry("Mapped objects",obj.transform,data.mappedPoints,data.mappedUV,data.mappedTris,new[]{mapped,water},true,true);
         if(data.plantPoints!=null)
             Geometry("Illustrative roadside",obj.transform,data.plantPoints,data.plantUV,data.plantTris,new[]{plants},false);
         AttachBridge(id,obj.transform);
@@ -243,7 +257,31 @@ public sealed partial class Core120World
             t[j]=k;t[j+1]=up?k+1:k+2;t[j+2]=up?k+2:k+1;
             t[j+3]=k+3;t[j+4]=t[j+2];t[j+5]=t[j+1];
         }
+        if(e.kind==1&&HasKit)Kerbs(ref p,ref uv,ref t);
         return new StreetData{points=p,uv=uv,triangles=t};
+    }
+
+    // Close the sides of raised footpath quads down to the ground.
+    static void Kerbs(ref Vector3[] p,ref Vector2[] uv,ref int[] t)
+    {
+        int quads=p.Length/4;
+        var q=new List<Vector3>(p);var w=new List<Vector2>(uv);var s=new List<int>(t);
+        int[] ring={0,1,3,2};
+        for(int i=0;i<quads;i++)
+        {
+            var centre=(p[4*i]+p[4*i+3])*.5f;
+            for(int k=0;k<4;k++)
+            {
+                var a=p[4*i+ring[k]];var b=p[4*i+ring[(k+1)%4]];
+                int n=q.Count;float run=(b-a).magnitude/6;
+                q.Add(a);q.Add(b);q.Add(a+Vector3.down*.42f);q.Add(b+Vector3.down*.42f);
+                w.Add(new(0,.07f));w.Add(new(run,.07f));w.Add(Vector2.zero);w.Add(new(run,0));
+                bool outward=Vector3.Dot(Vector3.Cross(b-a,Vector3.down),a-centre)>0;
+                s.Add(n);s.Add(outward?n+1:n+2);s.Add(outward?n+2:n+1);
+                s.Add(n+3);s.Add(outward?n+2:n+1);s.Add(outward?n+1:n+2);
+            }
+        }
+        p=q.ToArray();uv=w.ToArray();t=s.ToArray();
     }
 
     GameObject Street(int id,StreetData data)
@@ -251,7 +289,7 @@ public sealed partial class Core120World
         int kind=index[id].kind;
         if(kind==0){rideRoads[id]=data.points;wallRevision++;}
         return Geometry("Core road "+id,transform,data.points,data.uv,new[]{data.triangles},
-            new[]{kind==0?asphalt:kind==1?paving:paint});
+            new[]{kind==0?asphalt:kind==1?Pavement(id):paint});
     }
 
     MeshRenderer Box(Transform owner,Vector3 centre,Vector3 size,Material material)
@@ -292,7 +330,9 @@ public sealed partial class Core120World
 
     public void At(float seconds)
     {
+        float kitStep=Mathf.Clamp(seconds-kitClock,0,.25f);kitClock=seconds;
         cursor=Mathf.Repeat(seconds,replay.frames.Length);
+        KitFrame(kitStep);
         if(!traffic.activeSelf) return;
         int f=(int)cursor;
         float fraction=cursor-f;
