@@ -2,7 +2,7 @@
 
 ![Basantapur: Gaddi Baithak, the palace wings and a generic nine-storey tower on mapped outlines](core120-views/KitPalace.jpg)
 
-Ways to see it: [walk four places in the browser](https://rameshwor34.github.io/Kathmandu-Traffic-Digital-Twin/street/), watch the [film](https://rameshwor34.github.io/Kathmandu-Traffic-Digital-Twin/city/#film), or build the [Windows app](#windows-app).
+Ways to see it: [ride through the valley](Ride.md), [walk four places in the browser](https://rameshwor34.github.io/Kathmandu-Traffic-Digital-Twin/street/), watch the [film](https://rameshwor34.github.io/Kathmandu-Traffic-Digital-Twin/city/#film), or build the [Windows app](#windows-app).
 
 ![Maju Dega's mapped footprint with a generic tiered temple, Basantapur](core120-views/KitSquare.jpg)
 

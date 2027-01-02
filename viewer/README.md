@@ -129,6 +129,10 @@ Rebuild it on Windows with Unity 6000.7.0f1 and its Web module. The desktop expl
 5. Put `viewer/unity/*` in `Site/unity`, the `.ktc` files in `Site/unity/city`, and `live/` from the website in `Site/live`. Then choose
    **KTDT > Serve the site on this computer** and open http://localhost:8123/unity/.
 
+## Ride the valley
+
+`viewer/ride/` is the motorcycle game on the whole mapped core. [docs/Ride.md](../docs/Ride.md) explains its files, checks and limits. It uses pictures, people and sounds from `viewer/street/`. The packed tiles are on the website branch only.
+
 ## Squares to walk in
 
 `viewer/street/` draws five places exported from the desktop Unity city: Basantapur, Patan, Boudhanath, Swayambhu and a main road. `life.mjs` moves people, traffic, pigeons and the motorcycle, `sound.mjs` makes the sounds and `street.mjs` draws. On the website it sits at `street/` with `three.module.js` from `viewer/vendor`, the `.kts.gz` places and the `art/` pictures made by `scripts/pack_street_web.py`. See [the street kit](../docs/Core120Kit.md#website-squares) for what is mapped and what is invented.

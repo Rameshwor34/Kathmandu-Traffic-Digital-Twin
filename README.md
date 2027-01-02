@@ -4,7 +4,9 @@
 
 A research-oriented, data-driven urban traffic digital twin for Kathmandu Valley, Nepal.
 
-**New: [walk Basantapur, Patan and Boudhanath in your browser](https://rameshwor34.github.io/Kathmandu-Traffic-Digital-Twin/street/).** [The detailed street kit](docs/Core120Kit.md) puts palaces, people, shops, temples and evening lights on the mapped city, in Unity, a Windows app and the website. Illustrative detail is listed separately from mapped data.
+**New: [ride a motorcycle through the whole mapped valley in your browser](https://rameshwor34.github.io/Kathmandu-Traffic-Digital-Twin/ride/)**, with jobs, a map, traffic, rain and dusk ([how it works and its limits](docs/Ride.md)).
+
+**Also: [walk Basantapur, Patan and Boudhanath in your browser](https://rameshwor34.github.io/Kathmandu-Traffic-Digital-Twin/street/).** [The detailed street kit](docs/Core120Kit.md) puts palaces, people, shops, temples and evening lights on the mapped city, in Unity, a Windows app and the website. Illustrative detail is listed separately from mapped data.
 
 ![Ride past illustrative shopfronts on a mapped street](docs/core120-views/KitStreet.jpg)
 
