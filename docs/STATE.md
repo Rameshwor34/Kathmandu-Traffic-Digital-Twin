@@ -1,5 +1,7 @@
 # STATE (update at every session end)
 
+**2 January 2027 · Detailed street kit** · [What is mapped, what is illustrative, and how to rebuild](Core120Kit.md). The desktop HDRP build gains animated people, new vehicles, weathered surfaces, stocked shopfronts, 164 tiered temples on mapped footprints, trees, a durbar-square market and the snow peaks at their true bearings. All of it is illustrative detail on mapped geometry. Traffic data, tests of traffic behaviour and the main paper are unchanged.
+
 **1 January 2027 · Pulchowk comparison** · [Street photographs and the model](Core120Street.md#street-photographs-and-the-model). The local guide pairs ten Panoramax photographs with Unity views and includes the elevated footbridge. The camera audit preserves recorded positions. Bridge heights, stairs, headings and many façades are approximate. The 4K timing trials still contain slow frames. The main paper and traffic observations are unchanged.
 
 **1 January 2027 · Curved turns and free riding** · [Controls, data and tests](Core120Street.md). The desktop HDRP build adds two-way groups, a slope-sensitive motorcycle model, cubic turn interpolation and mapped entrances. The published gallery includes the three-walker capture. The source traffic observations and main paper remain unchanged.

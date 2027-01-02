@@ -4,6 +4,10 @@
 
 A research-oriented, data-driven urban traffic digital twin for Kathmandu Valley, Nepal.
 
+**New: [the detailed street kit](docs/Core120Kit.md)** puts people, shops, temples and weathered houses on the mapped city. Illustrative detail is listed separately from mapped data.
+
+![Ride past illustrative shopfronts on a mapped street](docs/core120-views/KitStreet.jpg)
+
 [Compare Pulchowk street photographs with Unity](docs/Core120Street.md#street-photographs-and-the-model) · [See the pedestrian bridge](docs/Core120Street.md#a-bridge-that-the-street-model-missed) · [Native 4K ride measurements](docs/Core120Street.md#timing-on-the-study-laptop)
 
 [Try the three-stop motorcycle challenge](docs/Core120Riding.md#three-precision-stops) · [Turning vehicles and pedestrian crossings](docs/Core120Turning.md) · [Why four-way traffic stalled](docs/Core120Precision.md) · [Desktop controls and frame times](docs/Core120Riding.md)
