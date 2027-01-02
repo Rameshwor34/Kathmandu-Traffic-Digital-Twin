@@ -1238,7 +1238,7 @@ load().then(() => {
 globalThis.ktdtRide = { blocked, play, jump, change, mount, snap, begin, aimFor, open: open_, shut, keys, JOBS, TOURS, RACES, enter, get state() { return { race, hero, bike, walk, errand, way, along, book, set, ratio, slow, tiles, squares, traffic, crowd, places, renderer, camera, close, place, scene, trees, kit }; }, frame: (ms = 16) => { byHand = true; tick(last + ms); }, go: () => { byHand = false; last = performance.now(); } };
 
 /* ---------- on the device ---------- */
-if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then((r) => r.active?.postMessage({ data: DATA })).catch(() => {});
+if ("serviceWorker" in navigator && isSecureContext) navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then((r) => r.active?.postMessage({ data: DATA })).catch(() => {});
 let invite = null;
 addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); invite = e; $("install").hidden = false; });
 addEventListener("appinstalled", () => { $("install").hidden = true; });
