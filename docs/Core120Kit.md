@@ -90,3 +90,17 @@ On the study laptop (RTX 5060 Laptop, 8 GB) the scripted ride took a median 19.5
 - Cars do not stop for someone walking with **X**, and you can walk through people and stalls.
 - Traffic jumps when the 180-second scene repeats.
 - People slide slightly when they turn round at the end of a walk, and animals do not move.
+
+### Website frame cost (live page, 2 January 2027)
+
+Measured on the published `street/` page in Chrome on the RTX 5060 laptop at 1280×960, drawing 400 frames in a row and
+waiting for the graphics card after each one:
+
+| Place | Median ms | 95th percentile ms |
+|---|---:|---:|
+| Basantapur | 4.1 | 5.2 |
+| Patan | 3.7 | 5.1 |
+| Boudhanath | 2.1 | 3.5 |
+| Main road | 2.6 | 3.4 |
+
+This is one computer with a fast graphics card. Phones and computers with built-in graphics are NOT VERIFIED.
