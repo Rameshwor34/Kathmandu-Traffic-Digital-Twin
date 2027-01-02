@@ -10,6 +10,8 @@ namespace TrafficTwin.Client
     public sealed partial class ValleyBuildings : MonoBehaviour
     {
         public Material source;
+        public Texture2DArray fronts;   // painted fronts for the browser; without them the walls use the small atlas
+        public Shader frontShader;
         public ValleyExplorer explorer;
         public int ActiveTiles => loaded.Count;
         public int MappedTriangles {get;private set;}
@@ -48,6 +50,12 @@ namespace TrafficTwin.Client
             ReadEducation();
             MakeSheets();
             atlas=MakeAtlas();
+            if(fronts && frontShader)
+            {
+                finish=new Material(frontShader) { mainTexture=atlas };
+                finish.SetTexture("_Fronts",fronts);
+                return;
+            }
             finish=new Material(source) { color=Color.white, mainTexture=atlas };
             finish.SetFloat("_Smoothness",.06f);
             finish.SetTexture("_EmissionMap",lights);
@@ -184,10 +192,12 @@ namespace TrafficTwin.Client
                 float storeys=Mathf.Max(1,Mathf.Round((top-Mathf.Max(a,b)-.45f)/3));
                 float floorHeight=(top-Mathf.Max(a,b)-.45f)/storeys;
                 floorHeight=Mathf.Max(1,floorHeight);
-                uv[v]=new Vector2(left,(a-top)/floorHeight);
-                uv[v+1]=new Vector2(left,0);
-                uv[v+2]=new Vector2(right,(b-top)/floorHeight);
-                uv[v+3]=new Vector2(right,0);
+                // Walls start at different storeys of the picture so that neighbours differ.
+                int from=-(unchecked(Mathf.RoundToInt(x*10)*73856093 ^ Mathf.RoundToInt(z*10)*19349663)&3);
+                uv[v]=new Vector2(left,(a-top)/floorHeight+from);
+                uv[v+1]=new Vector2(left,from);
+                uv[v+2]=new Vector2(right,(b-top)/floorHeight+from);
+                uv[v+3]=new Vector2(right,from);
                 triangles[t++]=v; triangles[t++]=v+1; triangles[t++]=v+2;
                 triangles[t++]=v+2; triangles[t++]=v+1; triangles[t++]=v+3;
                 v+=4;

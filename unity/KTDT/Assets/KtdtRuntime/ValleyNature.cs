@@ -7,7 +7,7 @@ namespace TrafficTwin.Client
 {
     public sealed class ValleyNature : MonoBehaviour
     {
-        public Shader skyShader, landShader;
+        public Shader skyShader, landShader, leafShader;
         public RenderPipelineAsset lighting;
         RenderPipelineAsset previous;
         public RegionalWorld world;
@@ -69,6 +69,7 @@ namespace TrafficTwin.Client
             crown=StreetDetails.Crown();
             leaves=new Material(models.paint){color=new Color(.19f,.33f,.145f),enableInstancing=true};
             leaves.SetFloat("_Smoothness",0);
+            if(leafShader) { Destroy(leaves); leaves=new Material(leafShader){color=new Color(.17f,.29f,.10f),enableInstancing=true}; }
             rain=new Material(models.paint){color=new Color(.74f,.83f,.87f),enableInstancing=true};
             var rng=new System.Random(23);
             for(int i=0;i<seeds.Length;i++)
@@ -190,6 +191,13 @@ namespace TrafficTwin.Client
             if(count>0) Draw(count);
         }
 
+        readonly Matrix4x4[] part=new Matrix4x4[1023];
+        public void Draw(Matrix4x4[] list,int from,int count)
+        {
+            if(!leaves) return;
+            Array.Copy(list,from,part,0,count);
+            Graphics.DrawMeshInstanced(crown,0,leaves,part,count,null,ShadowCastingMode.On,false);
+        }
         void Draw(int count) => Graphics.DrawMeshInstanced(crown,0,leaves,trees,count,null,ShadowCastingMode.Off,false);
 
         void OnDestroy()

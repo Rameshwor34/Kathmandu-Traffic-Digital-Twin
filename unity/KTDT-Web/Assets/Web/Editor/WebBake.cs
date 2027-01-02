@@ -57,6 +57,30 @@ namespace TrafficTwin.Web
             return m;
         }
 
+        // scripts/pack_web_fronts.py makes this sheet of four by four pictures.
+        static Texture2DArray Fronts()
+        {
+            const string path=Folder+"/fronts.png";
+            var load=AssetImporter.GetAtPath(path) as TextureImporter;
+            if(!load) throw new InvalidOperationException("Run scripts/pack_web_fronts.py first");
+            var settings=new TextureImporterSettings();
+            load.ReadTextureSettings(settings);
+            settings.textureShape=TextureImporterShape.Texture2DArray;
+            settings.flipbookColumns=4;
+            settings.flipbookRows=4;
+            settings.wrapMode=TextureWrapMode.Repeat;
+            settings.filterMode=FilterMode.Trilinear;
+            settings.aniso=8;
+            settings.mipmapEnabled=true;
+            settings.alphaSource=TextureImporterAlphaSource.FromInput;
+            settings.alphaIsTransparency=false;
+            load.SetTextureSettings(settings);
+            load.maxTextureSize=4096;
+            load.textureCompression=TextureImporterCompression.Compressed;
+            load.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<Texture2DArray>(path) ?? throw new InvalidOperationException("Fronts are not an array");
+        }
+
         [MenuItem("KTDT/Make web scenes")]
         public static void Scenes()
         {
@@ -64,6 +88,11 @@ namespace TrafficTwin.Web
             var road=Paint("Road",new Color(.19f,.2f,.215f));
             var body=Paint("Body",Color.white);
             var glow=Paint("Glow",Color.white,true);
+            var leafShader=Shader.Find("KTDT/ValleyLeaf");
+            var leaf=AssetDatabase.LoadAssetAtPath<Material>(Folder+"/Leaf.mat");
+            if(!leaf) { leaf=new Material(leafShader); AssetDatabase.CreateAsset(leaf,Folder+"/Leaf.mat"); }
+            leaf.enableInstancing=true;   // trees are drawn as instances, and the build keeps only variants in use
+            EditorUtility.SetDirty(leaf);
             var profile=AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>("Assets/KtdtWorld/ValleyURP.asset");
             if(!profile) throw new InvalidOperationException("Missing render settings");
             profile.shadowDistance=170;
@@ -134,10 +163,13 @@ namespace TrafficTwin.Web
             Shader Own(string name) => Shader.Find("KTDT/"+name) ?? throw new InvalidOperationException("Missing shader "+name);
             nature.skyShader=Own("ValleySky");
             nature.landShader=Own("ValleyLand");
+            nature.leafShader=Own("ValleyLeaf");
+            houses.frontShader=Own("ValleyFronts");
+            houses.fronts=Fronts();
             explorer.mapShader=Own("ValleyMap");
             explorer.nature=nature;
             explorer.regional=true;
-            region.AddComponent<WebAssets>().kept=new[]{road,body,glow};
+            region.AddComponent<WebAssets>().kept=new[]{road,body,glow,leaf};
             EditorSceneManager.SaveScene(scene,Folder+"/City.unity");
 
             var first=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);

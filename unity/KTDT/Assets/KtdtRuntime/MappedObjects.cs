@@ -20,7 +20,9 @@ namespace TrafficTwin.Client
         BinaryReader reader;
         Texture2D palette;
         Material paint, water;
-        int colours;
+        int colours, leaf=-1;
+        const int Ball=80;   // triangles of one baked crown
+        readonly Dictionary<int,Matrix4x4[]> crowns=new();
 
         void Awake()
         {
@@ -34,6 +36,8 @@ namespace TrafficTwin.Client
             palette=new Texture2D(colours,1,TextureFormat.RGBA32,false) { filterMode=FilterMode.Point, wrapMode=TextureWrapMode.Clamp };
             var pixels=new Color32[colours];
             for(int i=0;i<colours;i++) pixels[i]=new Color32(reader.ReadByte(),reader.ReadByte(),reader.ReadByte(),reader.ReadByte());
+            // Palette entry of leaves in scripts/bake_objects.py.
+            for(int i=0;i<colours;i++) if(pixels[i].r==66 && pixels[i].g==102 && pixels[i].b==48) leaf=i;
             palette.SetPixels32(pixels);
             palette.Apply(false,true);
             for(int i=0;i<cells;i++)
@@ -75,8 +79,9 @@ namespace TrafficTwin.Client
                     corners[i*3+j]=i*3+j;
                 }
             }
+            int solid=Plant(cell,rows,vertices,corners,entry.solid);
             var mesh=new Mesh { name=$"Mapped objects {cell}", indexFormat=IndexFormat.UInt32, vertices=vertices, uv=uv, subMeshCount=2 };
-            mesh.SetTriangles(corners,0,entry.solid*3,0);
+            mesh.SetTriangles(corners,0,solid*3,0);
             mesh.SetTriangles(corners,entry.solid*3,entry.water*3,1);
             mesh.RecalculateNormals();
             var normals=mesh.normals;
@@ -92,8 +97,53 @@ namespace TrafficTwin.Client
             return filter;
         }
 
+        // Baked tree crowns are plain ellipsoids. With the leaf shader present they become instances of the fuller crown.
+        int Plant(int cell,float[] rows,Vector3[] vertices,int[] corners,int solid)
+        {
+            if(leaf<0 || !world.explorer.nature || !world.explorer.nature.leafShader) return solid;
+            var found=new List<Matrix4x4>();
+            int kept=0;
+            bool Green(int i) => BitConverter.SingleToInt32Bits(rows[i*10+9])==leaf;
+            for(int i=0;i<solid;)
+            {
+                int n=0;
+                while(n<Ball && i+n<solid && Green(i+n)) n++;
+                if(n==Ball)
+                {
+                    var box=new Bounds(vertices[i*3],Vector3.zero);
+                    for(int k=i*3;k<(i+Ball)*3;k++) box.Encapsulate(vertices[k]);
+                    bool round=box.extents.x>.3f && box.extents.y>.3f && box.extents.z>.3f;
+                    for(int k=i*3;k<(i+Ball)*3 && round;k++)
+                    {
+                        var q=vertices[k]-box.center;
+                        float e=new Vector3(q.x/box.extents.x,q.y/box.extents.y,q.z/box.extents.z).magnitude;
+                        round=e>.85f && e<1.15f;
+                    }
+                    if(round)
+                    {
+                        found.Add(Matrix4x4.TRS(box.center,Quaternion.Euler(0,(box.center.x*37+box.center.z*53)%360,0),box.size*1.12f));
+                        i+=Ball;
+                        continue;
+                    }
+                }
+                for(int k=0;k<3;k++) corners[kept*3+k]=corners[i*3+k];
+                kept++;
+                i++;
+            }
+            crowns[cell]=found.ToArray();
+            return kept;
+        }
+
+        void Crowns()
+        {
+            var nature=world.explorer.nature;
+            foreach(var list in crowns.Values)
+                for(int i=0;i<list.Length;i+=1023) nature.Draw(list,i,Mathf.Min(1023,list.Length-i));
+        }
+
         void LateUpdate()
         {
+            Crowns();
             var bounds=world.explorer.bounds;
             var p=world.explorer.transform.position;
             float Gap(int cell)
@@ -110,6 +160,7 @@ namespace TrafficTwin.Client
                 Destroy(loaded[cell].sharedMesh);
                 Destroy(loaded[cell].gameObject);
                 loaded.Remove(cell);
+                crowns.Remove(cell);
             }
             if(high) return;
             int column=(int)((p.x-bounds.xMin)/Size), row=(int)((bounds.yMax-p.z)/Size), best=-1;

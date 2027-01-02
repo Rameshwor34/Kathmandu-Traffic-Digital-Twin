@@ -57,6 +57,8 @@ namespace TrafficTwin.Client
                 mat.SetFloat("_Smoothness",.05f);
                 finishes.Add(mat);
             }
+            var leaf=world.explorer.nature ? world.explorer.nature.leafShader : null;
+            if(leaf) for(int i=Leaf;i<Leaf+4;i++) finishes[i]=new Material(leaf){color=finishes[i].color*.72f,enableInstancing=true};
             finishes.Add(new Material(finishes[Cream]));
             finishes[23].EnableKeyword("_EMISSION");
             foreach(string hex in new[]{"AC6149","C7AC87","9BA89C","BD8861","B4A797","8D5140","D6C5A4","AE8C79",
@@ -87,26 +89,36 @@ namespace TrafficTwin.Client
             }
         }
 
-        // Irregular rings give each rotated tree a different silhouette.
+        // A crown of overlapping clumps, so that no side looks like a ball. It fills a unit cube like the old shape did.
         internal static Mesh Crown()
         {
             var vertices=new List<Vector3>();
+            var normals=new List<Vector3>();
             var indices=new List<int>();
-            const int sides=9;
             var rng=new System.Random(222);
-            for(int j=0;j<=5;j++)
-                for(int i=0;i<sides;i++)
-                {
-                    float a=(i+.35f*j)*Mathf.PI*2/sides;
-                    float r=(j==0 || j==5) ? 0 : Mathf.Sin(j*Mathf.PI/5)*(.4f+.19f*(float)rng.NextDouble());
-                    vertices.Add(new Vector3(Mathf.Cos(a)*r,j*.2f-.5f,Mathf.Sin(a)*r));
-                    if (j==0) continue;
-                    int u=(j-1)*sides+i,v=(j-1)*sides+(i+1)%sides;
-                    indices.AddRange(new[]{u,u+sides,v,v,u+sides,v+sides});
-                }
-            var mesh=new Mesh { name="Tree crown",vertices=vertices.ToArray(),triangles=indices.ToArray() };
-            mesh.RecalculateNormals();
-            return mesh;
+            float Rand() => (float)rng.NextDouble();
+            const int sides=8, rings=5;
+            for(int clump=0;clump<8;clump++)
+            {
+                float turn=clump*2.399963f;
+                bool top=clump==0;
+                var centre=top ? new Vector3(0,.20f,0) : new Vector3(Mathf.Cos(turn)*.27f,-.20f+.085f*clump*.62f+.06f*Rand(),Mathf.Sin(turn)*.27f);
+                float size=top ? .29f : .20f+.07f*Rand();
+                int start=vertices.Count;
+                for(int j=0;j<=rings;j++)
+                    for(int i=0;i<=sides;i++)
+                    {
+                        float a=i%sides*Mathf.PI*2/sides+j*.4f, h=Mathf.PI*j/rings;
+                        var d=new Vector3(Mathf.Cos(a)*Mathf.Sin(h),-Mathf.Cos(h),Mathf.Sin(a)*Mathf.Sin(h));
+                        float bump=1+.16f*Mathf.Sin(i%sides*2.7f+j*1.9f+clump);
+                        vertices.Add(centre+Vector3.Scale(d,new Vector3(1,.86f,1))*(size*bump));
+                        normals.Add((d+centre*1.3f).normalized);
+                        if(j==0 || i==sides) continue;
+                        int u=start+(j-1)*(sides+1)+i, v=u+sides+1;
+                        indices.AddRange(new[]{u,v,u+1,u+1,v,v+1});
+                    }
+            }
+            return new Mesh { name="Tree crown",vertices=vertices.ToArray(),normals=normals.ToArray(),triangles=indices.ToArray() };
         }
 
         void Part(Matrix4x4 pose,int color,Vector3 position,Vector3 size,int mesh=0,float pitch=0)
