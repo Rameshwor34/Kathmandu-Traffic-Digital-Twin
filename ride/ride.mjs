@@ -373,7 +373,7 @@ let lift = 0.1;
 const height = (x, z) => land.at(x, z) + (onRoad(x, z) ? 0.22 : 0.06);
 
 /** A place on the road near somewhere, facing along it. */
-const SIGHTS = { Boudhanath: ["boudha", -54.5, -21, 22], "Basantapur Durbar": ["basantapur", 20, 62, 20], "Patan Durbar Square": ["patan", -8, 55, 25], Swayambhunath: ["swayambhu", 17, -16, 228] };
+const SIGHTS = { Boudhanath: ["boudha", -54.5, -21, 48], "Basantapur Durbar": ["basantapur", 20, 62, 20], "Patan Durbar Square": ["patan", -8, 55, 25], Swayambhunath: ["swayambhu", 17, -16, 228] };
 function spot(p) {
   const see = SIGHTS[p.name];
   if (see) return { x: SQUARES[see[0]][0] + see[1], z: SQUARES[see[0]][1] + see[2], yaw: (-see[3] * Math.PI) / 180 };
@@ -739,10 +739,10 @@ function view(dt, me) {
   view.yaw += wrap(bike.yaw - view.yaw) * Math.min(1, dt * (3 + fast * 0.25));
   const a = view.yaw + look.yaw, r0 = 4.9 + fast * 0.045, up = 2.05 + fast * 0.012 - look.pitch * 3;
   let r = r0;
-  for (let d = 1.8; d <= r0; d += 0.4) if (blocked(bike.x + Math.sin(a) * d, bike.z + Math.cos(a) * d, 0.12) && d > 2) { r = Math.max(2, d - 0.3); break; }
+  for (let d = 1.8; d <= r0; d += 0.4) if (blocked(bike.x + Math.sin(a) * d, bike.z + Math.cos(a) * d, 0.12) && d > 2) { r = Math.max(2.3, d - 0.3); break; }
   view.r = view.r === undefined ? r : view.r + (r - view.r) * Math.min(1, dt * (r < view.r ? 14 : 3));
   eye.set(bike.x + Math.sin(a) * view.r, 0, bike.z + Math.cos(a) * view.r);
-  eye.y = Math.max(lift + up, height(eye.x, eye.z) + 0.5) + jolt;
+  eye.y = Math.max(lift + up + (r0 - view.r) * 0.32, height(eye.x, eye.z) + 0.5) + jolt;
   camera.position.copy(eye);
   aim.set(bike.x - Math.sin(a) * 2.4, lift + 1.25, bike.z - Math.cos(a) * 2.4);
   camera.rotation.set(Math.atan2(aim.y - eye.y, Math.hypot(aim.x - eye.x, aim.z - eye.z)), a, bike.lean * 0.16);

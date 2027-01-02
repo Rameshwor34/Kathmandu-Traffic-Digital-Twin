@@ -87,18 +87,21 @@ export function build(parts, land, cx, cz, detail, palette) {
     }
   }
 
-  const walls = parts.wall, count = walls?.rows ?? 0, W = walls?.data, seg = new Int16Array(4 * count);
+  const walls = parts.wall, count = walls?.rows ?? 0, W = walls?.data, seg = new Int16Array(4 * count), passes = new Map();
   for (let r = 0; r < count; r++) {
-    const ax = W[r], az = W[count + r], bx = W[2 * count + r], bz = W[3 * count + r], low = W[4 * count + r] - 30, top = W[5 * count + r], look = parts.look.data[r];
-    seg.set([ax, az, bx, bz], 4 * r);
+    const ax = W[r], az = W[count + r], bx = W[2 * count + r], bz = W[3 * count + r], over = parts.look.data[r] > 31, top = W[5 * count + r], look = parts.look.data[r] & 31, foot = W[4 * count + r] - 30;
+    // Where a house stands over a lane, its walls begin above head height and do not stop anybody.
+    if (over) { if (top - foot < 5.2 * M) continue; passes.set(top, foot + 3.5 * M); }
+    const low = over ? foot + 3.5 * M : foot;
+    if (!over) seg.set([ax, az, bx, bz], 4 * r);
     const ex = bx - ax, ez = bz - az, run = Math.hypot(ex, ez), width = run * STEP, tall = (top - low) * STEP - 0.6, nx = -ez / run, nz = ex / run;
     const bays = Math.max(1, Math.round(width / 3)), floors = Math.max(1, Math.round((tall - 0.45) / 3)), storey = (top - low - 30) / (floors + 0.15);
     const pick = noise(ax + cx, az + cz), u = Math.floor(pick * 4) * 256, v = Math.floor(noise(top, look) * 4) * 256, old = look === 5 || look === 13;
     const out = (d) => [nx * d * M, nz * d * M], mx = (ax + bx) / 2, mz = (az + bz) / 2;
     let street = false;
-    if (width >= 3.2 && width < 60 && tall > 3.2) for (const d of [3, 6, 9]) street ||= (road[cell(mx + nx * d * M, mz + nz * d * M)] & 3) > 0;
+    if (!over && width >= 3.2 && width < 60 && tall > 3.2) for (const d of [3, 6, 9]) street ||= (road[cell(mx + nx * d * M, mz + nz * d * M)] & 3) > 0;
     const shops = street ? Math.min(Math.round(3.3 * M) + 30, top - low - 20) : 0;
-    near.quad([ax, low + shops, az], [ex, 0, ez], [0, top - low - shops, 0], look, 0, [u, v, u + bays * 256, v + Math.round(((top - low - shops) / storey) * 256)], 1000, shops ? 940 : 560);
+    near.quad([ax, low + shops, az], [ex, 0, ez], [0, top - low - shops, 0], look, 0, [u, v, u + bays * 256, v + Math.round(((top - low - shops) / storey) * 256)], 1000, shops || over ? 940 : 560);
     if (shops) {
       const n = Math.max(1, Math.round(width / 3.6));
       for (let i = 0; i < n; i++) {
@@ -152,6 +155,11 @@ export function build(parts, land, cx, cz, detail, palette) {
     const style = parts.tile.data[r], y = R[6 * rn + r], a = near.n, c = [];
     for (let i = 0; i < 3; i++) { c.push(R[2 * i * rn + r], R[(2 * i + 1) * rn + r]); near.point(c[2 * i], y, c[2 * i + 1], 1000, 0, 32767, 0, 0, 0, LAYER.roof + (style % 10), 0); }
     near.tri(a, a + 1, a + 2);
+    if (passes.has(y) && detail) { // the ceiling over the lane
+      const b = near.n, h = passes.get(y);
+      for (let i = 0; i < 3; i++) near.point(c[2 * i], h, c[2 * i + 1], 420, 0, -32767, 0, 0, 0, LAYER.plain, CONCRETE);
+      near.tri(b, b + 2, b + 1);
+    }
     if (!detail) continue;
     const size = Math.abs((c[2] - c[0]) * (c[5] - c[1]) - (c[3] - c[1]) * (c[4] - c[0])) * 0.0002, best = tops.get(y);
     if (!best || size > best[0]) tops.set(y, [size, (c[0] + c[2] + c[4]) / 3, (c[1] + c[3] + c[5]) / 3, Math.atan2(c[2] - c[0], c[3] - c[1])]);
@@ -218,6 +226,7 @@ export function build(parts, land, cx, cz, detail, palette) {
   const start = new Uint32Array(1025), at = (v) => Math.min(31, Math.max(0, Math.floor((v * STEP + 256) / 16))), hits = [];
   for (let r = 0; r < count; r++) {
     const [a, b, c, d] = seg.subarray(4 * r, 4 * r + 4);
+    if (!(a || b || c || d)) continue;
     for (let j = at(Math.min(b, d) - 60); j <= at(Math.max(b, d) + 60); j++) for (let i = at(Math.min(a, c) - 60); i <= at(Math.max(a, c) + 60); i++) { hits.push(32 * j + i, r); start[32 * j + i + 1]++; }
   }
   for (let i = 0; i < 1024; i++) start[i + 1] += start[i];

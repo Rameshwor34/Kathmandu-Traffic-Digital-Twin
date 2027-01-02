@@ -206,7 +206,8 @@ export class Traffic {
     if (!at || (at.x - x) ** 2 + (at.z - z) ** 2 < near * near) return null;
     const main = r.kind[at.lane] & 2, p = this.random(), sort = !main ? (p < 0.86 ? 0 : 1) : p < 0.62 ? 0 : p < 0.92 ? 1 : 2, long = SORTS[sort].long;
     if (r.length[at.lane] < long + 2) return null;
-    const s = clamp(at.along, long + 0.5, r.length[at.lane] - 0.5), car = { id: this.id++, lane: at.lane, s, v: 5, past: [], sort, look: Math.floor(this.random() * 4), pace: SORTS[sort].pace * (0.8 + 0.4 * this.random()) * (main ? 1 : 0.55), wait: 0, keep: sort ? 0 : (this.random() - 0.5) * 1.1, plan: [] };
+    const s = clamp(at.along, long + 0.5, r.length[at.lane] - 0.5), car = { id: this.id++, lane: at.lane, s, v: 5, past: [], sort, look: Math.floor(this.random() * 4), pace: SORTS[sort].pace * (0.8 + 0.4 * this.random()) * (main ? 1 : 0.55), wait: 0, plan: [] };
+    car.side = car.keep = sort ? 0 : (this.random() - 0.5) * 1.1;
     this.pose(car);
     for (const o of this.cars) if ((o.x - car.x) ** 2 + (o.z - car.z) ** 2 < (SORTS[o.sort].long + long + 3) ** 2) return null;
     if (this.blocked?.(car.x, car.z)) return null;
@@ -268,6 +269,7 @@ export class Traffic {
       if (r.kind[c.lane] & 1) want = Math.min(want, Math.max(4.2, c.v));
       if (r.out[c.lane] === r.out[c.lane + 1]) stop(r.length[c.lane] - c.s - 0.5, 0);
       // People, the rider and anything else in the way, tested along the path rather than straight ahead.
+      let give = 0;
       for (const [ox, oz, size, vx, vz] of others) {
         if ((ox - c.x) ** 2 + (oz - c.z) ** 2 > (look + 4) ** 2) continue;
         let lane = c.lane, s = c.s, k = 0;
@@ -275,10 +277,12 @@ export class Traffic {
           while (s > r.length[lane] && k < c.plan.length) { s -= r.length[lane]; lane = c.plan[k++]; }
           const p = this.point(lane, Math.min(s, r.length[lane])), qx = p[0] - p[3] * c.keep, qz = p[1] + p[2] * c.keep;
           const side = Math.abs((ox - qx) * p[3] - (oz - qz) * p[2]), fore = (ox - qx) * p[2] + (oz - qz) * p[3];
-          if (side < sort.half + size + 0.25 && Math.abs(fore) < 1) { stop(d + fore - size - 0.9, Math.max(0, vx * p[2] + vz * p[3]), true); break; }
+          if (side < sort.half + size + 0.25 && Math.abs(fore) < 1) { stop(d + fore - size - 0.9, Math.max(0, vx * p[2] + vz * p[3]), true); give ||= Math.sign((oz - qz) * p[2] - (ox - qx) * p[3]) || 1; break; }
           s += 1;
         }
       }
+      // A motorcycle squeezes past on the free side instead of waiting nose to nose.
+      if (!c.sort) c.keep = give && gap < 7 ? clamp(c.keep - give * 0.9 * dt, -1.5, 1.5) : c.keep + clamp(c.side - c.keep, -0.5 * dt, 0.5 * dt);
       // Intelligent Driver Model (Treiber, Hennecke and Helbing, 2000).
       const free = 1 - (c.v / Math.max(0.5, want)) ** 4, close = gap < 90 ? (Math.max(0, 0.6 + c.v * 1.1 + (c.v * (c.v - lead)) / (2 * Math.sqrt(sort.pull * 3)))) / Math.max(0.15, gap) : 0;
       let push = clamp(sort.pull * (free - close * close), -BRAKE, sort.pull);
