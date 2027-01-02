@@ -627,6 +627,7 @@ function lively(dt, me) {
     if (!m.at && least < 150) { // beside a lane that can be ridden, so that every mask can be reached
       const l = roads.near(p.x + m.dx, p.z + m.dz, { reach: 90, test: (i) => !roads.shut.has(i) });
       if (l) m.at = [2.4, -2.4, 1.2, -1.2, 0].map((o) => [l.x + Math.cos(l.yaw) * o, l.z - Math.sin(l.yaw) * o]).find(([x, z]) => !blocked(x, z, 0.7)) ?? [l.x, l.z];
+      else for (let k = 0; k < 90 && !m.at; k++) { const a = k * 2.399, r = 2.2 * Math.sqrt(k), x = p.x + m.dx + Math.cos(a) * r, z = p.z + m.dz + Math.sin(a) * r; if (!blocked(x, z, 0.9)) m.at = [x, z]; } // a hilltop without lanes, reached on foot
     }
     const [x, z] = m.at ?? [p.x + m.dx, p.z + m.dz];
     hidden.visible = !!m.at; hidden.position.set(x, bridged(x, z, 0) + 1.5 + 0.12 * Math.sin(clock * 2), z); hidden.rotation.y = clock * 1.1;
@@ -869,6 +870,10 @@ function pose() {
   const guest = errand?.job.lift && errand.leg === 1 && shown, other = hero.riders[1 - set.rider];
   hero.riders.forEach((o) => o.position.set(0, 0, 0));
   if (guest) { other.visible = true; other.position.set(0, 0.075, 0.47); MOVES.forEach((k, i) => { other.morphTargetInfluences[i] = k === "left" || k === "right" ? hero.now[i] : 0; }); bag.visible = false; }
+  // The models end at the neck, so the guest wears a helmet too, as the law asks.
+  if (!hero.second) { hero.second = head.clone(); hero.second.material = head.material.clone(); hero.second.material.color.set(0x9fc4e8); head.parent.add(hero.second); }
+  hero.second.visible = !!guest;
+  if (guest) { const w2 = hero.worn[1 - set.rider], h2 = hero.second; h2.quaternion.copy(w2.ride.headTurn); h2.position.copy(w2.ride.head).sub(lean1.copy(hero.from.head).applyQuaternion(h2.quaternion)).add(other.position); }
   head.position.add(worn.ride.head).sub(lean1.copy(hero.from.head).applyQuaternion(head.quaternion));
   bag.position.add(worn.ride.back).sub(lean1.copy(hero.from.back).applyQuaternion(bag.quaternion));
   for (const o of hero.wheels) o.rotation.x = -(bike.travelled * Math.sign(bike.speed || 1)) / o.userData.radius;

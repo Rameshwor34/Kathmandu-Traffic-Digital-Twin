@@ -56,7 +56,7 @@ const SKYWARD = `uniform vec3 zenith, facing, behind, sunWay; uniform float wet,
 
 // Strings of small lamps hang down some house fronts after dark, as at Tihar. Which fronts have them is invented.
 const STRINGS = `if (night > .5 && layer < 15.5 && abs(vTex.x) < 1e5) { vec3 face = normalize(cross(dFdx(vWorld), dFdy(vWorld))); if (abs(face.y) < .3) { vec2 run = normalize(vec2(-face.z, face.x) + 1e-5); float u = dot(vWorld.xz, run), lot = floor(u / 9.) + floor(dot(vWorld.xz, normalize(face.xz)) / 6.) * 17.; float pick = fract(sin(lot * 12.9898) * 43758.5);
-  if (pick < .16) { float far = distance(vWorld, cameraPosition); vec2 g = vec2(u / .8, vWorld.y / .36); vec2 f = abs(fract(g) - .5) * vec2(.8, .36); float r = .05 + far * .0016, dotty = smoothstep(r, r * .35, length(f)) * smoothstep(170., 50., far); vec3 tone = pick < .1 ? vec3(1., .62, .22) : pick < .13 ? vec3(.35, .5, 1.) : vec3(1., .3, .22); lamp += tone * (dotty * 4.5 + .1) * (.8 + .2 * sin(clock * 2. + floor(g.y) * .7 + lot)); } } }
+  if (pick < .16) { float far = distance(vWorld, cameraPosition); vec2 g = vec2(u / 1.15, vWorld.y / .24); vec2 f = abs(fract(g) - .5) * vec2(1.15, .24); float r = .04 + far * .0013, dotty = smoothstep(r, r * .35, length(f)) * smoothstep(170., 50., far); vec3 tone = pick < .1 ? vec3(1., .62, .22) : pick < .13 ? vec3(.35, .5, 1.) : vec3(1., .3, .22); lamp += tone * (dotty * 4.5 + .1) * (.8 + .2 * sin(clock * 2. + floor(g.y) * .7 + lot)); } } }
 `;
 export function cityMaterial(city, glow) {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.92, metalness: 0, side: THREE.DoubleSide });
