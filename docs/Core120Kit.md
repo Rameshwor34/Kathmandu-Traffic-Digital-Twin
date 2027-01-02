@@ -103,19 +103,18 @@ On the study laptop (RTX 5060 Laptop, 8 GB) the scripted ride took a median 19.5
 
 ### Website frame cost (live page, 2 January 2027)
 
-Measured on the published `street/` page in Chrome on the RTX 5060 laptop at 1280×960, drawing 400 frames in a row and
-waiting for the graphics card after each one:
+Measured on the published `street/` page in the browser pane of the Claude app on the RTX 5060 laptop at 1024×768, drawing
+400 frames in a row and waiting for the graphics card after each one:
 
-| Place | Median ms | 95th percentile ms |
-|---|---:|---:|
-| Basantapur | 4.1 | 5.2 |
-| Patan | 3.7 | 5.1 |
-| Boudhanath | 2.1 | 3.5 |
-| Main road | 2.6 | 3.4 |
+| Place | People in the place | Median ms | 95th percentile ms |
+|---|---:|---:|---:|
+| Basantapur | 216 | 4.6 | 6.1 |
+| Patan | 282 | 4.2 | 5.6 |
+| Boudhanath | 154 | 2.5 | 4.3 |
+| Swayambhu | 51 | 2.8 | 3.9 |
+| Main road | 86 | 2.8 | 3.8 |
 
 This is one computer with a fast graphics card. Phones and computers with built-in graphics are NOT VERIFIED.
-
-These timings are from before people walked and before Swayambhu was added. See [STATE](STATE.md) for the latest check.
 
 ### Drivers and visitors on foot in the Windows app
 
