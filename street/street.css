@@ -24,10 +24,16 @@ progress { width: 100%; max-width: 30rem; height: 8px; accent-color: var(--gold)
 #hud[hidden] { display: none; }
 #hud p { margin: 0; text-shadow: 0 1px 4px #000c; pointer-events: none; }
 #where { position: fixed; left: 1.2rem; top: 1rem; font: 600 1.35rem/1.2 Georgia, serif; }
+#tally { position: fixed; left: 1.2rem; top: 2.9rem; font-size: .9rem; color: var(--gold); }
+#gauge { position: fixed; right: 1.4rem; bottom: 2.6rem; font: 600 2rem/1 Georgia, serif; }
+#gauge[hidden], #act[hidden], #says[hidden] { display: none; }
+#hud #says { position: fixed; left: 0; top: 0; padding: .35rem .8rem; border-radius: 1rem; background: #f7f4ea; color: #14201f; text-shadow: none; font-weight: 600; white-space: nowrap; }
+#act { position: fixed; left: 50%; bottom: 4.2rem; transform: translateX(-50%); display: flex; gap: .7rem; align-items: center; background: #10191df0; border-color: var(--gold); }
+kbd { font: 700 .85rem/1 system-ui, sans-serif; color: var(--ink); background: var(--gold); border-radius: 4px; padding: .3rem .45rem; }
 #bar { position: fixed; right: 1.2rem; top: 1rem; display: flex; gap: .5rem; flex-wrap: wrap; justify-content: flex-end; }
 #bar button, #bar a { padding: .5rem .85rem; font-size: .92rem; }
 #foot { position: fixed; left: 1.2rem; right: 1.2rem; bottom: .7rem; pointer-events: none; }
 #credit { font-size: .76rem; color: #e9e4d6; max-width: none; }
 #go { display: none; position: fixed; right: 1.4rem; bottom: 3rem; width: 5.4rem; height: 5.4rem; border-radius: 50%; touch-action: none; user-select: none; }
-@media (pointer: coarse) { #go { display: block; } #help { display: none; } }
-@media (max-width: 640px) { #where { top: 4.2rem; } #bar { left: 1.2rem; justify-content: flex-start; } #bar button, #bar a { padding: .45rem .65rem; font-size: .84rem; } }
+@media (pointer: coarse) { #go { display: block; } #help, kbd { display: none; } #gauge { right: auto; left: 1.2rem; bottom: 3.4rem; } #act { bottom: 9.5rem; } }
+@media (max-width: 640px) { #where { top: 6.6rem; } #tally { top: 8.5rem; } #bar { left: 1.2rem; justify-content: flex-start; } #bar button, #bar a { padding: .45rem .65rem; font-size: .84rem; } }
