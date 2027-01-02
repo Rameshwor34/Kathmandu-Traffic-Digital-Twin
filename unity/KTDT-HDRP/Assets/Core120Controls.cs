@@ -27,7 +27,7 @@ public sealed partial class Core120World
     }
     public void EnableExplorer()
     {
-        PrepareGuide();
+        PrepareGuide();ReadFound();
         Interactive=true;
         var hd=cam.GetComponent<HDAdditionalCameraData>();
         hd.allowDynamicResolution=false;

@@ -61,6 +61,7 @@ public sealed partial class Core120World
             int n=e.dry+e.wet;
             var p=new Vector3[n*3];var uv=new Vector2[n*3];
             var tris=new[]{new int[e.dry*3],new int[e.wet*3]};
+            var paint=new int[n];
             for(int i=0;i<n;i++)
             {
                 for(int j=0;j<3;j++)
@@ -69,10 +70,11 @@ public sealed partial class Core120World
                     p[k]=new Vector3(r.ReadSingle(),r.ReadSingle(),r.ReadSingle());
                     if(i<e.dry) tris[0][k]=k;else tris[1][k-e.dry*3]=k;
                 }
-                var color=new Vector2((r.ReadInt32()+.5f)/paletteCount,.5f);
+                var color=new Vector2(((paint[i]=r.ReadInt32())+.5f)/paletteCount,.5f);
                 for(int j=0;j<3;j++) uv[i*3+j]=color;
             }
             ReplaceLowDeck(id,p,ref tris[0]);
+            if(HasKit&&props)GrowMappedTrees(data,p,paint,e.dry,ref tris[0]);
             data.mappedPoints=p;data.mappedUV=uv;data.mappedTris=tris;
         }
         // Optional illustrative vegetation and lamp posts use the Explorer's prepared
@@ -119,7 +121,19 @@ public sealed partial class Core120World
                     var arm=new Vector2(dz,-dx).normalized*.82f;
                     obstacles.Add((basePoint-arm,basePoint+arm,.26f));
                 }
-                if(type==0&&HasKit)data.planted.Add(Tree(origin,w,style,k));
+                if(type==0&&HasKit)
+                {
+                    data.planted.Add(Tree(origin,w,style,k));
+                    // An invented street lamp beside every third roadside tree.
+                    if(LampPost>0&&k%3==0)
+                    {
+                        var face=new Vector3(dx,0,dz).normalized;var side=new Vector3(face.z,0,-face.x)*3.4f;
+                        var foot=origin+side;foot.y=Ground(foot.x,foot.z)+.1f;
+                        data.planted.Add(new Placed{kind=LampPost,at=foot,yaw=Mathf.Atan2(face.x,face.z)*Mathf.Rad2Deg,size=1});
+                        data.posts.Add(foot+face*1.5f);
+                        obstacles.Add((Horizontal(foot),Horizontal(foot),.1f));
+                    }
+                }
                 else if(type==0)
                 {
                     float h=Mathf.Clamp(w*(5.2f+.34f*style),4.4f,9.4f);
@@ -134,6 +148,7 @@ public sealed partial class Core120World
                 }
                 if(type==1)
                 {
+                    data.posts.Add(origin+new Vector3(dx,0,dz).normalized*.9f+Vector3.up*.35f);
                     Shape(origin,.068f,6.35f,1,true,k);
                     Shape(origin+Vector3.up*6.3f,.32f,.19f,7,true,k);
                 }
@@ -143,6 +158,36 @@ public sealed partial class Core120World
         {
             data.plantPoints=pts.ToArray();data.plantUV=uvs.ToArray();data.plantTris=new[]{sides.ToArray()};
         }
+    }
+
+    // A mapped tree arrives as a bark cone and two plain crowns. Draw a full tree of its height instead.
+    static void GrowMappedTrees(BlockData data,Vector3[] p,int[] paint,int dry,ref int[] tris)
+    {
+        const int Grass=8,Leaf=9,Bark=10;
+        var drop=new HashSet<int>();
+        int Run(int at,int colour,int most)
+        {
+            int end=at;
+            while(end<dry&&end-at<most&&paint[end]==colour)end++;
+            return end;
+        }
+        for(int i=0;i<dry;)
+        {
+            if(paint[i]!=Bark){i++;continue;}
+            int a=Run(i,Bark,40),b=Run(a,Leaf,80),c=Run(b,Grass,56);
+            if(b-a<40||c-b<20){i=a;continue;}
+            float low=1e9f,high=-1e9f;var mid=Vector3.zero;
+            for(int k=i*3;k<a*3;k++){low=Mathf.Min(low,p[k].y);high=Mathf.Max(high,p[k].y);mid+=p[k]/((a-i)*3);}
+            float tall=Mathf.Clamp((high-low-.3f)/.45f,3,24);
+            int pick=Mix(mid.x,mid.z);
+            data.planted.Add(new Placed{kind=new[]{0,1,5,0,4,1}[pick%6],at=new Vector3(mid.x,low+.25f,mid.z),yaw=pick/7%360,size=tall*1.05f});
+            for(int k=i;k<c;k++)drop.Add(k);
+            i=c;
+        }
+        if(drop.Count==0)return;
+        var kept=new List<int>(tris.Length);
+        for(int k=0;k<tris.Length;k+=3)if(!drop.Contains(tris[k]/3)){kept.Add(tris[k]);kept.Add(tris[k+1]);kept.Add(tris[k+2]);}
+        tris=kept.ToArray();
     }
 
     public bool illustrative=true;

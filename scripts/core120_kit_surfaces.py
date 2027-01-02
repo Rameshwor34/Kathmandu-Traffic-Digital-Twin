@@ -590,6 +590,26 @@ def blocks(image, code):
     return raw[148 if raw[84:88] == b"DX10" else 128 :]
 
 
+def window_glow(folder, k, size=1024):
+    """Lit rooms behind the glass of one front: an invented half of its sixteen windows, for dusk views."""
+    mask = np.asarray(Image.open(folder / f"front{k}_m.png").resize((size, size), Image.BOX), np.float32)[..., 3] / 255
+    tone = np.asarray(Image.open(folder / f"front{k}.png").convert("L").resize((size, size), Image.BOX), np.float32) / 255
+    glass = np.clip((mask - 0.45) / 0.3, 0, 1)
+    if glass.mean() < 0.02:  # carved lattices let light through their holes
+        glass = np.clip((0.115 - tone) / 0.05, 0, 1) * 0.55
+    rng = np.random.default_rng(700 + k)
+    cell, out = size // 4, np.zeros((size, size, 3), np.float32)
+    for r in range(4):
+        for c in range(4):
+            if rng.random() > 0.5:
+                continue
+            tint = np.array([(1.0, 0.72, 0.42), (1.0, 0.80, 0.55), (0.86, 0.93, 1.0)][rng.choice(3, p=[0.5, 0.35, 0.15])])
+            fall = np.linspace(1.0, 0.62, cell)[:, None, None]
+            y, x = slice(r * cell, (r + 1) * cell), slice(c * cell, (c + 1) * cell)
+            out[y, x] = glass[y, x, None] * tint * fall * rng.uniform(0.55, 1)
+    Image.fromarray((out ** (1 / 2.2) * 255).clip(0, 255).astype(np.uint8)).save(folder / f"front{k}_e.png")
+
+
 def pack(path, out):
     """KTT1: format, width, height, mips, then the chain; rows bottom-up as Unity expects."""
     name = path.stem
@@ -638,6 +658,8 @@ def main():
         if "fronts" in wanted or f"front{k}" in wanted:
             front(k, args.size, args.out)
             print("front", k, FRONTS[k][0])
+        if "glow" in wanted or "fronts" in wanted or f"front{k}" in wanted:
+            window_glow(args.out, k)
     for name, make in (("road", road), ("paving", paving), ("setts", setts), ("brick", brick), ("ground", ground)):
         if name in wanted:
             make(args.size if name == "road" else args.size // 2, args.out)

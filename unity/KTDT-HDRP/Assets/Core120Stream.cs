@@ -37,6 +37,7 @@ public sealed partial class Core120World
         public List<Vector2> uv=new();
         public List<int>[] tris=new List<int>[28]; // 8 fronts, 12 roofs, 8 more fronts
         public List<Placed> planted=new();
+        public List<Vector3> posts=new();
         public void Basis(Vector3 normal,Vector4 tangent,int count)
         {
             for(int i=0;i<count;i++){normals.Add(normal);tangents.Add(tangent);}
@@ -102,7 +103,7 @@ public sealed partial class Core120World
         foreach(var pair in tiles)
             if(patch!=-1 || Mathf.Abs(pair.Key%25-tx)>reach || Mathf.Abs(pair.Key/25-tz)>reach)
                 discard.Add(pair.Key);
-        foreach(int key in discard){Retire(tiles[key]);tiles.Remove(key);planted.Remove(key);nearWalls.Remove(key);roadside.Remove(key);wallRevision++;}
+        foreach(int key in discard){Retire(tiles[key]);tiles.Remove(key);planted.Remove(key);posts.Remove(key);nearWalls.Remove(key);roadside.Remove(key);wallRevision++;}
         for(int i=0;i<index.Count;i++)
         {
             var entry=index[i];
@@ -201,7 +202,7 @@ public sealed partial class Core120World
         if(flags!=null&&index!=flags.Length)throw new InvalidDataException(path);
         if(ridge!=null)AddRidges(data,ridge);
         RoofKit(data.planted,tops2);
-        if(HasKit&&props){OldRoofs(data);PlantTemples(id,data);PlantWoods(id,data);}
+        if(HasKit&&props){OldRoofs(data);PlantTemples(id,data);PlantPalaces(id,data);PlantWoods(id,data);}
         DecodeObjects(id,data,props);
         return data;
     }
@@ -222,10 +223,10 @@ public sealed partial class Core120World
             mats[slot]=i<8?fronts[i]:i<20?roofs[i-8]:otherFronts[i-20];
             mesh.SetTriangles(data.tris[i],slot++,false);
         }
-        mesh.RecalculateBounds();mesh.UploadMeshData(true);
+        mesh.RecalculateBounds();mesh.UploadMeshData(!KeepReadable);
         obj.AddComponent<MeshFilter>().sharedMesh=mesh;
         obj.AddComponent<MeshRenderer>().sharedMaterials=mats.ToArray();
-        roadside[id]=data.obstacles;planted[id]=data.planted.ToArray();
+        roadside[id]=data.obstacles;planted[id]=data.planted.ToArray();posts[id]=data.posts.ToArray();
         if(data.mappedPoints!=null)
             Geometry("Mapped objects",obj.transform,data.mappedPoints,data.mappedUV,data.mappedTris,new[]{mapped,water},true,true);
         if(data.plantPoints!=null)
@@ -304,11 +305,34 @@ public sealed partial class Core120World
         return renderer;
     }
 
+    // The denser scene of scripts/core120_busy.py is for the picture; audits and checks keep the regional replay.
+    public static bool BusyTraffic;
+    static Frame[] ReadBusy(string path)
+    {
+        using var r=new BinaryReader(new BufferedStream(File.OpenRead(path),1<<20));
+        if(new string(r.ReadChars(4))!="KTB1")throw new InvalidDataException(path);
+        var frames=new Frame[r.ReadInt32()];
+        string[] kinds={"motorcycle","car","bus"};
+        for(int i=0;i<frames.Length;i++)
+        {
+            int time=r.ReadInt32(),text=r.ReadInt32(),count=r.ReadInt32();
+            var states=System.Text.Encoding.ASCII.GetString(r.ReadBytes(text)).Split('|');
+            var cars=new Vehicle[count];
+            for(int k=0;k<count;k++)
+                cars[k]=new Vehicle{id=r.ReadInt32(),x=r.ReadSingle(),z=r.ReadSingle(),angle=r.ReadSingle(),speed=r.ReadSingle(),kind=kinds[r.ReadInt32()]};
+            frames[i]=new Frame{time=time,vehicles=cars,states=states,queues=Array.Empty<int>()};
+        }
+        Debug.Log("KTDT busy synthetic traffic, "+frames[0].vehicles.Length+" vehicles at the start");
+        return frames;
+    }
+
     void PrepareTraffic()
     {
         PrepareModel();ReadWalks();
         traffic=Node("Synthetic SUMO replay");
         replay=JsonUtility.FromJson<Replay>(File.ReadAllText(Path.Combine(Data,"traffic.json")));
+        string busy=Path.Combine(Data,"traffic_busy.bin");
+        if(BusyTraffic&&HasKit&&File.Exists(busy))replay.frames=ReadBusy(busy);
         tracks=new Dictionary<int,Vehicle>[replay.frames.Length];
         for(int i=0;i<tracks.Length;i++)
         {
@@ -318,6 +342,11 @@ public sealed partial class Core120World
         PrepareFleet();
         rubber=Lit(new Color(.12f,.12f,.125f));
         stop=Lit(Color.red);go=Lit(Color.green);amber=Lit(Color.yellow);
+        if(HasKit)foreach(var (m,glow) in new[]{(stop,new Color(1.6f,.10f,.05f)),(go,new Color(.08f,1.3f,.45f)),(amber,new Color(1.5f,.75f,.08f))})
+        {
+            m.SetColor("_EmissiveColor",glow);m.SetFloat("_EmissiveExposureWeight",0);
+            UnityEngine.Rendering.HighDefinition.HDMaterial.ValidateMaterial(m);
+        }
         foreach(var head in replay.heads)
         {
             var h=Node("Signal "+head.signal,traffic.transform);
@@ -414,7 +443,11 @@ public sealed partial class Core120World
         bool managed=GuideStep(dt);
         if(engine)engine.Drive(engineEnabled&&Riding&&!walking&&!mapOpen,Mathf.Abs(Pace));
         if(mapOpen)return;
-        if(!managed)FlyCamera(dt);
+        ExploreStep(dt);
+        if(!managed&&Strolling)
+            FootStep(dt,new Vector2(Input.GetAxis("Horizontal"),Input.GetAxis("Vertical")),Input.GetKey(KeyCode.LeftShift),
+                Input.GetMouseButton(1)?new Vector2(Input.GetAxis("Mouse X"),Input.GetAxis("Mouse Y"))*2:Vector2.zero);
+        else if(!managed)FlyCamera(dt);
         Controls(dt);
         if(currentPatch<0)Focus(cam.transform.position.x,cam.transform.position.z);
         StreamStep();

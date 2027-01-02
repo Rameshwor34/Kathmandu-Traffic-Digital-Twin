@@ -21,6 +21,7 @@ public static partial class Core120Studio
             EditorApplication.delayCall+=()=>{
                 Application.runInBackground=false;
                 Application.targetFrameRate=45;
+                Core120World.BusyTraffic=true;
                 Explore();
                 world.Hour(9);
                 world.Visit(0);

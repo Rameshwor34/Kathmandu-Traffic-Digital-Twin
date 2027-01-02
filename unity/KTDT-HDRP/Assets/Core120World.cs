@@ -11,9 +11,21 @@ using Unity.Mathematics;
 // An orthophoto shows a dated observation. Buildings and traffic are separate modes.
 public sealed partial class Core120World : MonoBehaviour
 {
+#if UNITY_EDITOR
     public static readonly string Root=Path.GetFullPath(Path.Combine(Application.dataPath,"../../.."));
     public static readonly string Data=Path.Combine(Root,".ktdt_cache/core120");
     static readonly string Region=Path.Combine(Root,"unity/KTDT/Assets/StreamingAssets/Valley");
+#else
+    // The Windows app carries its own copy, made by scripts/package_core120_app.py.
+    public static readonly string Root=Application.streamingAssetsPath;
+    public static readonly string Data=Path.Combine(Root,"core120");
+    static readonly string Region=Path.Combine(Root,"Valley");
+#endif
+#if UNITY_EDITOR
+    static bool KeepReadable=>KeepMeshes;
+#else
+    const bool KeepReadable=false;
+#endif
     public const float West=-5823.94f, North=3331.71f;
     public Camera cam;
     Light sun;
@@ -346,26 +358,34 @@ public sealed partial class Core120World : MonoBehaviour
     public void Lighting()
     {
         float arc=(hour-6)*15;
-        sun.transform.rotation=Quaternion.Euler(62*Mathf.Sin(arc*Mathf.Deg2Rad),-93+arc,0);
-        float day=Mathf.Clamp01(Mathf.Sin(arc*Mathf.Deg2Rad)*1.35f);
-        sun.color=Color.Lerp(new Color(1,.62f,.4f),new Color(1,.964f,.905f),day);
-        sun.GetComponent<HDAdditionalLightData>().SetIntensity(day*(haze?26000:HasKitFiles?76000:85000),LightUnit.Lux);
+        float raw=Mathf.Sin(arc*Mathf.Deg2Rad);
+        float day=Mathf.Clamp01(raw*1.35f);
+        bool rich=HasKitFiles;
+        // The detailed view keeps some light through sunset and lets the sky scatter a white sun.
+        float key=rich?Mathf.Max(day,.10f):Mathf.Max(.001f,day);
+        float low=rich?Mathf.Clamp01(1-day/.42f):0;
+        dusk=rich?Mathf.SmoothStep(0,1,Mathf.Clamp01((.34f-day)/.30f)):0;
+        lampScale=Mathf.Pow(2,13.02f+Mathf.Log(key,2));
+        sun.transform.rotation=Quaternion.Euler(rich?Mathf.Max(-1.2f,62*raw):62*raw,-93+arc,0);
+        sun.color=Color.Lerp(rich?new Color(1,.50f,.22f):new Color(1,.62f,.4f),new Color(1,.964f,.905f),day);
+        sun.GetComponent<HDAdditionalLightData>().SetIntensity(rich?key*Mathf.Lerp(1,1.5f,low)*Mathf.Clamp01(1.1f+raw*9)*(haze?26000:76000):day*(haze?26000:85000),LightUnit.Lux);
         fill.transform.rotation=Quaternion.Euler(48,87+arc,0);
-        fill.GetComponent<HDAdditionalLightData>().SetIntensity(Mathf.Max(3,day*(haze?9800:19500)*(HasKitFiles?.1f:1)),LightUnit.Lux);
+        fill.GetComponent<HDAdditionalLightData>().SetIntensity(Mathf.Max(3,(rich?key:day)*(haze?9800:19500)*(rich?.1f:1)),LightUnit.Lux);
         for(int i=0;i<5;i++)if(sky[i])
         {
             sky[i].transform.rotation=Quaternion.Euler(i==4?-62:34,-93+arc+50+90*i,0);
-            sky[i].GetComponent<HDAdditionalLightData>().SetIntensity(Mathf.Max(1.5f,day*(i==4?8000:15500)*(haze?.6f:1)),LightUnit.Lux);
+            // Towards sunset the side facing the sun turns warm and the rest of the sky blue.
+            bool warm=i==0||i==3;
+            var noon=i==4?new Color(1,.90f,.76f):i%2==0?new Color(.80f,.89f,1):new Color(1,.96f,.90f);
+            sky[i].color=Color.Lerp(noon,i==4?new Color(.55f,.55f,.70f):warm?new Color(1,.74f,.60f):new Color(.64f,.74f,1),low);
+            sky[i].GetComponent<HDAdditionalLightData>().SetIntensity(Mathf.Max(1.5f,key*Mathf.Lerp(1,.62f,low)*(i==4?8000:15500)*(haze?.6f:1)),LightUnit.Lux);
         }
-        if(stock)
-        {
-            // Shop lamps take over as daylight falls; brightness is in the camera's exposure scale.
-            float lamps=Mathf.Clamp01((.62f-day)*2.4f);
-            stock.SetColor("_EmissiveColor",new Color(1,.80f,.56f)*(lamps*.62f*Mathf.Pow(2,13.02f+Mathf.Log(Mathf.Max(.001f,day),2))));
-        }
+        // Shop lamps take over as daylight falls; brightness is in the camera's exposure scale.
+        if(stock)stock.SetColor("_EmissiveColor",new Color(1,.80f,.56f)*(Mathf.Clamp01((.62f-day)*2.4f)*.62f*lampScale));
+        NightLights();DuskSky(day,raw,arc-93);
         if(softShade)softShade.indirectDiffuseLightingMultiplier.Override(Mathf.Lerp(1.1f,1.35f,day));
         fog.meanFreePath.Override(haze?1800:HasKitFiles?4300:6700);
-        exposure.fixedExposure.Override(13.02f+Mathf.Log(Mathf.Max(.001f,day),2)-(haze?1:0));
+        exposure.fixedExposure.Override(13.02f-.45f*low+Mathf.Log(key,2)-(haze?1:0));
     }
 
     public float Ground(float x,float z)
@@ -398,7 +418,7 @@ public sealed partial class Core120World : MonoBehaviour
         {
             var filter=obj.GetComponent<MeshFilter>();
             var distant=Own(new Mesh{name="Distant valley",vertices=p,uv=uv,triangles=DistantIndices(cols,rows)});
-            distant.RecalculateNormals();distant.UploadMeshData(true);
+            distant.RecalculateNormals();distant.UploadMeshData(!KeepReadable);
             terrainLevels.Add((filter,filter.sharedMesh,distant));
         }
         return obj;
@@ -411,7 +431,7 @@ public sealed partial class Core120World : MonoBehaviour
         for(int i=0;i<triangles.Length;i++) mesh.SetTriangles(triangles[i],i,false);
         mesh.RecalculateBounds();mesh.RecalculateNormals();if(tangents)mesh.RecalculateTangents();
         if(flat&&HasKit)mesh.uv2=Array.ConvertAll(points,p=>new Vector2(p.x+p.y*.37f,p.z+p.y*.71f)/4);
-        mesh.UploadMeshData(true);
+        mesh.UploadMeshData(!KeepReadable);
         go.AddComponent<MeshFilter>().sharedMesh=mesh;
         go.AddComponent<MeshRenderer>().sharedMaterials=materials;
         return go;

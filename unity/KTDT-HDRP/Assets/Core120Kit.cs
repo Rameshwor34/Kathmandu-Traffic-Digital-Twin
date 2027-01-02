@@ -76,7 +76,7 @@ public sealed partial class Core120World
             mesh.SetVertices(points);mesh.SetNormals(normals);mesh.SetUVs(0,uv);
             mesh.subMeshCount=parts;
             for(int s=0;s<parts;s++)mesh.SetTriangles(tris[s],s,false);
-            mesh.RecalculateBounds();mesh.RecalculateTangents();mesh.UploadMeshData(true);
+            mesh.RecalculateBounds();mesh.RecalculateTangents();mesh.UploadMeshData(!KeepReadable);
             shape.lods[l]=mesh;
         }
         return shape;
@@ -110,6 +110,7 @@ public sealed partial class Core120World
         Bystanders(dt);FollowSkyline();
         if(kitFrame==Time.frameCount&&kitEye==cam.transform.position)return;
         kitFrame=Time.frameCount;kitEye=cam.transform.position;
+        StreetLamps();
         DrawInstances();
     }
     void DrawInstances()
@@ -172,6 +173,7 @@ public sealed partial class Core120World
             otherFronts[i]=Painted("front"+(i+8),$"front{i+8}_n",$"front{i+8}_m",1.1f,new(.5f,.25f));
         }
         for(int i=0;i<12;i++)roofs[i]=Painted("roof"+i,$"roof{i}_n",$"roof{i}_m");
+        for(int i=0;i<8;i++){WindowGlow(fronts[i],"front"+i);WindowGlow(otherFronts[i],"front"+(i+8));}
         asphalt=Painted("asphalt","asphalt_n","asphalt_m",1.2f,new(.5f,.5f));
         paving=Painted("paving","paving_n","paving_m",1.2f);
         setts=Painted("setts","setts_n","setts_m",1.1f,new(1.5f,1.5f));
@@ -222,7 +224,7 @@ public sealed partial class Core120World
         AddKind(ReadShape("dog",Coat("dog")),90,24,140);
         AddKind(ReadShape("cow",Coat("cow")),140,30,260);
         AddKind(ReadShape("pigeon",Coat("pigeon")),40,14,70);
-        ReadTemples();OldSquares();Skyline();
+        ReadTemples();ReadPalaces();MakeLampPost();OldSquares();Skyline();
         Debug.Log($"KTDT detailed kit loaded in {Time.realtimeSinceStartupAsDouble-begin:F1} s");
     }
     // Grain in the second texture channel for palette-coloured geometry.

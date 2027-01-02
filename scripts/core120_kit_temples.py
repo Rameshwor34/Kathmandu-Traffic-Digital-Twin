@@ -50,6 +50,26 @@ def frustum(m, surface, low, high, z0, z1, cap=True):
     return m.mesh(surface, pts, faces, smooth=False)
 
 
+def lion(m, x, y, z):
+    """Seated stone guardian facing the front."""
+    stone = "greystone"
+    m.box(stone, (x, y, z + 0.05), (0.34, 0.50, 0.10), 0.015, segments=1)
+    m.ball(stone, (x, y + 0.10, z + 0.26), (0.14, 0.17, 0.17), 12, 8)
+    m.tube(stone, [(x, y + 0.08, z + 0.24), (x, y - 0.02, z + 0.42), (x, y - 0.07, z + 0.58)], [0.13, 0.13, 0.10], 9)
+    for s in SIDES:
+        m.tube(stone, [(x + s * 0.08, y - 0.08, z + 0.46), (x + s * 0.085, y - 0.14, z + 0.26), (x + s * 0.085, y - 0.15, z + 0.12)], [0.05, 0.04, 0.045], 7)
+        m.ball(stone, (x + s * 0.085, y - 0.18, z + 0.125), (0.05, 0.07, 0.035), 8, 5)
+        m.ball(stone, (x + s * 0.13, y + 0.06, z + 0.20), (0.06, 0.13, 0.10), 9, 6)
+        m.ball(stone, (x + s * 0.085, y - 0.05, z + 0.79), (0.03, 0.02, 0.045), 7, 5)
+        m.ball("void", (x + s * 0.045, y - 0.178, z + 0.70), (0.014, 0.012, 0.014), 6, 4)
+    for i in range(11):
+        t = np.radians(-50 + 280 * i / 10)
+        m.ball(stone, (x + np.cos(t) * 0.125, y - 0.04, z + 0.66 + np.sin(t) * 0.125), (0.045, 0.06, 0.045), 7, 5)
+    m.ball(stone, (x, y - 0.08, z + 0.67), (0.105, 0.11, 0.11), 12, 8)
+    m.ball(stone, (x, y - 0.185, z + 0.635), (0.06, 0.06, 0.05), 9, 6)
+    m.tube(stone, curve([(x, y + 0.24, z + 0.16), (x, y + 0.30, z + 0.36), (x, y + 0.20, z + 0.52)], 4), 0.03, 6)
+
+
 def steps(m, half, count, rise, back):
     """Stone plinth with a flight of steps and guardians on the front (south) side."""
     z = 0.0
@@ -67,8 +87,7 @@ def steps(m, half, count, rise, back):
     for i in range(count):
         for s in SIDES:
             y = -top - back * (count - 1 - i) - 0.28 + back * 0.2
-            m.ball("greystone", (s * 1.0, y, rise * (i + 1) + 0.24), (0.16, 0.22, 0.24), 10, 7)
-            m.ball("greystone", (s * 1.0, y - 0.1, rise * (i + 1) + 0.52), (0.11, 0.12, 0.12), 9, 6)
+            lion(m, s * 1.0, y, rise * (i + 1))
     return z, top
 
 
@@ -217,8 +236,8 @@ def spire(_=0):
     half = top - 0.55
     for k in range(3):
         h = 1.9 - 0.3 * k
-        frustum(m, "greystone", half * 0.62, half * 0.62, z, z + h)
-        frustum(m, "greystone", half + 0.14, half + 0.14, z + h - 0.16, z + h)
+        frustum(m, "slabstone", half * 0.62, half * 0.62, z, z + h)
+        frustum(m, "slabstone", half + 0.14, half + 0.14, z + h - 0.16, z + h)
         n = 5 - k
         for side in range(4):
             for i in range(n + 1):
@@ -231,7 +250,7 @@ def spire(_=0):
         for s in SIDES:
             for q in (*SIDES, 0):
                 for x, y in ((s * half * 0.86, q * half * 0.86), (q * half * 0.86, s * half * 0.86)):
-                    frustum(m, "greystone", 0.30, 0.30, 0, 0.4)
+                    frustum(m, "slabstone", 0.30, 0.30, 0, 0.4)
                     m.parts[-1].data.transform(Matrix.Translation((x, y, z)))
                     m.spin("greystone", [(0.4, 0.34), (0.55, 0.27), (0.85, 0.12), (1.0, 0.001)], (x, y, z), "z", 10)
                     m.ball("gilt", (x, y, z + 1.03), (0.05, 0.05, 0.1), 7, 5)
@@ -242,12 +261,12 @@ def spire(_=0):
         for w, d in ((1.0, 0.62), (0.62, 1.0), (0.84, 0.84)):
             pts = [(s * wide * r[1] * w, q * wide * r[1] * d, z + tall * r[0]) for r in (a, b) for s, q in
                    ((-1, -1), (1, -1), (1, 1), (-1, 1))]  # fmt: skip
-            obj = m.mesh("greystone", pts, [(i, (i + 1) % 4, (i + 1) % 4 + 4, i + 4) for i in range(4)] + [(4, 5, 6, 7)], False)
+            obj = m.mesh("slabstone", pts, [(i, (i + 1) % 4, (i + 1) % 4 + 4, i + 4) for i in range(4)] + [(4, 5, 6, 7)], False)
             kit.fix_normals(obj)
     for i in range(14):
         f = (i + 0.5) / 14
         r = np.interp(f, [q[0] for q in rows], [q[1] for q in rows]) * wide
-        frustum(m, "greystone", r * 0.90, r * 0.90, z + tall * f - 0.035, z + tall * f + 0.035)
+        frustum(m, "slabstone", r * 0.90, r * 0.90, z + tall * f - 0.035, z + tall * f + 0.035)
     m.spin("greystone", [(0, 0.30), (0.10, 0.42), (0.22, 0.42), (0.30, 0.26)], (0, 0, z + tall), "z", 18)
     finial(m, z + tall + 0.28, 0.85)
     return m

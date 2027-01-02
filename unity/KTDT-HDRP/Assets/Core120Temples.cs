@@ -260,6 +260,7 @@ public sealed partial class Core120World
     // True for a wall or roof piece that belongs to a footprint replaced by a temple model.
     bool InTemple(float x,float z,float margin)
     {
+        if(InPalace(x,z,margin))return true;
         if(!templeGrid.TryGetValue(TempleBin(x,z),out var list))return false;
         foreach(var t in list)
         {

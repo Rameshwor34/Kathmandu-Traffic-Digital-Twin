@@ -147,6 +147,7 @@ public sealed partial class Core120World
         if(ActionButton(new Rect(x+328,y+70,93,42),"Morning"))Hour(8);
         if(ActionButton(new Rect(x+431,y+70,93,42),"Noon"))Hour(12);
         if(ActionButton(new Rect(x+534,y+70,93,42),"Late sun"))Hour(16.65f);
+        if(ActionButton(new Rect(x+637,y+70,93,42),"Evening"))Hour(18);
         Caption(new Rect(x,y+115,w-x-15,25),"Select a pin or a street. Guided rides use the nearest connected model lane.",pale,12);
     }
     void DrawGuide()
@@ -198,6 +199,7 @@ public sealed partial class Core120World
                 Dot(Locator(mini,Places[activeDestination].Centre),8,ember);
                 Dot(Locator(mini,RiderPosition),11,ink);Dot(Locator(mini,RiderPosition),7,paper);
             }
+            ExploreHud(w,h,factor);
             if(readout>Time.realtimeSinceStartup)
             {
                 Fill(new Rect(w/2-200,109,400,37),ink,7);
@@ -212,7 +214,7 @@ public sealed partial class Core120World
                 Caption(new Rect(32,194,438,24),"1–3 City   4–5 Photos   F4–F6 Heritage   M Weather   F3 Hide",pale,13);
                 Caption(new Rect(32,219,438,24),Riding?"F8 Light effects   L Range   I Props   F2 Resolution":"G Lanes   C Speed colours   L Tile radius   I Props   F2 Quality",pale,13);
                 string moves=walking?"WASD Walk   Right drag Look   E Return to bike":manual?"A / D Steer   W / S Drive   Space Brake   E Walk":
-                    Riding?"P Auto pace   A / D Look   W / S Pace   Space Brake   R Restart":"WASD Move   Right drag Look   Q / E Height   Shift Fast";
+                    Riding?"P Auto pace   A / D Look   W / S Pace   Space Brake   R Restart":Strolling?"WASD Walk   Right drag Look   Shift Run   X Fly":"WASD Move   Right drag Look   Q / E Height   Shift Fast   X Walk";
                 string options=walking?"R Restart ride   Esc Leave ride":Riding?
                     (manual?"F Replan   R Restart":"Arrows ±30 m")+"   V View   K Engine audio "+(engineEnabled?"on":"off"):
                     "H Haze   T Sun   Y Day cycle   Space Pause   , / . Step";

@@ -119,7 +119,7 @@ public sealed partial class Core120World
     public void Visit(int n)
     {
         var p=Places[n];
-        LeaveJourney();chosen=n;
+        LeaveJourney();chosen=n;Strolling=false;
         if(!bookmarks.Contains(n))bookmarks.Add(n);
         float target=n==0?16:n==1?38:n==2?12:4;
         float distance=n==0?133:n==1?168:n==2?104:Mathf.Clamp(p.distance,65,580);
